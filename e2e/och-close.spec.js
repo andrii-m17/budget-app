@@ -1,4 +1,4 @@
-// OCH-CLOSE (Rev 2.32.441): діалог «ОЧ погашено» після власного збереження платежу, який переводить ОЧ у «погашено» (залишок ≤ 10 грн); без повтору, без діалогу для не закритої ОЧ; «Приховати» ховає з наступного місяця, поточний видно; «Не зараз» нічого не пише. Мок хмари, лише синтетичні дані.
+// OCH-CLOSE (Rev 2.32.441): діалог «ОЧ закрито» після власного збереження платежу, який переводить ОЧ у «погашено» (залишок ≤ 10 грн); без повтору, без діалогу для не закритої ОЧ; «Приховати» ховає з наступного місяця, поточний видно; «Не зараз» нічого не пише. Мок хмари, лише синтетичні дані.
 const { test, expect } = require('@playwright/test');
 const { installClock } = require('./clock');
 
@@ -35,18 +35,18 @@ test('платіж не закриває ОЧ (залишок 100 після п�
   await page.waitForTimeout(900);
   expect(await modalOpen(page)).toBe(null);
 });
-test('платіж 195 (залишок 5 ≤ 10) — діалог «ОЧ погашено»; «Приховати» ховає з наступного місяця, поточний видно', async ({ page }) => {
+test('платіж 195 (залишок 5 ≤ 10) — діалог «ОЧ закрито»; «Приховати» ховає з наступного місяця, поточний видно', async ({ page }) => {
   await boot(page); const m = await seed(page);
   await pay(page, 195);
   await page.waitForFunction(() => { const x = document.getElementById('app-modal'); return x && x.classList.contains('open'); }, null, { timeout: 5000 });
   const txt = await modalOpen(page);
-  expect(txt).toContain('ОЧ погашено'); expect(txt).toContain('Приховати з');
+  expect(txt).toContain('закрито'); expect(txt).toContain('Останній платіж внесено'); expect(txt).not.toMatch(/залишок|₴|погашено/); expect(txt).toContain('Приховати');
   await page.evaluate(() => document.getElementById('app-modal-confirm-btn').click());
   await page.waitForTimeout(700);
   const vis = await page.evaluate((mm) => ({ cur: isInstallmentVisibleForMonth(installmentAccounts[0], mm.cur), next: isInstallmentVisibleForMonth(installmentAccounts[0], mm.next), from: hiddenFrom[Object.keys(hiddenFrom)[0]].month }), m);
   expect(vis.cur).toBe(true); expect(vis.next).toBe(false); expect(vis.from).toBe(m.next);
 });
-test('«Не зараз» нічого не пише; підпис «Погашено · Приховати з …» лишається в рядку; повторний платіж/редагування суми діалог не повторює', async ({ page }) => {
+test('«Не зараз» нічого не пише; підпис «Закрито · Приховати з …» лишається в рядку; повторний платіж/редагування суми діалог не повторює', async ({ page }) => {
   await boot(page); await seed(page);
   await pay(page, 200);
   await page.waitForFunction(() => { const x = document.getElementById('app-modal'); return x && x.classList.contains('open'); }, null, { timeout: 5000 });

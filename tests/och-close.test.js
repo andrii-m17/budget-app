@@ -81,7 +81,8 @@ test('шляхи виклику діалогу: форма витрати, ре�
   assert.match(SRC, /const paidOff = installmentPaidOffOffer\(name, selectedMonth\);/);
 });
 test('offerHidePaidOffInstallment: тексти без змін; offer лише коли не прихована з hideFrom; підпис у рядку не показується в місяцях до останнього платежу', () => {
-  assert.match(SRC, /showConfirmModal\('ОЧ погашено\\n\\n«'/);
+  assert.match(SRC, /showConfirmModal\('ОЧ «' \+ stripLeadingEmoji\(name\) \+ '» закрито\\n\\nОстанній платіж внесено\. Приховати її з ' \+ offer\.label \+ '\? Нагадування припиняться, історія залишиться\.'/);
+  assert.doesNotMatch(SRC.slice(SRC.indexOf('function offerHidePaidOffInstallment'), SRC.indexOf('function removeInstallmentAccount')), /залишок|₴/, 'у діалозі немає суми залишку');
   assert.match(SRC, /if\(month && month < st\.lastPayMonth\) return null;/);
   assert.match(SRC, /if\(isHiddenForMonth\(name, 'installment', st\.hideFrom\)\) return null;/);
   assert.equal(ex.evalInSandbox(c, 'PAIDOFF_THRESHOLD'), 10);

@@ -48,7 +48,7 @@ test('діалог: тексти, основна кнопка — наявний
     document: { getElementById: function(){ return { textContent: '' }; } }, hideEntityFromMonth: function(k, m){ calls.push('hide:' + k + ':' + m); }, hideKey: function(n, k){ return k + ':' + n; }, hideKeyLegacy: function(n, k){ return k + ':' + n; },
     saveHiddenFrom: async function(){ calls.push('save'); return {}; }, reportSaveResult: function(){}, renderAll: function(){ calls.push('render'); } }, ['applyHideInstallmentFrom', 'offerHidePaidOffInstallment']);
   assert.equal(ctx.offerHidePaidOffInstallment('Телефон'), true);
-  assert.equal(shown.msg, 'ОЧ погашено\n\n«Телефон»: залишок 0 ₴. Приховати з жовтня? Платежі й нагадування для неї припиняться, історію буде збережено.');
+  assert.equal(shown.msg, 'ОЧ «Телефон» закрито\n\nОстанній платіж внесено. Приховати її з жовтня? Нагадування припиняться, історія залишиться.');
   assert.equal(shown.label, 'Приховати з жовтня'); assert.deepEqual(calls, [], 'до підтвердження нічого не змінено («Не зараз» не викликає нічого)');
   await shown.confirm(); await new Promise(function(r){ setTimeout(r, 5); });
   assert.deepEqual(calls, ['hide:installment:Телефон:2026-10', 'save', 'render']);
@@ -60,7 +60,7 @@ test('діалог не з\'являється без пропозиції (за
 test('охоронні: діалог після збереження лише при нульовому залишку; підпис у рядку ОЧ; той самий механізм у removeInstallmentAccount; кнопка «Не зараз»', function(){
   assert.match(SRC, /if\(!paidBefore && installmentPaidOffNow\(newName\)\) setTimeout\(function\(\)\{ offerHidePaidOffInstallment\(newName\); \}, 350\);/); // Rev 2.32.441 (OCH-CLOSE): перехід «не погашено» -> «погашено», поріг 10 грн
   assert.match(SRC, /cancel\.textContent = 'Не зараз'/);
-  assert.match(SRC, /Погашено · Приховати з \$\{escapeHtml\(paidOff\.label\)\}/);
+  assert.match(SRC, /Закрито · Приховати з \$\{escapeHtml\(paidOff\.label\)\}/);
   assert.match(SRC, /hideEntityFromMonth\(hideKey\(name,'installment'\), fromMonth, hideKeyLegacy\(name,'installment'\), name\);/);
   assert.match(SRC, /function applyHideInstallmentFrom\(name, fromMonth\)\{\n  hideEntityFromMonth\(hideKey\(name, 'installment'\), fromMonth, hideKeyLegacy\(name, 'installment'\), name\);/);
   assert.ok(!/hideEntityFromMonth\([^)]*\);\s*\/\/ авто/.test(SRC), 'автоматичного приховування немає');

@@ -71,7 +71,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.441"><link rel="stylesheet" href="./css/app.css?v=2.32.441"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.442"><link rel="stylesheet" href="./css/app.css?v=2.32.442"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.441</div>
+  <div class="version-footer">Money Tree · Rev 2.32.442</div>
 </div>
   </div>
 </div>
@@ -1663,16 +1663,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.441"></script>
-<script src="./js/util-date.js?v=2.32.441"></script>
-<script src="./js/util-safe.js?v=2.32.441"></script>
-<script src="./js/util-misc.js?v=2.32.441"></script>
-<script src="./js/diag.js?v=2.32.441"></script>
-<script src="./js/shell.js?v=2.32.441"></script>
-<script src="./js/structure.js?v=2.32.441"></script>
-<script src="./js/analytics.js?v=2.32.441"></script>
-<script src="./js/payments.js?v=2.32.441"></script>
-<script src="./js/sheets.js?v=2.32.441"></script>
+<script src="./js/util-format.js?v=2.32.442"></script>
+<script src="./js/util-date.js?v=2.32.442"></script>
+<script src="./js/util-safe.js?v=2.32.442"></script>
+<script src="./js/util-misc.js?v=2.32.442"></script>
+<script src="./js/diag.js?v=2.32.442"></script>
+<script src="./js/shell.js?v=2.32.442"></script>
+<script src="./js/structure.js?v=2.32.442"></script>
+<script src="./js/analytics.js?v=2.32.442"></script>
+<script src="./js/payments.js?v=2.32.442"></script>
+<script src="./js/sheets.js?v=2.32.442"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6829,7 +6829,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.441';
+const APP_VERSION = '2.32.442';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -11494,8 +11494,8 @@ function populateInstallmentTable(){
       : pview.badge === 'bang' ? `<span class="cdr-paid-badge bang" role="img" aria-label="${BADGE_TITLES.bang}">${INSTALLMENT_BANG_SVG}</span>` : '';
     const dueSub = acc.dueDay ? ` · до ${acc.dueDay} числа` : '';
     const paidOff = installmentPaidOffOffer(name, selectedMonth); // Rev 2.32.441 (OCH-CLOSE): стан із ланцюжка й записів боргу; у місяцях до останнього платежу підпису нема; Rev 2.32.69: тихий підпис «Погашено · Приховати з …» (тап відкриває діалог)
-    const subHtml = paidOff ? `<span class="cdr-sub"><span class="cdr-paidoff" role="button" tabindex="0" data-paidoff="${i}" onclick="event.stopPropagation(); offerHidePaidOffInstallment(installmentAccounts[${i}].name)">Погашено · Приховати з ${escapeHtml(paidOff.label)}</span></span>` : `<span class="cdr-sub${pview.accent ? ' warn' : ''}">${pview.text ? escapeHtml(pview.text) : 'Оплата частинами' + dueSub}</span>`; // Rev 2.32.151: підпис стану замінює «Оплата частинами · до N числа» (один рядок)
-    return `<button type="button" class="card-debt-compact-row" id="installment-row-${i}" onclick="openInstallmentEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати${paidOff ? ', погашено' : ''}">
+    const subHtml = paidOff ? `<span class="cdr-sub"><span class="cdr-paidoff" role="button" tabindex="0" data-paidoff="${i}" onclick="event.stopPropagation(); offerHidePaidOffInstallment(installmentAccounts[${i}].name)">Закрито · Приховати з ${escapeHtml(paidOff.label)}</span></span>` : `<span class="cdr-sub${pview.accent ? ' warn' : ''}">${pview.text ? escapeHtml(pview.text) : 'Оплата частинами' + dueSub}</span>`; // Rev 2.32.151: підпис стану замінює «Оплата частинами · до N числа» (один рядок)
+    return `<button type="button" class="card-debt-compact-row" id="installment-row-${i}" onclick="openInstallmentEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати${paidOff ? ', закрито' : ''}">
       <span class="cdr-avatar">${bankIcon(name, 38, true, 'installment')}${paidBadge}</span>
       <span class="cdr-main">
         <span class="cdr-name">${escapeHtml(stripLeadingEmoji(name))}${incompleteDotHtml('installment', i, installmentIncompleteReasons(acc))}</span>
@@ -12076,7 +12076,7 @@ async function applyHideInstallmentFrom(name, fromMonth){
 function offerHidePaidOffInstallment(name){
   const offer = installmentPaidOffOffer(name);
   if(!offer) return false;
-  showConfirmModal('ОЧ погашено\n\n«' + stripLeadingEmoji(name) + '»: залишок 0 ₴. Приховати з ' + offer.label + '? Платежі й нагадування для неї припиняться, історію буде збережено.', function(){ applyHideInstallmentFrom(name, offer.from); }, 'Приховати з ' + offer.label, 'primary');
+  showConfirmModal('ОЧ «' + stripLeadingEmoji(name) + '» закрито\n\nОстанній платіж внесено. Приховати її з ' + offer.label + '? Нагадування припиняться, історія залишиться.', function(){ applyHideInstallmentFrom(name, offer.from); }, 'Приховати з ' + offer.label, 'primary');
   const cancel = document.getElementById('app-modal-cancel-btn'); if(cancel) cancel.textContent = 'Не зараз'; // «Не зараз» нічого не зберігає
   return true;
 }
