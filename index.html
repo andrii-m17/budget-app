@@ -71,7 +71,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.443"><link rel="stylesheet" href="./css/app.css?v=2.32.443"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.444"><link rel="stylesheet" href="./css/app.css?v=2.32.444"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -417,8 +417,8 @@
       <div class="vytraty-form-col">
         <div class="entry-title vytraty-form-title">Нова витрата</div>
         <div class="card entry-card expense-entry vytraty-form-spacious">
-        <div class="field draft-hint" id="draft-restored-hint">
-          <span>Відновлено незбережений запис</span>
+        <div class="field draft-hint" id="draft-restored-hint" aria-live="polite">
+          <span id="draft-restored-text">Відновлено незбережений запис</span>
           <button type="button" class="auto-hint-edit-btn" onclick="discardExpenseDraft()">Очистити</button>
         </div>
         <!-- Rev 2.22.70 (6D.141) — ізольоване тестування ОСТАТОЧНО
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.443</div>
+  <div class="version-footer">Money Tree · Rev 2.32.444</div>
 </div>
   </div>
 </div>
@@ -1663,16 +1663,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.443"></script>
-<script src="./js/util-date.js?v=2.32.443"></script>
-<script src="./js/util-safe.js?v=2.32.443"></script>
-<script src="./js/util-misc.js?v=2.32.443"></script>
-<script src="./js/diag.js?v=2.32.443"></script>
-<script src="./js/shell.js?v=2.32.443"></script>
-<script src="./js/structure.js?v=2.32.443"></script>
-<script src="./js/analytics.js?v=2.32.443"></script>
-<script src="./js/payments.js?v=2.32.443"></script>
-<script src="./js/sheets.js?v=2.32.443"></script>
+<script src="./js/util-format.js?v=2.32.444"></script>
+<script src="./js/util-date.js?v=2.32.444"></script>
+<script src="./js/util-safe.js?v=2.32.444"></script>
+<script src="./js/util-misc.js?v=2.32.444"></script>
+<script src="./js/diag.js?v=2.32.444"></script>
+<script src="./js/shell.js?v=2.32.444"></script>
+<script src="./js/structure.js?v=2.32.444"></script>
+<script src="./js/analytics.js?v=2.32.444"></script>
+<script src="./js/payments.js?v=2.32.444"></script>
+<script src="./js/sheets.js?v=2.32.444"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6829,7 +6829,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.443';
+const APP_VERSION = '2.32.444';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -10974,6 +10974,7 @@ async function addExpenseCore(){
   expenses.unshift(rec);
   reportSaveResult(await saveExpenses());
   pushExpenseRecordPilot(rec); // Rev #30 (6D.5) — не блокуючий, push ОДНОГО щойно доданого запису
+  draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
   resetExpenseForm(); populateMonths(); renderAll();
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
   return true;
@@ -11232,23 +11233,30 @@ function flashField(id){ const el=document.getElementById(id); el.style.borderCo
    коректно трактують відсутній ключ як "чернетки нема"), формат/ключ не
    змінені. */
 const LS_KEY_DRAFT = 'budget_expense_draft_v1';
-function saveExpenseDraft(){
+// Rev 2.32.444 (DRAFT-HINT): вміст чернетки з живої форми (спільний для збереження й копії перед «Очистити»).
+function collectExpenseDraft(){
   const nameEl = document.getElementById('expfielda7');
   const amountEl = document.getElementById('f-amount');
-  if(!nameEl || !amountEl) return;
-  const name = nameEl.value;
-  const amount = amountEl.value;
-  if(!name.trim() && !amount.trim()){ clearExpenseDraft(); return; }
-  const draft = {
-    name, amount,
+  if(!nameEl || !amountEl) return null;
+  return {
+    name: nameEl.value, amount: amountEl.value,
     date: document.getElementById('f-date').value,
     category: document.getElementById('f-category').value,
     subcategory: document.getElementById('f-subcategory').value,
     manualCat: document.getElementById('f-category').classList.contains('manual-flag'),
     manualSub: document.getElementById('f-subcategory').classList.contains('manual-flag'),
-    linkedInstallmentIdx: (typeof confirmedInstallmentLinkIdx !== 'undefined') ? confirmedInstallmentLinkIdx : -1,
-    savedAt: Date.now()
+    linkedInstallmentIdx: (typeof confirmedInstallmentLinkIdx !== 'undefined') ? confirmedInstallmentLinkIdx : -1
   };
+}
+function hideDraftHint(){ const hint = document.getElementById('draft-restored-hint'); if(hint) hint.classList.remove('show'); }
+// keepAt (необов'язковий): зберегти початковий час чернетки (відновлення не «омолоджує» її, інакше строк 7 днів ніколи б не спрацював).
+function saveExpenseDraft(keepAt){
+  const draft = collectExpenseDraft();
+  if(!draft) return;
+  // Rev 2.32.444 (DRAFT-HINT): форму спорожнено вручну — чернетки нема й плашка «Відновлено…» теж зникає
+  if(!draft.name.trim() && !draft.amount.trim()){ clearExpenseDraft(); hideDraftHint(); return; }
+  draftUndoSnapshot = null; // нове введення скасовує «Повернути» (нижче)
+  draft.savedAt = (typeof keepAt === 'number' && keepAt > 0) ? keepAt : Date.now();
   localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft));
 }
 function clearExpenseDraft(){ localStorage.removeItem(LS_KEY_DRAFT); }
@@ -11260,6 +11268,28 @@ function hasExpenseDraft(){
     return !!(d && (String(d.name||'').trim() || String(d.amount||'').trim()));
   }catch(e){ return false; }
 }
+// Rev 2.32.444 (DRAFT-HINT): вік чернетки. Строк 7 діб (savedAt старший — не відновлюємо, без плашки); без savedAt — як раніше (не застаріла).
+const DRAFT_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+function draftExpired(savedAt, nowMs){
+  const t = Number(savedAt);
+  if(!isFinite(t) || t <= 0) return false;
+  return (nowMs == null ? Date.now() : nowMs) - t > DRAFT_MAX_AGE_MS;
+}
+// Текст плашки за віком за київським календарним днем: сьогодні / учора з годиною (за Києвом) / старше з датою «Д міс.».
+function draftHintText(savedAt, nowMs){
+  const t = Number(savedAt);
+  const base = 'Відновлено незбережений запис';
+  if(!isFinite(t) || t <= 0) return base;
+  const now = nowMs == null ? Date.now() : nowMs;
+  const day = kyivTodayISO(new Date(t)), today = kyivTodayISO(new Date(now));
+  if(day >= today) return base;
+  if(day === shiftDate(today, -1)){
+    let hm = '';
+    try{ hm = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t)); }catch(e){ hm = ''; }
+    return 'Незбережений запис від учора' + (hm ? ', ' + hm : '');
+  }
+  return 'Незбережений запис від ' + formatTrashShortDate(day);
+}
 // Відновлення викликається один раз при старті застосунку (див. кінець
 // скрипта) — форма "Витрати" не є активною вкладкою за замовчуванням, але
 // поля заповнюються одразу, щоб при першому переході на цю вкладку (і в
@@ -11269,6 +11299,11 @@ function restoreExpenseDraft(){
   let draft;
   try{ draft = JSON.parse(localStorage.getItem(LS_KEY_DRAFT) || 'null'); }catch(e){ draft = null; }
   if(!draft || (!String(draft.name||'').trim() && !String(draft.amount||'').trim())) return;
+  if(draftExpired(draft.savedAt)){ clearExpenseDraft(); return; } // Rev 2.32.444 (DRAFT-HINT): старша за 7 діб — відкидаємо без плашки
+  applyExpenseDraft(draft, draftHintText(draft.savedAt), draft.savedAt);
+}
+// Rev 2.32.444 (DRAFT-HINT): заповнення форми з чернетки (відновлення при старті й «Повернути» після «Очистити»).
+function applyExpenseDraft(draft, hintText, keepAt){
   document.getElementById('expfielda7').value = draft.name || '';
   document.getElementById('f-amount').value = draft.amount || '';
   if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
@@ -11287,17 +11322,33 @@ function restoreExpenseDraft(){
     pendingInstallmentMatchIndices = [];
     renderInstallmentLinkHint();
   }
+  const txt = document.getElementById('draft-restored-text'); if(txt) txt.textContent = hintText || 'Відновлено незбережений запис';
   const hint = document.getElementById('draft-restored-hint');
   if(hint) hint.classList.add('show');
   hideNameSuggestions(); // onNameInput() вище міг відкрити список — поле ще не в фокусі
-  saveExpenseDraft(); // фіксуємо фінальний стан (категорію/прив'язку) у сховищі
+  saveExpenseDraft(keepAt); // фіксуємо фінальний стан (категорію/прив'язку) у сховищі; час чернетки зберігається
+}
+// Rev 2.32.444 (DRAFT-HINT): копія чернетки в пам'яті на 5 с після «Очистити»: тост «Чернетку видалено» з кнопкою «Повернути». Інша вкладка, нове введення чи збереження витрати скасовують повернення.
+let draftUndoSnapshot = null; // { draft, at }
+const DRAFT_UNDO_MS = 5000;
+function draftUndoInvalidate(){ draftUndoSnapshot = null; }
+function undoDiscardExpenseDraft(){
+  const snap = draftUndoSnapshot; draftUndoSnapshot = null;
+  if(!snap || Date.now() - snap.at > DRAFT_UNDO_MS + 1000) return false;
+  applyExpenseDraft(snap.draft, 'Відновлено незбережений запис', Date.now());
+  return true;
 }
 function discardExpenseDraft(){
+  const live = collectExpenseDraft();
+  const had = !!(live && (live.name.trim() || live.amount.trim()));
   clearExpenseDraft();
   resetExpenseForm();
   resetVytratyDateToToday();
-  const hint = document.getElementById('draft-restored-hint');
-  if(hint) hint.classList.remove('show');
+  hideDraftHint();
+  if(had){
+    draftUndoSnapshot = { draft: live, at: Date.now() };
+    showToast({ kind: 'info', icon: 'info', title: 'Чернетку видалено', actionLabel: 'Повернути', durationMs: DRAFT_UNDO_MS, onAction: function(){ undoDiscardExpenseDraft(); } });
+  }
 }
 // Rev 2.1.3 — дата НЕ скидається тут навмисно: якщо вносиш кілька витрат за
 // позавчора підряд, дата має лишатись позавчорашньою після кожного збереження.

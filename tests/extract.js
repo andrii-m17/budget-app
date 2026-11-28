@@ -139,6 +139,7 @@ function buildSandbox(globals, names){
     + "if(typeof suggestHandledRow === 'undefined') var suggestHandledRow = null;"
     + "if(typeof suggestHandledTouchIds === 'undefined') var suggestHandledTouchIds = [];"
     + "if(typeof pushHighlightHandle === 'undefined') var pushHighlightHandle = null;"
+    + "if(typeof draftUndoInvalidate === 'undefined') var draftUndoInvalidate = function(){};" // Rev 2.32.444 (DRAFT-HINT): addExpenseCore скасовує «Повернути» чернетку
     + "if(typeof motionReduced === 'undefined') var motionReduced = function(){ return true; };"
     + "if(typeof recBgOn === 'undefined') var recBgOn = false;" // Rev 2.32.260 (REC-1): самописець у sandbox вимкнений; recOn/recTrigger — заглушки (власні тести REC підставляють справжні)
     + "if(typeof recOn === 'undefined') var recOn = function(){ try{ return !!(typeof debugRecordingActive !== 'undefined' && debugRecordingActive); }catch(e){ return false; } };"

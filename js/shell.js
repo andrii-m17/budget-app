@@ -1137,6 +1137,7 @@ function playTabIconAnim(tab, on){
   return true;
 }
 function performSwitchTab(tab, opts){
+  if(typeof draftUndoInvalidate === 'function' && tab !== lastActiveTab) draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): після переходу на іншу вкладку «Повернути» чернетку неможливе
   // Rev 2.24.0 (M1) — попередня вкладка (для переходу й збереження прокрутки); незавершений перехід дозавершуємо одразу.
   // ВАЖЛИВО: прокрутку й позицію вихідної вкладки знімаємо ДО будь-яких змін DOM: шапка (.top з month-pill) лежить у тому самому #main-col,
   // і зміна її висоти (updatePageHeader) через scroll anchoring зсуває scrollTop (Аналітика→Сервіс: 500 → 448).
