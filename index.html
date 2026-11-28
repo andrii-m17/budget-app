@@ -9262,7 +9262,10 @@ async function runSyncCheck(reason, o){
   const results = {};
   if(plan.profiles) results.profiles = o.profilesLoaded ? true : await refreshSyncProfiles();
   syncFullDirty = false;
-  const changedTables = await runSyncPulls(plan.tables, results, plan.full ? { full: true } : undefined); // Rev 2.32.99/100 (PAGING-1 Rev B): повна звірка (F1) для таблиць із маркером; режим передається параметром, а не глобальним прапорцем
+  let changedTables;
+  try{ changedTables = await runSyncPulls(plan.tables, results, plan.full ? { full: true } : undefined); // Rev 2.32.99/100 (PAGING-1 Rev B): повна звірка (F1) для таблиць із маркером; режим передається параметром, а не глобальним прапорцем
+  }catch(e){ rtTables.forEach(function(t){ syncRtTables.add(t); }); throw e; } // Rev 2.32.445 (RT-GAP): виняток під час завантаження — таблиці з подій Realtime не губимо
+  (plan.rt || []).forEach(function(t){ if(results[t] !== true) syncRtTables.add(t); }); // невдале завантаження rt-таблиці (голова не змінилась) повторюється наступною перевіркою
   // Перепис id довідникових доменів і push «брудних» записів: частина повної звірки; поза нею — лише коли є що відправляти (офлайн-правки)
   if(reason !== 'realtime' && (plan.full || nameDomainsHaveDirty())){
     // Rev 2.32.188 (CENSUS-GATE): перепис id (5 таблиць, SELECT id постранично) лише у повній звірці; поза нею «брудні» записи просто надсилаються, а застарілий cloudId ловить сам push (UPDATE → 0 рядків → самозцілення). Раніше перепис ішов на кожну перевірку, поки хоч один запис «брудний» (стійко через осиротілих), хоча голови не змінились. Ризик: застарілий id «чистого» запису дочекається повної звірки (≤ 24 год або purged_at).

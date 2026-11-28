@@ -103,3 +103,21 @@ test('повторний SUBSCRIBED у межах 5 с не дає другої 
   await expect.poll(() => page.evaluate((i) => { const e = expenses.find(x => x.id === i); return !e || !!e.deletedAt; }, id), { timeout: 8000 }).toBe(true);
 });
 
+
+test('невдале завантаження rt-таблиці (голова незмінна) повторюється наступною перевіркою, а не губиться', async ({ page }) => {
+  await boot(page);
+  await page.waitForTimeout(5200);
+  await page.evaluate(() => {
+    window.__origPull = pullTableForSync; window.__failOnce = true;
+    pullTableForSync = async function(t, o){ if (window.__failOnce && t === 'expenses') { window.__failOnce = false; return { ok: false, changed: 0 }; } return window.__origPull(t, o); };
+    const rows = MockCloud.state.tables.expenses;
+    const head = rows.reduce((m, r) => (r.updated_at > m ? r.updated_at : m), '');
+    const older = new Date(Date.parse(head) - 500).toISOString();
+    rows.push(Object.assign({}, rows[0], { id: 'late-0000-0000-0000-000000000004', amount: 8006, updated_at: older, created_at: older, deleted_at: null }));
+    scheduleRealtimeSyncCheck('expenses');
+  });
+  await page.waitForTimeout(3500);
+  expect(await amountOf(page, 'late-0000-0000-0000-000000000004')).toBe(null); // перше завантаження «впало»
+  await page.evaluate(() => syncCheck('push', { force: true })); // будь-яка наступна перевірка
+  await expect.poll(() => amountOf(page, 'late-0000-0000-0000-000000000004'), { timeout: 8000 }).toBe(8006);
+});

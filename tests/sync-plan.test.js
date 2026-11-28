@@ -213,7 +213,6 @@ test('K3 №10: холодний старт зі збереженого стан
 // Rev 2.32.445 (RT-GAP, B): таблиця з події Realtime тягнеться за незміненої голови; рівно одна таблиця (без залежних); невідомі й уже заплановані не дублюються
 test('planSync rtTables: подія таблиці при незмінній голові додає лише цю таблицю (rt), без залежних; дублі й невідомі ігноруються', function(){
   const ctx = make();
-  const heads = ctx.emptySyncSeen ? null : null;
   const seenH = { categories: 'A', subcategories: 'A', dictionary: 'A', bank_accounts: 'A', installment_accounts: 'A', hidden_entities: 'A', expenses: 'A', incomes: 'A', debts: 'A' };
   const mkHeads = function(t){ return { tables: Object.assign({}, seenH, t || {}), members_hash: 'm', family_hash: 'f', purged_at: null }; };
   const seen = { familyId: 'fam', tables: Object.assign({}, seenH), membersHash: 'm', familyHash: 'f', purgedAt: null, lastFullAt: 1000, needFull: null };

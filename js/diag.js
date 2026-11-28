@@ -466,7 +466,7 @@ const DEBUG_EVENT_ALLOWLIST = [
   // Rev 2.23.23 (6D.192, Ревізія D) — "Видалені дані": trashType (НЕ `type` — воно вже тип самої події), ok, count; без назв і сум.
   'trashType', 'ok', 'count',
   // Rev 2.32.2 (E1) — edit-session: event (open/close/blocked), reason (тригер), dirty (були незбережені зміни); без значень полів.
-  'event', 'reason', 'dirty',
+  'event', 'reason', 'rtTables', 'dirty',
   // Rev 2.32.4 (T2) — account-purge: kind (bank/installment/month-record), debts (скільки місячних записів), unlinkedExpenses (скільки витрат втратили прив’язку); без назв і сум.
   'debts', 'unlinkedExpenses',
   // Rev 2.32.5 (E1b) — edit-session event=restored: scrolled (чи довелось прокручувати картку редагування у видиму область).
