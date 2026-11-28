@@ -28,6 +28,7 @@ export const DELIVERY: Record<string, { ttl: number; urgency: Urgency }> = {
   "daily-expense-reminder": { ttl: 6 * 3600, urgency: "high" },
   "installment-deadline": { ttl: 12 * 3600, urgency: "high" },
   "monthly-debt-reminder": { ttl: 12 * 3600, urgency: "high" },
+  "card-deadline": { ttl: 12 * 3600, urgency: "high" }, // v19 (CARD-DUE): нагадування про платіж за карткою
   "backup-reminder": { ttl: 24 * 3600, urgency: "normal" },
   "mono-inbox": { ttl: 12 * 3600, urgency: "high" },
   "other-actor-summary": { ttl: 6 * 3600, urgency: "normal" },
