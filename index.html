@@ -71,7 +71,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.445"><link rel="stylesheet" href="./css/app.css?v=2.32.445"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.446"><link rel="stylesheet" href="./css/app.css?v=2.32.446"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.445</div>
+  <div class="version-footer">Money Tree · Rev 2.32.446</div>
 </div>
   </div>
 </div>
@@ -1663,16 +1663,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.445"></script>
-<script src="./js/util-date.js?v=2.32.445"></script>
-<script src="./js/util-safe.js?v=2.32.445"></script>
-<script src="./js/util-misc.js?v=2.32.445"></script>
-<script src="./js/diag.js?v=2.32.445"></script>
-<script src="./js/shell.js?v=2.32.445"></script>
-<script src="./js/structure.js?v=2.32.445"></script>
-<script src="./js/analytics.js?v=2.32.445"></script>
-<script src="./js/payments.js?v=2.32.445"></script>
-<script src="./js/sheets.js?v=2.32.445"></script>
+<script src="./js/util-format.js?v=2.32.446"></script>
+<script src="./js/util-date.js?v=2.32.446"></script>
+<script src="./js/util-safe.js?v=2.32.446"></script>
+<script src="./js/util-misc.js?v=2.32.446"></script>
+<script src="./js/diag.js?v=2.32.446"></script>
+<script src="./js/shell.js?v=2.32.446"></script>
+<script src="./js/structure.js?v=2.32.446"></script>
+<script src="./js/analytics.js?v=2.32.446"></script>
+<script src="./js/payments.js?v=2.32.446"></script>
+<script src="./js/sheets.js?v=2.32.446"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6829,7 +6829,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.445';
+const APP_VERSION = '2.32.446';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23141,6 +23141,7 @@ function handleKeyboardFieldFocusSettle(){
     // після того, як шторка приземлилась, а не одночасно з focusout.
     setDrawerKeyboardBackgroundLock(false);
     exitKbSheet(true);
+    kbOpenReleaseIfIdle('focusout'); // Rev 2.32.446 (KB-TABBAR): вихід через фон — висота вже повна, а виходу зі шторки (що знімав би kb-open) нема
   }else if(!isFieldInsideDrawer(active)){
     setDrawerKeyboardBackgroundLock(false);
     exitKbSheet(false);
@@ -23527,6 +23528,19 @@ window.addEventListener('focus', function(){
 });
 window.addEventListener('blur', function(){ kbBlurSnapOnBlur(); kbShotCancel(); kbWinDiag('kb-win-blur'); });
 document.addEventListener('visibilitychange', function(){ kbWinDiag('kb-visibility'); });
+// Rev 2.32.446 (KB-TABBAR, запис MT-1129-1782): після повернення з іншого застосунку body.kb-open лишався, таббару не було 2–6 с. Порядок подій при виході: window blur -> iOS ховає клавіатуру (vv до повної висоти, фокус ще в полі, vv-resize його ігнорує, KB-5b) -> hidden (kb-bg-reset блюрить поле) -> focusout: зміни висоти після focusout уже нема, тож vv-resize клас не знімав, а settle без шторки (kbSheetActive false) не знімає його взагалі. Тепер kb-open знімається, коли: клас стоїть, нема ні шторки (kbSheetActive), ні keep-lift (kbKeep), ні проксі, фокусу в полі вводу нема й висота екрана вже «клавіатура закрита». Звичайне закриття (focusout до зміни висоти) не зачеплене: висота ще мала, умова не виконується, клас знімає vv-resize як раніше. Викликається з settle (focusout), kb-bg-reset і visibilitychange -> visible.
+function kbOpenReleaseIfIdle(why){
+  try{
+    if(!document.body.classList.contains('kb-open')) return false;
+    if(kbKeep || kbProxyActive || kbSheetActive) return false; // шторка і keep-lift (KB-RESUME) мають власні шляхи
+    if(kbFocusInTextField()) return false;
+    const vv = window.visualViewport, vvH = vv ? vv.height : window.innerHeight, baseVh = getBaseViewportHeight();
+    if(!isKeyboardLikelyClosed(baseVh, vvH)) return false;
+    document.body.classList.remove('kb-open');
+    captureDebugGeometry('kb-open-released', { kbReleaseVvH: Math.round(vvH), kbReleaseBaseVh: Math.round(baseVh), kbReleaseWhy: why });
+    return true;
+  }catch(e){ return false; }
+}
 // Rev 2.32.258 (KB-5a): згортання застосунку (свайп додому, інший застосунок) лишало поле «у фокусі» без клавіатури — після повернення дотик у те саме поле клавіатуру не відкривав (фокус уже там), лише другий перехід. Тепер при visibilitychange:hidden і pagehide фокус знімається з поля і конвеєр клавіатури скидається тим самим шляхом, що звичайне закриття (blur → handleKeyboardFieldFocusSettle: лок фону, exitKbSheet, kb-open). Спільна зміна для всіх форм. Ризик: якщо iOS позначає сторінку прихованою під час Face ID/панелі паролів, фокус там теж знімуть — діагностика kb-visibility покаже (KB-3). Альтернатива (лишати фокус) відтворює збій.
 function kbResetOnBackground(why){
   try{
@@ -23547,9 +23561,10 @@ function kbResetOnBackground(why){
     if(had && typeof a.blur === 'function') a.blur();
     if(kbHideTimeout){ clearTimeout(kbHideTimeout); kbHideTimeout = null; }
     handleKeyboardFieldFocusSettle();
+    kbOpenReleaseIfIdle('bg-reset'); // Rev 2.32.446 (KB-TABBAR)
   }catch(e){}
 }
-document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbResetOnBackground('hidden'); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbResetOnBackground('hidden'); else if(document.visibilityState === 'visible') kbOpenReleaseIfIdle('visible'); }); // Rev 2.32.446 (KB-TABBAR): повернення — таббар у першому кадрі
 window.addEventListener('pagehide', function(){ kbResetOnBackground('pagehide'); });
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ kbBlurSnapNote(); kbWinDiag('kb-vv-resize'); });
 if(window.visualViewport){

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const SRC = require('./extract').readIndexWithCss();
 test('KB-5a: visibilitychange:hidden і pagehide викликають kbResetOnBackground', function(){
-  assert.match(SRC, /document\.addEventListener\('visibilitychange', function\(\)\{ if\(document\.visibilityState === 'hidden'\) kbResetOnBackground\('hidden'\); \}\);/);
+  assert.match(SRC, /document\.addEventListener\('visibilitychange', function\(\)\{ if\(document\.visibilityState === 'hidden'\) kbResetOnBackground\('hidden'\); else if\(document\.visibilityState === 'visible'\) kbOpenReleaseIfIdle\('visible'\); \}\);/);
   assert.match(SRC, /window\.addEventListener\('pagehide', function\(\)\{ kbResetOnBackground\('pagehide'\); \}\);/);
 });
 test('KB-5a: скидання знімає фокус і закриває конвеєр тим самим шляхом, що звичайний focusout', function(){
