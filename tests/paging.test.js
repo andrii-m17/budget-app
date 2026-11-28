@@ -107,13 +107,13 @@ test('PAGING-1 №3: рядки змінюються на сервері під 
   assert.equal(lastSeen[moved.id].amount, 999999, 'остання версія зміненого рядка отримана');
   assert.ok(ids.length >= 1200 && ids.length <= 1202, 'дублі лише для змінених рядків');
 });
-test('PAGING-1: дельта від маркера бере лише новіші (gte маркер − 2 с) і теж сторінкує', async function(){
+test('PAGING-1: дельта від маркера бере лише новіші (gte маркер − 10 с) і теж сторінкує', async function(){
   const st = serverWith(1500);
   const marker = st.tables.expenses[1000].updated_at;
   const { res, log } = await load(st, null, marker);
   assert.ok(/gte\.2026-/.test(decodeURIComponent(log[0])));
-  assert.equal(res.data.length, 1500 - 1000 + 2, 'від маркера − 2 с: рядок маркера й попередні 2 с');
-  assert.ok(res.data.every(function(r){ return r.updated_at >= '2026-01-01T00:16:38' ; }));
+  assert.equal(res.data.length, 1500 - 1000 + 10, 'від маркера − 10 с: рядок маркера й попередні 10 с');
+  assert.ok(res.data.every(function(r){ return r.updated_at >= '2026-01-01T00:16:30' ; }));
 });
 test('PAGING-1 №4: набір large (5000 витрат) з обмеженням 1000 завантажується повністю', async function(){
   const st = M.createState(M.generateFixture('large', { anchor: '2026-10-15', seed: 1 }));

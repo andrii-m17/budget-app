@@ -87,7 +87,7 @@ test('№8 рядок зі старим updated_at, якого немає лок
   const r = await e.c.fetchDeltaRows(cl, 'expenses', 'id,updated_at,deleted_at,amount', 'expenses', { full: true });
   assert.deepEqual(j(r.data.map(x => x.id)), [ID(3)]);
   // той самий сценарій у дельта-режимі: нічого (мітка пізніше за updated_at)
-  const e2 = env({ expenses: [loc(1), loc(2)], getSyncMarker: () => U(2) });
+  const e2 = env({ expenses: [loc(1), loc(2)], getSyncMarker: () => U(30) }); // Rev 2.32.445: перекриття 10 с, тож «заднім числом» — з відривом більше за 10 с
   const r2 = await e2.c.fetchDeltaRows(fakeClient({ expenses: server }), 'expenses', 'id,updated_at,deleted_at,amount', 'expenses');
   assert.ok(!r2.data.some(x => x.id === ID(3)), 'дельта не бачить рядок заднім числом');
 });

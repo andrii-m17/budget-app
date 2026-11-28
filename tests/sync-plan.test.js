@@ -123,20 +123,20 @@ test('shouldCheckHeads: мінімальний інтервал 30 с, сило�
   assert.equal(ctx.shouldCheckHeads(T0 + 1, T0, true), true);
   assert.equal(ctx.shouldCheckHeads(T0 - 5, T0, false), true);   // годинник відкотився
 });
-test('syncDeltaFrom: мітка − 2 с; без мітки / некоректна — без змін', function(){
+test('syncDeltaFrom: мітка − 10 с (Rev 2.32.445, RT-GAP); без мітки / некоректна — без змін', function(){
   const ctx = make();
-  assert.equal(ctx.syncDeltaFrom('2026-10-15T10:00:05.000Z'), '2026-10-15T10:00:03.000Z');
-  assert.equal(ctx.syncDeltaFrom('2026-10-15T10:00:01.500+00:00'), '2026-10-15T09:59:59.500Z');
+  assert.equal(ctx.syncDeltaFrom('2026-10-15T10:00:05.000Z'), '2026-10-15T09:59:55.000Z');
+  assert.equal(ctx.syncDeltaFrom('2026-10-15T10:00:01.500+00:00'), '2026-10-15T09:59:51.500Z');
   assert.equal(ctx.syncDeltaFrom(null), null);
   assert.equal(ctx.syncDeltaFrom('сміття'), 'сміття');
 });
-test('applySyncMarker: .gte від мітки − 2 с', function(){
+test('applySyncMarker: .gte від мітки − 10 с', function(){
   const ctx = make();
   ctx.setSyncMarker('expenses', '2026-10-15T10:00:05.000Z');
   let got = null;
   const q = { gte: function(c, v){ got = [c, v]; return q; } };
   ctx.applySyncMarker(q, 'expenses');
-  assert.deepEqual(got, ['updated_at', '2026-10-15T10:00:03.000Z']);
+  assert.deepEqual(got, ['updated_at', '2026-10-15T09:59:55.000Z']);
   got = null; ctx.applySyncMarker(q, 'incomes');
   assert.equal(got, null);                          // немає мітки — повний запит
 });
@@ -209,3 +209,32 @@ test('K3 №10: холодний старт зі збереженого стан
   const p2 = ctx.planSync(heads({ tables: { expenses: 'e2' } }), reloaded, T0 + 25 * 3600 * 1000, {});
   assert.equal(p2.full, 'periodic'); assert.equal(p2.tables.length, 9);
 });
+
+// Rev 2.32.445 (RT-GAP, B): таблиця з події Realtime тягнеться за незміненої голови; рівно одна таблиця (без залежних); невідомі й уже заплановані не дублюються
+test('planSync rtTables: подія таблиці при незмінній голові додає лише цю таблицю (rt), без залежних; дублі й невідомі ігноруються', function(){
+  const ctx = make();
+  const heads = ctx.emptySyncSeen ? null : null;
+  const seenH = { categories: 'A', subcategories: 'A', dictionary: 'A', bank_accounts: 'A', installment_accounts: 'A', hidden_entities: 'A', expenses: 'A', incomes: 'A', debts: 'A' };
+  const mkHeads = function(t){ return { tables: Object.assign({}, seenH, t || {}), members_hash: 'm', family_hash: 'f', purged_at: null }; };
+  const seen = { familyId: 'fam', tables: Object.assign({}, seenH), membersHash: 'm', familyHash: 'f', purgedAt: null, lastFullAt: 1000, needFull: null };
+  const now = 2000;
+  assert.deepEqual(JSON.parse(JSON.stringify(ctx.planSync(mkHeads(), seen, now, {}).tables)), [], 'без події — нічого');
+  const p1 = ctx.planSync(mkHeads(), seen, now, { rtTables: ['expenses'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(p1.tables)), ['expenses']); assert.deepEqual(JSON.parse(JSON.stringify(p1.rt)), ['expenses']);
+  const p2 = ctx.planSync(mkHeads(), seen, now, { rtTables: ['installment_accounts'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(p2.tables)), ['installment_accounts'], 'залежні (debts, expenses…) не додаються: подія тягне лише свою таблицю');
+  const p3 = ctx.planSync(mkHeads({ expenses: 'B' }), seen, now, { rtTables: ['expenses', 'expenses', 'incomes', 'нема-такої'] });
+  assert.deepEqual(JSON.parse(JSON.stringify(p3.tables)), ['expenses', 'incomes']); assert.deepEqual(JSON.parse(JSON.stringify(p3.rt)), ['incomes'], 'expenses уже в плані через голову');
+  assert.equal(ctx.planSync(mkHeads(), seen, now, { rtTables: [] }).rt, null);
+  assert.equal(ctx.planSync(mkHeads(), Object.assign({}, seen, { lastFullAt: 0 }), now, { rtTables: ['expenses'] }).full, 'cold', 'повна звірка не зачеплена');
+});
+test('RT-GAP (A): subscribe із статусом — SUBSCRIBED запускає syncCheck(rt-subscribed) не частіше разу на 5 с; CHANNEL_ERROR/TIMED_OUT — у самописець; подія передає таблицю', function(){
+  const SRC = require('./extract').readIndexWithCss();
+  assert.match(SRC, /channel\.subscribe\(function\(status\)\{\s*if\(status === 'SUBSCRIBED'\)\{\s*const nowMs = Date\.now\(\);\s*if\(rtSubscribedAt && nowMs - rtSubscribedAt < RT_SUBSCRIBED_MIN_MS\) return;\s*rtSubscribedAt = nowMs;\s*syncDiag\('rt-status', \{ reason: 'subscribed' \}\);\s*syncCheck\('rt-subscribed', \{ force: true \}\);/);
+  assert.match(SRC, /status === 'CHANNEL_ERROR' \|\| status === 'TIMED_OUT'\)\{\s*syncDiag\('rt-status', \{ reason: String\(status\)\.toLowerCase\(\) \}\);/);
+  assert.match(SRC, /scheduleRealtimeSyncCheck\(domain\.table\);/);
+  assert.match(SRC, /const rtTables = Array\.from\(syncRtTables\); syncRtTables\.clear\(\);/);
+  assert.match(SRC, /const RT_SUBSCRIBED_MIN_MS = 5000;/);
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'diag.js'), 'utf8'), /const REC_ALLOWED_TYPES = \[[^\]]*'rt-status'/);
+});
+

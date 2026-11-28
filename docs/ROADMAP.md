@@ -14952,3 +14952,9 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Тести: `tests/draft-hint.test.js` (+5), `e2e/draft-hint.spec.js` (+7 WebKit).
 - Перевірити на iPhone: закрити застосунок із незбереженим записом і відкрити (плашка з текстом за віком); стерти назву й суму з відкритою клавіатурою (плашка зникає); «Очистити» → «Повернути».
 
+## 32.512. Rev 2.32.445 — RT-GAP: зміна з іншого пристрою не губиться (клас C; не запушено)
+- Що: A) `channel.subscribe(status)`: на кожен `SUBSCRIBED` (перший і після повторного підключення) — `syncCheck('rt-subscribed', { force: true })`, не частіше разу на 5 с (`RT_SUBSCRIBED_MIN_MS`); `CHANNEL_ERROR`/`TIMED_OUT` — у самописець (тип `rt-status`, ключ `reason`). B) подія Realtime передає назву своєї таблиці (`scheduleRealtimeSyncCheck(table)` → `syncRtTables`), `planSync(…, { rtTables })` додає її в план навіть за незмінної голови (`plan.rt`, причина `rt-event`; після розкриття залежних, тож рівно один GET своєї таблиці). C) перекриття курсора дельти 2 → 10 с (`SYNC_DELTA_OVERLAP_MS`). D (серверний `clock_timestamp()`) не потрібен (рішення чату).
+- Чому: RT-GAP Крок 0 (`docs/reports/RT-GAP-step0.md`): H1 (між звіркою й SUBSCRIBED подія не приходить, перевірка після підписки не робилась), H2 (пізній коміт із `updated_at` ≤ голови не планувався).
+- Тести: `e2e/rt-gap.spec.js` (7: контроль, H1, H2, X2, X3, C, повторний SUBSCRIBED і надгробок), `tests/sync-plan.test.js` (+2), оновлено очікування перекриття (sync-plan, paging, pilot-repository, full-reconcile).
+- Перевірити на iPhone: правка з другого телефона одразу після відкриття першого доходить без ручного оновлення.
+
