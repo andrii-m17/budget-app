@@ -205,3 +205,7 @@
 - Не шлеться, якщо в записі картки за місяць платежу `min_payment_done = true` або `balance = 0`, а також для прихованої картки.
 - Клієнт (Rev 2.32.443): маршрут на «Борги» з підсвіткою карток (`bankId` / `bankIds`); `DELIVERY['card-deadline']` у функції `send-push-notification` (12 год, високий пріоритет).
 
+## Тестовий проєкт: pg_net, pg_cron і секрет (29.11)
+- На тестовому проєкті увімкнено розширення `pg_net` і `pg_cron`; є власний `push_cron_secret` (у vault тестового проєкту, не копія робочого). **Розкладів (cron-завдань) на тестовому проєкті немає.**
+- Тестові серії сповіщень (TEST-PUSH) прибрано з обох проєктів: `start_test_push_series`, `run_test_push_series`, таблиця `push_test_series` (міграція `supabase/migrations/20261129000000_test_push_cleanup.sql`). `send-test-push` цим не змінювалась.
+
