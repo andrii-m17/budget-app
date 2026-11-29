@@ -94,3 +94,12 @@ test('X4: «Повернути» відновлює категорію, підк
   const after = await page.evaluate(() => ({ cat: document.getElementById('f-category').value, sub: document.getElementById('f-subcategory').value, link: confirmedInstallmentLinkIdx, manual: document.getElementById('f-category').classList.contains('manual-flag'), amount: document.getElementById('f-amount').value }));
   expect(after.cat).toBe(before.cat); expect(after.sub).toBe(before.sub); expect(after.link).toBe(0); expect(after.manual).toBe(true); expect(after.amount).toBe('300');
 });
+
+test('DRAFT-HINT-2: тост «Повернути» зникає, коли повернення неможливе (інша вкладка); «Повернути» після зникнення нічого не ламає', async ({ page }) => {
+  await boot(page, Object.assign({}, base, { ageMs: 60 * 1000 }));
+  await page.evaluate(() => discardExpenseDraft());
+  await expect(page.locator('.success-toast')).toContainText('Чернетку видалено');
+  await page.evaluate(() => switchTab('analytics'));
+  await expect(page.locator('.success-toast')).toHaveCount(0, { timeout: 3000 });
+  expect(await page.evaluate(() => undoDiscardExpenseDraft())).toBe(false);
+});

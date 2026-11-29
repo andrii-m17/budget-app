@@ -71,7 +71,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.446"><link rel="stylesheet" href="./css/app.css?v=2.32.446"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.447"><link rel="stylesheet" href="./css/app.css?v=2.32.447"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.446</div>
+  <div class="version-footer">Money Tree · Rev 2.32.447</div>
 </div>
   </div>
 </div>
@@ -1663,16 +1663,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.446"></script>
-<script src="./js/util-date.js?v=2.32.446"></script>
-<script src="./js/util-safe.js?v=2.32.446"></script>
-<script src="./js/util-misc.js?v=2.32.446"></script>
-<script src="./js/diag.js?v=2.32.446"></script>
-<script src="./js/shell.js?v=2.32.446"></script>
-<script src="./js/structure.js?v=2.32.446"></script>
-<script src="./js/analytics.js?v=2.32.446"></script>
-<script src="./js/payments.js?v=2.32.446"></script>
-<script src="./js/sheets.js?v=2.32.446"></script>
+<script src="./js/util-format.js?v=2.32.447"></script>
+<script src="./js/util-date.js?v=2.32.447"></script>
+<script src="./js/util-safe.js?v=2.32.447"></script>
+<script src="./js/util-misc.js?v=2.32.447"></script>
+<script src="./js/diag.js?v=2.32.447"></script>
+<script src="./js/shell.js?v=2.32.447"></script>
+<script src="./js/structure.js?v=2.32.447"></script>
+<script src="./js/analytics.js?v=2.32.447"></script>
+<script src="./js/payments.js?v=2.32.447"></script>
+<script src="./js/sheets.js?v=2.32.447"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6829,7 +6829,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.446';
+const APP_VERSION = '2.32.447';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -11279,7 +11279,7 @@ function saveExpenseDraft(keepAt){
   if(!draft) return;
   // Rev 2.32.444 (DRAFT-HINT): форму спорожнено вручну — чернетки нема й плашка «Відновлено…» теж зникає
   if(!draft.name.trim() && !draft.amount.trim()){ clearExpenseDraft(); hideDraftHint(); return; }
-  draftUndoSnapshot = null; // нове введення скасовує «Повернути» (нижче)
+  draftUndoInvalidate(); // нове введення скасовує «Повернути» (і ховає його тост)
   draft.savedAt = (typeof keepAt === 'number' && keepAt > 0) ? keepAt : Date.now();
   localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft));
 }
@@ -11355,10 +11355,26 @@ function applyExpenseDraft(draft, hintText, keepAt){
 // Rev 2.32.444 (DRAFT-HINT): копія чернетки в пам'яті на 5 с після «Очистити»: тост «Чернетку видалено» з кнопкою «Повернути». Інша вкладка, нове введення чи збереження витрати скасовують повернення.
 let draftUndoSnapshot = null; // { draft, at }
 const DRAFT_UNDO_MS = 5000;
-function draftUndoInvalidate(){ draftUndoSnapshot = null; }
+// Rev 2.32.447 (DRAFT-HINT-2): повернення неможливе (інша вкладка, нове введення, 6 с, збереження витрати) — копію скидаємо й тост «Повернути» ховаємо, але лише якщо на екрані саме він (його вже могли замінити іншим тостом: тоді нічого не робимо).
+let draftUndoTimer = null;
+function draftUndoDismissToast(){
+  try{
+    const el = (typeof successToastActive !== 'undefined') ? successToastActive : null;
+    const st = el && el.__toast;
+    const cur = st ? (st.phase === 'out' ? st.pending : st.o) : null;
+    if(cur && cur.draftUndo === true && typeof closeSuccessToast === 'function') closeSuccessToast(el);
+  }catch(e){}
+}
+function draftUndoInvalidate(){
+  const had = !!draftUndoSnapshot;
+  draftUndoSnapshot = null;
+  if(draftUndoTimer){ clearTimeout(draftUndoTimer); draftUndoTimer = null; }
+  if(had) draftUndoDismissToast();
+}
 function undoDiscardExpenseDraft(){
   const snap = draftUndoSnapshot; draftUndoSnapshot = null;
-  if(!snap || Date.now() - snap.at > DRAFT_UNDO_MS + 1000) return false;
+  if(draftUndoTimer){ clearTimeout(draftUndoTimer); draftUndoTimer = null; }
+  if(!snap || Date.now() - snap.at > DRAFT_UNDO_MS + 1000){ draftUndoDismissToast(); return false; } // Rev 2.32.447 (DRAFT-HINT-2): копії вже нема — тихо закриваємо тост, без помилки
   applyExpenseDraft(snap.draft, 'Відновлено незбережений запис', Date.now());
   return true;
 }
@@ -11371,7 +11387,9 @@ function discardExpenseDraft(){
   hideDraftHint();
   if(had){
     draftUndoSnapshot = { draft: live, at: Date.now() };
-    showToast({ kind: 'info', icon: 'info', title: 'Чернетку видалено', actionLabel: 'Повернути', durationMs: DRAFT_UNDO_MS, onAction: function(){ undoDiscardExpenseDraft(); } });
+    showToast({ kind: 'info', icon: 'info', title: 'Чернетку видалено', actionLabel: 'Повернути', durationMs: DRAFT_UNDO_MS, draftUndo: true, onAction: function(){ undoDiscardExpenseDraft(); } });
+    if(draftUndoTimer) clearTimeout(draftUndoTimer);
+    draftUndoTimer = setTimeout(function(){ draftUndoTimer = null; draftUndoInvalidate(); }, DRAFT_UNDO_MS + 1000); // 6 с: повернення неможливе
   }
 }
 // Rev 2.1.3 — дата НЕ скидається тут навмисно: якщо вносиш кілька витрат за

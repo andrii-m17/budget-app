@@ -63,6 +63,72 @@ test('розмітка й обробники: aria-live polite на плашці
   assert.match(SRC, /const DRAFT_UNDO_MS = 5000;/);
   assert.match(SRC, /draftUndoInvalidate\(\); \/\/ Rev 2\.32\.444 \(DRAFT-HINT\): збережено іншу витрату/);
   assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'shell.js'), 'utf8'), /tab !== lastActiveTab\) draftUndoInvalidate\(\);/);
-  assert.match(SRC, /draftUndoSnapshot = null; \/\/ нове введення скасовує/);
+  assert.match(SRC, /draftUndoInvalidate\(\); \/\/ нове введення скасовує/);
   assert.match(SRC, /id="expfielda7"/); assert.match(SRC, /id="f-amount"/);
 });
+
+// Rev 2.32.446+ (DRAFT-HINT-2): discardExpenseDraft / undoDiscardExpenseDraft і приховування тоста «Повернути»
+function mkUndo(o) {
+  o = o || {};
+  const fields = { expfielda7: 'Тестовий запис', 'f-amount': '300', 'f-date': '2026-11-28', 'f-category': 'Кат-1', 'f-subcategory': 'Під-1' };
+  const manual = new Set(['f-category']);
+  const el = id => ({ value: fields[id] || '', classList: { contains: c => c === 'manual-flag' && manual.has(id), add() {}, remove() {} } });
+  const log = { applied: [], toasts: [], closed: 0, timers: [] };
+  const g = {
+    document: { getElementById: el }, confirmedInstallmentLinkIdx: 2, localStorage: ls,
+    clearExpenseDraft() {}, resetExpenseForm() {}, resetVytratyDateToToday() {}, hideDraftHint() {},
+    applyExpenseDraft: (d, t, keepAt) => log.applied.push({ d, t }),
+    showToast: t => { log.toasts.push(t); setActive({ __toast: { phase: 'idle', o: t } }); },
+    closeSuccessToast: () => { log.closed++; },
+    setTimeout: (fn, ms) => { log.timers.push([fn, ms]); return log.timers.length; }, clearTimeout: () => {},
+    successToastActive: null,
+  };
+  let setActive;
+  const c = ex.buildSandbox(g, ['DRAFT_UNDO_MS', 'collectExpenseDraft', 'draftUndoDismissToast', 'draftUndoInvalidate', 'undoDiscardExpenseDraft', 'discardExpenseDraft']);
+  ex.evalInSandbox(c, 'var draftUndoSnapshot = null, draftUndoTimer = null;');
+  setActive = v => { c.__active = v; ex.evalInSandbox(c, 'successToastActive = __active'); };
+  g.setActive = setActive;
+  return { c, g, log };
+}
+test('«Очистити»: копія зберігається, тост «Повернути» з draftUndo і таймером 6 с; «Повернути» повертає поля, категорію (ручну), підкатегорію й прив\'язку ОЧ', () => {
+  const { c, g, log } = mkUndo();
+  c.discardExpenseDraft();
+  assert.equal(log.toasts.length, 1); assert.equal(log.toasts[0].title, 'Чернетку видалено'); assert.equal(log.toasts[0].actionLabel, 'Повернути'); assert.equal(log.toasts[0].draftUndo, true); assert.equal(log.toasts[0].durationMs, 5000);
+  assert.equal(log.timers[0][1], 6000);
+  log.toasts[0].onAction();
+  assert.equal(log.applied.length, 1);
+  const d = JSON.parse(JSON.stringify(log.applied[0].d));
+  assert.deepEqual(d, { name: 'Тестовий запис', amount: '300', date: '2026-11-28', category: 'Кат-1', subcategory: 'Під-1', manualCat: true, manualSub: false, linkedInstallmentIdx: 2 });
+  assert.equal(log.closed, 0, 'успішне повернення тост сам не закриває (його закриває натискання кнопки)');
+});
+test('копії немає (повторне натискання, минуло 6 с): нічого не змінюється, тост тихо закривається, помилки нема', () => {
+  const { c, g, log } = mkUndo();
+  c.discardExpenseDraft();
+  log.toasts[0].onAction(); // перше повернення
+  log.closed = 0; log.applied.length = 0;
+  assert.equal(c.undoDiscardExpenseDraft(), false);
+  assert.equal(log.applied.length, 0); assert.equal(log.closed, 1, 'тост наш — закрито');
+  g.setActive(null); assert.doesNotThrow(() => c.undoDiscardExpenseDraft());
+});
+test('неможливе повернення ховає наш тост: інша вкладка / нове введення (draftUndoInvalidate) і таймер 6 с; чужий тост не чіпаємо; без копії — нічого', () => {
+  let m = mkUndo(); m.c.discardExpenseDraft(); m.c.draftUndoInvalidate();
+  assert.equal(m.log.closed, 1, 'вкладка/введення'); assert.equal(m.c.undoDiscardExpenseDraft(), false);
+  m = mkUndo(); m.c.discardExpenseDraft(); m.log.timers[0][0]();
+  assert.equal(m.log.closed, 1, '6 с'); assert.equal(m.c.undoDiscardExpenseDraft(), false);
+  m = mkUndo(); m.c.discardExpenseDraft(); m.g.setActive({ __toast: { phase: 'idle', o: { title: 'Інший тост' } } }); m.c.draftUndoInvalidate();
+  assert.equal(m.log.closed, 0, 'тост уже замінено — нічого не робимо');
+  m = mkUndo(); m.g.setActive(null); m.c.draftUndoInvalidate(); assert.equal(m.log.closed, 0, 'копії не було — нічого');
+  m = mkUndo(); m.c.discardExpenseDraft(); m.g.setActive({ __toast: { phase: 'out', pending: { draftUndo: true }, o: { title: 'старий' } } }); m.c.draftUndoInvalidate();
+  assert.equal(m.log.closed, 1, 'під час згасання береться вміст, що з\'являється (pending)');
+});
+test('порожня форма: «Очистити» не створює копії й тоста', () => {
+  const { c, log } = mkUndo();
+  ex.evalInSandbox(c, 'void 0');
+  // порожні поля: підміняємо значення через новий документ
+  const m = mkUndo(); m.g.document.getElementById = id => ({ value: '', classList: { contains: () => false } });
+  const c2 = ex.buildSandbox(Object.assign({}, m.g, { document: m.g.document }), ['DRAFT_UNDO_MS', 'collectExpenseDraft', 'draftUndoDismissToast', 'draftUndoInvalidate', 'undoDiscardExpenseDraft', 'discardExpenseDraft']);
+  ex.evalInSandbox(c2, 'var draftUndoSnapshot = null, draftUndoTimer = null;');
+  c2.discardExpenseDraft();
+  assert.equal(m.log.toasts.length, 0); assert.equal(c2.undoDiscardExpenseDraft(), false);
+});
+
