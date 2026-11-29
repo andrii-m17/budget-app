@@ -6,7 +6,7 @@ const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = v => JSON.parse(JSON.stringify(v));
 const common = ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'ppModeAmount', 'expectedPaymentForCard', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'payDow', 'payDateShort', 'payFmt', 'ochOvalsModel'];
-const c = buildSandbox({}, common.concat(['payFormDate', 'payPrefillAmount', 'payFormDirty', 'payFindSimilar', 'payLinkText']));
+const c = buildSandbox({}, common.concat(['payFormDate', 'payPrefillAmount', 'payFormDirty', 'payFindSimilar', 'ochPaymentNumber']));
 const I = (name, dueDay, extra) => Object.assign({ name, dueDay }, extra || {});
 const D = (name, month, extra) => Object.assign({ kind: 'installment', name, month, monthlyPayment: 1000, balance: 9 }, extra || {});
 
@@ -21,14 +21,13 @@ test('сума: цілі гривні (999,5 → 1000, 1000,4 → 1000); пор�
   assert.equal(c.payPrefillAmount(999.5), 1000); assert.equal(c.payPrefillAmount(1000.4), 1000); assert.equal(c.payPrefillAmount(1000.5), 1001); assert.equal(c.payPrefillAmount(0), 0);
   assert.equal(c.payPrefillAmount(null), null); assert.equal(c.payPrefillAmount(''), null); assert.equal(c.payPrefillAmount(undefined), null); assert.equal(c.payPrefillAmount('abc'), null);
 });
-test('блок прив\'язки: «Платіж k з n» (k+1 від сплачених); без терміну рядок «Платіж» не показується; останній платіж k = n', function(){
-  assert.equal(c.payLinkText({ name: 'Банк А Телефон', k: 6, n: 10, date: '2026-10-17' }), 'Прив\'язано до ОЧ · Банк А Телефон · Платіж 6 з 10 · за 17 жов');
-  assert.equal(c.payLinkText({ name: 'Банк А Телефон', k: null, n: null, date: '2026-10-17' }), 'Прив\'язано до ОЧ · Банк А Телефон · за 17 жов');
+test('«k з n» (ochPaymentNumber, Rev 2.32.449): k+1 від сплачених; без терміну номер невідомий; останній платіж k = n; «Платежі» і рядок прив\'язки беруть одну функцію', function(){
   const mk = dbts => j(c.upcomingPayments({ today: '2026-10-15', horizonDays: 14, installments: [I('А', 20, { termMonths: 10, payment: 1000, initialAmount: 10000 })], cards: [], debtsByMonth: dbts, expenses: [], hidden: {} })).items[0];
   const mid = mk([D('А', '2026-09', { balance: 5000 })]); assert.equal(mid.k, 6); assert.equal(mid.n, 10);
   const last = mk([D('А', '2026-10', { balance: 1000, monthlyPayment: 1000 })]); assert.equal(last.k, 10); assert.equal(last.n, 10);
   const noTerm = j(c.upcomingPayments({ today: '2026-10-15', horizonDays: 14, installments: [I('А', 20, { payment: 1000 })], cards: [], debtsByMonth: [D('А', '2026-09', { balance: 5000 })], expenses: [], hidden: {} })).items[0];
-  assert.equal(noTerm.k, null); assert.equal(c.payLinkText({ name: 'А', k: noTerm.k, n: noTerm.n, date: noTerm.date }).indexOf('Платіж'), -1);
+  assert.equal(noTerm.k, null);
+  assert.deepEqual(j(c.ochPaymentNumber(10, 5000, 1000)), { n: 10, k: 6 }); assert.equal(c.ochPaymentNumber(null, 5000, 1000), null);
 });
 test('схожа витрата: за сумою (±1 ₴), за назвою ОЧ; чужий місяць, прив\'язана й видалена не рахуються; найновіша', function(){
   const ex = [
@@ -68,11 +67,12 @@ test('підстановка: дата, ціла сума, прив\'язка, �
     const log = { expenses: 0, links: [] };
     const ctx = buildSandbox({ installmentAccounts: [{ name: 'Банк А Телефон' }], document: { getElementById: id => els[id] || null }, closePaymentsScreen(){}, switchTab(){}, kyivTodayISO: () => today, localDateISO: () => today, rolloverState: { dateManual: false }, updateDateCaption(){},
       CATEGORIES: [{ active: true, name: '🏦 Оплати Частинами' }], setCategorySelect(){}, confirmedInstallmentLinkIdx: -1, pendingInstallmentMatchIndices: [1], renderInstallmentLinkHint(){}, activeExpenses: () => [], formatThousands: n => String(n), stripLeadingEmoji: x => x,
-      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['payFormDate', 'payPrefillAmount', 'payFindSimilar', 'payLinkText', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
+      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['payFormDate', 'payPrefillAmount', 'payFindSimilar', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
     return { ctx, els, log };
   };
   let t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-10', date: '2026-10-10', amount: 999.5, k: 6, n: 10 }, 0);
   assert.equal(t.els['f-date'].value, '2026-10-15'); assert.equal(t.els['f-amount'].value, '1000'); assert.equal(t.els.expfielda7.value, 'Банк А Телефон'); assert.equal(t.ctx.confirmedInstallmentLinkIdx, 0); assert.equal(t.log.expenses, 0);
+  assert.equal(require('./extract').evalInSandbox(t.ctx, 'payLinkMonth'), '2026-10', 'Rev 2.32.449: місяць платежу з «Платежів» (item.month)');
   t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-11', date: '2026-11-04', amount: 1000.4 }, 0);
   assert.equal(t.els['f-date'].value, '2026-11-04'); assert.equal(t.els['f-amount'].value, '1000');
   t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-09', date: '2026-09-20', amount: null }, 0);
@@ -98,7 +98,7 @@ test('охоронні: екран передає вибраний місяць;
   assert.match(SRC, /computeUpcomingNow\(14, typeof selectedMonth === 'string' \? selectedMonth : null\)/);
   assert.match(SRC, /else if\(r\.kind === 'installment'\) payInstallmentPrefill\(r\); else openPayAction\(r\);/);
   assert.match(SRC, /const act = function\(\)\{ if\(r\.kind === 'installment'\) payInstallmentPrefill\(r\); else openPayAction\(r\); \};/); // Rev 2.32.420: рядок і кнопка «Внести» — та сама дія
-  assert.match(SRC, /<div class="field installment-link-hint pay-link-block" id="pay-link-block" role="status"><\/div>/);
+  assert.ok(!/id="pay-link-block"/.test(SRC), 'Rev 2.32.449 (OCH-LINK-TOKEN): другого блоку прив\'язки нема'); assert.match(SRC, /<div class="field installment-link-hint pay-similar-hint" id="pay-similar-hint" role="status"><\/div>/);
   assert.ok(!/<input[^>]*pay-(link|similar)/.test(SRC));
   assert.match(SRC, /if\(isPaymentsOpen\) safeCall\(renderPaymentsScreen, 'renderPaymentsScreen'\);/);
   assert.ok(!/confirm\(/.test(SRC.slice(SRC.indexOf('function payInstallmentPrefill'), SRC.indexOf('async function markCardMinPaid'))), 'нативний confirm не використовується');

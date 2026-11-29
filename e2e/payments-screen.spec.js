@@ -100,9 +100,9 @@ test('PAYLIST 6. дотик рядка ОЧ — одразу форма (без 
   test.skip(!s.pick, 'немає ОЧ у вікні на цей день');
   await tapPick(page, s.pick);
   await page.waitForTimeout(500);
-  const st = await page.evaluate(() => ({ drawer: document.getElementById('pay-action-drawer').classList.contains('open'), tab: lastActiveTab, date: document.getElementById('f-date').value, amount: document.getElementById('f-amount').value, block: document.getElementById('pay-link-block').textContent, shown: document.getElementById('pay-link-block').classList.contains('show') }));
+  const st = await page.evaluate(() => ({ drawer: document.getElementById('pay-action-drawer').classList.contains('open'), tab: lastActiveTab, date: document.getElementById('f-date').value, amount: document.getElementById('f-amount').value, block: (document.querySelector('#installment-link-hint .ilh-open') || { getAttribute: () => '' }).getAttribute('aria-label'), shown: document.getElementById('installment-link-hint').classList.contains('linked') }));
   expect(st.drawer).toBe(false); expect(st.tab).toBe('vytraty'); expect(st.shown).toBe(true);
-  expect(st.block).toContain('Прив\'язано до ОЧ · ' + s.pick.name); if (s.pick.k && s.pick.n) expect(st.block).toContain('Платіж ' + s.pick.k + ' з ' + s.pick.n);
+  expect(st.block).toContain('Прив\'язано до ОЧ ' + s.pick.name); if (s.pick.k && s.pick.n) expect(st.block).toContain('платіж ' + s.pick.k + ' з ' + s.pick.n);
   expect(st.date, 'дата: поточний місяць — сьогодні, інакше дата платежу').toBe(s.pick.month === s.today.slice(0, 7) ? s.today : s.pick.date);
   expect(Number.isInteger(Number(st.amount.replace(/\s| /g, '')))).toBe(true);
   const before = await page.evaluate(n => activeExpenses().filter(e => e.linkedInstallment === n).length, s.pick.name);
@@ -221,7 +221,7 @@ for (const n of [1, 4]) {
     const before = await page.evaluate(() => expenses.length);
     await page.locator('#payments-body .pl-wait-item .submit-btn').first().click();
     await page.waitForTimeout(500);
-    let st = await page.evaluate(() => ({ tab: lastActiveTab, name: document.getElementById('expfielda7').value, n: expenses.length, block: document.getElementById('pay-link-block').classList.contains('show') }));
+    let st = await page.evaluate(() => ({ tab: lastActiveTab, name: document.getElementById('expfielda7').value, n: expenses.length, block: document.getElementById('installment-link-hint').classList.contains('linked') }));
     expect(st.tab).toBe('vytraty'); expect(st.name).toMatch(/Банк А Телефон/); expect(st.block).toBe(true); expect(st.n).toBe(before);
     // дотик по рядку поза кнопкою → те саме (знову відкрити екран; форма вже має підстановку → запит про чернетку, підтверджуємо)
     await page.evaluate(() => { document.getElementById('expfielda7').value = ''; document.getElementById('f-amount').value = ''; switchTab('analytics'); openPaymentsScreen(null); });

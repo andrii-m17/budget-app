@@ -71,7 +71,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.448"><link rel="stylesheet" href="./css/app.css?v=2.32.448"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.449"><link rel="stylesheet" href="./css/app.css?v=2.32.449"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -439,7 +439,6 @@
             <button type="button" class="auto-hint-edit-btn" onclick="revealCategoryFields()">Змінити</button>
           </div>
           <div class="field installment-link-hint" id="installment-link-hint"></div>
-          <div class="field installment-link-hint pay-link-block" id="pay-link-block" role="status"></div><!-- Rev 2.32.419 (DS-PAYLIST Rev 2): лише показ «Прив'язано до ОЧ · назва · Платіж k з n · за дата» (не поле вводу) -->
           <div class="field installment-link-hint pay-similar-hint" id="pay-similar-hint" role="status"></div><!-- «Схожа витрата вже є: дата · сума» — підказка, збереження не блокує -->
         </div>
         <div class="field"><label for="f-amount">Сума, ₴</label><input type="text" id="f-amount" placeholder="0" inputmode="numeric" oninput="saveExpenseDraft()" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
@@ -447,7 +446,7 @@
           <label for="f-date">Дата</label>
           <div class="date-nav-row">
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(-1)" aria-label="На день раніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <div class="date-input-wrap"><input type="date" id="f-date" oninput="updateDateCaption(); saveExpenseDraft()" autocomplete="off"></div>
+            <div class="date-input-wrap"><input type="date" id="f-date" oninput="updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(1)" aria-label="На день пізніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
           <div class="date-caption" id="date-caption"></div>
@@ -875,7 +874,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.448</div>
+  <div class="version-footer">Money Tree · Rev 2.32.449</div>
 </div>
   </div>
 </div>
@@ -1663,16 +1662,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.448"></script>
-<script src="./js/util-date.js?v=2.32.448"></script>
-<script src="./js/util-safe.js?v=2.32.448"></script>
-<script src="./js/util-misc.js?v=2.32.448"></script>
-<script src="./js/diag.js?v=2.32.448"></script>
-<script src="./js/shell.js?v=2.32.448"></script>
-<script src="./js/structure.js?v=2.32.448"></script>
-<script src="./js/analytics.js?v=2.32.448"></script>
-<script src="./js/payments.js?v=2.32.448"></script>
-<script src="./js/sheets.js?v=2.32.448"></script>
+<script src="./js/util-format.js?v=2.32.449"></script>
+<script src="./js/util-date.js?v=2.32.449"></script>
+<script src="./js/util-safe.js?v=2.32.449"></script>
+<script src="./js/util-misc.js?v=2.32.449"></script>
+<script src="./js/diag.js?v=2.32.449"></script>
+<script src="./js/shell.js?v=2.32.449"></script>
+<script src="./js/structure.js?v=2.32.449"></script>
+<script src="./js/analytics.js?v=2.32.449"></script>
+<script src="./js/payments.js?v=2.32.449"></script>
+<script src="./js/sheets.js?v=2.32.449"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6829,7 +6828,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.448';
+const APP_VERSION = '2.32.449';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -10841,38 +10840,88 @@ function updateInstallmentLinkDetection(name){
   // Якщо вже підтверджено прив'язку, але текст більше не дає збігу саме на цю
   // ОЧ — знімаємо прив'язку автоматично (вона стосувалась саме цього тексту).
   if(confirmedInstallmentLinkIdx !== -1 && !matches.includes(confirmedInstallmentLinkIdx)){
-    confirmedInstallmentLinkIdx = -1;
+    confirmedInstallmentLinkIdx = -1; payLinkMonth = null; // Rev 2.32.449 (OCH-LINK-TOKEN)
   }
   pendingInstallmentMatchIndices = (confirmedInstallmentLinkIdx === -1) ? matches : [];
   renderInstallmentLinkHint();
 }
+// Rev 2.32.449 (OCH-LINK-TOKEN): рядок прив'язки ОЧ у формі витрат: один блок (раніше два: #installment-link-hint і #pay-link-block), однорядковий, без обрізань і скорочень слів (сходинки тексту, перша, що вміщується); назва ОЧ і місяць не повторюють поля «Назва» і «Дата»; «×» відв'язує; дотик до тексту відкриває картку ОЧ. Чиста логіка тексту — ochLink* у js/payments.js.
+const OCH_LINK_X_SVG = '<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="11" fill="currentColor" opacity=".16"/><path d="M7.6 7.6l6.8 6.8M14.4 7.6l-6.8 6.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>';
+function ochLinkContext(idx){
+  const acc = installmentAccounts[idx]; if(!acc) return null;
+  const dateEl = document.getElementById('f-date'), nameEl = document.getElementById('expfielda7');
+  const expenseMonth = monthKey(dateEl && dateEl.value ? dateEl.value : localDateISO());
+  const payMonth = (typeof payLinkMonth === 'string' && payLinkMonth) ? payLinkMonth : expenseMonth;
+  const before = installmentBalanceBefore(acc.name, payMonth);
+  const num = before === null || before === undefined ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc));
+  const dup = ochLinkHasDuplicate(installmentAccounts, idx, accountNameKey, function(a){ return isInstallmentVisibleForMonth(a, expenseMonth); });
+  const sh = ochLinkShow(acc.name, nameEl ? nameEl.value : '', payMonth, expenseMonth, dup);
+  const sm = installmentStartMonthFor(acc);
+  return { acc: acc, label: stripLeadingEmoji(acc.name), expenseMonth: expenseMonth, payMonth: payMonth, num: num, dup: dup, showName: sh.showName, showMonth: sh.showMonth, startGen: dup && sm ? PAY_MONTHS_GEN[+sm.slice(5, 7) - 1] : null,
+    monthNom: UA_MONTHS[+payMonth.slice(5, 7) - 1] };
+}
+// Вибір сходинки: перша, що вміщується в один рядок (scrollWidth <= clientWidth при nowrap); без вміщення — два рядки (лише для назви ОЧ), інакше найкоротша. Вимірювання до показу (синхронно після вставки): мерехтіння нема.
+function fitLinkLadder(el){
+  if(!el || !el._ladder) return;
+  const t = el.querySelector('.ilh-text'); if(!t) return;
+  const L = el._ladder;
+  el.classList.remove('two');
+  let ok = false;
+  for(let i = 0; i < L.singles.length; i++){ t.textContent = L.singles[i]; if(t.scrollWidth <= t.clientWidth + 0.5){ ok = true; break; } }
+  if(!ok && L.two){ el.classList.add('two'); t.textContent = L.two.join('\n'); }
+}
+function fitInstallmentLinkHints(){ fitLinkLadder(document.getElementById('installment-link-hint')); fitLinkLadder(document.getElementById('pay-similar-hint')); }
+(function initLinkHintFit(){
+  try{
+    ['installment-link-hint', 'pay-similar-hint'].forEach(function(id){ const el = document.getElementById(id); if(el && typeof ResizeObserver === 'function') new ResizeObserver(function(){ fitLinkLadder(el); }).observe(el); }); // вкладка показалась, поворот, зміна ширини
+    ['resize', 'orientationchange'].forEach(function(ev){ window.addEventListener(ev, function(){ requestAnimationFrame(fitInstallmentLinkHints); }); });
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitInstallmentLinkHints);
+  }catch(e){}
+})();
+function openLinkedInstallmentFromForm(){
+  if(confirmedInstallmentLinkIdx === -1 || !installmentAccounts[confirmedInstallmentLinkIdx]) return;
+  try{ saveExpenseDraft(); }catch(e){} // чернетка витрати не губиться
+  openInstallmentEditor(confirmedInstallmentLinkIdx);
+}
 function renderInstallmentLinkHint(){
   const el = document.getElementById('installment-link-hint');
   if(!el) return;
-  try{ renderPayLinkBlock(); }catch(e){} // Rev 2.32.419 (DS-PAYLIST Rev 2): блок «Прив'язано до ОЧ…» стежить за станом прив'язки
-  el.classList.remove('multi');
+  const sim = document.getElementById('pay-similar-hint');
+  el.classList.remove('multi', 'linked', 'suggest', 'two'); el._ladder = null;
+  if(sim){ sim.classList.remove('show', 'two'); sim._ladder = null; sim.innerHTML = ''; }
   if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx]){
-    const label = stripLeadingEmoji(installmentAccounts[confirmedInstallmentLinkIdx].name);
-    el.classList.add('show');
-    el.innerHTML = `<span class="ilh-text">🔗 Прив'язано до «${escapeHtml(label)}»</span><button type="button" onclick="cancelInstallmentLink()">Скасувати</button>`;
+    const cx = ochLinkContext(confirmedInstallmentLinkIdx);
+    const ladder = ochLinkLadder({ name: cx.label, showName: cx.showName, startGen: cx.startGen, k: cx.num ? cx.num.k : 0, n: cx.num ? cx.num.n : 0, monthNom: cx.showMonth ? cx.monthNom : null });
+    const aria = 'Прив\'язано до ОЧ ' + cx.label + (cx.num ? ', платіж ' + cx.num.k + ' з ' + cx.num.n : '') + (cx.showMonth ? ', за ' + cx.monthNom : '') + '. Відкрити ОЧ';
+    el.classList.add('show', 'linked');
+    el.innerHTML = '<span class="ilh-icon" aria-hidden="true">' + INST_LINK_ICON_SVG + '</span><button type="button" class="ilh-open" onclick="openLinkedInstallmentFromForm()" aria-label="' + escapeAttr(aria) + '"><span class="ilh-text"></span></button><button type="button" class="ilh-x" onclick="cancelInstallmentLink()" aria-label="Відв\'язати від ОЧ">' + OCH_LINK_X_SVG + '</button>';
+    el._ladder = ladder; fitLinkLadder(el);
+    // «уже внесено»: схожа витрата в місяці платежу без прив'язки (замінює «Схожа витрата вже є» для прив'язаної ОЧ)
+    if(sim){
+      const amtEl = document.getElementById('f-amount'), amt = amtEl ? parseAmount(amtEl.value) : NaN;
+      const similar = payFindSimilar(activeExpenses(), { month: cx.payMonth, amount: isNaN(amt) ? null : amt, label: cx.label });
+      if(similar){
+        sim.classList.add('show');
+        sim.innerHTML = '<span class="ilh-text"></span>';
+        sim._ladder = ochLinkSimilarLadder(cx.monthNom, payFmt(similar.amount)); fitLinkLadder(sim);
+      }
+    }
   }else if(pendingInstallmentMatchIndices.length === 1){
     const idx = pendingInstallmentMatchIndices[0];
-    const label = stripLeadingEmoji(installmentAccounts[idx].name);
-    el.classList.add('show');
-    el.innerHTML = `<span class="ilh-text">Схоже, це платіж по «${escapeHtml(label)}» — прив'язати?</span><button type="button" onclick="confirmInstallmentLink(${idx})">Так, прив'язати</button>`;
+    const cx = ochLinkContext(idx);
+    const label = cx.label + (cx.dup && cx.startGen ? ' · з ' + cx.startGen : '');
+    el.classList.add('show', 'suggest');
+    el.innerHTML = '<span class="ilh-text"></span><button type="button" class="ilh-act" onclick="confirmInstallmentLink(' + idx + ')">Прив\'язати</button>';
+    el._ladder = ochLinkSuggestLadder(label); fitLinkLadder(el);
   }else if(pendingInstallmentMatchIndices.length > 1){
-    // Rev 2.2.2 BugFix — декілька однаково правдоподібних ОЧ (частковий збіг
-    // по першому слову): не вгадуємо, показуємо всі кандидати як окремі
-    // кнопки-чіпи з початковою сумою для розрізнення (назви можуть виглядати
-    // схоже, сума — надійний додатковий орієнтир).
-    el.classList.add('show'); el.classList.add('multi');
+    // Rev 2.2.2 BugFix — декілька однаково правдоподібних ОЧ: не вгадуємо. Rev 2.32.449 (OCH-LINK-TOKEN): нейтральні чипи з повними назвами (переносяться); для однакових назв — розрізнювач «з <місяць>».
+    el.classList.add('show', 'multi', 'suggest');
     const chips = pendingInstallmentMatchIndices.map(function(idx){
-      const acc = installmentAccounts[idx];
-      const label = stripLeadingEmoji(acc.name);
-      const suffix = acc.initialAmount ? ` · ${fmt(acc.initialAmount)}` : '';
-      return `<button type="button" onclick="confirmInstallmentLink(${idx})">${escapeHtml(label)}${suffix}</button>`;
+      const cx = ochLinkContext(idx);
+      const label = cx.label + (cx.dup && cx.startGen ? ' · з ' + cx.startGen : '');
+      return '<button type="button" onclick="confirmInstallmentLink(' + idx + ')">' + escapeHtml(label) + '</button>';
     }).join('');
-    el.innerHTML = `<span class="ilh-text">Схоже, це платіж по ОЧ — котра саме?</span><div class="installment-link-candidates">${chips}</div>`;
+    el.innerHTML = '<span class="ilh-title">Схоже, це платіж по ОЧ — котра саме?</span><div class="installment-link-candidates">' + chips + '</div>';
   }else{
     el.classList.remove('show');
     el.innerHTML = '';
@@ -10884,7 +10933,7 @@ function confirmInstallmentLink(idx){
   renderInstallmentLinkHint();
 }
 function cancelInstallmentLink(){
-  confirmedInstallmentLinkIdx = -1;
+  confirmedInstallmentLinkIdx = -1; payLinkMonth = null; // Rev 2.32.449 (OCH-LINK-TOKEN)
   renderInstallmentLinkHint();
 }
 // Іконка-олівець біля авто-підказки — просто розкриває поля для перегляду й
@@ -11405,7 +11454,7 @@ function resetExpenseForm(){
   document.getElementById('cat-fields-wrap').classList.remove('open');
   // Rev 2.2.2 — скидаємо стан автозв'язку ОЧ, щоб наступна витрата починалась
   // "з чистого аркуша" (без прив'язки від попереднього запису).
-  pendingInstallmentMatchIndices = []; confirmedInstallmentLinkIdx = -1;
+  pendingInstallmentMatchIndices = []; confirmedInstallmentLinkIdx = -1; payLinkMonth = null; // Rev 2.32.449 (OCH-LINK-TOKEN)
   renderInstallmentLinkHint();
   // Rev 2.3.2 — успішне збереження = чернетку більше нема сенсу тримати.
   clearExpenseDraft();
@@ -11422,6 +11471,7 @@ function shiftExpenseDate(delta){
   input.value = shiftDate(current, delta);
   updateDateCaption();
   saveExpenseDraft();
+  renderInstallmentLinkHint(); // Rev 2.32.449 (OCH-LINK-TOKEN): місяць у рядку прив'язки стежить за датою
 }
 function resetVytratyDateToToday(){
   const input = document.getElementById('f-date');

@@ -210,6 +210,15 @@ function installmentChainCalc(spec, month){
   }
   return empty;
 }
+// Rev 2.32.449 (OCH-LINK-TOKEN): «k з n» платежу ОЧ за місяць — з тієї самої моделі овалів, що прогрес ОЧ (n = термін, k = min(n, сплачено + 1)); null — номер невідомий (нема терміну або режим не «овали»). Єдина функція для «Платежів», рядка прив'язки у формі витрат і картки.
+function ochPaymentNumber(termMonths, chainBefore, stdPay){
+  if(typeof ochOvalsModel !== 'function') return null;
+  const ov = ochOvalsModel(termMonths, chainBefore, stdPay);
+  if(!ov || ov.mode !== 'ovals') return null;
+  const n = ov.term || ov.total; const paid = ov.paid !== undefined ? ov.paid : ov.done;
+  if(!(n > 0)) return null;
+  return { n: n, k: Math.min(n, paid + 1) };
+}
 function upcomingPayments(opts){
   const o = opts || {};
   const today = o.today, horizon = o.horizonDays || 7;
@@ -268,10 +277,8 @@ function upcomingPayments(opts){
       }
       // Rev 2.32.418 (DS-PAYLIST Rev 1): «k з n» — з тієї самої моделі овалів, що прогрес ОЧ на картці «ОЧ» (F5-джерело: ochOvalsModel(термін, залишок, стандартний платіж)); k = сплачено + 1 (номер цього платежу), n = термін; без terмін/залишку/платежу — k, n відсутні, тоді показується лише «ОЧ». Лише додаткові поля, склад і суми списку не змінені.
       let kOfN = null, nOfN = null;
-      if(typeof ochOvalsModel === 'function'){
-        const ov = ochOvalsModel(inst.termMonths, chainBefore, stdPay);
-        if(ov && ov.mode === 'ovals'){ nOfN = ov.term || ov.total; const paid = ov.paid !== undefined ? ov.paid : ov.done; kOfN = Math.min(nOfN, paid + 1); }
-      }
+      const num = typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
+      if(num){ nOfN = num.n; kOfN = num.k; }
       place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, estimated: estimated, k: kOfN, n: nOfN });
     });
     if(!inst.dueDay && firstVisibleMonth === m0) result.noDay.push(inst.name);
@@ -718,7 +725,8 @@ function closePayAction(){
   unlockBackgroundScroll();
 }
 // ===== Rev 2.32.419 (DS-PAYLIST Rev 2, клас C): «Внести платіж» ОЧ через витрату. Нічого не зберігається, доки користувач сам не натисне «Зберегти витрату». Номера платежу в моделі прив'язки немає: до якого платежу належить витрата, визначає МІСЯЦЬ її дати, тож дата форми: платіж ПОТОЧНОГО місяця — сьогодні (київська дата); наступного або вибраного минулого — ДАТА ПЛАТЕЖУ (інакше витрата прив'яжеться до поточного місяця й «закриє» не той платіж). Сума — цілі гривні (Math.round). Ризики: два пристрої до синхронізації можуть дати дві прив'язані витрати («внесено більше», як раніше); схожа витрата без прив'язки лише показується підказкою й не блокує збереження. =====
-let payLinkInfo = null; // { name, k, n, date, similar } — лише для показу блоку «Прив'язано до ОЧ…»; скидається разом із прив'язкою
+// Rev 2.32.449 (OCH-LINK-TOKEN): місяць платежу з «Платежів» (item.month); null — місяць береться з дати витрати. Скидається разом із прив'язкою.
+let payLinkMonth = null;
 function payFormDate(itemMonth, itemDate, today){ return itemMonth === today.slice(0, 7) ? today : itemDate; }
 function payPrefillAmount(a){ const n = Number(a); return (a == null || a === '' || isNaN(n)) ? null : Math.round(n); }
 function payFormDirty(name, amount){ return String(name == null ? '' : name).trim() !== '' || String(amount == null ? '' : amount).trim() !== ''; }
@@ -736,17 +744,45 @@ function payFindSimilar(list, q){
   });
   return best;
 }
-function payLinkText(info){ return 'Прив\'язано до ОЧ · ' + info.name + (info.k > 0 && info.n > 0 ? ' · Платіж ' + info.k + ' з ' + info.n : '') + ' · за ' + payDateShort(info.date); }
-function renderPayLinkBlock(){
-  const el = document.getElementById('pay-link-block'), sim = document.getElementById('pay-similar-hint');
-  if(!el || !sim) return;
-  const acc = confirmedInstallmentLinkIdx !== -1 ? installmentAccounts[confirmedInstallmentLinkIdx] : null;
-  if(!acc || !payLinkInfo || payLinkInfo.name !== stripLeadingEmoji(acc.name)) payLinkInfo = null;
-  const show = !!payLinkInfo;
-  el.classList.toggle('show', show); sim.classList.toggle('show', show && !!payLinkInfo.similar);
-  el.textContent = show ? payLinkText(payLinkInfo) : '';
-  sim.textContent = show && payLinkInfo.similar ? 'Схожа витрата вже є: ' + payDateShort(payLinkInfo.similar.date) + ' · ' + payFmt(payLinkInfo.similar.amount) : '';
+// ===== Rev 2.32.449 (OCH-LINK-TOKEN): рядок прив'язки ОЧ у формі витрат — чиста логіка тексту (рендер і вимірювання в index.html) =====
+// Рішення власника (30.11): рядок однорядковий, без обрізань і скорочень слів; назва ОЧ не повторюється, якщо збігається з назвою витрати; місяць не повторюється, якщо збігається з місяцем дати витрати.
+function ochNameNorm(n){ return String(n == null ? '' : n).replace(/^[^\p{L}\p{N}]+/u, '').trim().toLowerCase().replace(/\s+/g, ' '); }
+// Що показувати: назву ОЧ (інша, ніж у витрати, або є ОЧ з тією самою назвою) і місяць (інший, ніж у дати витрати)
+function ochLinkShow(accName, expenseName, payMonth, expenseMonth, duplicate){
+  const same = ochNameNorm(accName) !== '' && ochNameNorm(accName) === ochNameNorm(expenseName);
+  return { showName: !same || !!duplicate, showMonth: !!payMonth && !!expenseMonth && payMonth !== expenseMonth };
 }
+// Інша не прихована ОЧ з тією самою назвою (accountNameKey передається функцією); visible(acc) — чи ОЧ не прихована для місяця витрати
+function ochLinkHasDuplicate(list, idx, keyFn, visible){
+  const me = (list || [])[idx]; if(!me) return false;
+  const k = keyFn(me.name); if(!k) return false;
+  return list.some(function(a, i){ return i !== idx && a && !a.deletedAt && (!visible || visible(a)) && keyFn(a.name) === k; });
+}
+// Сходинки тексту (перша, що вміщується в один рядок; місяць повністю): m = { name, showName, startGen (місяць старту в родовому, лише для однакових назв), k, n, monthNom (місяць платежу «за …» в називному, або null) }
+// Повертає { singles: [...], two: [рядок1, рядок2] | null } — two лише коли показується назва ОЧ
+function ochLinkLadder(m){
+  const nameParts = m.showName ? [m.name].concat(m.startGen ? ['з ' + m.startGen] : []) : [];
+  const withName = nameParts.length > 0;
+  let fullMain, shortMain;
+  if(m.k > 0 && m.n > 0){
+    if(m.k === m.n){ fullMain = 'Останній платіж · ' + m.n + ' з ' + m.n; shortMain = 'Останній платіж'; }
+    else{ fullMain = 'Платіж ' + m.k + ' з ' + m.n; shortMain = m.k + ' з ' + m.n; }
+  }else{ fullMain = shortMain = 'Прив\'язано до ОЧ'; }
+  const low = function(x){ return withName ? x.charAt(0).toLowerCase() + x.slice(1) : x; };
+  const tail = m.monthNom ? ['за ' + m.monthNom] : [];
+  const mk = function(main){ return nameParts.concat([low(main)], tail).join(' · '); };
+  const singles = [];
+  [fullMain, shortMain].forEach(function(x){ const t = mk(x); if(singles.indexOf(t) === -1) singles.push(t); });
+  const two = withName ? [nameParts.join(' · '), [fullMain].concat(tail).join(' · ')] : null;
+  return { singles: singles, two: two };
+}
+// Бурштиновий рядок «уже внесено» (замінює «Схожа витрата вже є» для прив'язаної ОЧ)
+function ochLinkSimilarLadder(monthNom, amountText){
+  const base = 'За ' + monthNom + ' уже внесено';
+  return { singles: amountText ? [base + ' ' + amountText, base] : [base], two: null };
+}
+// Пропозиція прив'язати (нейтральна): сходинки з назвою (з розрізнювачем для однакових назв)
+function ochLinkSuggestLadder(label){ return { singles: ['Схоже на ОЧ ' + label, 'Це ОЧ ' + label + '?'], two: ['Схоже на ОЧ ' + label] }; }
 // Підстановка в наявну вкладку «Витрати» (після підтвердження чернетки, якщо вона є)
 function payApplyPrefill(item, i){
   const today = kyivTodayISO();
@@ -761,7 +797,7 @@ function payApplyPrefill(item, i){
   if(ochCat){ setCategorySelect(ochCat.name, true); }
   confirmedInstallmentLinkIdx = i;
   pendingInstallmentMatchIndices = [];
-  payLinkInfo = { name: stripLeadingEmoji(item.name), k: item.k || null, n: item.n || null, date: item.date || date, similar: payFindSimilar(activeExpenses(), { month: String(item.date || date).slice(0, 7), amount: amt, label: stripLeadingEmoji(item.name) }) };
+  payLinkMonth = item.month || String(item.date || date).slice(0, 7); // Rev 2.32.449 (OCH-LINK-TOKEN): місяць платежу береться з «Платежів»
   renderInstallmentLinkHint();
   document.getElementById('auto-hint').classList.toggle('show', !!ochCat);
   if(ochCat) document.getElementById('auto-hint-text').textContent = ochCat.name;
@@ -786,7 +822,7 @@ async function markCardMinPaid(item){
   pushDebtRecordPilot(debts[idx]);
   closePayAction();
   renderAll();
-  showToast({ kind: 'success', title: 'Позначено сплаченим', subtitle: item.name });
+  showToast({ kind: 'success', title: 'Позначено сплаченим' }); // Rev 2.32.449 (TOAST-PAID): без назви (однорядковий тост)
 }
 function openPaymentInAccounts(item){
   closePaymentsScreen();

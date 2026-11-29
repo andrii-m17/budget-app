@@ -570,19 +570,31 @@
   /* Rev 2.2.2 — підказка автозв'язку витрата↔ОЧ (метод C), той самий каркас, що
      .field.auto-hint вище, але окремий акцентний колір (фіолетовий, як і
      категорія "Оплати Частинами") — щоб не плутати з підказкою категорії. */
+  /* Rev 2.32.449 (OCH-LINK-TOKEN): один рядок прив'язки (#installment-link-hint) + бурштиновий «уже внесено» (#pay-similar-hint). Однорядковий без обрізань: текст nowrap, без text-overflow (сходинки підбирає fitLinkLadder за scrollWidth <= clientWidth); дворядковий стан .two лише для назви ОЧ. Фіолетовий лише після прив'язки, пропозиції й чипи нейтральні (--surface-2 / --text-2). «×»: коло 22 pt, зона дотику 44 pt. */
   .field.installment-link-hint{ display:none; margin-top:var(--sp-2); font-size:var(--fs-caption1); }
-  .field.installment-link-hint.show{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); background:var(--color-accent-purple-bg); color:var(--color-accent-purple); padding:var(--sp-2) var(--sp-3); border-radius:var(--radius-sm); }
-  .field.installment-link-hint .ilh-text{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .field.installment-link-hint button{ flex:0 0 auto; background:none; border:none; font:inherit; font-size:var(--fs-caption2); font-weight:700; color:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px; padding:0; }
-  /* Rev 2.2.2 BugFix — коли декілька ОЧ дають частковий збіг (напр. 3 записи
-     "ПУМБ ..."), показуємо всіх кандидатів чіпами замість мовчазного вибору
-     першого-ліпшого в масиві. */
-  .field.installment-link-hint.pay-similar-hint.show{ background:var(--surface-2); color:var(--text-2); } /* Rev 2.32.419 (DS-PAYLIST Rev 2): підказка про схожу витрату — нейтральна, не блокує */
+  .field.installment-link-hint.show{ display:flex; align-items:center; gap:var(--sp-2); background:var(--surface-2); color:var(--text-2); padding:var(--sp-2) var(--sp-3); border-radius:var(--radius-sm); }
+  .field.installment-link-hint.linked{ background:var(--color-accent-purple-bg); color:var(--color-accent-purple); }
+  .field.installment-link-hint .ilh-icon{ flex:0 0 auto; display:inline-flex; width:16px; height:16px; }
+  .field.installment-link-hint .ilh-icon svg{ width:16px; height:16px; }
+  .field.installment-link-hint .ilh-open{ flex:1 1 auto; min-width:0; display:block; background:none; border:none; padding:0; margin:0; font:inherit; color:inherit; text-align:left; cursor:pointer; }
+  .field.installment-link-hint .ilh-text{ flex:1 1 auto; display:block; min-width:0; overflow:hidden; white-space:nowrap; }
+  .field.installment-link-hint.two .ilh-text{ white-space:pre-line; overflow:visible; }
+  .field.installment-link-hint.two.linked{ align-items:flex-start; }
+  .field.installment-link-hint.two.linked .ilh-icon{ margin-top:1px; }
+  .field.installment-link-hint .ilh-x{ flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-11px -8px -11px 0; padding:0; background:none; border:none; color:inherit; cursor:pointer; }
+  .field.installment-link-hint.two.linked .ilh-x{ align-self:flex-start; margin-top:-14px; }
+  .field.installment-link-hint .ilh-act{ flex:0 0 auto; background:none; border:none; font:inherit; font-size:var(--fs-caption2); font-weight:700; color:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px; padding:0; }
+  .field.installment-link-hint.suggest.two{ flex-wrap:wrap; }
+  .field.installment-link-hint.suggest.two .ilh-text{ flex:1 1 100%; }
+  .field.installment-link-hint.suggest.two .ilh-act{ margin-left:auto; }
+  .field.installment-link-hint .ilh-title{ white-space:normal; }
+  /* Rev 2.2.2 BugFix — коли декілька ОЧ дають частковий збіг, показуємо всіх кандидатів чіпами (Rev 2.32.449: повні назви, переносяться). */
+  .field.installment-link-hint.pay-similar-hint.show{ background:var(--warn-bg); color:var(--warn-text); } /* Rev 2.32.449: «За <місяць> уже внесено …» — бурштиновий, під рядком прив'язки */
   .field.installment-link-hint.multi{ flex-direction:column; align-items:stretch; gap:var(--sp-2); }
   .installment-link-candidates{ display:flex; flex-wrap:wrap; gap:var(--sp-2); }
-  .installment-link-candidates button{ text-decoration:none; background:var(--surface); border:1.5px solid var(--color-accent-purple); border-radius:var(--r-l); padding:var(--sp-1) var(--sp-3); font-size:var(--fs-caption2); font-weight:600; color:var(--color-accent-purple); cursor:pointer; white-space:nowrap; }
+  .installment-link-candidates button{ text-decoration:none; background:var(--surface); color:var(--text-2); border:1.5px solid var(--color-border-strong); border-radius:var(--r-pill); padding:var(--sp-1) var(--sp-3); font:inherit; font-size:var(--fs-caption1); font-weight:600; white-space:normal; text-align:left; cursor:pointer; }
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
-  @media (hover:hover) and (pointer:fine){ .installment-link-candidates button:hover{ background:var(--color-accent-purple-bg); } }
+  @media (hover:hover) and (pointer:fine){ .installment-link-candidates button:hover{ background:var(--surface-2); } }
   /* Rev 2.1.6 — за порадою поради ззовні спростили форму: категорія/підкатегорія
      за замовчуванням приховані (щоб форма не лякала кількістю полів). Якщо
      автопідбір спрацював — видно лише короткий напис + посилання "Змінити"
