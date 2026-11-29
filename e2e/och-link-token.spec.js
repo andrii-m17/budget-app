@@ -150,3 +150,25 @@ test('X4/TOAST-PAID: «Позначено сплаченим» — лише за
   });
   expect(r.title).toBe('Позначено сплаченим'); expect(r.sub).toBe(''); expect(r.h).toBeLessThanOrEqual(20); expect(r.rowGone).toBe(true);
 });
+
+test('за рев\'ю: «Внести платіж» з картки ОЧ і відновлена чернетка скидають місяць платежу; видалена ОЧ не показується як прив\'язана; після закриття картки ОЧ рядок перемальовується; сума оновлює «уже внесено»', async ({ page }) => {
+  await boot(page); const { m0, prev1 } = await seed(page);
+  await form(page, 'Телефон', m0 + '-12', '1000'); await link(page, 0, prev1);
+  expect(await page.evaluate(() => payLinkMonth)).not.toBe(null);
+  await page.evaluate(() => { confirmedInstallmentLinkIdx = -1; document.getElementById('idd-pay'); });
+  // відновлення чернетки з прив'язкою не тримає старий місяць «Платежів»
+  await page.evaluate(() => { payLinkMonth = '2020-01'; applyExpenseDraft({ name: 'Телефон', amount: '1000', date: localDateISO(), category: '', subcategory: '', manualCat: false, manualSub: false, linkedInstallmentIdx: 0 }, 'Відновлено', Date.now()); });
+  expect(await page.evaluate(() => payLinkMonth)).toBe(null);
+  expect((await rowInfo(page)).text).toMatch(/^Платіж \d+ з 10$/);
+  // перейменування в картці ОЧ → після закриття рядок оновився
+  await page.evaluate(() => { installmentAccounts[0].name = 'Телефон Pro'; expenses.forEach(e => { if (e.linkedInstallment === 'Телефон') e.linkedInstallment = 'Телефон Pro'; }); closeInstallmentEditor(); });
+  await page.waitForTimeout(200);
+  expect((await rowInfo(page)).text).toBe('Телефон Pro · платіж 6 з 10');
+  // м'яко видалена ОЧ не показується як прив'язана
+  await page.evaluate(() => { installmentAccounts[0].deletedAt = new Date().toISOString(); renderInstallmentLinkHint(); });
+  expect(await page.evaluate(() => document.getElementById('installment-link-hint').classList.contains('linked'))).toBe(false);
+  await page.evaluate(() => { delete installmentAccounts[0].deletedAt; });
+  // зміна суми перемальовує «уже внесено»
+  await page.evaluate((m) => { const now = new Date().toISOString(); expenses.push({ id: 'sim2', name: 'щось', amount: 777, date: m + '-03', category: '', subcategory: '', createdAt: now, updatedAt: now }); document.getElementById('f-amount').value = '777'; document.getElementById('f-amount').dispatchEvent(new Event('input', { bubbles: true })); }, m0);
+  expect(await page.evaluate(() => document.getElementById('pay-similar-hint').classList.contains('show'))).toBe(true);
+});

@@ -441,7 +441,7 @@
           <div class="field installment-link-hint" id="installment-link-hint"></div>
           <div class="field installment-link-hint pay-similar-hint" id="pay-similar-hint" role="status"></div><!-- «Схожа витрата вже є: дата · сума» — підказка, збереження не блокує -->
         </div>
-        <div class="field"><label for="f-amount">Сума, ₴</label><input type="text" id="f-amount" placeholder="0" inputmode="numeric" oninput="saveExpenseDraft()" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="f-amount">Сума, ₴</label><input type="text" id="f-amount" placeholder="0" inputmode="numeric" oninput="saveExpenseDraft(); renderInstallmentLinkHint()" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
         <div class="field field-date">
           <label for="f-date">Дата</label>
           <div class="date-nav-row">
@@ -10889,7 +10889,7 @@ function renderInstallmentLinkHint(){
   const sim = document.getElementById('pay-similar-hint');
   el.classList.remove('multi', 'linked', 'suggest', 'two'); el._ladder = null;
   if(sim){ sim.classList.remove('show', 'two'); sim._ladder = null; sim.innerHTML = ''; }
-  if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx]){
+  if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx] && !installmentAccounts[confirmedInstallmentLinkIdx].deletedAt){ // Rev 2.32.449 (рев'ю): видалена (м'яко) ОЧ не показується як прив'язана
     const cx = ochLinkContext(confirmedInstallmentLinkIdx);
     const ladder = ochLinkLadder({ name: cx.label, showName: cx.showName, startGen: cx.startGen, k: cx.num ? cx.num.k : 0, n: cx.num ? cx.num.n : 0, monthNom: cx.showMonth ? cx.monthNom : null });
     const aria = 'Прив\'язано до ОЧ ' + cx.label + (cx.num ? ', платіж ' + cx.num.k + ' з ' + cx.num.n : '') + (cx.showMonth ? ', за ' + cx.monthNom : '') + '. Відкрити ОЧ';
@@ -11391,7 +11391,7 @@ function applyExpenseDraft(draft, hintText, keepAt){
     if(draft.manualSub) markSubManual(true);
   }
   if(draft.linkedInstallmentIdx != null && draft.linkedInstallmentIdx !== -1 && installmentAccounts[draft.linkedInstallmentIdx]){
-    confirmedInstallmentLinkIdx = draft.linkedInstallmentIdx;
+    confirmedInstallmentLinkIdx = draft.linkedInstallmentIdx; payLinkMonth = null; // Rev 2.32.449 (рев'ю): відновлена чернетка — місяць за датою
     pendingInstallmentMatchIndices = [];
     renderInstallmentLinkHint();
   }
@@ -11922,6 +11922,7 @@ function openInstallmentFromPayments(name){
   return 'none';
 }
 function closeInstallmentEditor(){
+  try{ setTimeout(function(){ try{ renderInstallmentLinkHint(); }catch(e){} }, 0); }catch(e){} // Rev 2.32.449 (рев'ю): назва/видалення ОЧ могли змінитись — рядок прив'язки у формі перемальовується
   // Rev 2.23.7 (6D.176) — wasOpen: той самий захист, що closeIncomeEditor().
   const wasOpen = document.getElementById('installment-drawer').classList.contains('open');
   document.getElementById('installment-backdrop').classList.remove('open');
@@ -11963,7 +11964,7 @@ function payInstallmentQuick(){
   if(ochCat){ setCategorySelect(ochCat.name, true); }
   // Прив'язка вже підтверджена — на відміну від методу C, тут це не підказка,
   // а пряма дія користувача (клік по "Оплатити" саме цієї ОЧ).
-  confirmedInstallmentLinkIdx = i;
+  confirmedInstallmentLinkIdx = i; payLinkMonth = null; // Rev 2.32.449 (OCH-LINK-TOKEN, рев'ю): «Внести платіж» з картки ОЧ — місяць за датою, не залишок від попередньої прив'язки з «Платежів»
   pendingInstallmentMatchIndices = [];
   renderInstallmentLinkHint();
   document.getElementById('auto-hint').classList.toggle('show', !!ochCat);
