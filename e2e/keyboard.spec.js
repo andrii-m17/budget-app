@@ -234,7 +234,7 @@ test('43. KB-10: лист із прикріпленими кнопками — �
 
 // KB-11 (Rev 2.32.264): звіт MT-1107-1889 (2.32.263, iPhone, 6 однакових циклів «Вхідні»): прокрутка до поля починалась лише через ~340 мс після початку підйому листа (після його зупинки), йшла одним кроком (49 пт), а курсор з'являвся, коли лист уже зупинився, але вміст ще їхав.
 // Тест на справжній розмітці WebKit: від початку підйому листа (visualViewport.resize) семплуємо scrollTop і клас kb-sheet-moving (курсор прихований) щокадру.
-test('44. KB-11: прокрутка до поля йде разом із підйомом листа (старт ≤ 70 мс, крок ≤ 20 пт, кінець разом з анімацією), курсор прихований до кінця всього руху', async ({ browser }) => {
+test('44. KB-11: прокрутка до поля йде разом із підйомом листа (старт ≤ 70 мс, вміст не випереджає лист за часткою шляху більш ніж на 0,10, ≥ 3 кадрів руху, кінець вмісту й листа разом ±60 мс), курсор прихований до кінця всього руху', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
     await page.evaluate(() => { window.__kbNoEarly = true; }); // KB-35: тест закону руху від kb-vv-resize (ранній підйом з дотику вимкнено)
   try{
@@ -246,7 +246,8 @@ test('44. KB-11: прокрутка до поля йде разом із під�
     const s = await page.evaluate(() => new Promise(resolve => {
       const dr = document.getElementById('mono-detail-drawer'), out = []; const t0 = performance.now();
       const fe = document.getElementById('fldmono4'), f0 = fe.getBoundingClientRect().top - dr.getBoundingClientRect().top + dr.scrollTop; // KB-18: видиме положення вмісту (scrollTop ставиться одним кроком, рух — FLIP)
-      const tick = () => { out.push([Math.round(performance.now() - t0), Math.round((f0 - (fe.getBoundingClientRect().top - dr.getBoundingClientRect().top)) * 10) / 10, document.documentElement.classList.contains('kb-sheet-moving')]); if(performance.now() - t0 < 1100) requestAnimationFrame(tick); else resolve(out); };
+      const tick = () => { out.push([Math.round(performance.now() - t0), Math.round((f0 - (fe.getBoundingClientRect().top - dr.getBoundingClientRect().top)) * 10) / 10, document.documentElement.classList.contains('kb-sheet-moving'), Math.round(dr.getBoundingClientRect().top * 10) / 10]); if(performance.now() - t0 < 1100) requestAnimationFrame(tick); else resolve(out); };
+      out.push([0, 0, document.documentElement.classList.contains('kb-sheet-moving'), Math.round(dr.getBoundingClientRect().top * 10) / 10]); // KB-SCROLL: справжній початок (до події): інакше перший кадр rAF уже в русі, і «старт» міряється хибно
       requestAnimationFrame(tick);
       const k = Math.round(window.__H0 * 0.3); window.__vv.h = window.__H0 - k; window.visualViewport.dispatchEvent(new Event('resize'));
     }));
@@ -254,11 +255,22 @@ test('44. KB-11: прокрутка до поля йде разом із під�
     expect(Math.abs(end - start0), 'прокрутка справді відбулась (умова тесту): ' + JSON.stringify(s.slice(-1))).toBeGreaterThan(30);
     const tStart = (s.find(r => Math.abs(r[1] - start0) > 1) || [9999])[0];
     const tEnd = (s.find(r => Math.abs(r[1] - end) <= 1) || [9999])[0];
-    let maxStep = 0; for(let i = 1; i < s.length; i++) maxStep = Math.max(maxStep, Math.abs(s[i][1] - s[i - 1][1]));
+    // KB-SCROLL (Rev 2.32.448): критерій «вміст іде разом із листом», а не фіксований поріг кроку. Крива KB-18 (ease-out, як у iOS) дає вміст у першому кадрі 22–45 пт, тож поріг 20 пт/кадр хибно падав (9 з 10). Лист і вміст мають різні повні шляхи (напр. 209 і 80 пт), тому порівнюємо частку пройденого шляху кожного (колонка 3 — верх листа, колонка 1 — зсув вмісту). Вміст не випереджає лист (частка вмісту − частка листа ≤ 0,10), рух не одним кроком (≥ 3 кадрів), кінець вмісту й листа збігаються (±60 мс). Вада KB-11 (прокрутка стартує через ~340 мс і йде одним стрибком) ловиться цими умовами й умовами старту/кінця.
+    const sheet0 = s[0][3], sheetEnd = s[s.length - 1][3], sheetTotal = Math.abs(sheet0 - sheetEnd), contentTotal = Math.abs(end - start0);
+    let maxLead = -1, movingFrames = 0;
+    for(let i = 0; i < s.length; i++){
+      const pc = contentTotal ? Math.abs(s[i][1] - start0) / contentTotal : 0, ps = sheetTotal ? Math.abs(sheet0 - s[i][3]) / sheetTotal : 0;
+      maxLead = Math.max(maxLead, pc - ps);
+      if(pc > 0.02 && pc < 0.98) movingFrames++;
+    }
+    const tSheetEnd = (s.find(r => Math.abs(r[3] - sheetEnd) <= 1) || [9999])[0];
+    const maxStep = 0;
     const tCaret = (s.find(r => r[2] === false && r[0] > 50) || [9999])[0]; // курсор показано (клас kb-sheet-moving знято)
-    const info = 'від ' + start0 + ' до ' + end + ', старт прокрутки ' + tStart + ' мс, кінець ' + tEnd + ' мс, макс. крок ' + maxStep + ' пт, курсор показано ' + tCaret + ' мс';
+    const info = 'від ' + start0 + ' до ' + end + ', старт прокрутки ' + tStart + ' мс, кінець ' + tEnd + ' мс, вміст випереджає лист на ' + Math.round(maxLead * 100) / 100 + ' частки, кінець листа ' + tSheetEnd + ' мс, кадрів руху ' + movingFrames + ', курсор показано ' + tCaret + ' мс';
     expect(tStart, 'прокрутка стартує разом із підйомом (≤ 2–3 кадрів): ' + info).toBeLessThanOrEqual(70);
-    expect(maxStep, 'без кроку понад 20 пт за кадр: ' + info).toBeLessThanOrEqual(20);
+    expect(maxLead, 'вміст не випереджає лист (частка шляху): ' + info).toBeLessThanOrEqual(0.10);
+    expect(Math.abs(tEnd - tSheetEnd), 'вміст і лист закінчують разом (±60 мс): ' + info).toBeLessThanOrEqual(60);
+    expect(movingFrames, 'рух не одним кроком (≥ 3 кадрів): ' + info).toBeGreaterThanOrEqual(3);
     expect(tEnd, 'прокрутка закінчується разом з анімацією листа (≤ 330 мс): ' + info).toBeLessThanOrEqual(330);
     expect(tCaret, 'курсор не раніше кінця всієї прокрутки: ' + info).toBeGreaterThanOrEqual(tEnd - 20);
   }finally{ await ctx.close(); }
