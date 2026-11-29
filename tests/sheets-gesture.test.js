@@ -20,13 +20,17 @@ test('карта закривачів покриває всі 14 шторок і
   assert.ok(map.indexOf("'app-modal': 'closeAppModal'") !== -1);
   Array.from(map.matchAll(/: '(close[A-Za-z]+)'/g), m => m[1]).forEach(fn => assert.ok(new RegExp('function ' + fn + '\\(').test(SRC), 'функція ' + fn));
 });
-test('зона жесту — смужка, заголовок, .sf-title; вміст ні; захоплення вказівника лише після руху; зсув у --sheet-drag, без інлайн transform', function(){
+test('зона жесту (Rev 2.32.448, SHEET-DRAG): смужка, заголовок, .sf-title лишаються зоною; вміст — за умов старту; захоплення вказівника лише після руху; зсув у --sheet-drag, без інлайн transform', function(){
   assert.ok(/const SHEET_SWIPE_ZONE = '\.drawer-handle, \.drawer-head, \.sf-title';/.test(SRC));
   const s0 = SRC.indexOf('(function initDrawerSwipeToDismiss()'); const js = SRC.slice(s0, SRC.indexOf("push('sheets.js')", s0));
   assert.ok(/setProperty\('--sheet-drag'/.test(js) && !/style\.transform\s*=/.test(js), 'інлайн transform не ставиться');
   assert.ok(js.indexOf('setPointerCapture') > js.indexOf('SHEET_SWIPE_SLOP'), 'захоплення — після порога руху');
-  assert.ok(!/addEventListener\('touch(start|move|end|cancel)'/.test(js), 'без дублювання touch+pointer');
-  assert.ok(/t\.closest\('button, a, input, select, textarea, label'\)/.test(js), '«×» і кнопки — звичайні дотики');
+  assert.ok(/e\.pointerType === 'touch' && !headerZone\) return;/.test(js) && /if\(zone && drawer\.contains\(zone\)\) return; \/\/ смужка й заголовок — pointer-шлях/.test(js), 'дотик: смужка й заголовок — pointer-шлях, решта — touch-шлях, без дублювання');
+  assert.ok(/addEventListener\('touchmove', function\(e\)\{[\s\S]*\}, \{ passive: false \}\);/.test(js), 'touchmove не пасивний (R1: pointercancel на iOS)');
+  assert.ok(/const SHEET_SWIPE_EXCLUDE = 'input, textarea, select, \[contenteditable\]:not\(\[contenteditable="false"\]\), \[data-no-sheet-drag\]';/.test(SRC), 'виключено лише поля вводу, contenteditable, data-no-sheet-drag; кнопки, посилання, підписи й рядки жест починати можуть');
+  assert.ok(/const SHEET_SWIPE_HEADER_ONLY = \{ 'profile-drawer': true \};/.test(SRC), 'шторка входу — лише смужка й заголовок');
+  assert.ok(/function swallowNextClick\(\)/.test(js) && /drawer\.addEventListener\('click', h, true\)/.test(js), 'клік після захопленого жесту гасимо одноразово на шторці');
+  assert.ok(!/document\.addEventListener|window\.addEventListener/.test(js), 'без глобальних слухачів поза .drawer');
 });
 test('CSS: .drawer.open береться зсув із --sheet-drag; правило клавіатури незмінне; смужка 5 px; заголовок touch-action:none', function(){
   assert.ok(/\.drawer\.open\{ transform:translateY\(var\(--sheet-drag, 0px\)\); bottom:var\(--drawer-bottom-base\); \}/.test(CSS));

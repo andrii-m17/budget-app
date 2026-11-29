@@ -1,4 +1,4 @@
-// Жест шторок: свайп донизу за смужку й заголовок, закриття верхньої шторки за Esc
+// Жест шторок: свайп донизу за будь-яке місце шторки (Rev 2.32.448, SHEET-DRAG; раніше лише смужка й заголовок), закриття верхньої шторки за Esc
 // Перенесено з index.html (Rev 2.32.370, DS-4a0), переписано в Rev 2.32.371 (DS-4a). Звичайний скрипт: підключається в index.html після розмітки шторок і перед основним скриптом; виконується під час завантаження.
 
 // Rev 2.32.371 (DS-4a): жест закриття шторки за макетом analytics-ds.
@@ -120,10 +120,31 @@ function sheetSwipeBlockedWhy(drawer){
   try{ if(window.matchMedia && window.matchMedia('(min-width:1280px)').matches) return 'desktop'; }catch(e){}
   return '';
 }
+// Rev 2.32.448 (SHEET-DRAG): жест закриття за будь-яке місце шторки, а не лише за смужку й заголовок (як у шторках iOS). Рішення власника (29.11): тягнути за будь-яке місце, крім полів вводу; шторка входу (profile-drawer) — лише смужка й заголовок (там нема «Скасувати зміни?», свайп стер би пароль); діалоги (app-modal) без жесту (це не .drawer).
+// Старт: вміст і всі прокручувані предки до .drawer угорі (scrollTop <= 0) у момент дотику, нема горизонтальної прокрутки під пальцем; перші SHEET_SWIPE_SLOP pt руху йдуть униз і |dy| > |dx|, інакше це звичайна прокрутка. Жест може починатись із кнопок, посилань, підписів і рядків (після захоплення клік, що прийде після відпускання, гаситься одноразовим обробником у фазі перехоплення), крім полів вводу (SHEET_SWIPE_EXCLUDE). Пороги, пружина, requestCloseSheet і sheetSwipeBlockedWhy без змін.
+// Дотик: смужка й заголовок лишаються на pointer events (DS-4a, не чіпали); решта вмісту — touch events (touchmove passive:false з preventDefault лише після підтвердження напрямку): на iOS для прокручуваної .drawer pointer events скасовуються (pointercancel) на початку вертикального руху. Миша й перо — pointer events скрізь.
+const SHEET_SWIPE_EXCLUDE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-no-sheet-drag]';
+const SHEET_SWIPE_HEADER_ONLY = { 'profile-drawer': true };
+// Чиста: чи можна починати жест від target усередині drawer. headerZone — старт у смужці/заголовку (для них умова «угорі» не застосовується, як і раніше).
+function sheetSwipeStartAllowed(drawer, target, headerZone){
+  if(!target || !target.closest || !drawer.contains(target)) return false;
+  if(target.closest(SHEET_SWIPE_EXCLUDE)) return false;
+  if(SHEET_SWIPE_HEADER_ONLY[drawer.id] && !headerZone) return false;
+  if(headerZone) return true;
+  for(let el = target; el; el = el.parentNode){
+    if(el.nodeType === 1){
+      const cs = getComputedStyle(el);
+      if(/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && el !== drawer) return false; // горизонтальна прокрутка під пальцем
+      if(/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1 && el.scrollTop > 0) return false; // вміст прокручений: це прокрутка, не закриття
+    }
+    if(el === drawer) break;
+  }
+  return true;
+}
 (function initDrawerSwipeToDismiss(){
   document.querySelectorAll('.drawer').forEach(function(drawer){
     const backdrop = (drawer.previousElementSibling && drawer.previousElementSibling.classList.contains('drawer-backdrop')) ? drawer.previousElementSibling : null;
-    let st = null; // { id, y0, t0, dy, dragging, why, noted }
+    let st = null; // { src: 'pointer'|'touch', id, x0, y0, t0, dy, dragging, why, noted }
     function setDrag(dy){
       drawer.style.setProperty('--sheet-drag', dy + 'px');
       if(backdrop) backdrop.style.opacity = String(Math.max(0, 1 - dy / 400));
@@ -132,37 +153,49 @@ function sheetSwipeBlockedWhy(drawer){
       drawer.style.removeProperty('--sheet-drag');
       if(backdrop) backdrop.style.opacity = '';
     }
+    // Після захопленого жесту клік (на кнопці, рядку), що прийде після відпускання, гасимо: потягнутий рядок не відкривається. Обробник одноразовий, лише на цій шторці, знімається за 450 мс.
+    function swallowNextClick(){
+      let tm = null;
+      const h = function(ev){ ev.preventDefault(); ev.stopPropagation(); cleanup(); };
+      const cleanup = function(){ drawer.removeEventListener('click', h, true); if(tm) clearTimeout(tm); };
+      drawer.addEventListener('click', h, true);
+      tm = setTimeout(cleanup, 450);
+    }
+    function beginDrag(){ st.dragging = true; drawer.style.transition = 'none'; } // зсув і швидкість рахуємо від моменту дотику, як у макеті
     drawer.addEventListener('pointerdown', function(e){
       if(!drawer.classList.contains('open') || e.button > 0) return;
       const t = e.target; if(!t || !t.closest) return;
-      const zone = t.closest(SHEET_SWIPE_ZONE); if(!zone || !drawer.contains(zone)) return;
-      if(t.closest('button, a, input, select, textarea, label')) return; // «×», кнопки й поля в заголовку — звичайні дотики
-      st = { id: e.pointerId, y0: e.clientY, t0: performance.now(), dy: 0, dragging: false, why: sheetSwipeBlockedWhy(drawer), noted: false };
+      const zone = t.closest(SHEET_SWIPE_ZONE), headerZone = !!(zone && drawer.contains(zone));
+      if(e.pointerType === 'touch' && !headerZone) return; // решту вмісту на дотик веде touch-шлях нижче
+      if(!sheetSwipeStartAllowed(drawer, t, headerZone)) return;
+      st = { src: 'pointer', id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dy: 0, dragging: false, why: sheetSwipeBlockedWhy(drawer), noted: false };
     });
     drawer.addEventListener('pointermove', function(e){
-      if(!st || e.pointerId !== st.id) return;
-      const dy = Math.max(0, e.clientY - st.y0);
+      if(!st || st.src !== 'pointer' || e.pointerId !== st.id) return;
+      const dy = Math.max(0, e.clientY - st.y0), dx = e.clientX - st.x0;
       if(!st.dragging){
-        if(Math.abs(e.clientY - st.y0) < SHEET_SWIPE_SLOP) return;
+        if(Math.abs(e.clientY - st.y0) < SHEET_SWIPE_SLOP && Math.abs(dx) < SHEET_SWIPE_SLOP) return;
         if(st.why){ if(!st.noted){ st.noted = true; sheetSwipeRec({ drawerId: drawer.id, delta: Math.round(dy), closed: false, why: st.why }); } return; } // вимкнено: нічого не рухаємо
-        if(e.clientY < st.y0){ st = null; return; } // рух угору — не наш жест
-        st.dragging = true; // зсув і швидкість рахуємо від моменту дотику (pointerdown), як у макеті
-        drawer.style.transition = 'none';
+        if(e.clientY < st.y0 || Math.abs(dx) >= Math.abs(e.clientY - st.y0)){ st = null; return; } // рух угору чи вбік — не наш жест
+        beginDrag();
         try{ if(drawer.setPointerCapture) drawer.setPointerCapture(e.pointerId); }catch(err){}
         return;
       }
       st.dy = dy; setDrag(dy);
     });
     function end(e){
-      if(!st || (e && e.pointerId !== undefined && e.pointerId !== st.id)) return;
+      if(!st) return;
+      if(e && e.pointerId !== undefined && st.src === 'pointer' && e.pointerId !== st.id) return;
       const s = st; st = null;
       if(!s.dragging) return;
+      swallowNextClick();
       const dec = sheetSwipeDecision(s.dy, performance.now() - s.t0);
       const reduced = (typeof motionReduced === 'function') && motionReduced();
-      const askDiscard = dec.close && e && e.type !== 'pointercancel' && sheetIsDirty(drawer.id); // Rev 2.32.376 (DS-4c): змінена форма — пружне повернення, потім діалог
+      const cancelled = !!e && (e.type === 'pointercancel' || e.type === 'touchcancel');
+      const askDiscard = dec.close && e && !cancelled && sheetIsDirty(drawer.id); // Rev 2.32.376 (DS-4c): змінена форма — пружне повернення, потім діалог
       if(askDiscard) dec.close = false;
-      if(e && e.type === 'pointercancel'){ dec.close = false; }
-      sheetSwipeRec({ drawerId: drawer.id, delta: Math.round(s.dy), vel: Math.round(dec.vel * 1000), closed: !!dec.close, why: askDiscard ? 'dirty' : '' });
+      if(cancelled){ dec.close = false; }
+      sheetSwipeRec({ drawerId: drawer.id, delta: Math.round(s.dy), vel: Math.round(dec.vel * 1000), closed: !!dec.close, why: askDiscard ? 'dirty' : '', src: s.src });
       if(dec.close){
         drawer.style.transition = ''; // закриття рухає наявний перехід .drawer від поточного положення до низу
         if(!closeSheetById(drawer.id)){ // запасний шлях: «×» шторки
@@ -178,8 +211,32 @@ function sheetSwipeBlockedWhy(drawer){
     }
     drawer.addEventListener('pointerup', end);
     drawer.addEventListener('pointercancel', end);
-    // Rev 2.32.377 (DS-4a2): лише власна втрата захоплення шторкою. На iOS дотик неявно захоплюється елементом під пальцем (смужкою/заголовком); коли наш setPointerCapture переносить захоплення на шторку, подія lostpointercapture від смужки спливає сюди й раніше завершувала жест із зсувом 0 (звіт MT-1118-1989, 40 подій delta 0). Синтетичні дотики Playwright цього не відтворюють.
-    drawer.addEventListener('lostpointercapture', function(e){ if(e.target !== drawer) return; if(st && st.dragging && e.pointerId === st.id) end(e); });
+    // Rev 2.32.377 (DS-4a2): лише власна втрата захоплення шторкою. На iOS дотик неявно захоплюється елементом під пальцем (смужкою/заголовком); коли наш setPointerCapture змінює власника, браузер шле lostpointercapture на елемент, що втратив захоплення: це не кінець жесту.
+    drawer.addEventListener('lostpointercapture', function(e){ if(e.target !== drawer) return; if(st && st.src === 'pointer' && st.dragging && e.pointerId === st.id) end(e); });
+    // Touch-шлях для вмісту (див. шапку блока): touchstart пасивний, touchmove — не пасивний (preventDefault лише коли жест підтверджено й захоплено).
+    drawer.addEventListener('touchstart', function(e){
+      if(!drawer.classList.contains('open') || !e.touches || e.touches.length !== 1){ if(st && st.src === 'touch') st = null; return; }
+      const t = e.target; if(!t || !t.closest) return;
+      const zone = t.closest(SHEET_SWIPE_ZONE); if(zone && drawer.contains(zone)) return; // смужка й заголовок — pointer-шлях
+      if(!sheetSwipeStartAllowed(drawer, t, false)) return;
+      const p = e.touches[0];
+      st = { src: 'touch', id: p.identifier, x0: p.clientX, y0: p.clientY, t0: performance.now(), dy: 0, dragging: false, why: sheetSwipeBlockedWhy(drawer), noted: false };
+    }, { passive: true });
+    drawer.addEventListener('touchmove', function(e){
+      if(!st || st.src !== 'touch') return;
+      const p = Array.prototype.filter.call(e.touches || [], function(x){ return x.identifier === st.id; })[0]; if(!p) return;
+      const dyRaw = p.clientY - st.y0, dx = p.clientX - st.x0, dy = Math.max(0, dyRaw);
+      if(!st.dragging){
+        if(Math.abs(dyRaw) < SHEET_SWIPE_SLOP && Math.abs(dx) < SHEET_SWIPE_SLOP) return;
+        if(st.why){ if(!st.noted){ st.noted = true; sheetSwipeRec({ drawerId: drawer.id, delta: Math.round(dy), closed: false, why: st.why, src: 'touch' }); } st = null; return; }
+        if(dyRaw <= 0 || Math.abs(dx) >= Math.abs(dyRaw)){ st = null; return; } // угору чи вбік — звичайна прокрутка/горизонталь
+        beginDrag();
+      }
+      if(e.cancelable) e.preventDefault(); // жест підтверджено: нативну прокрутку/відскок не віддаємо
+      st.dy = dy; setDrag(dy);
+    }, { passive: false });
+    drawer.addEventListener('touchend', function(e){ if(st && st.src === 'touch') end(e); }, { passive: true });
+    drawer.addEventListener('touchcancel', function(e){ if(st && st.src === 'touch') end(e); }, { passive: true });
   });
 })();
 // Rev 2.32.429 (NAV-STATE п.1): кожна детальна шторка (.drawer) щоразу відкривається з початку вмісту (прокручування 0), форми з чернеткою теж (чернетка лишається: чіпається лише scrollTop). Одне місце замість правок у кожній функції відкриття: спостерігач за класом `open`; його колбек іде мікрозавданням після синхронного коду відкривача й ДО першого кадру, тож шторка з'являється вже з нуля, а анімація появи (перехід CSS) стартує від поточного стану. Клавіатурний модуль і клавіатурна частина .drawer не чіпаються: лише присвоєння scrollTop при переході закрита → відкрита (повторні перемальовування відкритої шторки, що відновлюють прокручування, клас не змінюють). Ризик: відкривач, який навмисно прокручує шторку під час відкриття, програє — таких немає (перевірено пошуком scrollTop у відкривачах; WebKit-тест на кожну шторку).
