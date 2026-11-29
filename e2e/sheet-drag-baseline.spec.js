@@ -179,3 +179,23 @@ test('шторка входу: вміст жесту не має, заголов
   await ctx.close();
 });
 
+test('другий палець під час захопленого touch-жесту: шторка повертається (--sheet-drag знято), без закриття; тап після скасованого жесту не гаситься', async ({ browser }) => {
+  const { ctx, page } = await fresh(browser);
+  await page.evaluate(() => openSettings()); await page.waitForTimeout(800);
+  const sel = await markRow(page);
+  await page.evaluate(async (s) => {
+    const el = document.querySelector(s), r = el.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2;
+    const mk = (type, touches) => { const ev = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'touches', { value: touches }); Object.defineProperty(ev, 'changedTouches', { value: touches }); return ev; };
+    const T = (id, x, y) => ({ clientX: x, clientY: y, identifier: id, target: el });
+    el.dispatchEvent(mk('touchstart', [T(1, x0, y0)]));
+    for (let i = 1; i <= 4; i++) { el.dispatchEvent(mk('touchmove', [T(1, x0, y0 + 20 * i)])); await new Promise(r => setTimeout(r, 16)); }
+    window.__dragSet = !!document.getElementById('settings-drawer').style.getPropertyValue('--sheet-drag');
+    el.dispatchEvent(mk('touchstart', [T(1, x0, y0 + 80), T(2, x0 + 40, y0)])); // другий палець
+  }, sel);
+  await page.waitForTimeout(700);
+  expect(await page.evaluate(() => window.__dragSet), 'жест був захоплений').toBe(true);
+  expect(await page.evaluate(() => document.getElementById('settings-drawer').style.getPropertyValue('--sheet-drag')), 'зсув знято').toBe('');
+  expect(await isOpen(page, 'settings-drawer')).toBe(true);
+  await ctx.close();
+});
+

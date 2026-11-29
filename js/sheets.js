@@ -155,18 +155,18 @@ function sheetSwipeStartAllowed(drawer, target, headerZone){
     }
     // Після захопленого жесту клік (на кнопці, рядку), що прийде після відпускання, гасимо: потягнутий рядок не відкривається. Обробник одноразовий, лише на цій шторці, знімається за 450 мс.
     function swallowNextClick(){
-      let tm = null;
+      let tm = null; // Rev 2.32.448 (SHEET-DRAG, рев'ю): 300 мс — клік після touchend/mouseup приходить одразу; довше гасити не треба
       const h = function(ev){ ev.preventDefault(); ev.stopPropagation(); cleanup(); };
       const cleanup = function(){ drawer.removeEventListener('click', h, true); if(tm) clearTimeout(tm); };
       drawer.addEventListener('click', h, true);
-      tm = setTimeout(cleanup, 450);
+      tm = setTimeout(cleanup, 300);
     }
     function beginDrag(){ st.dragging = true; drawer.style.transition = 'none'; } // зсув і швидкість рахуємо від моменту дотику, як у макеті
     drawer.addEventListener('pointerdown', function(e){
       if(!drawer.classList.contains('open') || e.button > 0) return;
       const t = e.target; if(!t || !t.closest) return;
       const zone = t.closest(SHEET_SWIPE_ZONE), headerZone = !!(zone && drawer.contains(zone));
-      if(e.pointerType === 'touch' && !headerZone) return; // решту вмісту на дотик веде touch-шлях нижче
+      if(e.pointerType !== 'mouse' && !headerZone) return; // вміст: миша — pointer-шлях; дотик і перо (Apple Pencil дає touch-події) — touch-шлях нижче
       if(!sheetSwipeStartAllowed(drawer, t, headerZone)) return;
       st = { src: 'pointer', id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), dy: 0, dragging: false, why: sheetSwipeBlockedWhy(drawer), noted: false };
     });
@@ -188,10 +188,10 @@ function sheetSwipeStartAllowed(drawer, target, headerZone){
       if(e && e.pointerId !== undefined && st.src === 'pointer' && e.pointerId !== st.id) return;
       const s = st; st = null;
       if(!s.dragging) return;
-      swallowNextClick();
+      const cancelled = !!e && (e.type === 'pointercancel' || e.type === 'touchcancel');
+      if(!cancelled) swallowNextClick(); // після скасування (pointercancel/touchcancel, другий палець) клік не приходить: легітимний тап не гасимо
       const dec = sheetSwipeDecision(s.dy, performance.now() - s.t0);
       const reduced = (typeof motionReduced === 'function') && motionReduced();
-      const cancelled = !!e && (e.type === 'pointercancel' || e.type === 'touchcancel');
       const askDiscard = dec.close && e && !cancelled && sheetIsDirty(drawer.id); // Rev 2.32.376 (DS-4c): змінена форма — пружне повернення, потім діалог
       if(askDiscard) dec.close = false;
       if(cancelled){ dec.close = false; }
@@ -215,7 +215,10 @@ function sheetSwipeStartAllowed(drawer, target, headerZone){
     drawer.addEventListener('lostpointercapture', function(e){ if(e.target !== drawer) return; if(st && st.src === 'pointer' && st.dragging && e.pointerId === st.id) end(e); });
     // Touch-шлях для вмісту (див. шапку блока): touchstart пасивний, touchmove — не пасивний (preventDefault лише коли жест підтверджено й захоплено).
     drawer.addEventListener('touchstart', function(e){
-      if(!drawer.classList.contains('open') || !e.touches || e.touches.length !== 1){ if(st && st.src === 'touch') st = null; return; }
+      if(!drawer.classList.contains('open') || !e.touches || e.touches.length !== 1){
+        if(st && st.src === 'touch'){ if(st.dragging) end({ type: 'touchcancel' }); else st = null; } // другий палець під час захопленого жесту: завершуємо як скасований (пружне повернення), а не лишаємо шторку зсунутою
+        return;
+      }
       const t = e.target; if(!t || !t.closest) return;
       const zone = t.closest(SHEET_SWIPE_ZONE); if(zone && drawer.contains(zone)) return; // смужка й заголовок — pointer-шлях
       if(!sheetSwipeStartAllowed(drawer, t, false)) return;

@@ -25,7 +25,7 @@ test('зона жесту (Rev 2.32.448, SHEET-DRAG): смужка, заголо
   const s0 = SRC.indexOf('(function initDrawerSwipeToDismiss()'); const js = SRC.slice(s0, SRC.indexOf("push('sheets.js')", s0));
   assert.ok(/setProperty\('--sheet-drag'/.test(js) && !/style\.transform\s*=/.test(js), 'інлайн transform не ставиться');
   assert.ok(js.indexOf('setPointerCapture') > js.indexOf('SHEET_SWIPE_SLOP'), 'захоплення — після порога руху');
-  assert.ok(/e\.pointerType === 'touch' && !headerZone\) return;/.test(js) && /if\(zone && drawer\.contains\(zone\)\) return; \/\/ смужка й заголовок — pointer-шлях/.test(js), 'дотик: смужка й заголовок — pointer-шлях, решта — touch-шлях, без дублювання');
+  assert.ok(/e\.pointerType !== 'mouse' && !headerZone\) return;/.test(js) && /if\(zone && drawer\.contains\(zone\)\) return; \/\/ смужка й заголовок — pointer-шлях/.test(js), 'дотик: смужка й заголовок — pointer-шлях, решта — touch-шлях, без дублювання');
   assert.ok(/addEventListener\('touchmove', function\(e\)\{[\s\S]*\}, \{ passive: false \}\);/.test(js), 'touchmove не пасивний (R1: pointercancel на iOS)');
   assert.ok(/const SHEET_SWIPE_EXCLUDE = 'input, textarea, select, \[contenteditable\]:not\(\[contenteditable="false"\]\), \[data-no-sheet-drag\]';/.test(SRC), 'виключено лише поля вводу, contenteditable, data-no-sheet-drag; кнопки, посилання, підписи й рядки жест починати можуть');
   assert.ok(/const SHEET_SWIPE_HEADER_ONLY = \{ 'profile-drawer': true \};/.test(SRC), 'шторка входу — лише смужка й заголовок');
@@ -59,4 +59,35 @@ test('DS-4b: усі 16 шторок із «×» мають aria-label «Закр
   const s0 = SRC.indexOf('<div class="drawer struct-form" id="struct-drawer"'); const d = SRC.slice(s0, SRC.indexOf('id="card-debt-backdrop"', s0));
   assert.ok(/<button type="button" class="sr-close" onclick="closeStructForm\(\)" aria-label="Закрити">Закрити<\/button>[^]*<\/div>\s*$/.test(d.trim() + '\n') || d.indexOf('class="sr-close"') > d.indexOf('sf-delete-wrap'), 'sr-close після вмісту');
   assert.ok(/\.sr-close:not\(:focus-visible\)\{ position:absolute; width:1px; height:1px;/.test(CSS) && /\.sr-close:focus-visible\{ display:block;/.test(CSS));
+});
+
+// Rev 2.32.448 (SHEET-DRAG): чиста sheetSwipeStartAllowed — ланцюжок предків, прокрутки, поля, шторка входу, смужка/заголовок
+test('sheetSwipeStartAllowed: вміст угорі — так; прокручений предок чи сама шторка — ні; горизонтальна прокрутка — ні; поле/[data-no-sheet-drag] — ні; profile лише смужка/заголовок', function(){
+  const ex = require('./extract'); const fs2 = require('node:fs'); const path2 = require('node:path');
+  const src = fs2.readFileSync(path2.join(__dirname, '..', 'js', 'sheets.js'), 'utf8');
+  const a = src.indexOf("const SHEET_SWIPE_EXCLUDE"), b = src.indexOf("(function initDrawerSwipeToDismiss(){");
+  const vm = require('node:vm');
+  const mkEl = (o, parent) => Object.assign({ nodeType: 1, parentNode: parent || null, scrollTop: 0, scrollHeight: 100, clientHeight: 100, scrollWidth: 100, clientWidth: 100, oy: 'visible', ox: 'visible', id: '', excluded: false, closest(sel){ return this.excluded ? this : null; } }, o);
+  const ctx = vm.createContext({ getComputedStyle: el => ({ overflowY: el.oy, overflowX: el.ox }) });
+  vm.runInContext(src.slice(a, b), ctx);
+  const drawer = mkEl({ id: 'settings-drawer', oy: 'auto', scrollHeight: 500, clientHeight: 300 }, null);
+  drawer.contains = el => { for(let e = el; e; e = e.parentNode) if(e === drawer) return true; return false; };
+  const row = mkEl({}, drawer), inner = mkEl({ oy: 'auto', scrollHeight: 400, clientHeight: 200 }, drawer), leaf = mkEl({}, inner);
+  const allow = (d, t, h) => vm.runInContext('sheetSwipeStartAllowed', ctx)(d, t, h);
+  assert.equal(allow(drawer, row, false), true, 'вміст угорі');
+  drawer.scrollTop = 80; assert.equal(allow(drawer, row, false), false, 'сама шторка прокручена'); drawer.scrollTop = 0;
+  inner.scrollTop = 30; assert.equal(allow(drawer, leaf, false), false, 'вкладений прокручений предок'); inner.scrollTop = 0; assert.equal(allow(drawer, leaf, false), true);
+  inner.ox = 'auto'; inner.scrollWidth = 300; inner.clientWidth = 100; assert.equal(allow(drawer, leaf, false), false, 'горизонтальна прокрутка під пальцем'); inner.ox = 'visible';
+  const field = mkEl({ excluded: true }, drawer); assert.equal(allow(drawer, field, false), false, 'поле вводу / [data-no-sheet-drag]'); assert.equal(allow(drawer, field, true), false, 'поле й у заголовку');
+  drawer.scrollTop = 80; assert.equal(allow(drawer, row, true), true, 'смужка/заголовок: умова «угорі» не застосовується, як раніше'); drawer.scrollTop = 0;
+  const prof = mkEl({ id: 'profile-drawer', oy: 'auto' }, null); prof.contains = drawer.contains.bind({}) && (el => { for(let e = el; e; e = e.parentNode) if(e === prof) return true; return false; });
+  const prow = mkEl({}, prof); assert.equal(allow(prof, prow, false), false, 'шторка входу: вміст — ні'); assert.equal(allow(prof, prow, true), true, 'шторка входу: смужка/заголовок — так');
+  assert.equal(allow(drawer, mkEl({}, null), false), false, 'елемент поза шторкою');
+});
+test('правки за рев\'ю: другий палець завершує жест як скасований; cancelled не гасить клік; вміст на pointer лише для миші', function(){
+  const SRC2 = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'sheets.js'), 'utf8');
+  assert.match(SRC2, /if\(st\.dragging\) end\(\{ type: 'touchcancel' \}\); else st = null;/);
+  assert.match(SRC2, /if\(!cancelled\) swallowNextClick\(\);/);
+  assert.match(SRC2, /if\(e\.pointerType !== 'mouse' && !headerZone\) return;/);
+  assert.match(SRC2, /tm = setTimeout\(cleanup, 300\);/);
 });
