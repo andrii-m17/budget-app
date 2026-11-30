@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox, evalInSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = v => JSON.parse(JSON.stringify(v));
-const NAMES = ['hideKey', 'hideKeyLegacy', 'hideKeyForAccount', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind', 'hiddenEntryKey', 'hiddenEntryFor', 'isHiddenForMonth', 'isAccountHiddenForMonth', 'isCardVisibleForMonth', 'cardCreatedMonth', 'monthStartISO', 'stampBankAccountTimestamps', 'importEnsureAccounts', 'isInstallmentVisibleForMonth', 'installmentStartMonth', 'installmentStartMonthFor', 'newCardCreatedAt'];
+const NAMES = ['nameKey', 'hideKey', 'hideKeyLegacy', 'hideKeyForAccount', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind', 'hiddenEntryKey', 'hiddenEntryFor', 'isHiddenForMonth', 'isAccountHiddenForMonth', 'isCardVisibleForMonth', 'cardCreatedMonth', 'monthStartISO', 'stampBankAccountTimestamps', 'importEnsureAccounts', 'isInstallmentVisibleForMonth', 'installmentStartMonth', 'installmentStartMonthFor', 'newCardCreatedAt'];
 const mk = g => buildSandbox(Object.assign({ hiddenFrom: {}, bankAccounts: [], installmentAccounts: [] }, g || {}), NAMES);
 const CREATED = '2026-05-02T10:00:00.000Z'; // як у наявних картках на сервері
 

@@ -71,7 +71,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.449"><link rel="stylesheet" href="./css/app.css?v=2.32.449"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.450"><link rel="stylesheet" href="./css/app.css?v=2.32.450"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -874,7 +874,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.449</div>
+  <div class="version-footer">Money Tree · Rev 2.32.450</div>
 </div>
   </div>
 </div>
@@ -1662,16 +1662,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.449"></script>
-<script src="./js/util-date.js?v=2.32.449"></script>
-<script src="./js/util-safe.js?v=2.32.449"></script>
-<script src="./js/util-misc.js?v=2.32.449"></script>
-<script src="./js/diag.js?v=2.32.449"></script>
-<script src="./js/shell.js?v=2.32.449"></script>
-<script src="./js/structure.js?v=2.32.449"></script>
-<script src="./js/analytics.js?v=2.32.449"></script>
-<script src="./js/payments.js?v=2.32.449"></script>
-<script src="./js/sheets.js?v=2.32.449"></script>
+<script src="./js/util-format.js?v=2.32.450"></script>
+<script src="./js/util-date.js?v=2.32.450"></script>
+<script src="./js/util-safe.js?v=2.32.450"></script>
+<script src="./js/util-misc.js?v=2.32.450"></script>
+<script src="./js/diag.js?v=2.32.450"></script>
+<script src="./js/shell.js?v=2.32.450"></script>
+<script src="./js/structure.js?v=2.32.450"></script>
+<script src="./js/analytics.js?v=2.32.450"></script>
+<script src="./js/payments.js?v=2.32.450"></script>
+<script src="./js/sheets.js?v=2.32.450"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -2020,16 +2020,18 @@ async function pushCategoriesPilot(){
         if(!(cas && cas.error === 'row-gone')){ anyError = true; continue; }
       }
       // Rev 2.32.244: update за id; назва шлеться лише якщо її справді змінено (cat.nameDirty) або зліпок показує розбіжність — застаріла копія не стирає чуже перейменування
+      let nt = false; // Rev 2.32.450 (DUP-GUARD): відмова сервера через зайняту назву
       const doUpdate = async function(){
         const body = { active: cat.active, type: cat.type, updated_at: cat.updatedAt, updated_by: userId };
         if(cat.nameDirty || (cat.serverName !== undefined && cat.serverName !== cat.name)) body.name = cat.name;
         const r = await client.from('categories').update(body).eq('id', cat.cloudId).select('id,updated_at');
-        if(r.error) return null;
+        if(r.error){ if(nameTakenError(r.error, 'categories')) nt = true; return null; } // Rev 2.32.450 (DUP-GUARD)
         if(r.data && r.data[0]) shadowSetServer(cat, r.data[0].updated_at); // Rev 2.32.192 (SHADOW-REV)
         return r.data || [];
       };
       const res = await idPushPlain(client, categoryIdSpec(), cat, userId, doUpdate);
-      if(res.state === 'error' || res.state === 'keyConflict'){ anyError = true; continue; }
+      if(res.state === 'keyConflict' || nt){ parkNameTaken(cat, 'categories'); await saveCategoriesLocal(); continue; } // Rev 2.32.450 (DUP-GUARD): без повторів, доки назву не змінено
+      if(res.state === 'error'){ anyError = true; continue; }
       if(res.state === 'tombstone'){ // видалено на сервері: приймаємо видалення, нового рядка не створюємо
         await pullTaxonomyTombstone('category', { id: cat.cloudId, deleted_at: res.row.deleted_at });
         localChanged = true;
@@ -2088,7 +2090,7 @@ async function pushCategoriesPilot(){
 // Rev 2.32.244 (ID-ALL): опис категорії для спільного механізму id (reconcileCategoryCloudId видалено). Додаткова ознака при кількох кандидатах — точна назва; seed* — назва для записів без мітки (типові категорії зі старих версій).
 function categoryIdSpec(){
   return {
-    table: 'categories', cols: 'id,name,created_at,deleted_at', diag: 'cat-ambiguous',
+    table: 'categories', cols: 'id,name,created_at,deleted_at', diag: 'cat-ambiguous', keyConstraint: NAME_UNIQ_CONSTRAINT.categories,
     list: function(){ return CATEGORIES; }, save: function(){ return saveCategoriesLocal(); },
     onTombstone: function(rec, row){ return pullTaxonomyTombstone('category', { id: row.id, deleted_at: row.deleted_at }); },
     recKey: function(rec){ return rec.seed ? null : idMatchKey(rec.createdAt); }, rowKey: function(row){ return idMatchKey(row.created_at); }, // типовий запис (seed) мітку пристрою не використовує: вона не збігається між пристроями
@@ -2316,16 +2318,18 @@ async function pushSubcategoriesPilot(){
       }
       // Rev 2.22.89 (6D.162, Ревізія C) — deactivated_via: текстовий маркер каскаду (без FK) — той самий bulk-push-everything принцип, що й решта полів цього домену.
       // Rev 2.32.244: update за id; назва шлеться лише якщо її справді змінено (sub.nameDirty) або зліпок показує розбіжність
+      let nt = false; // Rev 2.32.450 (DUP-GUARD): відмова сервера через зайняту назву
       const doUpdate = async function(){
         const body = { category_id: parentCat.cloudId, active: sub.active, deactivated_via: sub.deactivatedVia || null, updated_at: sub.updatedAt, updated_by: userId };
         if(sub.nameDirty || (sub.serverName !== undefined && sub.serverName !== sub.name)) body.name = sub.name;
         const r = await client.from('subcategories').update(body).eq('id', sub.cloudId).select('id,updated_at');
-        if(r.error) return null;
+        if(r.error){ if(nameTakenError(r.error, 'subcategories')) nt = true; return null; } // Rev 2.32.450 (DUP-GUARD)
         if(r.data && r.data[0]) shadowSetServer(sub, r.data[0].updated_at); // Rev 2.32.192 (SHADOW-REV)
         return r.data || [];
       };
       const res = await idPushPlain(client, subcategoryIdSpec(parentCat.cloudId), sub, userId, doUpdate);
-      if(res.state === 'error' || res.state === 'keyConflict'){ anyError = true; continue; }
+      if(res.state === 'keyConflict' || nt){ parkNameTaken(sub, 'subcategories'); await saveSubcategoriesLocal(); continue; } // Rev 2.32.450 (DUP-GUARD): без повторів, доки назву не змінено
+      if(res.state === 'error'){ anyError = true; continue; }
       if(res.state === 'tombstone'){ // видалено на сервері: приймаємо видалення, нового рядка не створюємо
         await pullTaxonomyTombstone('subcategory', { id: sub.cloudId, deleted_at: res.row.deleted_at });
         localChanged = true;
@@ -2364,7 +2368,7 @@ async function pushSubcategoriesPilot(){
 // Rev 2.32.244 (ID-ALL): опис підкатегорії для спільного механізму id (reconcileSubcategoryCloudId видалено). Додаткова ознака — точна назва (батько сюди не входить: його id може бути ще невідомий); seed* — назва для записів без мітки.
 function subcategoryIdSpec(categoryId){
   return {
-    table: 'subcategories', cols: 'id,name,category_id,created_at,deleted_at', diag: 'sub-ambiguous',
+    table: 'subcategories', cols: 'id,name,category_id,created_at,deleted_at', diag: 'sub-ambiguous', keyConstraint: NAME_UNIQ_CONSTRAINT.subcategories,
     list: function(){ return SUBCATEGORIES; }, save: function(){ return saveSubcategoriesLocal(); },
     onTombstone: function(rec, row){ return pullTaxonomyTombstone('subcategory', { id: row.id, deleted_at: row.deleted_at }); },
     recKey: function(rec){ return rec.seed ? null : idMatchKey(rec.createdAt); }, rowKey: function(row){ return idMatchKey(row.created_at); }, // типовий запис (seed) мітку пристрою не використовує: вона не збігається між пристроями
@@ -2569,7 +2573,7 @@ function planDictionaryPush(entries, census, resolveParentIds){
 }
 function dictionaryParentIds(entry){
   const cat = CATEGORIES.find(function(c){ return c.name === entry.cat; });
-  const sub = entry.sub ? SUBCATEGORIES.find(function(s){ return s.name === entry.sub; }) : null;
+  const sub = entry.sub ? SUBCATEGORIES.find(function(s){ return s.name === entry.sub && (!entry.cat || s.category === entry.cat); }) : null; // Rev 2.32.450 (DUP-GUARD): підкатегорія — в парі з категорією слова (однакова назва в різних категоріях дозволена)
   return { catId: cat ? cat.cloudId || null : null, subId: sub ? sub.cloudId || null : null };
 }
 function markDictionarySynced(entry, updatedAt, catId, subId){
@@ -2596,6 +2600,7 @@ async function reconcileDictionaryCensus(){
 function planCategoriesPush(entries, census){
   const known = Array.isArray(census) ? new Set(census) : null;
   const push = entries.filter(function(c){
+    if(c.nameTaken) return false; // Rev 2.32.450 (DUP-GUARD): сервер відмовив через зайняту назву — без повторів, доки назву не змінено
     return isDirty(c) || (known && c.cloudId && !known.has(c.cloudId));
   });
   return { push: push, skipped: entries.length - push.length };
@@ -2613,6 +2618,7 @@ function isSubcategoryDirty(sub, categoriesByName){
 function planSubcategoriesPush(entries, census, categoriesByName){
   const known = Array.isArray(census) ? new Set(census) : null;
   const push = entries.filter(function(s){
+    if(s.nameTaken) return false; // Rev 2.32.450 (DUP-GUARD)
     return isSubcategoryDirty(s, categoriesByName) || (known && s.cloudId && !known.has(s.cloudId));
   });
   return { push: push, skipped: entries.length - push.length };
@@ -2908,7 +2914,7 @@ async function pushDictionaryPilotRun(){
     if(!parentCat || !parentCat.cloudId) continue; // категорія ще не синхронізована — не помилка
     let subcategoryId = null;
     if(entry.sub){
-      const parentSub = SUBCATEGORIES.find(function(s){ return s.name === entry.sub; });
+      const parentSub = SUBCATEGORIES.find(function(s){ return s.name === entry.sub && (!entry.cat || s.category === entry.cat); }); // Rev 2.32.450 (DUP-GUARD)
       if(!parentSub || !parentSub.cloudId) continue; // підкатегорія вказана, але ще не синхронізована — не помилка
       subcategoryId = parentSub.cloudId;
     }
@@ -3313,10 +3319,11 @@ function restoreCountWord(n){ const m = n % 100, d = n % 10; return (m >= 11 && 
 // Rev 2.32.246 (RESTORE-ID, клас C): відновлення за правилом ідентичності 244-245. Запис копії впізнається: 1) за id (cloudId/clientId); 2) якщо id немає або він чужий — за міткою створення до мс серед ще не зіставлених локальних записів
 // (кілька — за назвою; не вибрано — нічого не робимо, лічимо як пропущений); 3) лише для записів без мітки і типових (seed) — за точною назвою, рівно один кандидат. Знайдений = звичайна правка полів з копії (включно з назвою).
 // Не знайдений: якщо живий локальний запис уже має таку саму назву — не додаємо (пропущено); інакше додаємо як повернення під СВОЇМ id із копії (clientId + restoreReturn): рядок із надгробком на сервері оживає, відсутній створюється з цим id.
-function restoreNameKey(v){ return String(v == null ? '' : v).trim().toLowerCase(); }
+function restoreNameKey(v){ return nameKey(v); } // Rev 2.32.450 (DUP-GUARD): єдиний ключ назви (регістр, емодзі на початку, пробіли)
 function restoreSameName(domKey, nameField, a, b){ return restoreNameKey(a[nameField]) === restoreNameKey(b[nameField]) && (domKey !== 'subcategories' || restoreNameKey(a.category) === restoreNameKey(b.category)); } // підкатегорії з однаковою назвою в різних категоріях — різні записи
 function mergeBackupRecordsByCloudIdOrName(list, backupList, nameField, domKey){
   let added = 0, updated = 0, kept = 0, skipped = 0;
+  const skippedNames = []; // Rev 2.32.450 (DUP-GUARD): назви, пропущені, бо така вже є
   const used = new Set();
   const isLive = function(x){ return !x.deletedAt; };
   for(const rec of backupList){
@@ -3336,7 +3343,7 @@ function mergeBackupRecordsByCloudIdOrName(list, backupList, nameField, domKey){
       }
     }
     if(!local){
-      if(!rec.deletedAt && list.some(function(x){ return isLive(x) && restoreSameName(domKey, nameField, x, rec); })){ skipped++; continue; } // така назва вже є під іншим записом: дубль не створюємо
+      if(!rec.deletedAt && list.some(function(x){ return isLive(x) && restoreSameName(domKey, nameField, x, rec); })){ skipped++; if(skippedNames.length < 20) skippedNames.push(String(rec[nameField] || '')); continue; } // така назва вже є під іншим записом: дубль не створюємо
       const toAdd = Object.assign({}, rec);
       delete toAdd.cloudId;
       delete toAdd.syncedUpdatedAt; // Rev 2.23.26 (6D.195, G1): запис з бекапу ще не синхронізовано
@@ -3349,13 +3356,16 @@ function mergeBackupRecordsByCloudIdOrName(list, backupList, nameField, domKey){
       continue;
     }
     used.add(local);
-    const renamed = !!(nameField && rec[nameField] != null && local[nameField] !== rec[nameField]);
+    let blockedName = null;
+    let renamed = !!(nameField && rec[nameField] != null && local[nameField] !== rec[nameField]);
+    if(renamed && !rec.deletedAt && list.some(function(x){ return x !== local && isLive(x) && restoreSameName(domKey, nameField, x, rec); })){ renamed = false; blockedName = local[nameField]; skipped++; if(skippedNames.length < 20) skippedNames.push(String(rec[nameField] || '')); } // Rev 2.32.450 (DUP-GUARD): перейменування на зайняту назву не виконуємо
     if(renamed){ local[nameField] = rec[nameField]; local.nameDirty = true; local.updatedAt = new Date().toISOString(); } // Rev 2.32.246: назва з копії — така сама правка, як решта полів; на сервер іде як справжнє перейменування
-    const changedFields = restoreApplyAsEdit(domKey, local, rec); // Rev 2.32.232 (RESTORE-MERGE): поля копії як звичайні правки, без порівняння годинників
+    const changedFields = restoreApplyAsEdit(domKey, local, rec); // Rev 2.32.232 (RESTORE-MERGE)
+    if(blockedName !== null && local[nameField] !== blockedName) local[nameField] = blockedName; // Rev 2.32.450 (DUP-GUARD): зайняту назву з копії не застосовуємо: поля копії як звичайні правки, без порівняння годинників
     if(!changedFields && !renamed){ kept++; continue; }
     updated++;
   }
-  return { added: added, updated: updated, kept: kept, skipped: skipped };
+  return { added: added, updated: updated, kept: kept, skipped: skipped, skippedNames: skippedNames };
 }
 async function restoreCategoriesFromBackup(raw){
   let backupList;
@@ -4733,7 +4743,7 @@ const MERGE_DOMAINS = {
     },
     snapFromRow: function(row, ctx){ return { assignment: ((ctx && ctx.catName) || '') + '|' + ((ctx && ctx.subName) || ''), deletion: (row.deleted_at || '') + '|' + (row.deleted_via || '') }; },
     rowCtx: function(row, rec){ const c = CATEGORIES.find(function(x){ return x.cloudId === row.category_id; }), sb = row.subcategory_id ? SUBCATEGORIES.find(function(x){ return x.cloudId === row.subcategory_id; }) : null; return { catName: c ? c.name : (rec && rec.cat) || '', subName: row.subcategory_id ? (sb ? sb.name : (rec && rec.sub) || '') : '' }; },
-    pushCtx: function(rec){ const c = CATEGORIES.find(function(x){ return x.name === rec.cat; }), sb = rec.sub ? SUBCATEGORIES.find(function(x){ return x.name === rec.sub; }) : null; return { catId: c ? c.cloudId || null : null, subId: sb ? sb.cloudId || null : null }; },
+    pushCtx: function(rec){ const c = CATEGORIES.find(function(x){ return x.name === rec.cat; }), sb = rec.sub ? SUBCATEGORIES.find(function(x){ return x.name === rec.sub && (!rec.cat || x.category === rec.cat); }) : null; /* Rev 2.32.450 (DUP-GUARD): пара (категорія, підкатегорія) */ return { catId: c ? c.cloudId || null : null, subId: sb ? sb.cloudId || null : null }; },
     where: function(q, rec){ return rec.cloudId ? q.eq('id', rec.cloudId) : null; },
     payloadField: function(rec, f, ctx){ return f === 'assignment' ? { category_id: ctx.catId, subcategory_id: ctx.subId } : { deleted_at: rec.deletedAt || null, deleted_via: rec.deletedVia || null }; },
     extraPayload: function(rec, userId){ return { updated_by: userId }; },
@@ -6102,16 +6112,18 @@ async function pushBankAccountsPilot(){
         continue;
       }
       // Rev 2.32.244: update за id; назва шлеться лише якщо її справді змінено (acc.nameDirty), інакше застаріла копія стирала б чуже перейменування
+      let nt = false; // Rev 2.32.450 (DUP-GUARD): відмова сервера через зайняту назву
       const doUpdate = async function(){
         const body = { credit_limit: acc.creditLimit, ...paymentDayPayload(acc), updated_at: acc.updatedAt, updated_by: userId };
         if(acc.nameDirty) body.name = acc.name;
         const r = await client.from('bank_accounts').update(body).eq('id', acc.cloudId).select('id,updated_at');
-        if(r.error) return null;
+        if(r.error){ if(nameTakenError(r.error, 'bank_accounts')) nt = true; return null; } // Rev 2.32.450 (DUP-GUARD)
         if(r.data && r.data[0]) shadowSetServer(acc, r.data[0].updated_at); // Rev 2.32.192 (SHADOW-REV)
         return r.data || [];
       };
       const res = await idPushPlain(client, bankIdSpec(), acc, userId, doUpdate);
-      if(res.state === 'error' || res.state === 'keyConflict'){ anyError = true; continue; }
+      if(res.state === 'keyConflict' || nt){ parkNameTaken(acc, 'bank_accounts'); await saveBankAccountsLocal(); continue; } // Rev 2.32.450 (DUP-GUARD): без повторів, доки назву не змінено
+      if(res.state === 'error'){ anyError = true; continue; }
       if(res.state === 'tombstone'){ // видалено на сервері: приймаємо видалення, нового рядка не створюємо
         await pullAccountTombstone('card', { id: acc.cloudId, deleted_at: res.row.deleted_at });
         localChanged = true;
@@ -6175,7 +6187,7 @@ function paymentDayPayload(acc){ return acc && acc.paymentDay !== undefined ? { 
 // Rev 2.32.244 (ID-ALL): опис картки для спільного механізму id (reconcileBankAccountCloudId видалено). Додаткова ознака при кількох кандидатах за міткою — точна назва.
 function bankIdSpec(){
   return {
-    table: 'bank_accounts', cols: 'id,name,created_at,deleted_at', diag: 'card-ambiguous',
+    table: 'bank_accounts', cols: 'id,name,created_at,deleted_at', diag: 'card-ambiguous', keyConstraint: NAME_UNIQ_CONSTRAINT.bank_accounts,
     list: function(){ return bankAccounts; }, save: function(){ return saveBankAccountsLocal(); },
     onTombstone: function(rec, row){ return pullAccountTombstone('card', { id: row.id, deleted_at: row.deleted_at }); },
     recKey: function(rec){ return idMatchKey(rec.createdAt); }, rowKey: function(row){ return idMatchKey(row.created_at); },
@@ -6320,11 +6332,12 @@ async function pushInstallmentAccountsPilot(){
         continue;
       }
       // Rev 2.32.242: update за id; назва шлеться лише якщо її справді змінено (acc.nameDirty), інакше застаріла копія стирала б чуже перейменування
+      let nt = false; // Rev 2.32.450 (DUP-GUARD): відмова сервера через зайняту назву
       const doUpdate = async function(){
         const body = { initial_amount: acc.initialAmount, due_day: acc.dueDay || null, term_months: acc.termMonths ?? null, start_date: acc.startDate || null, first_payment: acc.firstPayment || null, pay_mode: acc.payMode || null, payment: acc.payment ?? null, updated_at: acc.updatedAt, updated_by: userId };
         if(acc.nameDirty) body.name = acc.name;
         const r = await client.from('installment_accounts').update(body).eq('id', acc.cloudId).select('id,updated_at');
-        if(r.error) return null;
+        if(r.error){ if(nameTakenError(r.error, 'installment_accounts')) nt = true; return null; } // Rev 2.32.450 (DUP-GUARD)
         if(r.data && r.data[0]) shadowSetServer(acc, r.data[0].updated_at); // Rev 2.32.192 (SHADOW-REV)
         return r.data || [];
       };
@@ -6333,10 +6346,11 @@ async function pushInstallmentAccountsPilot(){
         sent = await idSendNew(client, installmentIdSpec(), acc, userId, acc.clientId, false);
       }else{
         const d = await doUpdate();
-        if(d === null){ anyError = true; continue; }
+        if(d === null){ if(nt){ parkNameTaken(acc, 'installment_accounts'); await saveInstallmentAccountsLocal(); } else anyError = true; continue; }
         if(d.length === 0) sent = await idSendNew(client, installmentIdSpec(), acc, userId, acc.cloudId, true); // рядка нема: GET за id → створити з тим самим id або прийняти надгробок
       }
       if(sent){
+        if(sent.state === 'keyConflict'){ parkNameTaken(acc, 'installment_accounts'); await saveInstallmentAccountsLocal(); continue; } // Rev 2.32.450 (DUP-GUARD)
         if(sent.state === 'error'){ anyError = true; continue; }
         if(sent.state === 'tombstone'){ // видалено на сервері: приймаємо видалення, нового рядка не створюємо
           if(!acc.cloudId){ acc.cloudId = acc.clientId; delete acc.clientId; }
@@ -6382,7 +6396,7 @@ async function pushInstallmentAccountsPilot(){
 // Rev 2.32.242 (ID-ONLY): опис ОЧ для спільного механізму id (пошук за назвою з відправки прибрано; reconcileInstallmentAccountCloudId видалено).
 function installmentIdSpec(){
   return {
-    table: 'installment_accounts', cols: 'id,created_at,initial_amount,deleted_at', diag: 'och-ambiguous',
+    table: 'installment_accounts', cols: 'id,created_at,initial_amount,deleted_at', diag: 'och-ambiguous', keyConstraint: NAME_UNIQ_CONSTRAINT.installment_accounts,
     list: function(){ return installmentAccounts; }, save: function(){ return saveInstallmentAccountsLocal(); },
     onTombstone: function(rec, row){ return pullAccountTombstone('installment', { id: row.id, deleted_at: row.deleted_at }); },
     recKey: function(rec){ return idMatchKey(rec.createdAt); }, rowKey: function(row){ return idMatchKey(row.created_at); }, // Rev 2.32.244 (ID-ALL): ключ — лише мітка; сума стала додатковою ознакою для кількох кандидатів (раніше змінена сума давала «нуль кандидатів» і дубль)
@@ -6828,7 +6842,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.449';
+const APP_VERSION = '2.32.450';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -7036,9 +7050,9 @@ async function applyBackupData(data){
   await loadStructureRefs();
   await loadAll();
   if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'restore-filtered', skipped: restoreFilteredCount });
-  let total = 0, gone = 0, skippedN = 0;
-  Object.keys(results).forEach(function(k){ const r = results[k]; if(r && typeof r === 'object'){ total += (r.added || 0) + (r.updated || 0); gone += r.stayedDeleted || 0; skippedN += r.skipped || 0; } });
-  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN }; // Rev 2.32.232 (RESTORE-MERGE)
+  let total = 0, gone = 0, skippedN = 0; const skipNames = [];
+  Object.keys(results).forEach(function(k){ const r = results[k]; if(r && typeof r === 'object'){ total += (r.added || 0) + (r.updated || 0); gone += r.stayedDeleted || 0; skippedN += r.skipped || 0; (r.skippedNames || []).forEach(function(n){ if(n && skipNames.length < 3) skipNames.push(n); }); } });
+  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN, skippedNames: skipNames }; // Rev 2.32.232 (RESTORE-MERGE)
   return results;
 }
 // ===== Rev 2.32.235 (RESTORE-SOURCES, клас B+C): копія «Перед відновленням» і вибір джерела відновлення =====
@@ -7176,7 +7190,7 @@ async function performRestore(data, info){
   catch(e){ if(statusEl) statusEl.textContent = 'Не вдалося відновити дані.'; showTextToast('Не вдалося відновити дані', 'error'); return; }
   Object.values(results).forEach(reportSaveResult);
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
-  showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : ''), 'success');
+  showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : ''), 'success');
   if(statusEl) statusEl.textContent = '';
   try{ await renderBackupStatus(); }catch(e){}
 }
@@ -7495,6 +7509,40 @@ function findAccountMonthDebt(list, acc, month, kind){
 }
 // Rev 2.32.175 (DUP-NAME): попередження про однакову назву картки/ОЧ. Збіг — без урахування регістру й пробілів по краях, лише з живими записами того ж типу (видалені з масиву/з deletedAt не рахуються); exceptIdx — сам запис при перейменуванні. Діалог нічого не змінює, доки не підтверджено «Створити». Увага: дані ОЧ/карток досі прив'язані до назви (борги, прихованість, видалення назавжди), тому два записи з однаковою назвою ділять ці дані — див. Крок 0 «Дубль назви».
 function accountNameKey(n){ return String(n == null ? '' : n).trim().toLowerCase(); }
+// Rev 2.32.450 (DUP-GUARD): однакові назви карток, ОЧ, категорій і підкатегорій заборонені (раніше картки й ОЧ лише попереджали «Створити ще одну?»). Одна перевірка для всіх форм, імпорту й відновлення; підкатегорії — в межах категорії; враховуються й неактивні записи (не видалені).
+const NAME_TAKEN_MSG = 'Така назва вже є. Оберіть іншу.';
+const NAME_EMPTY_MSG = 'Назва має містити хоча б одну літеру чи цифру';
+function entityNameCheck(kind, name, opts){
+  const o = opts || {};
+  const key = nameKey(name);
+  if(!key) return { ok: false, reason: 'empty', message: NAME_EMPTY_MSG };
+  let list = [];
+  if(kind === 'card') list = bankAccounts;
+  else if(kind === 'installment') list = installmentAccounts;
+  else if(kind === 'category') list = CATEGORIES;
+  else if(kind === 'subcategory') list = SUBCATEGORIES.filter(function(s){ return nameKey(s.category) === nameKey(o.category); });
+  const taken = (list || []).some(function(r){ return r && r !== o.except && !r.deletedAt && nameKey(r.name) === key; });
+  return taken ? { ok: false, reason: 'taken', message: NAME_TAKEN_MSG } : { ok: true };
+}
+// Показ відмови: тост + підсвітка поля
+function nameCheckWarn(chk, fieldId){ try{ showTextToast(chk.message, 'warning'); }catch(e){} if(fieldId) flashField(fieldId); }
+// Rev 2.32.450 (DUP-GUARD): відмова сервера (23505 по частковому унікальному індексу назви) — запис лишається локально зі станом nameTaken («Назва зайнята — перейменуйте»), без повторів, доки назву не змінено; нащадки (підкатегорії тощо) чекають без помилок.
+const NAME_UNIQ_CONSTRAINT = { categories: 'categories_live_name_uniq', subcategories: 'subcategories_live_name_uniq', bank_accounts: 'bank_accounts_live_name_uniq', installment_accounts: 'installment_accounts_live_name_uniq' };
+function nameTakenError(err, table){
+  if(!err || String(err.code) !== '23505' || !NAME_UNIQ_CONSTRAINT[table]) return false;
+  return (String(err.message || '') + ' ' + String(err.details || '')).indexOf('"' + NAME_UNIQ_CONSTRAINT[table] + '"') !== -1; // в лапках: «subcategories_live_name_uniq» не містить «categories_live_name_uniq» як свою назву
+}
+function parkNameTaken(rec, table){
+  rec.nameTaken = true;
+  const k = table + ':' + (rec.cloudId || rec.clientId || rec.name);
+  const seen = parkNameTaken.seen || (parkNameTaken.seen = new Set()); // один тост на запис за сеанс
+  if(!seen.has(k)){
+    seen.add(k);
+    try{ showTextToast('Назва зайнята — перейменуйте: ' + stripLeadingEmoji(rec.name), 'warning'); }catch(e){}
+  }
+  try{ renderStructure(); populateBankDebtTable(); populateInstallmentTable(); }catch(e){}
+}
+function nameTakenMarkHtml(rec){ return rec && rec.nameTaken ? '<span class="name-taken-mark">Назва зайнята — перейменуйте</span>' : ''; }
 function accountNameTaken(list, name, exceptIdx){
   const k = accountNameKey(name);
   if(!k) return false;
@@ -9204,8 +9252,8 @@ async function runSyncPulls(tables, results, opts){
 function nameDomainsHaveDirty(){
   try{
     const byName = categoriesByNameMap();
-    return CATEGORIES.some(isDirty) || SUBCATEGORIES.some(function(x){ return isSubcategoryDirty(x, byName); }) || DICTIONARY.some(isDirty)
-      || bankAccounts.some(isDirty) || installmentAccounts.some(isDirty)
+    return CATEGORIES.some(function(x){ return !x.nameTaken && isDirty(x); }) || SUBCATEGORIES.some(function(x){ return !x.nameTaken && isSubcategoryDirty(x, byName); }) || DICTIONARY.some(isDirty)
+      || bankAccounts.some(function(x){ return !x.nameTaken && isDirty(x); }) || installmentAccounts.some(function(x){ return !x.nameTaken && isDirty(x); })
       || Object.keys(hiddenFrom).some(function(k){ return hiddenFrom[k].syncedUpdatedAt !== hiddenFrom[k].updatedAt; });
   }catch(e){ return true; }
 }
@@ -11659,7 +11707,7 @@ function populateInstallmentTable(){
     return `<button type="button" class="card-debt-compact-row" id="installment-row-${i}" onclick="openInstallmentEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати${paidOff ? ', закрито' : ''}">
       <span class="cdr-avatar">${bankIcon(name, 38, true, 'installment')}${paidBadge}</span>
       <span class="cdr-main">
-        <span class="cdr-name">${escapeHtml(stripLeadingEmoji(name))}${incompleteDotHtml('installment', i, installmentIncompleteReasons(acc))}</span>
+        <span class="cdr-name">${escapeHtml(stripLeadingEmoji(name))}${incompleteDotHtml('installment', i, installmentIncompleteReasons(acc))}${nameTakenMarkHtml(acc)}</span>
         ${subHtml}
       </span>
       <span class="cdr-amounts">
@@ -12035,8 +12083,11 @@ async function saveInstallmentDrawer(confirmedDup){
   // BugFix) стало зайвим після повного прибирання emoji з name (6D.31) —
   // #iddfielda1 і так більше ніколи не показує/не отримує emoji-префікс.
   const newName = rawName;
-  if(newName !== oldName && !confirmedDup && accountNameTaken(installmentAccounts, newName, editingInstallmentIdx)){ showConfirmModal(accountDuplicateMessage('installment'), function(){ saveInstallmentDrawer(true); }, 'Створити', 'primary'); return; } // Rev 2.32.175: було мовчазна відмова
-  if(newName !== oldName && installmentAccounts.some(function(a, k){ return k !== editingInstallmentIdx && a.name===newName; }) && !confirmedDup){ flashField('iddfielda1'); return; }
+  if(newName !== oldName){ // Rev 2.32.450 (DUP-GUARD): однакова назва (за правилом nameKey) заборонена
+    const chk = entityNameCheck('installment', newName, { except: acc });
+    if(!chk.ok){ nameCheckWarn(chk, 'iddfielda1'); return; }
+    delete acc.nameTaken; // нова назва знімає позначку «Назва зайнята»; відправка піде знову
+  }
   if(newName !== oldName){
     // Rev 2.32.185 (ID-BIND-3): перейменування за id — усі борги (усі місяці), витрати, ключі приховування й ignoredDivergences цієї ОЧ; борги НЕ пушаться (updatedAt не змінюється): сервер перейменовує їх тригером trg_sync_debt_names, інші пристрої отримають звичайним pull.
     const renameInfo = cascadeInstallmentRename(acc, oldName, newName);
@@ -12144,10 +12195,10 @@ function deleteInstallmentFromDrawer(){
 // Rev 2.1.24 — форма "+ Додати ОЧ" замінена на кнопку, що відкриває вже
 // наявну кастомну модалку (той самий showInstallmentModal, що й редагування
 // вже існуючої — тепер через #installment-drawer, Rev 2.16.6).
-async function addInstallmentAccount(name, amount, allowDuplicate){
+async function addInstallmentAccount(name, amount){
   if(!name) return;
   if(!amount || amount<=0) return;
-  if(!allowDuplicate && installmentAccounts.some(a=>a.name===name)) return; // Rev 2.32.175: підтверджений дубль (allowDuplicate) проходить
+  if(!entityNameCheck('installment', name).ok) return; // Rev 2.32.450 (DUP-GUARD): однакову назву не створюємо (раніше підтверджений дубль allowDuplicate проходив)
   // Rev 2.11.9 (Баг #5) — firstMonth: обраний місяць у момент створення ОЧ —
   // саме той, у якому вона "вперше згадується". Без цього щойно створена ОЧ
   // показувалась би рядком-запрошенням заповнити її в УСІХ місяцях (включно
@@ -12160,10 +12211,10 @@ async function addInstallmentAccount(name, amount, allowDuplicate){
   populateInstallmentTable();
 }
 function openAddInstallmentModal(){
-  showInstallmentModal('Нова ОЧ:', '', '', async function(name, amount, confirmedDup){
-    if(!confirmedDup && installmentAccounts.some(a=>a.name===name)) return false;
-    await addInstallmentAccount(name, amount, !!confirmedDup);
-  }, undefined, { exists: function(n){ return accountNameTaken(installmentAccounts, n); }, message: accountDuplicateMessage('installment') });
+  showInstallmentModal('Нова ОЧ:', '', '', async function(name, amount){
+    if(!entityNameCheck('installment', name).ok) return false; // Rev 2.32.450 (DUP-GUARD)
+    await addInstallmentAccount(name, amount, false);
+  }, undefined, { check: function(n){ return entityNameCheck('installment', n); } });
 }
 /* ============ Погашена ОЧ: пропозиція приховати (Rev 2.32.69) ============
    Запис місяця ОЧ: balance — залишок ПІСЛЯ платежу місяця (estimateInstallment: попередній залишок − платіж). Нічого не ховається автоматично: лише після явного підтвердження (діалог після збереження або тихий підпис у «Обліку»). Приховування — наявний механізм hideEntityFromMonth (hiddenFrom), серверні нагадування його вже поважають (hidden_from_month). */
@@ -12328,7 +12379,7 @@ function populateBankDebtTable(){
     return `<button type="button" class="card-debt-compact-row" id="bank-debt-row-${i}" onclick="openCardDebtEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати">
       <span class="cdr-avatar">${bankIcon(name, 38, true, 'card')}${paidBadge}</span>
       <span class="cdr-main">
-        <span class="cdr-name">${escapeHtml(stripLeadingEmoji(name))}${incompleteDotHtml('card', i, cardIncompleteReasons(acc))}</span>
+        <span class="cdr-name">${escapeHtml(stripLeadingEmoji(name))}${incompleteDotHtml('card', i, cardIncompleteReasons(acc))}${nameTakenMarkHtml(acc)}</span>
         <span class="cdr-sub">Кредитна картка</span>
       </span>
       <span class="cdr-amounts">
@@ -12439,8 +12490,11 @@ async function saveCardDebtDrawer(confirmedDup){
   // BugFix) стало зайвим після повного прибирання emoji з name (6D.31) —
   // #cddfielda1 і так більше ніколи не показує/не отримує emoji-префікс.
   const newName = rawName;
-  if(newName !== oldName && !confirmedDup && accountNameTaken(bankAccounts, newName, editingBankIdx)){ showConfirmModal(accountDuplicateMessage('card'), function(){ saveCardDebtDrawer(true); }, 'Створити', 'primary'); return; } // Rev 2.32.175: було мовчазна відмова
-  if(newName !== oldName && bankAccounts.some(function(b, k){ return k !== editingBankIdx && b.name===newName; }) && !confirmedDup){ flashField('cddfielda1'); return; }
+  if(newName !== oldName){ // Rev 2.32.450 (DUP-GUARD)
+    const chk = entityNameCheck('card', newName, { except: acc });
+    if(!chk.ok){ nameCheckWarn(chk, 'cddfielda1'); return; }
+    delete acc.nameTaken;
+  }
   if(newName !== oldName){
     // Перейменування ретроактивне: усі минулі записи з цим банком теж
     // оновлюються, щоб історія й графіки лишались коректними під новою назвою.
@@ -12520,9 +12574,9 @@ function deleteCardDebtFromDrawer(){
 // самий showInstallmentModal, що для ОЧ, з іншим підписом суми) — користувач
 // явно попросив вводити ліміт одразу при створенні картки, а не окремим
 // кроком. addBankAccount() приймає обидва значення параметрами.
-async function addBankAccount(name, creditLimit, allowDuplicate){
+async function addBankAccount(name, creditLimit){
   if(!name) return;
-  if(!allowDuplicate && bankAccounts.some(function(b){ return b.name===name; })) return; // Rev 2.32.175: підтверджений дубль проходить
+  if(!entityNameCheck('card', name).ok) return; // Rev 2.32.450 (DUP-GUARD)
   // Rev #30 (6D, bank_accounts Варіант А) — createdAt/updatedAt при
   // створенні, той самий принцип, що categories/incomes/debts.
   const nowISO = new Date().toISOString();
@@ -12538,10 +12592,10 @@ function newCardCreatedAt(viewMonth, nowISO){
   return nowISO;
 }
 function openAddBankModal(){
-  showInstallmentModal('Новий банк/картка:', '', '', async function(name, creditLimit, confirmedDup){
-    if(!confirmedDup && bankAccounts.some(function(b){ return b.name===name; })) return false;
-    await addBankAccount(name, creditLimit, !!confirmedDup);
-  }, 'Кредитний ліміт', { exists: function(n){ return accountNameTaken(bankAccounts, n); }, message: accountDuplicateMessage('card') });
+  showInstallmentModal('Новий банк/картка:', '', '', async function(name, creditLimit){
+    if(!entityNameCheck('card', name).ok) return false; // Rev 2.32.450 (DUP-GUARD)
+    await addBankAccount(name, creditLimit, false);
+  }, 'Кредитний ліміт', { check: function(n){ return entityNameCheck('card', n); } });
 }
 function removeBankAccount(i, onDone){
   const name = bankAccounts[i].name;
@@ -13115,12 +13169,12 @@ const EXCEL_DEBT_COLUMNS = [
 function importEnsureAccounts(debtList, banks, installments, nowISO){
   let addedCards = 0, addedInstallments = 0;
   (debtList || []).forEach(function(d){
-    if(d.kind === 'card' && !banks.some(function(b){ return b.name === d.name; })){
+    if(d.kind === 'card' && !banks.some(function(b){ return !b.deletedAt && nameKey(b.name) === nameKey(d.name); })){
       // Rev 2.32.137: createdAt нової картки = початок найранішого імпортованого місяця її боргів (щоб борги були видимі за правилом початку обліку); updatedAt — момент імпорту.
-      const months = debtList.filter(function(x){ return x.kind === 'card' && x.name === d.name && x.month; }).map(function(x){ return String(x.month).slice(0, 7); }).sort();
+      const months = debtList.filter(function(x){ return x.kind === 'card' && nameKey(x.name) === nameKey(d.name) && x.month; }).map(function(x){ return String(x.month).slice(0, 7); }).sort();
       banks.push({ name: d.name, creditLimit: null, createdAt: months.length ? monthStartISO(months[0]) : nowISO, updatedAt: nowISO }); addedCards++;
     }
-    if(d.kind === 'installment' && !installments.some(function(a){ return a.name === d.name; })){ installments.push({ name: d.name, initialAmount: null }); addedInstallments++; }
+    if(d.kind === 'installment' && !installments.some(function(a){ return !a.deletedAt && nameKey(a.name) === nameKey(d.name); })){ installments.push({ name: d.name, initialAmount: null }); addedInstallments++; }
   });
   return { addedCards: addedCards, addedInstallments: addedInstallments };
 }
@@ -13435,8 +13489,8 @@ function handleImportFile(event){
           // initialAmount (потрібне для прогрес-бару на Аналітиці), а не лише
           // вклеюється текстом у назву, як було раніше.
           if(!isNaN(e.creditSum)){
-            const existingAcc = installmentAccounts.find(a=>a.name===label);
-            if(existingAcc){ if(existingAcc.initialAmount !== e.creditSum){ existingAcc.initialAmount = e.creditSum; existingAcc.updatedAt = new Date().toISOString(); /* Rev 2.23.28 (6D.197, G3): реальна правка має зробити запис dirty — раніше її підхоплював "пуш усього" */ } }
+            const existingAcc = installmentAccounts.find(a=>!a.deletedAt && nameKey(a.name)===nameKey(label)); // Rev 2.32.450 (DUP-GUARD): те саме правило ключа, що в формах; ОЧ з назвою в іншому регістрі/з емодзі — та сама, дубль не створюється
+            if(existingAcc){ if(existingAcc.name !== label) impDebtFin.name = existingAcc.name; /* Rev 2.32.450: борг іде під назвою наявної ОЧ */ if(existingAcc.initialAmount !== e.creditSum){ existingAcc.initialAmount = e.creditSum; existingAcc.updatedAt = new Date().toISOString(); /* Rev 2.23.28 (6D.197, G3): реальна правка має зробити запис dirty — раніше її підхоплював "пуш усього" */ } }
             else{ const impAcc = { name: label, initialAmount: e.creditSum, firstMonth: finMonth, clientId: generateUUID() }; installmentAccounts.push(impAcc); importedInstRefs.push(impAcc); }
           }
         });
@@ -13445,8 +13499,8 @@ function handleImportFile(event){
       // Rev 2.32.246 (IMPORT-ASK, клас C): картки й ОЧ, яких немає в застосунку за назвою, можуть бути перейменованими — без питання вони з'явилися б вдруге. Питаємо один раз; відмова прибирає ці нові картки/ОЧ та їхні борги з цього імпорту.
       let declinedNew = 0, importAskFailed = false;
       {
-        const knownCard = function(n){ return bankAccounts.some(function(b){ return b.name === n; }); };
-        const knownInst = function(n){ return installmentAccounts.some(function(a){ return a.name === n && importedInstRefs.indexOf(a) === -1; }); };
+        const knownCard = function(n){ return bankAccounts.some(function(b){ return !b.deletedAt && nameKey(b.name) === nameKey(n); }); };
+        const knownInst = function(n){ return installmentAccounts.some(function(a){ return !a.deletedAt && nameKey(a.name) === nameKey(n) && importedInstRefs.indexOf(a) === -1; }); }; // Rev 2.32.450 (DUP-GUARD): ключ назви
         const newNames = [], newKeys = [];
         importedDebtRefs.forEach(function(d){ if((d.kind === 'card' ? !knownCard(d.name) : !knownInst(d.name)) && newKeys.indexOf(d.kind + '|' + d.name) === -1){ newKeys.push(d.kind + '|' + d.name); if(newNames.indexOf(d.name) === -1) newNames.push(d.name); } });
         const answer = newNames.length ? await askImportNewAccounts(newNames) : 'add';
@@ -14507,7 +14561,7 @@ function installmentLinkOptionsHtml(selectedName, month){
 }
 function openAddCategoryModal(){
   showCategoryModal('Нова категорія:', '', "Гнучка", async function(name, type){
-    if(CATEGORIES.some(c=>c.name===name)) return false;
+    { const chk = entityNameCheck('category', name); if(!chk.ok) return { error: chk.message }; } // Rev 2.32.450 (DUP-GUARD)
     // Rev #30 (6D, Варіант А) — createdAt/updatedAt одразу при створенні,
     // той самий принцип, що вже addExpense()/saveIncomeDrawer()/
     // saveCardDebtEditor() (Rev 2.21.42).
@@ -14532,24 +14586,27 @@ function renameRecordsStamp(list, field, oldName, nowISO){
   return n;
 }
 // Rev 2.32.228 (B2): локальний каскад перейменування категорії/підкатегорії БЕЗ нового updatedAt і БЕЗ push залежних записів. Назву в усіх витратах сервер уже змінює сам (тригери trg_categories_propagate_rename / trg_subcategories_propagate_rename, атомарно в одному записі), інші пристрої отримують це звичайним pull. Те саме викликається в pull, коли назву змінив інший пристрій (як cascadeInstallmentRename). Зліпок serverBase витрат і призначення слів переписуються разом із полем, щоб злиття (Rev 193) не бачило хибної різниці. Назви унікальні, тож заміна за старою назвою безпечна. Повертає лічильники.
-function cascadeTaxonomyRename(kind, oldName, newName){
+function cascadeTaxonomyRename(kind, oldName, newName, parentCat){ // Rev 2.32.450 (DUP-GUARD): parentCat — категорія підкатегорії: однакова назва в іншій категорії не чіпається
   const info = { expenses: 0, subs: 0, words: 0, priority: false };
   if(!oldName || !newName || oldName === newName) return info;
   const isCat = kind === 'category', f = isCat ? 'category' : 'subcategory';
   expenses.forEach(function(e){
-    if(e[f] === oldName){ e[f] = newName; info.expenses++; }
-    if(e.serverBase && e.serverBase[f] === oldName) e.serverBase[f] = newName;
+    const inScope = isCat || !parentCat || e.category === parentCat;
+    if(inScope && e[f] === oldName){ e[f] = newName; info.expenses++; }
+    if(inScope && e.serverBase && e.serverBase[f] === oldName) e.serverBase[f] = newName;
   });
   if(isCat) SUBCATEGORIES.forEach(function(x){ if(x.category === oldName){ x.category = newName; info.subs++; } });
   DICTIONARY.forEach(function(d){
-    if(isCat ? d.cat === oldName : d.sub === oldName){ if(isCat) d.cat = newName; else d.sub = newName; info.words++; }
+    if(isCat ? d.cat === oldName : (d.sub === oldName && (!parentCat || d.cat === parentCat))){ if(isCat) d.cat = newName; else d.sub = newName; info.words++; }
     if(d.serverBase && typeof d.serverBase.assignment === 'string'){
       const i = d.serverBase.assignment.indexOf('|'), a = d.serverBase.assignment.slice(0, i === -1 ? undefined : i), b = i === -1 ? '' : d.serverBase.assignment.slice(i + 1);
-      if(isCat ? a === oldName : b === oldName) d.serverBase.assignment = (isCat ? newName : a) + '|' + (isCat ? b : newName);
+      if(isCat ? a === oldName : (b === oldName && (!parentCat || a === parentCat))) d.serverBase.assignment = (isCat ? newName : a) + '|' + (isCat ? b : newName);
     }
   });
   if(!isCat && typeof SUBCATEGORY_PRIORITY === 'object' && SUBCATEGORY_PRIORITY && Object.prototype.hasOwnProperty.call(SUBCATEGORY_PRIORITY, oldName) && !Object.prototype.hasOwnProperty.call(SUBCATEGORY_PRIORITY, newName)){
-    SUBCATEGORY_PRIORITY[newName] = SUBCATEGORY_PRIORITY[oldName]; delete SUBCATEGORY_PRIORITY[oldName]; info.priority = true;
+    SUBCATEGORY_PRIORITY[newName] = SUBCATEGORY_PRIORITY[oldName]; info.priority = true;
+    // Rev 2.32.450 (DUP-GUARD): пріоритет ключується назвою; якщо підкатегорія зі старою назвою лишилась в іншій категорії, стару мітку не видаляємо
+    if(!SUBCATEGORIES.some(function(x){ return x.name === oldName && !x.deletedAt && (!parentCat || x.category !== parentCat); })) delete SUBCATEGORY_PRIORITY[oldName];
   }
   return info;
 }
@@ -14578,7 +14635,7 @@ function editCategory(i){
   let renameAsked = null; // Rev 2.32.24 (R): підтвердження кількості витрат (повторне «Зберегти»)
   let renamedCount = 0;
   showCategoryModal('Редагувати категорію:', cat.name, cat.type, async function(newName, newType){
-    if(newName !== cat.name && CATEGORIES.some(c=>c.name===newName)) return false;
+    if(newName !== cat.name){ const chk = entityNameCheck('category', newName, { except: cat }); if(!chk.ok) return { error: chk.message }; } // Rev 2.32.450 (DUP-GUARD)
     const oldName = cat.name;
     if(newName !== oldName){
       const activeN = countActiveWithName(expenses, 'category', oldName);
@@ -14588,7 +14645,7 @@ function editCategory(i){
       renamedCount = ci.expenses;
       reportSaveResult(await saveTaxonomyCascade(ci));
     }
-    if(cat.name !== newName) cat.nameDirty = true; // Rev 2.32.244 (ID-ALL): див. картки
+    if(cat.name !== newName){ cat.nameDirty = true; delete cat.nameTaken; } // Rev 2.32.244 (ID-ALL): див. картки; Rev 2.32.450: нова назва знімає «Назва зайнята»
     cat.name = newName;
     cat.type = newType;
     // Rev #30 (6D, Варіант А) — updatedAt оновлюється й при редагуванні,
@@ -14667,13 +14724,13 @@ function openAddSubcategoryModal(){
   const activeCats = CATEGORIES.filter(c=>c.active);
   if(activeCats.length===0){ showAlertModal('Спершу додайте категорію: підкатегорія завжди належить категорії.'); return; } // Rev 2.32.49 (S2): пояснення замість мовчазного виходу
   showSubcategoryModal('Нова підкатегорія:', '', activeCats[0].name, 'Середній', async function(name, category, priorityLabel){
-    if(SUBCATEGORIES.some(s=>s.name===name)) return false;
+    { const chk = entityNameCheck('subcategory', name, { category: category }); if(!chk.ok) return { error: chk.message }; } // Rev 2.32.450 (DUP-GUARD): унікальність у межах категорії
     // Rev #30 (6D.28) — createdAt/updatedAt при створенні, той самий
     // принцип, що addBankAccount()/addInstallmentAccount().
     const nowISO = new Date().toISOString();
     SUBCATEGORIES.push({name, category, active:true, createdAt: nowISO, updatedAt: nowISO, clientId: generateUUID()}); // Rev 2.32.244 (ID-ALL)
     const p = SUBCATEGORY_PRIORITY_OPTIONS.find(o=>o.label===priorityLabel);
-    SUBCATEGORY_PRIORITY[name] = {label:p.label, score:p.score, color:p.color};
+    if(!SUBCATEGORIES.some(function(x){ return x.name === name && x.category !== category && !x.deletedAt && SUBCATEGORY_PRIORITY[name]; })) SUBCATEGORY_PRIORITY[name] = {label:p.label, score:p.score, color:p.color}; // Rev 2.32.450 (DUP-GUARD): однакова назва в іншій категорії ділить пріоритет; чужий не перезаписуємо
     reportSaveResult(await saveSubcategories());
     reportSaveResult(await saveSubcategoryPriority());
     renderStructure();
@@ -14688,18 +14745,18 @@ function editSubcategory(i){
   let renameAsked = null; // Rev 2.32.24 (R)
   let renamedCount = 0;
   showSubcategoryModal('Редагувати підкатегорію:', sub.name, sub.category, currentPriority, async function(newName, newCategory, priorityLabel){
-    if(newName !== sub.name && SUBCATEGORIES.some(s=>s.name===newName)) return false;
+    if(newName !== sub.name || newCategory !== sub.category){ const chk = entityNameCheck('subcategory', newName, { category: newCategory, except: sub }); if(!chk.ok) return { error: chk.message }; } // Rev 2.32.450 (DUP-GUARD)
     const oldName = sub.name;
     if(newName !== oldName){
-      const activeN = countActiveWithName(expenses, 'subcategory', oldName);
+      const activeN = (expenses || []).filter(function(e){ return e && e.subcategory === oldName && e.category === sub.category && !e.deletedAt; }).length; // Rev 2.32.450 (DUP-GUARD): лише витрати цієї категорії
       if(activeN > 0 && renameAsked !== newName){ renameAsked = newName; setAppModalNotice(renameConfirmText(activeN)); return false; }
       // Rev 2.32.228 (B2): те саме, що в editCategory (тригер trg_subcategories_propagate_rename)
-      const ci = cascadeTaxonomyRename('subcategory', oldName, newName);
+      const ci = cascadeTaxonomyRename('subcategory', oldName, newName, sub.category);
       renamedCount = ci.expenses;
       reportSaveResult(await saveTaxonomyCascade(ci));
-      delete SUBCATEGORY_PRIORITY[oldName];
+      if(!SUBCATEGORIES.some(function(x){ return x !== sub && x.name === oldName && !x.deletedAt; })) delete SUBCATEGORY_PRIORITY[oldName]; // Rev 2.32.450 (DUP-GUARD): пріоритет ключується назвою; підкатегорія з такою назвою в іншій категорії його зберігає
     }
-    if(sub.name !== newName) sub.nameDirty = true; // Rev 2.32.244 (ID-ALL)
+    if(sub.name !== newName){ sub.nameDirty = true; delete sub.nameTaken; } // Rev 2.32.244 (ID-ALL); Rev 2.32.450: нова назва знімає «Назва зайнята»
     sub.name = newName;
     sub.category = newCategory;
     // Rev #30 (6D.28) — updatedAt при редагуванні, той самий принцип, що
@@ -14732,7 +14789,7 @@ function deleteSubcategory(i, onDone){
     const cascadeNowISO2 = new Date().toISOString();
     DICTIONARY.forEach(function(d){
       if(d.deletedAt) return;
-      if(d.sub===sub.name){ d.deletedAt = cascadeNowISO2; d.deletedVia = 'subcategory'; d.updatedAt = cascadeNowISO2; }
+      if(d.sub===sub.name && d.cat===sub.category){ d.deletedAt = cascadeNowISO2; d.deletedVia = 'subcategory'; d.updatedAt = cascadeNowISO2; } // Rev 2.32.450 (DUP-GUARD): лише слова своєї категорії
     });
     reportSaveResult(await saveDictionary());
     reportSaveResult(await saveSubcategories());
@@ -14770,8 +14827,8 @@ async function restoreCategory(name){
   // Захист від колізії: за звичайної роботи UI неможливий (ім'я заблоковане
   // назавжди, доки існує неактивний запис з ним-таки) — але дешевий і
   // коректний запобіжник, явно вимагався ТЗ.
-  if(CATEGORIES.some(function(c){ return c.active && c.name === name; })){
-    return { success: false, error: 'Категорія з такою назвою вже активна.' };
+  if(CATEGORIES.some(function(c){ return c !== cat && c.active && !c.deletedAt && nameKey(c.name) === nameKey(name); })){
+    return { success: false, error: NAME_TAKEN_MSG };
   }
   const nowISO = new Date().toISOString();
   cat.active = true;
@@ -14797,8 +14854,8 @@ async function restoreSubcategory(cat, name){
   }
   const sub = SUBCATEGORIES.find(function(s){ return s.name === name && s.category === cat && !s.active; });
   if(!sub) return { success: false, error: 'Підкатегорію не знайдено серед видалених.' };
-  if(SUBCATEGORIES.some(function(s){ return s.active && s.name === name; })){
-    return { success: false, error: 'Підкатегорія з такою назвою вже активна.' };
+  if(SUBCATEGORIES.some(function(s){ return s !== sub && !s.deletedAt && s.category === cat && nameKey(s.name) === nameKey(name); })){ // Rev 2.32.450 (DUP-GUARD): у межах категорії, за правилом nameKey, і неактивні теж
+    return { success: false, error: NAME_TAKEN_MSG };
   }
   const nowISO = new Date().toISOString();
   sub.active = true;
@@ -20759,7 +20816,7 @@ function showAlertModal(message){
 // "Початкова сума" для ОЧ) — той самий модал тепер перевикористовується й
 // для нової картки (addBankAccount, підпис "Кредитний ліміт"); редагування
 // вже існуючої картки — через #card-debt-drawer (Rev 2.16.5).
-function showInstallmentModal(title, defaultName, defaultAmount, onSave, amountLabel, dup){ // dup: { exists(name) → bool, message } — попередження про однакову назву (Rev 2.32.175)
+function showInstallmentModal(title, defaultName, defaultAmount, onSave, amountLabel, dup){ // dup: { check(name) → { ok, message } } — Rev 2.32.450 (DUP-GUARD): однакова назва заборонена (раніше підтвердження «Створити ще одну?»)
   document.getElementById('app-modal-text').textContent = title;
   document.getElementById('app-modal-amount-label').textContent = amountLabel || 'Початкова сума';
   const input = document.getElementById('app-modal-input');
@@ -20781,10 +20838,9 @@ function showInstallmentModal(title, defaultName, defaultAmount, onSave, amountL
     if(!name){ flashField('app-modal-input'); valid = false; }
     if(!amount || isNaN(amount) || amount<=0){ flashField('app-modal-amount-input'); valid = false; }
     if(!valid) return;
-    if(dup && dup.exists(name)){
-      // Rev 2.32.175: замість мовчазної відмови — підтвердження; «Скасувати» закриває діалог без змін, «Створити» створює ще одну
-      showConfirmModal(dup.message, async function(){ await onSave(name, amount, true); }, 'Створити', 'primary');
-      return;
+    if(dup && dup.check){
+      const chk = dup.check(name);
+      if(!chk.ok){ nameCheckWarn(chk, 'app-modal-input'); return; } // Rev 2.32.450 (DUP-GUARD): заборона з поясненням
     }
     const ok = await onSave(name, amount);
     if(ok === false){ flashField('app-modal-input'); return; } // дублікат — завжди про назву
@@ -20915,6 +20971,7 @@ function openStructForm(cfg){
     if(!vals.name){ flashField('sf-group-main'); return; }
     if(cfg.picks && cfg.picks.some(function(pk){ return pk.required && !vals[pk.key]; })){ flashField('sf-group-main'); return; }
     const ok = await cfg.onSave(vals);
+    if(ok && typeof ok === 'object' && ok.error){ try{ showTextToast(ok.error, 'warning'); }catch(e){} flashField('sf-group-main'); return; } // Rev 2.32.450 (DUP-GUARD): заборона з поясненням
     if(ok === false){ flashField('sf-group-main'); return; }
     closeStructForm();
   };

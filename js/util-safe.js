@@ -18,6 +18,11 @@ function stripLeadingEmoji(name){
   return (name||'').replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/gu, '').trim() || name;
 }
 
+// Rev 2.32.450 (DUP-GUARD): ключ порівняння назв карток, ОЧ, категорій і підкатегорій (єдине правило клієнта й чернетки SQL name_key): початкові символи, що не літера й не цифра (емодзі, пробіли, розділові), відкидаємо; trim; внутрішні пробіли в один; нижній регістр. Порожній ключ (назва лише з емодзі/символів) заборонено.
+function nameKey(name){
+  return String(name == null ? '' : name).replace(/^[^\p{L}\p{N}]+/u, '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
 
 function escapeAttr(s){

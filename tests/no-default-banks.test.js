@@ -27,7 +27,7 @@ test('стовпці банків Excel: нейтральні назви без 
   assert.equal(new Set(cols.map(x => x.name)).size, 7, 'назви унікальні');
 });
 test('importEnsureAccounts: створює відсутні картки з createdAt/updatedAt, не дублює наявні; ОЧ — як раніше; повертає кількість', function(){
-  const c = buildSandbox({}, ['importEnsureAccounts']);
+  const c = buildSandbox({}, ['importEnsureAccounts', 'nameKey']);
   const banks = [{ name: 'Приват Банк', creditLimit: 1000 }];
   const insts = [];
   const debts = [{ kind: 'card', name: 'Приват Банк' }, { kind: 'card', name: 'Моно Банк' }, { kind: 'card', name: 'Моно Банк' }, { kind: 'installment', name: 'ОЧ А' }];

@@ -177,7 +177,7 @@ const REPOSITORY_NAMES = [
   // getSupabaseClient/isSupabaseSdkReady підмінюються після buildSandbox().
   // pullBankAccountsPilotManual НЕ включена (DOM-шар).
   'pullBankAccountsCore', 'pullBankAccountsPilot', 'ensureBankAccountIdentity',
-  'saveInstallmentAccounts', 'saveInstallmentAccountsLocal', 'pushInstallmentAccountsPilot', 'installmentIdSpec', 'idOf', 'idEnsureClientId', 'idMatchKey', 'idMigrateUnlinked', 'idMigrateUnlinkedOnce', 'ID_MIGRATE_LAST', 'ID_AMBIGUOUS', 'idSendNew', 'generateUUID', 'pullAccountTombstone',
+  'saveInstallmentAccounts', 'saveInstallmentAccountsLocal', 'pushInstallmentAccountsPilot', 'installmentIdSpec', 'idOf', 'idEnsureClientId', 'idMatchKey', 'idMigrateUnlinked', 'idMigrateUnlinkedOnce', 'ID_MIGRATE_LAST', 'ID_AMBIGUOUS', 'idSendNew', 'NAME_UNIQ_CONSTRAINT', 'nameTakenError', 'parkNameTaken', 'nameTakenMarkHtml', 'generateUUID', 'pullAccountTombstone',
   // Rev #30 (6D.27, installment_accounts повний цикл) — той самий
   // cross-realm-override прийом, що pullBankAccountsCore тести.
   // pullInstallmentAccountsPilotManual НЕ включена (DOM-шар).
@@ -253,7 +253,7 @@ const REPOSITORY_NAMES = [
   'activeDebts',
   // Rev #30 (6D.47) — P1.3, LWW-merge для 5 name/cloudId-based доменів;
   // спільний хелпер, яким тепер користуються всі 5 restoreXFromBackup().
-  'mergeBackupRecordsByCloudIdOrName', 'restoreNameKey', 'restoreSameName', 'mdLostToServer', 'pushInFlight', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind', 'cascadeAccountRename', 'cascadeCardRename',
+  'mergeBackupRecordsByCloudIdOrName', 'restoreNameKey', 'nameKey', 'NAME_TAKEN_MSG', 'NAME_EMPTY_MSG', 'restoreSameName', 'mdLostToServer', 'pushInFlight', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind', 'cascadeAccountRename', 'cascadeCardRename',
   // Rev #30 (6D.84) — Внутрішні сповіщення, Частина 3а/3б: автор-довідник +
   // черга "чужих дій", потрібні pullXCore()-тестам нижче. familyUsersById/
   // hiddenEntitiesPulledOnce/otherActorEvents — lowercase `let`, а не
@@ -6374,7 +6374,7 @@ test('restoreSubcategory: блокується, якщо вже є АКТИВН�
   ctx.CATEGORIES = [{ name: 'Їжа', active: true }];
   ctx.SUBCATEGORIES = [
     { name: 'Кафе', category: 'Їжа', active: false, deactivatedVia: 'category' },
-    { name: 'Кафе', category: 'Напої', active: true },
+    { name: 'кафе', category: 'Їжа', active: true }, // Rev 2.32.450 (DUP-GUARD): колізія лише в межах категорії, регістр не важить
   ];
   const result = await ctx.restoreSubcategory('Їжа', 'Кафе');
   assert.equal(result.success, false);

@@ -69,9 +69,9 @@ function makeCloud(){
   }
   return { tables: tables, stats: stats, from: from };
 }
-const NAMES = ['fetchDeltaRows', 'PULL_PAGE_SIZE', 'PULL_MAX_PAGES', 'fetchFullReconcileRows', 'mergeBackupRecordsByCloudIdOrName', 'restoreNameKey', 'restoreSameName', 'restoreStripServerState', 'importEnsureAccounts', 'purgeAccountPlan', 'monthStartISO', 'LS_KEY_SYNC_MARKERS', 'LS_KEY_SYNC_HEADS', 'SYNC_DELTA_OVERLAP_MS', 'syncDeltaFrom', 'loadSyncMarkers', 'getSyncMarker', 'setSyncMarker', 'applySyncMarker', 'updateSyncMarkerFromAllRows',
+const NAMES = ['fetchDeltaRows', 'PULL_PAGE_SIZE', 'PULL_MAX_PAGES', 'fetchFullReconcileRows', 'mergeBackupRecordsByCloudIdOrName', 'restoreNameKey', 'nameKey', 'restoreSameName', 'restoreStripServerState', 'importEnsureAccounts', 'purgeAccountPlan', 'monthStartISO', 'LS_KEY_SYNC_MARKERS', 'LS_KEY_SYNC_HEADS', 'SYNC_DELTA_OVERLAP_MS', 'syncDeltaFrom', 'loadSyncMarkers', 'getSyncMarker', 'setSyncMarker', 'applySyncMarker', 'updateSyncMarkerFromAllRows',
   'saveBankAccountsLocal', 'saveInstallmentAccountsLocal', 'pushBankAccountsPilot', 'bankIdSpec', 'idPushPlain', 'paymentDayPayload', 'normalizePaymentDay', 'pullBankAccountsCore',
-  'pushInstallmentAccountsPilot', 'installmentIdSpec', 'idOf', 'idEnsureClientId', 'idMatchKey', 'idMigrateUnlinked', 'idMigrateUnlinkedOnce', 'ID_MIGRATE_LAST', 'ID_AMBIGUOUS', 'idSendNew', 'generateUUID', 'pullAccountTombstone', 'ochModelDiffers', 'applyOchModelFromRow', 'pullInstallmentAccountsCore', 'rekeyHiddenFrom',
+  'pushInstallmentAccountsPilot', 'installmentIdSpec', 'idOf', 'idEnsureClientId', 'idMatchKey', 'idMigrateUnlinked', 'idMigrateUnlinkedOnce', 'ID_MIGRATE_LAST', 'ID_AMBIGUOUS', 'idSendNew', 'NAME_UNIQ_CONSTRAINT', 'nameTakenError', 'parkNameTaken', 'nameTakenMarkHtml', 'generateUUID', 'pullAccountTombstone', 'ochModelDiffers', 'applyOchModelFromRow', 'pullInstallmentAccountsCore', 'rekeyHiddenFrom',
   'isDirty', 'applyCensus', 'fetchCloudIdCensus', 'planCategoriesPush', 'planBankAccountsPush', 'planInstallmentAccountsPush',
   'reconcileBankAccountsCensus', 'reconcileInstallmentAccountsCensus', 'reconcileAccountsCensusFor', 'invalidateAccountChildren', 'cleanupOrphanedHiddenEntities',
   'pushHiddenEntitiesPilot', 'monthToDate', 'hideKey', 'hideKeyLegacy', 'hideKeyForAccount', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind', 'hiddenEntryKey', 'hiddenEntryFor'];
@@ -197,7 +197,7 @@ test('243-4: відновлення з копії, зробленої до пе�
 
 test('243-5 (характеристика): повторний Excel-імпорт зі старою назвою додає нову ОЧ без питання', function(){
   const { buildSandbox: bs } = require('./extract');
-  const c = bs({}, ['importEnsureAccounts', 'monthStartISO']);
+  const c = bs({}, ['importEnsureAccounts', 'monthStartISO', 'nameKey']);
   const list = [{ name: 'Предмет Б', cloudId: 'i1' }];
   const r = c.importEnsureAccounts([{ kind: 'installment', name: 'Предмет А', month: '2026-09' }], [], list, '2026-11-01T00:00:00Z');
   assert.equal(r.addedInstallments, 1);

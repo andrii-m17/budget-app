@@ -29,9 +29,9 @@ function structTileHtml(name){
 
 const STRUCT_CHEVRON_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
 
-function structRowHtml(name, onclick, label){
+function structRowHtml(name, onclick, label, rec){ // Rev 2.32.450 (DUP-GUARD): rec — запис (для мітки «Назва зайнята»)
   const sp = splitLeadingEmoji(name);
-  return '<button type="button" class="struct-row" onclick="' + onclick + '" aria-label="' + escapeAttr(label + ' ' + sp.text) + '">' + structTileHtml(name) + '<span class="struct-row-name">' + escapeHtml(sp.text) + '</span><span class="struct-row-chev">' + STRUCT_CHEVRON_SVG + '</span></button>';
+  return '<button type="button" class="struct-row" onclick="' + onclick + '" aria-label="' + escapeAttr(label + ' ' + sp.text) + '">' + structTileHtml(name) + '<span class="struct-row-name">' + escapeHtml(sp.text) + (rec ? nameTakenMarkHtml(rec) : '') + '</span><span class="struct-row-chev">' + STRUCT_CHEVRON_SVG + '</span></button>';
 }
 
 // Група «Додати …» із підписом під нею (є в усіх станах: порожньо, один елемент, багато).
@@ -58,7 +58,7 @@ function renderStructureCategories(){
     return;
   }
   const parts = groupCategoriesByType(activeCats).map(function(g){
-    return '<div class="struct-section"><div class="struct-group-label">' + escapeHtml(g.label) + '</div><div class="struct-group">' + g.items.map(function(c){ return structRowHtml(c.name, 'editCategory(' + c.idx + ')', 'Категорія'); }).join('') + '</div></div>';
+    return '<div class="struct-section"><div class="struct-group-label">' + escapeHtml(g.label) + '</div><div class="struct-group">' + g.items.map(function(c){ return structRowHtml(c.name, 'editCategory(' + c.idx + ')', 'Категорія', c); }).join('') + '</div></div>';
   });
   parts.push(structAddGroupHtml('Додати категорію', 'openAddCategoryModal()', STRUCT_CAPTION_CAT));
   catEl.innerHTML = parts.join('');
@@ -85,7 +85,7 @@ function renderStructureSubcategories(){
     return;
   }
   const parts = groupSubcategoriesByParent(activeSubs, activeCats).map(function(g){
-    return '<div class="struct-section"><div class="struct-group-label">' + escapeHtml(splitLeadingEmoji(g.category).text) + '</div><div class="struct-group">' + g.items.map(function(x){ return structRowHtml(x.name, 'editSubcategory(' + x.idx + ')', 'Підкатегорія'); }).join('') + '</div></div>';
+    return '<div class="struct-section"><div class="struct-group-label">' + escapeHtml(splitLeadingEmoji(g.category).text) + '</div><div class="struct-group">' + g.items.map(function(x){ return structRowHtml(x.name, 'editSubcategory(' + x.idx + ')', 'Підкатегорія', x); }).join('') + '</div></div>';
   });
   parts.push(structAddGroupHtml('Додати підкатегорію', 'openAddSubcategoryModal()', STRUCT_CAPTION_CAT));
   el.innerHTML = parts.join('');

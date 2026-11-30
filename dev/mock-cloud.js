@@ -333,9 +333,15 @@
     // Rev 2.32.225 (MERGE-WORDS): часткова унікальність dictionary_live_keyword_uniq — (family_id, lower(keyword)) серед живих; порушення = 409 / 23505 (як у PostgREST)
     const dupWord = function(cand, self){ return table === 'dictionary' && !cand.deleted_at && rows.some(function(r){ return r !== self && !r.deleted_at && r.family_id === cand.family_id && String(r.keyword).toLowerCase() === String(cand.keyword).toLowerCase(); }); };
     const dupResp = function(){ return jsonResponse(409, { code: '23505', message: 'duplicate key value violates unique constraint "dictionary_live_keyword_uniq"' }); };
+    // Rev 2.32.450 (DUP-GUARD): часткові унікальні індекси за name_key серед живих рядків (categories, bank_accounts, installment_accounts — у межах сім'ї; subcategories — у межах категорії). Вмикається state.nameUnique (за замовчуванням вимкнено: SQL застосовує чат після оновлення обох телефонів).
+    const NAME_TABLES = { categories: 'categories_live_name_uniq', subcategories: 'subcategories_live_name_uniq', bank_accounts: 'bank_accounts_live_name_uniq', installment_accounts: 'installment_accounts_live_name_uniq' };
+    const nkey = function(v){ return String(v == null ? '' : v).replace(/^[^\p{L}\p{N}]+/u, '').trim().replace(/\s+/g, ' ').toLowerCase(); };
+    const dupName = function(cand, self){ return state.nameUnique && NAME_TABLES[table] && !cand.deleted_at && nkey(cand.name) !== '' && rows.some(function(r){ return r !== self && !r.deleted_at && r.family_id === cand.family_id && nkey(r.name) === nkey(cand.name) && (table !== 'subcategories' || r.category_id === cand.category_id); }); };
+    const dupNameResp = function(){ return jsonResponse(409, { code: '23505', message: 'duplicate key value violates unique constraint "' + NAME_TABLES[table] + '"' }); };
     if(method === 'POST'){
       const items = Array.isArray(body) ? body : (body ? [body] : []);
       if(table === 'dictionary' && items.some(function(it){ return dupWord(Object.assign({ family_id: state.familyId }, it), null); })) return dupResp();
+      if(items.some(function(it){ return dupName(Object.assign({ family_id: state.familyId }, it), null); })) return dupNameResp();
       const upsert = /merge-duplicates|ignore-duplicates/.test(prefer);
       const out = [];
       let pkDup = false; // Rev 2.32.242: insert існуючого ключа без merge-duplicates = 409 / 23505, як у PostgREST
@@ -358,6 +364,7 @@
     if(method === 'PATCH' || method === 'PUT'){
       const hit = rows.filter(function(r){ return fs.every(function(f){ return f(r); }); });
       if(table === 'dictionary' && hit.some(function(r){ return dupWord(Object.assign({}, r, body || {}), r); })) return dupResp();
+      if(hit.some(function(r){ return dupName(Object.assign({}, r, body || {}), r); })) return dupNameResp();
       hit.forEach(function(r){ const old0 = Object.assign({}, r); serverUpdate(r, body || {}); mockTriggers(state, table, old0, r, ts); emit(state, table, 'UPDATE', r); });
       return wantRep ? respond(JSON.parse(JSON.stringify(sel(hit)))) : new Response(null, { status: 204 });
     }
@@ -401,6 +408,7 @@
     const o = opts || {};
     const fx = generateFixture(o.fixture || 'typical', o);
     current = createState(fx);
+    if(o.nameUnique) current.nameUnique = true; // Rev 2.32.450 (DUP-GUARD)
     if(typeof o.maxRows === 'number') current.maxRows = o.maxRows; // обмеження відповіді (як max-rows PostgREST); 0 = без обмеження
     try{
       if(typeof localStorage !== 'undefined' && o.seedSession !== false) localStorage.setItem(SESSION_KEY, JSON.stringify(makeSession(current)));

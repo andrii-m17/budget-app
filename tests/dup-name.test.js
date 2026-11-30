@@ -1,4 +1,4 @@
-// Rev 2.32.175 (DUP-NAME) — попередження про однакову назву картки/ОЧ при створенні й перейменуванні.
+// Rev 2.32.175 (DUP-NAME) → Rev 2.32.450 (DUP-GUARD): однакова назва картки/ОЧ ЗАБОРОНЕНА (раніше попередження «Створити ще одну?»); перевірка — єдина entityNameCheck.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -40,46 +40,57 @@ function modalEnv(){
   const c = buildSandbox(g, ['showInstallmentModal']);
   return { c, get, log, g };
 }
-const DUP = (list, kind) => ({ exists: n => list.some(a => a.name.trim().toLowerCase() === n.trim().toLowerCase()), message: kind === 'card' ? 'Картка з такою назвою вже є. Створити ще одну?' : 'ОЧ з такою назвою вже є. Створити ще одну?' });
-test('створення зі збігом: показується підтвердження, нічого не зберігається, доки не «Створити»; «Скасувати» — ніщо не змінено', async function(){
+const DUP = (list, kind) => ({ check: n => h2.entityNameCheck(kind, n) });
+let h2;
+function withLists(g){ h2 = buildSandbox(Object.assign({ bankAccounts: [], installmentAccounts: [], CATEGORIES: [], SUBCATEGORIES: [] }, g || {}), ['nameKey', 'NAME_TAKEN_MSG', 'NAME_EMPTY_MSG', 'entityNameCheck']); return h2; }
+test('створення зі збігом: заборона з поясненням, нічого не зберігається, вікно не закривається', async function(){
+  withLists({ installmentAccounts: [{ name: 'Моно Окуляри 2' }] });
   const e = modalEnv(); const saved = [];
-  e.c.showInstallmentModal('Нова ОЧ:', '', '', async (n, a, force) => { saved.push([n, a, !!force]); }, undefined, DUP([{ name: 'Моно Окуляри 2' }]));
+  e.g.nameCheckWarn = (chk, id) => e.log.push('warn:' + chk.message + '|' + id);
+  const c = buildSandbox(Object.assign({}, e.g, { nameCheckWarn: e.g.nameCheckWarn }), ['showInstallmentModal']);
+  c.showInstallmentModal('Нова ОЧ:', '', '', async (n, a) => { saved.push([n, a]); }, undefined, DUP(null, 'installment'));
   e.get('app-modal-input').value = '  моно окуляри 2 '; e.get('app-modal-amount-input').value = '3 000';
   await e.get('app-modal-confirm-btn').onclick();
-  assert.deepEqual(saved, [], 'до підтвердження нічого не створено');
-  assert.ok(e.log.includes('confirm:ОЧ з такою назвою вже є. Створити ще одну?|Створити|primary'), e.log.join(' | '));
-  assert.ok(!e.log.includes('close'), 'вікно не закрито мовчки');
-  // «Скасувати» = кнопка діалогу просто закриває (onConfirm не викликається): збережень нема
-  assert.deepEqual(saved, []);
+  assert.deepEqual(saved, [], 'нічого не створено');
+  assert.ok(e.log.includes('warn:Така назва вже є. Оберіть іншу.|app-modal-input'), e.log.join(' | '));
+  assert.ok(!e.log.includes('close'), 'вікно не закрито');
+  assert.ok(!e.log.some(x => x.startsWith('confirm:')), 'діалогу «Створити ще одну?» більше нема');
 });
-test('«Створити» створює ще одну (force); без збігу діалогу нема й створення звичайне', async function(){
+test('без збігу створення звичайне; той самий запис при перейменуванні (except) не є збігом', async function(){
+  withLists({ installmentAccounts: [{ name: 'Моно Окуляри 2' }] });
   const e = modalEnv(); const saved = [];
-  e.c.showInstallmentModal('Нова ОЧ:', '', '', async (n, a, force) => { saved.push([n, a, !!force]); }, undefined, DUP([{ name: 'Моно Окуляри 2' }]));
-  e.get('app-modal-input').value = 'Моно Окуляри 2'; e.get('app-modal-amount-input').value = '3 000';
-  await e.get('app-modal-confirm-btn').onclick(); await e.g.__confirm();
-  assert.deepEqual(saved, [['Моно Окуляри 2', 3000, true]]);
-  const f = modalEnv(); const saved2 = [];
-  f.c.showInstallmentModal('Нова ОЧ:', '', '', async (n, a, force) => { saved2.push([n, a, !!force]); }, undefined, DUP([{ name: 'Моно Окуляри 2' }]));
-  f.get('app-modal-input').value = 'Приват iPhone'; f.get('app-modal-amount-input').value = '9 000';
-  await f.get('app-modal-confirm-btn').onclick();
-  assert.deepEqual(saved2, [['Приват iPhone', 9000, false]]); assert.ok(!f.log.some(x => x.startsWith('confirm:'))); assert.ok(f.log.includes('close'));
-});
-test('картка: те саме з текстом «Картка з такою назвою вже є…»; видалена не враховується; підключення в openAdd*Modal', async function(){
-  const e = modalEnv(); const saved = [];
-  e.c.showInstallmentModal('Новий банк/картка:', '', '', async (n, a, force) => { saved.push(!!force); }, 'Кредитний ліміт', DUP([{ name: 'Моно Чорна' }], 'card'));
-  e.get('app-modal-input').value = 'МОНО ЧОРНА'; e.get('app-modal-amount-input').value = '50 000';
+  const c = buildSandbox(Object.assign({}, e.g, { nameCheckWarn: () => e.log.push('warn') }), ['showInstallmentModal']);
+  c.showInstallmentModal('Нова ОЧ:', '', '', async (n, a) => { saved.push([n, a]); }, undefined, DUP(null, 'installment'));
+  e.get('app-modal-input').value = 'Приват iPhone'; e.get('app-modal-amount-input').value = '9 000';
   await e.get('app-modal-confirm-btn').onclick();
-  assert.ok(e.log.includes('confirm:Картка з такою назвою вже є. Створити ще одну?|Створити|primary'));
-  assert.match(SRC, /exists: function\(n\)\{ return accountNameTaken\(installmentAccounts, n\); \}, message: accountDuplicateMessage\('installment'\)/);
-  assert.match(SRC, /exists: function\(n\)\{ return accountNameTaken\(bankAccounts, n\); \}, message: accountDuplicateMessage\('card'\)/);
-  assert.match(SRC, /async function addInstallmentAccount\(name, amount, allowDuplicate\)\{[\s\S]*?if\(!allowDuplicate && installmentAccounts\.some/);
-  assert.match(SRC, /async function addBankAccount\(name, creditLimit, allowDuplicate\)\{[\s\S]*?if\(!allowDuplicate && bankAccounts\.some/);
+  assert.deepEqual(saved, [['Приват iPhone', 9000]]); assert.ok(e.log.includes('close')); assert.ok(!e.log.includes('warn'));
+  const self = h2.installmentAccounts[0];
+  assert.equal(h2.entityNameCheck('installment', 'МОНО окуляри 2', { except: self }).ok, true);
 });
-test('перейменування: збіг із іншим записом → той самий діалог (ОЧ і картка), «Створити» повторює збереження з підтвердженням; нічого не змінюється до підтвердження', function(){
-  const inst = SRC.slice(SRC.indexOf('async function saveInstallmentDrawer(confirmedDup){'), SRC.indexOf('async function saveInstallmentDrawer(confirmedDup){') + 3200);
-  assert.match(inst, /newName !== oldName && !confirmedDup && accountNameTaken\(installmentAccounts, newName, editingInstallmentIdx\)\)\{ showConfirmModal\(accountDuplicateMessage\('installment'\), function\(\)\{ saveInstallmentDrawer\(true\); \}, 'Створити', 'primary'\); return; \}/);
-  assert.ok(inst.indexOf('accountNameTaken(installmentAccounts') < inst.indexOf('cascadeInstallmentRename(acc, oldName, newName)'), 'діалог до будь-яких змін даних');
-  const card = SRC.slice(SRC.indexOf('async function saveCardDebtDrawer(confirmedDup){'), SRC.indexOf('async function saveCardDebtDrawer(confirmedDup){') + 2600);
-  assert.match(card, /newName !== oldName && !confirmedDup && accountNameTaken\(bankAccounts, newName, editingBankIdx\)\)\{ showConfirmModal\(accountDuplicateMessage\('card'\), function\(\)\{ saveCardDebtDrawer\(true\); \}, 'Створити', 'primary'\); return; \}/);
-  assert.match(SRC, /showConfirmModal\(dup\.message, async function\(\)\{ await onSave\(name, amount, true\); \}, 'Створити', 'primary'\)/, 'діалог у стилі інших підтверджень (showConfirmModal, основна кнопка)');
+test('картка: текст «Така назва вже є…»; видалена не враховується; підключення в openAdd*Modal і зберіганнях', function(){
+  withLists({ bankAccounts: [{ name: 'Моно Чорна' }, { name: 'Стара', deletedAt: '2026-10-01' }] });
+  assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').ok, false);
+  assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').message, 'Така назва вже є. Оберіть іншу.');
+  assert.equal(h2.entityNameCheck('card', 'стара').ok, true, 'видалена не рахується');
+  assert.match(SRC, /check: function\(n\)\{ return entityNameCheck\('installment', n\); \}/);
+  assert.match(SRC, /check: function\(n\)\{ return entityNameCheck\('card', n\); \}/);
+  assert.match(SRC, /async function addInstallmentAccount\(name, amount\)\{[\s\S]*?entityNameCheck\('installment'/);
+  assert.match(SRC, /async function addBankAccount\(name, creditLimit\)\{[\s\S]*?entityNameCheck\('card'/);
+});
+test('перейменування: збіг із іншим записом → заборона до будь-яких змін даних (ОЧ і картка)', function(){
+  const inst = SRC.slice(SRC.indexOf('async function saveInstallmentDrawer('), SRC.indexOf('async function saveInstallmentDrawer(') + 3600);
+  assert.match(inst, /entityNameCheck\('installment', newName, \{ except: acc \}\)/);
+  assert.ok(inst.indexOf("entityNameCheck('installment'") < inst.indexOf('cascadeInstallmentRename(acc, oldName, newName)'), 'перевірка до будь-яких змін даних');
+  const card = SRC.slice(SRC.indexOf('async function saveCardDebtDrawer('), SRC.indexOf('async function saveCardDebtDrawer(') + 3000);
+  assert.match(card, /entityNameCheck\('card', newName, \{ except: acc \}\)/);
+});
+test('X1: єдине правило ключа — регістр, емодзі/знаки на початку, пробіли; порожній ключ заборонено; підкатегорії — у межах категорії', function(){
+  withLists({ CATEGORIES: [{ name: '🍔 Їжа' }], SUBCATEGORIES: [{ name: 'Кафе', category: 'Їжа' }, { name: 'Кафе', category: 'Дозвілля' }] });
+  assert.equal(h2.nameKey('🍔  Їжа '), 'їжа');
+  assert.equal(h2.entityNameCheck('category', 'їжа').ok, false, 'інший регістр без емодзі = та сама назва');
+  assert.equal(h2.entityNameCheck('category', '🍕 ЇЖА').reason, 'taken');
+  assert.equal(h2.entityNameCheck('category', '🍕').reason, 'empty');
+  assert.equal(h2.entityNameCheck('category', '   ').message, 'Назва має містити хоча б одну літеру чи цифру');
+  assert.equal(h2.entityNameCheck('subcategory', 'кафе', { category: 'Їжа' }).ok, false);
+  assert.equal(h2.entityNameCheck('subcategory', 'Кафе', { category: 'Транспорт' }).ok, true, 'така сама підкатегорія в іншій категорії — можна');
 });

@@ -56,7 +56,7 @@ function makeCloud(initialRows, opts){
 
 function sandboxFor(events){
   return buildSandbox({ cloudFamilyId: 'fam', captureDebugGeometry: function(t){ events.push(t); } },
-    ['escapeLikeExact', 'findLiveDictionaryRow', 'dictionaryIdSpec', 'idSendNew', 'idMatchKey']);
+    ['escapeLikeExact', 'findLiveDictionaryRow', 'dictionaryIdSpec', 'idSendNew', 'NAME_UNIQ_CONSTRAINT', 'nameTakenError', 'parkNameTaken', 'nameTakenMarkHtml', 'idMatchKey']);
 }
 const entry = function(kw){ return { kw: kw, createdAt: 't', updatedAt: 't' }; };
 

@@ -1192,6 +1192,8 @@
   /* Rev 2.32.57 (P): підсвічування рядків-списків при натисканні. Реакція M1 (scale 0.97 + opacity 0.9) на рядках усередині груп з overflow:hidden майже непомітна (масштаб обрізається) — додано фон на час .is-pressed (клас ставить наявний механізм pressStart, нових обробників немає). */
   .struct-row.is-pressed, .struct-dict-head.is-pressed, .notif-row.is-pressed, .mono-row.is-pressed{ background:var(--surface-2); }
   .struct-row-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  /* Rev 2.32.450 (DUP-GUARD): позначка на записі, назву якого сервер не прийняв (зайнята); власний рядок під назвою */
+  .name-taken-mark{ display:block; font-size:var(--fs-caption1); font-weight:500; color:var(--color-warning); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .struct-row-chev{ flex:none; display:flex; color:var(--text-2); }
   .struct-row-side{ flex:none; color:var(--text-2); font-size:var(--fs-subhead); }
   .struct-row.accent{ color:var(--color-primary-text, var(--accent)); font-weight:600; }
