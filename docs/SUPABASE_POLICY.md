@@ -209,3 +209,8 @@
 - На тестовому проєкті увімкнено розширення `pg_net` і `pg_cron`; є власний `push_cron_secret` (у vault тестового проєкту, не копія робочого). **Розкладів (cron-завдань) на тестовому проєкті немає.**
 - Тестові серії сповіщень (TEST-PUSH) прибрано з обох проєктів: `start_test_push_series`, `run_test_push_series`, таблиця `push_test_series` (міграція `supabase/migrations/20261129000000_test_push_cleanup.sql`). `send-test-push` цим не змінювалась.
 
+
+## Унікальні назви: `name_key` та індекси (30.11, DUP-GUARD)
+- Функція `public.name_key(text)` (immutable, `search_path = ''`): відкидає початкові не-літери/не-цифри, `btrim`, стискає пробіли, нижній регістр. Збігається з `nameKey` у `js/util-safe.js`; змінюючи одне, змінюй друге.
+- 4 часткові унікальні індекси (лише `deleted_at is null`): `bank_accounts_live_name_uniq`, `installment_accounts_live_name_uniq`, `categories_live_name_uniq` (за `family_id`), `subcategories_live_name_uniq` (за `category_id`).
+- Застосовано чатом 30.11 на робочому й тестовому проєктах; міграція `20261130200000_dup_guard_name_uniq.sql` ідемпотентна. Клієнт при 23505 позначає запис `nameTaken` (без повторів).
