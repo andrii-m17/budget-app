@@ -23,6 +23,10 @@ function nameKey(name){
   return String(name == null ? '' : name).replace(/^[^\p{L}\p{N}]+/u, '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+// Rev 2.32.451 (BUG-SUBCAT-PAIR): пріоритет підкатегорії ключується парою «категорія|назва»; старий ключ-назва (і типові значення) лишається запасним для записів без пари.
+function subPrioKey(cat, name){ return String(cat == null ? '' : cat) + '|' + String(name == null ? '' : name); }
+function subPriorityOf(prio, cat, name){ const P = prio || {}; return P[subPrioKey(cat, name)] || P[name]; }
+
 function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
 
 function escapeAttr(s){

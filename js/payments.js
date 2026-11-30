@@ -730,16 +730,27 @@ let payLinkMonth = null;
 function payFormDate(itemMonth, itemDate, today){ return itemMonth === today.slice(0, 7) ? today : itemDate; }
 function payPrefillAmount(a){ const n = Number(a); return (a == null || a === '' || isNaN(n)) ? null : Math.round(n); }
 function payFormDirty(name, amount){ return String(name == null ? '' : name).trim() !== '' || String(amount == null ? '' : amount).trim() !== ''; }
-// Схожа витрата в місяці платежу: без прив'язки до ОЧ, не видалена; сума збігається ±1 ₴ або назва містить назву ОЧ (без емодзі, ≥ 3 символи). Повертає найновішу { date, amount } або null.
-function payFindSimilar(list, q){
-  const label = String(q.label || '').toLowerCase().trim(), amt = payPrefillAmount(q.amount);
+// Rev 2.32.451 (BUG-OCH-PAID): «уже внесено» — лише витрата місяця, прив'язана САМЕ до цієї ОЧ (за id ОЧ; для старих записів без id — за назвою), не видалена й не та, що зараз редагується (excludeId). Сума з форми не впливає.
+function payFindPaid(list, q){
   let best = null;
   (list || []).forEach(function(e){
-    if(!e || e.deletedAt || e.linkedInstallment || !e.date || String(e.date).slice(0, 7) !== q.month) return;
-    const sumHit = amt != null && Math.abs(Math.round(Number(e.amount) || 0) - amt) <= 1;
+    if(!e || e.deletedAt || !e.date || String(e.date).slice(0, 7) !== q.month) return;
+    if(q.excludeId != null && e.id === q.excludeId) return;
+    const mine = e.linkedInstallmentId ? (q.accountId != null && e.linkedInstallmentId === q.accountId) : (!!e.linkedInstallment && e.linkedInstallment === q.accountName);
+    if(!mine) return;
+    if(!best || String(e.date) > String(best.date)) best = { date: e.date, amount: Math.round(Number(e.amount) || 0) };
+  });
+  return best;
+}
+// Схожа витрата в місяці платежу: без прив'язки до ОЧ, не видалена; лише назва витрати містить назву ОЧ (без емодзі, ≥ 3 символи). Rev 2.32.451 (BUG-OCH-PAID): збіг за сумою прибрано — будь-яка покупка на ту саму суму не стосується ОЧ.
+function payFindSimilar(list, q){
+  const label = String(q.label || '').toLowerCase().trim();
+  let best = null;
+  (list || []).forEach(function(e){
+    if(!e || e.deletedAt || e.linkedInstallment || e.linkedInstallmentId || !e.date || String(e.date).slice(0, 7) !== q.month) return;
+    if(q.excludeId != null && e.id === q.excludeId) return;
     const nm = String(e.name || '').toLowerCase();
-    const nameHit = label.length >= 3 && nm.indexOf(label) >= 0;
-    if(!(sumHit || nameHit)) return;
+    if(!(label.length >= 3 && nm.indexOf(label) >= 0)) return;
     if(!best || String(e.date) > String(best.date)) best = { date: e.date, amount: Math.round(Number(e.amount) || 0) };
   });
   return best;
@@ -776,11 +787,19 @@ function ochLinkLadder(m){
   const two = withName ? [nameParts.join(' · '), [fullMain].concat(tail).join(' · ')] : null;
   return { singles: singles, two: two };
 }
-// Бурштиновий рядок «уже внесено» (замінює «Схожа витрата вже є» для прив'язаної ОЧ)
-function ochLinkSimilarLadder(monthNom, amountText){
-  const base = 'За ' + monthNom + ' уже внесено';
-  return { singles: amountText ? [base + ' ' + amountText, base] : [base], two: null };
+// Бурштиновий рядок «уже внесено» (лише за прив'язаною до цієї ОЧ витратою): «За листопад уже внесено 3 103 ₴ (28 лис)». Rev 2.32.451 (BUG-OCH-PAID): дата платежу в дужках
+function ochLinkPaidText(monthNom, amountText, dateISO){
+  return 'За ' + monthNom + ' уже внесено' + (amountText ? ' ' + amountText : '') + (amountText && dateISO ? ' (' + payDateShort(dateISO) + ')' : '');
 }
+function ochLinkSimilarLadder(monthNom, amountText, dateISO){
+  const base = 'За ' + monthNom + ' уже внесено';
+  const singles = [];
+  if(amountText){ if(dateISO) singles.push(ochLinkPaidText(monthNom, amountText, dateISO)); singles.push(base + ' ' + amountText); }
+  singles.push(base);
+  return { singles: singles, two: null };
+}
+// Нейтральний рядок: «Схожа витрата вже є: 15 лис · 777 ₴» (назва витрати містить назву ОЧ, до ОЧ не прив'язана)
+function ochLinkNearText(dateISO, amountText){ return 'Схожа витрата вже є: ' + payDateShort(dateISO) + ' · ' + amountText; }
 // Пропозиція прив'язати (нейтральна): сходинки з назвою (з розрізнювачем для однакових назв)
 function ochLinkSuggestLadder(label){ return { singles: ['Схоже на ОЧ ' + label, 'Це ОЧ ' + label + '?'], two: ['Схоже на ОЧ ' + label] }; }
 // Підстановка в наявну вкладку «Витрати» (після підтвердження чернетки, якщо вона є)

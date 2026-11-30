@@ -7,7 +7,7 @@ const path = require('node:path');
 const ex = require('./extract');
 const SRC = ex.readIndexWithCss();
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const ctx = ex.buildSandbox({}, ['savingsPotential', 'potLevel', 'typicalMonth', 'potentialWindowMonths', 'shiftMonth', 'roundSym', 'DEFAULT_SUBCATEGORY_PRIORITY', 'tileForName', 'splitLeadingEmoji', 'stripLeadingEmoji', 'catPctText']);
+const ctx = ex.buildSandbox({}, ['savingsPotential', 'subPrioKey', 'subPriorityOf', 'potLevel', 'typicalMonth', 'potentialWindowMonths', 'shiftMonth', 'roundSym', 'DEFAULT_SUBCATEGORY_PRIORITY', 'tileForName', 'splitLeadingEmoji', 'stripLeadingEmoji', 'catPctText']);
 const j = code => JSON.parse(ex.evalInSandbox(ctx, 'JSON.stringify(' + code + ')'));
 
 test('F8: типовий місяць — приклад зі звіту: 6 місяців без найбільшого й найменшого → 5 000, на рік 60 000', () => {

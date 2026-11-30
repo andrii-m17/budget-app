@@ -590,6 +590,7 @@
   .field.installment-link-hint .ilh-title{ white-space:normal; }
   /* Rev 2.2.2 BugFix — коли декілька ОЧ дають частковий збіг, показуємо всіх кандидатів чіпами (Rev 2.32.449: повні назви, переносяться). */
   .field.installment-link-hint.pay-similar-hint.show{ background:var(--warn-bg); color:var(--warn-text); } /* Rev 2.32.449: «За <місяць> уже внесено …» — бурштиновий, під рядком прив'язки */
+  .field.installment-link-hint.pay-similar-hint.show.neutral{ background:var(--surface-2); color:var(--text-2); } /* Rev 2.32.451 (BUG-OCH-PAID): «Схожа витрата вже є» — нейтральний */
   .field.installment-link-hint.multi{ flex-direction:column; align-items:stretch; gap:var(--sp-2); }
   .installment-link-candidates{ display:flex; flex-wrap:wrap; gap:var(--sp-2); }
   .installment-link-candidates button{ text-decoration:none; background:var(--surface); color:var(--text-2); border:1.5px solid var(--color-border-strong); border-radius:var(--r-pill); padding:var(--sp-1) var(--sp-3); font:inherit; font-size:var(--fs-caption1); font-weight:600; white-space:normal; text-align:left; cursor:pointer; }

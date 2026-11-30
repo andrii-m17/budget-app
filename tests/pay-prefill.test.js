@@ -39,10 +39,10 @@ test('схожа витрата: за сумою (±1 ₴), за назвою О
     { name: 'Щось', amount: 1000, date: '2026-10-13', deletedAt: 'x' },
   ];
   const f = q => j(c.payFindSimilar(ex, q));
-  assert.deepEqual(f({ month: '2026-10', amount: 1000, label: 'Банк А Телефон' }), { date: '2026-10-09', amount: 999 }, 'найновіша зі збігів (сума ±1)');
+  // Rev 2.32.451 (BUG-OCH-PAID): збіг за сумою прибрано; лише назва витрати містить назву ОЧ
+  assert.equal(f({ month: '2026-10', amount: 1000, label: 'Нічого' }), null, 'сума ±1 ₴ більше не збіг');
   assert.deepEqual(f({ month: '2026-10', amount: 5000, label: 'Банк А Телефон' }), { date: '2026-10-07', amount: 5 }, 'за назвою ОЧ');
-  assert.equal(f({ month: '2026-10', amount: 5000, label: 'Нічого' }), null);
-  assert.deepEqual(f({ month: '2026-09', amount: 1000, label: '' }), { date: '2026-09-28', amount: 1000 }, 'інший місяць — лише свій');
+  assert.equal(f({ month: '2026-09', amount: 1000, label: '' }), null, 'без назви збігу нема');
   assert.equal(f({ month: '2026-11', amount: 1000, label: 'Банк А Телефон' }), null, 'витрата з іншого місяця не вважається схожою');
   assert.equal(f({ month: '2026-10', amount: null, label: 'аб' }), null, 'коротка назва (< 3) не збігається');
 });

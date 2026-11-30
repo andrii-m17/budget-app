@@ -9,7 +9,7 @@ const SRC = require('./extract').readIndexWithCss();
 const J = (x) => JSON.parse(JSON.stringify(x));
 function ctx(){
   const state = { expenses: [], SUBCATEGORIES: [], DICTIONARY: [], SUBCATEGORY_PRIORITY: {} };
-  const g = buildSandbox(state, ['cascadeTaxonomyRename']);
+  const g = buildSandbox(state, ['cascadeTaxonomyRename', 'subPrioKey', 'subPriorityOf']);
   return { g, state };
 }
 test('категорія: витрати (і з кошика), підкатегорії, слова й зліпки переписуються; updatedAt не міняється; чужі категорії не чіпаються', function(){

@@ -58,6 +58,7 @@
 - Копія: `buildBackupPayloadData` 9722, `exportBackup` 9771, `applyBackupData` 9835, `pilotBackupKeys` 9693.
 - Відновлення за правилом id (Rev 2.32.246): `restore*FromBackup` 6335–6603, `mergeBackupRecordsByCloudIdOrName` 6293, `restoreDropServerKnown` 6262, `restoreApplyAsEdit` 6243.
 - Назви (Rev 2.32.450, DUP-GUARD): `nameKey` (js/util-safe.js), `entityNameCheck`, `nameTakenError`/`parkNameTaken` (біля `accountNameKey`); `nameTaken` блокує планування push (`planCategoriesPush`, `planSubcategoriesPush`, `nameDomainsHaveDirty`); мітка `nameTakenMarkHtml`.
+- Підкатегорія — пара (Rev 2.32.451): `subPrioKey`/`subPriorityOf` (js/util-safe.js), `taxonomyUsage` з `category`, `cascadeTaxonomyRename(…, parentCat)` переносить пари пріоритету; платіж ОЧ: `payFindPaid`/`payFindSimilar`, `ochLinkPaidText` (js/payments.js).
 - Excel: `handleImportFile` 17233, `importEnsureAccounts` 17174, `askImportNewAccounts` 17219.
 
 ## Push-сповіщення

@@ -129,12 +129,15 @@ test('X5: дві ОЧ з однаковою назвою — розрізнюв�
   const r = await rowInfo(page);
   expect(r.text).toMatch(/^Телефон · з [а-яі]+ · (платіж )?\d+ з \d+$/);
 });
-test('«уже внесено»: схожа витрата в місяці платежу без прив\'язки — бурштиновий рядок «За <місяць> уже внесено <сума>»', async ({ page }) => {
+test('«уже внесено» (BUG-OCH-PAID): лише за витратою, прив\'язаною до цієї ОЧ, з сумою й датою; чужа з тією самою сумою нічого не показує', async ({ page }) => {
   await boot(page); const { m0 } = await seed(page);
   await page.evaluate((m) => { const now = new Date().toISOString(); expenses.push({ id: 'sim1', name: 'щось', amount: 1000, date: m + '-03', category: '', subcategory: '', createdAt: now, updatedAt: now }); }, m0);
   await form(page, 'Телефон', m0 + '-12', '1000'); await link(page, 0);
-  const t = await page.evaluate(() => { const s = document.getElementById('pay-similar-hint'); return { show: s.classList.contains('show'), text: (s.querySelector('.ilh-text') || {}).textContent }; });
-  expect(t.show).toBe(true); expect(t.text).toMatch(/^За [а-яі]+ уже внесено 1\s?000 ₴$/);
+  const hint = () => page.evaluate(() => { const s = document.getElementById('pay-similar-hint'); return { show: s.classList.contains('show'), neutral: s.classList.contains('neutral'), text: (s.querySelector('.ilh-text') || {}).textContent }; });
+  expect((await hint()).show).toBe(false);
+  await page.evaluate((m) => { const now = new Date().toISOString(); expenses.push({ id: 'paid1', name: 'платіж', amount: 3103, date: m + '-04', category: '', subcategory: '', linkedInstallment: 'Телефон', createdAt: now, updatedAt: now }); renderInstallmentLinkHint(); }, m0);
+  const t = await hint();
+  expect(t.show).toBe(true); expect(t.neutral).toBe(false); expect(t.text).toMatch(/^За [а-яі]+ уже внесено 3\s?103 ₴ \(4 [а-яі]+\)$/);
 });
 test('X4/TOAST-PAID: «Позначено сплаченим» — лише заголовок, один рядок на 320 pt', async ({ page }) => {
   await boot(page, 320);
@@ -168,7 +171,8 @@ test('за рев\'ю: «Внести платіж» з картки ОЧ і в�
   await page.evaluate(() => { installmentAccounts[0].deletedAt = new Date().toISOString(); renderInstallmentLinkHint(); });
   expect(await page.evaluate(() => document.getElementById('installment-link-hint').classList.contains('linked'))).toBe(false);
   await page.evaluate(() => { delete installmentAccounts[0].deletedAt; });
-  // зміна суми перемальовує «уже внесено»
-  await page.evaluate((m) => { const now = new Date().toISOString(); expenses.push({ id: 'sim2', name: 'щось', amount: 777, date: m + '-03', category: '', subcategory: '', createdAt: now, updatedAt: now }); document.getElementById('f-amount').value = '777'; document.getElementById('f-amount').dispatchEvent(new Event('input', { bubbles: true })); }, m0);
-  expect(await page.evaluate(() => document.getElementById('pay-similar-hint').classList.contains('show'))).toBe(true);
+  // нечіткий збіг лише за назвою: нейтральний рядок «Схожа витрата вже є»
+  await page.evaluate((m) => { const now = new Date().toISOString(); expenses.push({ id: 'sim2', name: 'Телефон Pro частина', amount: 777, date: m + '-03', category: '', subcategory: '', createdAt: now, updatedAt: now }); renderInstallmentLinkHint(); }, m0);
+  const near = await page.evaluate(() => { const s = document.getElementById('pay-similar-hint'); return { show: s.classList.contains('show'), neutral: s.classList.contains('neutral'), text: (s.querySelector('.ilh-text') || {}).textContent }; });
+  expect(near.show).toBe(true); expect(near.neutral).toBe(true); expect(near.text).toMatch(/^Схожа витрата вже є: 3 [а-яі]+ · 777 ₴$/);
 });

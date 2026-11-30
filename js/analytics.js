@@ -1573,11 +1573,12 @@ function closeCatsSheet(){ balSheetClose('bal-sheet-cats'); balCatSel = null; }
 const POT_SHADES = [100, 72, 50, 36, 24];
 // F7: топ-5 за (сума × коефіцієнт) і сума цих п'яти; дослівно колишня логіка renderDashboard (bySub лише з записів з підкатегорією).
 function savingsPotential(monthExp, prio){
+  // Rev 2.32.451 (BUG-SUBCAT-PAIR): підкатегорія — пара (категорія, назва): однакові назви в різних категоріях не зливаються; пріоритет — за парою, запасний — за назвою
   const bySub = {};
-  (monthExp || []).forEach(function(e){ if(!e.subcategory) return; bySub[e.subcategory] = (bySub[e.subcategory] || 0) + e.amount; });
+  (monthExp || []).forEach(function(e){ if(!e.subcategory) return; const k = subPrioKey(e.category, e.subcategory); (bySub[k] = bySub[k] || { name: e.subcategory, category: e.category, sum: 0 }).sum += e.amount; });
   const P = prio || {};
-  const items = Object.entries(bySub)
-    .map(function(pair){ return { name: pair[0], sum: pair[1], priority: P[pair[0]] }; })
+  const items = Object.keys(bySub)
+    .map(function(k){ const r = bySub[k]; return { name: r.name, sum: r.sum, priority: subPriorityOf(P, r.category, r.name) }; })
     .filter(function(r){ return !!r.priority; })
     .map(function(r){ return Object.assign({}, r, { weighted: r.sum * r.priority.score }); })
     .sort(function(a, b){ return b.weighted - a.weighted; })
@@ -1609,7 +1610,7 @@ function potentialWindowMonths(month, todayKey){
 let balPotOpen = false, balPotLast = null;
 // Помічені підкатегорії для підказки порожнього стану (з поточних налаштувань, без емодзі).
 function potMarkedHint(){
-  const names = Object.keys(SUBCATEGORY_PRIORITY || {}).slice(0, 3).map(function(n){ return stripLeadingEmoji(n); });
+  const names = Object.keys(SUBCATEGORY_PRIORITY || {}).map(function(n){ return n.indexOf('|') >= 0 ? n.slice(n.indexOf('|') + 1) : n; }).filter(function(n, i, a){ return a.indexOf(n) === i; }).slice(0, 3).map(function(n){ return stripLeadingEmoji(n); }); // Rev 2.32.451: ключі-пари → лише назви, без повторів
   return 'Рівень потенціалу мають лише позначені підкатегорії' + (names.length ? ' (наприклад: ' + names.join(', ') + ')' : '') + '. Позначити: «Структура» → підкатегорія → «Потенціал економії».';
 }
 // ctx: { month, pot, totalExpense, typ }
