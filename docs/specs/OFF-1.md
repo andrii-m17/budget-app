@@ -14,7 +14,7 @@
 
 ## Вимоги Кроку 1 (після підтвердження)
 1. `vendor/` з точними версіями: `idb@8.0.4`, `supabase-js@2.119.0`, `xlsx@0.18.5` (імена файлів з версією) + файли ліцензій поруч.
-2. Шрифти: лише `woff2`, підмножини cyrillic + latin, змінні файли (Inter 400–700, JetBrains Mono 400–700) через `@font-face` у `css/fonts.css`, `font-display: swap`; прибрати `preconnect` і Google-адреси.
+2. Шрифти: лише `woff2`, підмножини cyrillic + cyrillic-ext (там ₴) + latin, змінні файли (Inter 400–700, JetBrains Mono 400–700) через `@font-face` у `css/fonts.css`, `font-display: swap`; прибрати `preconnect` і Google-адреси.
 3. SheetJS підвантажується ліниво (при імпорті/експорті), як supabase-js; ліниве завантаження з `vendor/`.
 4. Усі файли в кеші `sw.js`; бібліотеки в окремому кеші з версією (`budget-vendor-…`), що не видаляється при кожному релізі застосунку; перевірка в `activate`.
 5. Один рядок у `docs/` про оновлення версій бібліотек.
