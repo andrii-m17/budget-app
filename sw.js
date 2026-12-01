@@ -6,7 +6,10 @@
 //
 // Версію кешу треба піднімати руками при кожному релізі HTML-файлу —
 // інакше стара закешована версія може пережити оновлення на сервері.
-const CACHE_NAME = 'budget-app-v2.32.452';
+const CACHE_NAME = 'budget-app-v2.32.453';
+// Rev 2.32.453 (OFF-1): бібліотека SheetJS (0,9 МБ) — в окремому кеші, ім'я містить версію: звичайний реліз застосунку його НЕ чіпає (activate нижче лишає лише CACHE_NAME і VENDOR_CACHE), зміна версії бібліотеки дає нове ім'я, а старі budget-vendor-* видаляються.
+const VENDOR_CACHE = 'budget-vendor-xlsx-0.18.5';
+const VENDOR_XLSX_URL = './vendor/xlsx-0.18.5.full.min.js';
 // Rev 2.6.1 — назви файлів іконок отримали суфікс "-v2" (cache-busting):
 // та сама назва файлу під заміненим вмістом не гарантовано пробивала кеш
 // CDN GitHub Pages / Cache Storage / кеш фавіконок Safari одночасно.
@@ -25,6 +28,15 @@ const APP_SHELL = [
   './js/analytics.js', // Rev 2.32.348 (STRUCT-3)
   './js/payments.js', // Rev 2.32.350 (STRUCT-3)
   './js/sheets.js', // Rev 2.32.370 (DS-4a0)
+  './css/fonts.css', // Rev 2.32.453 (OFF-1): шрифти власні, офлайн-старт без Google Fonts
+  './vendor/fonts/inter-cyrillic.woff2',
+  './vendor/fonts/inter-cyrillic-ext.woff2',
+  './vendor/fonts/inter-latin.woff2',
+  './vendor/fonts/jetbrains-mono-cyrillic.woff2',
+  './vendor/fonts/jetbrains-mono-cyrillic-ext.woff2',
+  './vendor/fonts/jetbrains-mono-latin.woff2',
+  './vendor/idb-8.0.4.umd.js', // Rev 2.32.453 (OFF-1): без idb застосунок не читає дані з IndexedDB — власна копія в кеші оболонки
+  './vendor/supabase-js-2.119.0.umd.min.js',
   './manifest.json',
   './icons/icon-192-v2.png',
   './icons/icon-512-v2.png'
@@ -59,6 +71,12 @@ self.addEventListener('install', function(event){
             APP_SHELL.filter(function(url){ return url !== './index.html'; })
               .map(function(url){ return cache.add(url).catch(function(err){ console.warn('[SW] Не вдалося закешувати', url, err); }); })
           );
+        })
+        .then(function(){
+          // Rev 2.32.453 (OFF-1): SheetJS у власному кеші, лише якщо його там ще нема; збій не ламає встановлення
+          return caches.open(VENDOR_CACHE).then(function(vc){
+            return vc.match(VENDOR_XLSX_URL).then(function(hit){ return hit || vc.add(VENDOR_XLSX_URL); });
+          }).catch(function(err){ console.warn('[SW] Не вдалося закешувати SheetJS', err); });
         });
     })
   );
@@ -420,7 +438,7 @@ self.addEventListener('activate', function(event){
   event.waitUntil(
     caches.keys()
       .then(function(keys){
-        return Promise.all(keys.filter(function(k){ return k !== CACHE_NAME; }).map(function(k){ return caches.delete(k); }));
+        return Promise.all(keys.filter(function(k){ return k !== CACHE_NAME && k !== VENDOR_CACHE; }).map(function(k){ return caches.delete(k); })); // Rev 2.32.453 (OFF-1): кеш бібліотек поточної версії лишається, старі budget-vendor-* видаляються
       })
       .then(function(){ return self.clients.claim(); })
       .then(function(r){ diagRecord([{ ts: Date.now(), ev: 'activate' }], false); return r; }) // не чекаємо: активація не залежить від діагностики
@@ -450,6 +468,18 @@ self.addEventListener('fetch', function(event){
           return res;
         })
         .catch(function(){ return caches.match('./index.html'); })
+    );
+    return;
+  }
+
+  // Rev 2.32.453 (OFF-1): SheetJS — спершу окремий кеш бібліотек (переживає релізи застосунку), інакше мережа з записом у цей кеш.
+  if(req.url.indexOf(self.location.origin + '/') === 0 && /\/vendor\/xlsx-[^/]+\.js(\?|$)/.test(req.url)){
+    event.respondWith(
+      caches.open(VENDOR_CACHE).then(function(vc){
+        return vc.match(req, { ignoreSearch: true }).then(function(hit){
+          return hit || fetch(req).then(function(res){ if(res && res.ok) vc.put(req, res.clone()); return res; });
+        });
+      })
     );
     return;
   }

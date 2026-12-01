@@ -68,10 +68,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.452"><link rel="stylesheet" href="./css/app.css?v=2.32.452"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.453">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.453"><link rel="stylesheet" href="./css/app.css?v=2.32.453"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -689,14 +688,9 @@
     </button>
   </div>
 
-  <!-- Rev 2.11.1 — SheetJS (XLSX) вантажиться з CDN, а не з app shell
-       (аудит: cross-origin ресурси Service Worker свідомо не кешує).
-       Якщо застосунок відкрито офлайн ще до того, як бібліотека хоч раз
-       завантажилась у цій сесії — Excel-функції реально недоступні, і
-       без цього попередження клік по кнопці впав би незрозумілою
-       технічною помилкою замість чіткого пояснення. -->
+  <!-- Rev 2.32.453 (OFF-1): SheetJS — власна копія (vendor/), лінива; повідомлення показується лише якщо файл не вдалося отримати (немає в кеші service worker і немає мережі). -->
   <div class="import-status hidden" id="excel-offline-notice" style="color:var(--color-warning);">
-    Excel-функції потребують інтернету (бібліотека завантажується з мережі при відкритті) — зараз недоступні. З'явиться підключення — спробуємо підхопити автоматично.
+    Excel-функції зараз недоступні: бібліотеку не вдалося отримати (її ще немає в кеші застосунку, а інтернету немає). Відкрийте застосунок з інтернетом один раз.
   </div>
 
 
@@ -874,7 +868,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.452</div>
+  <div class="version-footer">Money Tree · Rev 2.32.453</div>
 </div>
   </div>
 </div>
@@ -1662,16 +1656,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.452"></script>
-<script src="./js/util-date.js?v=2.32.452"></script>
-<script src="./js/util-safe.js?v=2.32.452"></script>
-<script src="./js/util-misc.js?v=2.32.452"></script>
-<script src="./js/diag.js?v=2.32.452"></script>
-<script src="./js/shell.js?v=2.32.452"></script>
-<script src="./js/structure.js?v=2.32.452"></script>
-<script src="./js/analytics.js?v=2.32.452"></script>
-<script src="./js/payments.js?v=2.32.452"></script>
-<script src="./js/sheets.js?v=2.32.452"></script>
+<script src="./js/util-format.js?v=2.32.453"></script>
+<script src="./js/util-date.js?v=2.32.453"></script>
+<script src="./js/util-safe.js?v=2.32.453"></script>
+<script src="./js/util-misc.js?v=2.32.453"></script>
+<script src="./js/diag.js?v=2.32.453"></script>
+<script src="./js/shell.js?v=2.32.453"></script>
+<script src="./js/structure.js?v=2.32.453"></script>
+<script src="./js/analytics.js?v=2.32.453"></script>
+<script src="./js/payments.js?v=2.32.453"></script>
+<script src="./js/sheets.js?v=2.32.453"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6842,7 +6836,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.452';
+const APP_VERSION = '2.32.453';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -7252,7 +7246,7 @@ function handleRestoreBackupFile(event){
    виклику не робить, тому глобальний `idb` лишається undefined всю сесію
    і жодного нового мережевого запиту порівняно з попередньою ревізією не
    з'являється — самé підключення adapter'а нічого не "вмикає". */
-const IDB_CDN_URL = 'https://cdn.jsdelivr.net/npm/idb@8/build/umd.js';
+const IDB_LIB_URL = './vendor/idb-8.0.4.umd.js'; // Rev 2.32.453 (OFF-1): власна копія (було jsDelivr idb@8, кеш браузера 7 днів)
 const IDB_DB_NAME = 'budget-app-db';
 const IDB_STORE_NAME = 'kv';
 const IDB_DB_VERSION = 1;
@@ -7266,11 +7260,11 @@ function loadIdbLibrary(){
   if(idbLoadPromise) return idbLoadPromise;
   idbLoadPromise = new Promise(function(resolve, reject){
     const script = document.createElement('script');
-    script.src = IDB_CDN_URL;
+    script.src = IDB_LIB_URL;
     script.onload = function(){ resolve(); };
     script.onerror = function(){
       idbLoadPromise = null;
-      reject(new Error('Не вдалося завантажити бібліотеку idb з CDN'));
+      reject(new Error('Не вдалося завантажити бібліотеку idb'));
     };
     document.head.appendChild(script);
   });
@@ -7738,7 +7732,7 @@ function lastKnownBalance(name, kind, beforeMonth){
    ефемерні для бізнес-логіки дані). Жодного виклику до жодної з таблиць
    проєкту тут немає — лише supabase.auth.*. */
 // Rev 2.32.252 (SIGNOUT-2): точна версія SDK. Було `@2` (плаваюча): jsdelivr віддає такий URL з max-age=7 днів, тож телефон міг тримати стару 2.x до тижня, а тести бачили свіжу; крім того, чужий код оновлювався непомітно. Точна версія: незмінний URL (immutable, рік), однакова в застосунку й тестах. Оновлення SDK — окремий Rev з прогоном e2e:cloud. Service Worker SDK не кешує (кешує лише свій origin). Ризик: без оновлення SDK не отримує виправлень безпеки автоматично.
-const SUPABASE_SDK_CDN_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js';
+const SUPABASE_SDK_URL = './vendor/supabase-js-2.119.0.umd.min.js'; // Rev 2.32.453 (OFF-1): власна копія тієї самої версії 2.119.0 (було jsDelivr)
 const SUPABASE_PROJECT_URL = 'https://nbykagbcvjryxiaxqwbk.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ieWthZ2JjdmpyeXhpYXhxd2JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3NjA2NjEsImV4cCI6MjEwNTMzNjY2MX0.JDT57OofJ_m2Xq4Vv9sZODTKx54AoKhURYAbg5Bz8qg';
 
@@ -7751,11 +7745,11 @@ function loadSupabaseSdk(){
   if(supabaseSdkLoadPromise) return supabaseSdkLoadPromise;
   supabaseSdkLoadPromise = new Promise(function(resolve, reject){
     const script = document.createElement('script');
-    script.src = SUPABASE_SDK_CDN_URL;
+    script.src = SUPABASE_SDK_URL;
     script.onload = function(){ resolve(); };
     script.onerror = function(){
       supabaseSdkLoadPromise = null;
-      reject(new Error('Не вдалося завантажити Supabase SDK з CDN'));
+      reject(new Error('Не вдалося завантажити Supabase SDK'));
     };
     document.head.appendChild(script);
   }).then(function(){ return loadMockCloudIfNeeded(); }); // Rev 2.32.75 (K3): у режимі «Мок» клієнт не створюється без емулятора
@@ -10621,7 +10615,7 @@ async function revokeDevicePushSubscription(){
 // Rev 2.32.253 (KB-3/6): «тихий» шлях — вихід завершився локально, а запит /auth/v1/logout на сервер не пішов або повернув помилку (офлайн; збій оновлення токена: signOut повертає помилку, getSession порожній, застосунок виходить без тосту, серверна сесія лишається). Запису в цих випадках не було. Тепер причина зберігається в localStorage (ключ не входить до даних акаунта, виживає вихід) і відправляється одним записом у client_debug_logs після наступного входу.
 const SIGNOUT_REPORT_KEY = 'budget-signout-report-v1';
 function queueSignOutReport(err){
-  try{ localStorage.setItem(SIGNOUT_REPORT_KEY, JSON.stringify({ type: 'signout-no-server', errName: err ? String(err.name || err.code || 'error').slice(0, 60) : null, status: err && typeof err.status === 'number' ? err.status : null, online: navigator.onLine, sdkUrl: SUPABASE_SDK_CDN_URL, app: APP_VERSION, at: new Date().toISOString() })); }catch(e){}
+  try{ localStorage.setItem(SIGNOUT_REPORT_KEY, JSON.stringify({ type: 'signout-no-server', errName: err ? String(err.name || err.code || 'error').slice(0, 60) : null, status: err && typeof err.status === 'number' ? err.status : null, online: navigator.onLine, sdkUrl: SUPABASE_SDK_URL, app: APP_VERSION, at: new Date().toISOString() })); }catch(e){}
 }
 async function flushSignOutReport(){
   try{
@@ -10634,7 +10628,7 @@ async function flushSignOutReport(){
 async function reportSignOutFallback(client, err){
   try{
     if(!isCloudWriteReady()) return;
-    const ev = { type: 'signout-fallback', errName: err ? String(err.name || err.code || 'error').slice(0, 60) : null, status: err && typeof err.status === 'number' ? err.status : null, online: navigator.onLine, sdk: (window.supabase && window.supabase.version) || null, sdkUrl: SUPABASE_SDK_CDN_URL, app: APP_VERSION };
+    const ev = { type: 'signout-fallback', errName: err ? String(err.name || err.code || 'error').slice(0, 60) : null, status: err && typeof err.status === 'number' ? err.status : null, online: navigator.onLine, sdk: (window.supabase && window.supabase.version) || null, sdkUrl: SUPABASE_SDK_URL, app: APP_VERSION };
     await Promise.race([
       Promise.resolve(client.from('client_debug_logs').insert({ family_id: cloudFamilyId, user_id: cloudSession.user.id, app_version: APP_VERSION, scenario: 'signout-fallback', device: buildDebugLogDevice(), events: [ev] })),
       new Promise(function(res){ setTimeout(res, 4000); }),
@@ -12917,30 +12911,31 @@ function reportSaveResult(result){
 function isExcelLibraryReady(){
   return typeof XLSX !== 'undefined';
 }
-function updateExcelAvailabilityUI(){
-  const ready = isExcelLibraryReady();
+// Rev 2.32.453 (OFF-1): SheetJS — власна копія (vendor/xlsx-0.18.5.full.min.js), вантажиться ЛІНИВО при першому експорті/імпорті Excel (раніше <script> у <head> з cdnjs затримував перше малювання). Окремий кеш service worker (budget-vendor-…) тримає файл між релізами. Кнопки Excel тепер завжди активні; повідомлення «недоступно» лише якщо файл не вдалося отримати (немає в кеші й немає мережі).
+const EXCEL_LIB_URL = './vendor/xlsx-0.18.5.full.min.js';
+let excelLoadPromise = null;
+function loadExcelLibrary(){
+  if(isExcelLibraryReady()) return Promise.resolve();
+  if(excelLoadPromise) return excelLoadPromise;
+  excelLoadPromise = new Promise(function(resolve, reject){
+    const script = document.createElement('script');
+    script.src = EXCEL_LIB_URL;
+    script.onload = function(){ resolve(); };
+    script.onerror = function(){ excelLoadPromise = null; reject(new Error('Не вдалося завантажити бібліотеку Excel')); };
+    document.head.appendChild(script);
+  });
+  return excelLoadPromise;
+}
+function updateExcelAvailabilityUI(failed){
   const exportBtn = document.getElementById('export-btn');
   const importTile = document.getElementById('import-tile');
   const notice = document.getElementById('excel-offline-notice');
-  if(exportBtn) exportBtn.disabled = !ready;
-  if(importTile) importTile.disabled = !ready;
-  if(notice) notice.classList.toggle('hidden', ready);
-}
-// Rev 2.11.1 — коли з'являється мережа (подія 'online'), пробуємо
-// підвантажити бібліотеку ДИНАМІЧНО, замість вимагати від людини ручного
-// перезавантаження сторінки, щоб Excel запрацював знову.
-let excelLoadAttemptInProgress = false;
-function tryLoadExcelLibrary(){
-  if(isExcelLibraryReady() || excelLoadAttemptInProgress) return;
-  excelLoadAttemptInProgress = true;
-  const script = document.createElement('script');
-  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-  script.onload = function(){ excelLoadAttemptInProgress = false; updateExcelAvailabilityUI(); };
-  script.onerror = function(){ excelLoadAttemptInProgress = false; };
-  document.head.appendChild(script);
+  if(exportBtn) exportBtn.disabled = false;
+  if(importTile) importTile.disabled = false;
+  if(notice) notice.classList.toggle('hidden', failed !== true);
 }
 // Rev #30 (6D, push-retry) — перевикористано ТОЙ САМИЙ 'online'-детектор,
-// що вже updateOnlineStatusUI()/tryLoadExcelLibrary() вище (Rev 2.11.1) —
+// що вже updateOnlineStatusUI() вище (Rev 2.11.1; Rev 2.32.453: tryLoadExcelLibrary прибрано) —
 // не новий незалежний слухач мережі. pushCategoriesPilot() має власний
 // guard clause (не залогінений/немає family_id → одразу return) — тому
 // виклик тут БЕЗУМОВНИЙ, "тихий пропуск" спрацьовує сам, без додаткової
@@ -13014,7 +13009,7 @@ async function autoSyncStale(reason){
   }
   return { pending: pending, pushed: pushed, failed: failed };
 }
-window.addEventListener('online', function(){ updateOnlineStatusUI(); tryLoadExcelLibrary(); syncCheck('online').then(function(){ autoSyncStale('online'); }); }); // Rev 2.32.21 (O); Rev 2.32.74 (U): перевірка «голів» (перепис id/push «брудних» — усередині, коли є що відправляти) замість трьох pull і переписів
+window.addEventListener('online', function(){ updateOnlineStatusUI(); syncCheck('online').then(function(){ autoSyncStale('online'); }); }); // Rev 2.32.21 (O); Rev 2.32.74 (U): перевірка «голів» (перепис id/push «брудних» — усередині, коли є що відправляти) замість трьох pull і переписів
 window.addEventListener('offline', updateOnlineStatusUI);
 
 /* ============ Експорт в Excel ============ */
@@ -13031,19 +13026,21 @@ function sheetOrPlaceholder(data, emptyMessage){
 // Rev 2.1.31 — за фінальним рішенням: просто "30.07.2026" (текст), без
 // експериментів з форматуванням клітинок Excel — найпростіший і найнадійніший
 // варіант, сумісний з основним файлом користувача.
-function exportToExcel(){
+async function exportToExcel(){
   // Rev 2.11.1 (P1, PWA-аудит) — захист про всяк випадок: кнопка й так
   // задизейблена через updateExcelAvailabilityUI(), коли бібліотека
   // недоступна, але цей ранній вихід рятує від "сирого" ReferenceError у
   // рідкісному вікні гонки станів (напр. клік стався за мілісекунди до
   // оновлення UI).
-  if(!isExcelLibraryReady()){
-    const statusEl = document.getElementById('import-status');
-    if(statusEl) statusEl.textContent = 'Excel-функції зараз недоступні — немає інтернету для завантаження бібліотеки.';
-    return;
-  }
   const btn = document.getElementById('export-btn');
   btn.classList.add('btn-loading'); btn.disabled = true;
+  try{ await loadExcelLibrary(); updateExcelAvailabilityUI(false); }
+  catch(e){
+    btn.classList.remove('btn-loading'); btn.disabled = false; updateExcelAvailabilityUI(true);
+    const statusEl = document.getElementById('import-status');
+    if(statusEl) statusEl.textContent = 'Excel-функції зараз недоступні — бібліотеку не вдалося отримати (немає в кеші й немає інтернету).';
+    return;
+  }
   // Rev #30 (6D.44) — Самокорекція: grep у 6D.42-6D.44 шукав лише `.find(`/
   // `.filter(` тощо, пропустивши `.slice()` — Excel-експорт досі читав сирі
   // масиви для всіх трьох доменів. Видалений (tombstoned) запис не мав би
@@ -13232,7 +13229,7 @@ function askImportNewAccounts(names){
     }, 300);
   });
 }
-function handleImportFile(event){
+async function handleImportFile(event){
   const file = event.target.files[0];
   if(!file) return;
   const statusEl = document.getElementById('import-status');
@@ -13241,13 +13238,15 @@ function handleImportFile(event){
   // кнопка вибору файлу задизейблена через updateExcelAvailabilityUI(), але
   // сам input[type=file] теоретично лишається доступним іншим шляхом (напр.
   // якщо файл обрано до втрати мережі) — перевіряємо тут теж.
-  if(!isExcelLibraryReady()){
-    statusEl.textContent = 'Excel-функції зараз недоступні — немає інтернету для завантаження бібліотеки.';
-    inputEl.value = '';
-    return;
-  }
   statusEl.innerHTML = '<span class="skeleton" style="display:inline-block; width:120px; height:12px; vertical-align:middle;"></span> Читаю файл…';
   inputEl.disabled = true;
+  // Rev 2.32.453 (OFF-1): бібліотека Excel вантажиться з власної копії лише тепер (лінива)
+  try{ await loadExcelLibrary(); updateExcelAvailabilityUI(false); }
+  catch(e){
+    statusEl.textContent = 'Excel-функції зараз недоступні — бібліотеку не вдалося отримати (немає в кеші й немає інтернету).';
+    inputEl.disabled = false; inputEl.value = ''; updateExcelAvailabilityUI(true);
+    return;
+  }
 
   const reader = new FileReader();
   reader.onload = async (e) => {

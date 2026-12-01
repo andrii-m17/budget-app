@@ -61,7 +61,7 @@ function signOutSandbox(opts){
     debugRecordingActive: false, performance: { now: function(){ return 0; } },
     showTextToast: function(t){ calls.push('toast'); },
     location: { reload: function(){ calls.push('reload'); } },
-    isCloudWriteReady: function(){ return true; }, buildDebugLogDevice: function(){ return { ua: 'x' }; }, APP_VERSION: '9.9.9', SUPABASE_SDK_CDN_URL: 'https://cdn/x@2.119.0/y.js', cloudFamilyId: 'F', inserts: [],
+    isCloudWriteReady: function(){ return true; }, buildDebugLogDevice: function(){ return { ua: 'x' }; }, APP_VERSION: '9.9.9', SUPABASE_SDK_URL: './vendor/x.js', cloudFamilyId: 'F', inserts: [],
     getSupabaseClient: function(){
       return {
         from: function(t){ return { insert: async function(row){ calls.push('insert:' + t); globals_inserts.push(row); return { error: null }; } }; },
@@ -160,9 +160,9 @@ test('W3: removeTrashLocally запам\'ятовує expense/income/word (і ч
   assert.match(SRC, /rememberPurgedRecord\(type, arr\[at\]\.id, arr\[at\]\.cloudId\)/);
 });
 
-test('SIGNOUT-2: SDK Supabase закріплено на точній версії (не плаваюче @2), адреса незмінна', function(){
-  const m = SRC.match(/const SUPABASE_SDK_CDN_URL = '([^']+)'/);
+test('SIGNOUT-2 / OFF-1: SDK Supabase — власна копія точної версії у vendor/ (не плаваюче @2, не CDN)', function(){
+  const m = SRC.match(/const SUPABASE_SDK_URL = '([^']+)'/);
   assert.ok(m, 'адреса SDK знайдена');
-  assert.match(m[1], /^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@\d+\.\d+\.\d+\/dist\/umd\/supabase\.min\.js$/);
-  assert.ok(m[1].indexOf('@2/') === -1);
+  assert.match(m[1], /^\.\/vendor\/supabase-js-\d+\.\d+\.\d+\.umd\.min\.js$/);
+  assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', m[1].slice(2))), 'файл існує');
 });

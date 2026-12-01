@@ -256,6 +256,7 @@ test('12. відновлення з «мертвим» id: є живий зап�
 // Excel-файл збирається в самій сторінці (SheetJS уже завантажено): аркуш «Витрати» і борг картки в «Історії»; імпорт іде тим самим handleImportFile, що й вибір файлу.
 async function importFile(d, answer){
   return d.page.evaluate(async ans => {
+    await loadExcelLibrary(); // OFF-1: SheetJS вантажиться ліниво (раніше був у <head>)
     const header = ['Витрата', 'Дата', 'Сума', 'Категорія', 'Підкатегорія', 'Статус автоматизації'];
     const wsExp = XLSX.utils.aoa_to_sheet([header, ['Тестова покупка', new Date(2026, 9, 10), 120, 'Тест Категорія', '', '']], { cellDates: true });
     const hist = [['Місяць'], ['']]; const row = new Array(22).fill(null); row[0] = 'жовтень 2026'; row[15] = 1000; hist.push(row);

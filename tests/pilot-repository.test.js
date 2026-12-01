@@ -89,7 +89,7 @@ const REPOSITORY_NAMES = [
   'LS_KEY_HIDDEN', 'LS_KEY_SCHEMA_VERSION', 'LS_KEY_IGNORED_DIVERGENCES',
   'BACKUP_LS_KEYS',
   'DEFAULT_CATEGORIES', 'DEFAULT_SUBCATEGORIES', 'DEFAULT_SUBCATEGORY_PRIORITY', 'DEFAULT_DICTIONARY',
-  'IDB_CDN_URL', 'IDB_DB_NAME', 'IDB_STORE_NAME', 'IDB_DB_VERSION',
+  'IDB_LIB_URL', 'IDB_DB_NAME', 'IDB_STORE_NAME', 'IDB_DB_VERSION',
   'DOMAIN_MIGRATION_KEYS', 'LS_KEY_MIGRATION_STATUS',
   // functions (порядок не критичний — function-декларації хойстяться в
   // межах одного vm.runInContext-скрипта, лише const-const залежності вище

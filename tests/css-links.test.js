@@ -14,13 +14,13 @@ const VERSION = (INDEX.match(/const APP_VERSION = '([^']+)'/) || [])[1];
 
 test('мітка версії в посиланнях на стилі збігається з APP_VERSION; tokens.css перед app.css', function(){
   const tags = INDEX.match(/<link rel="stylesheet" href="\.\/css\/[a-z0-9-]+\.css[^"]*">/g) || [];
-  assert.equal(tags.length, 2);
+  assert.equal(tags.length, 3); // Rev 2.32.453 (OFF-1): + css/fonts.css
   tags.forEach(function(t){ assert.ok(t.indexOf('?v=' + VERSION + '"') !== -1, t + ' має містити ?v=' + VERSION); });
-  assert.deepEqual(cssLinks(INDEX), ['css/tokens.css', 'css/app.css']);
+  assert.deepEqual(cssLinks(INDEX), ['css/fonts.css', 'css/tokens.css', 'css/app.css']);
   assert.ok(INDEX.indexOf('css/tokens.css') < INDEX.indexOf('css/app.css'));
 });
-test('sw.js: tokens.css і app.css в APP_SHELL; офлайн-пошук стилів з ignoreSearch', function(){
-  assert.match(SW, /'\.\/css\/tokens\.css'/); assert.match(SW, /'\.\/css\/app\.css'/);
+test('sw.js: fonts.css, tokens.css і app.css в APP_SHELL; офлайн-пошук стилів з ignoreSearch', function(){
+  assert.match(SW, /'\.\/css\/fonts\.css'/); assert.match(SW, /'\.\/css\/tokens\.css'/); assert.match(SW, /'\.\/css\/app\.css'/);
   assert.match(SW, /caches\.match\(req, \{ ignoreSearch: true \}\)/);
 });
 test('tokens.css: усі блоки змінних на :root, app.css не оголошує змінних на :root', function(){

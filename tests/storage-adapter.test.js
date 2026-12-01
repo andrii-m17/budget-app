@@ -88,7 +88,7 @@ function sandbox({ localStorageInitial, idbImpl } = {}){
       'LS_KEY_HIDDEN', 'LS_KEY_CATEGORIES', 'LS_KEY_SUBCATEGORIES',
       'LS_KEY_SUBCATEGORY_PRIORITY', 'LS_KEY_DICTIONARY', 'LS_KEY_SCHEMA_VERSION',
       'LS_KEY_IGNORED_DIVERGENCES', 'BACKUP_LS_KEYS',
-      'IDB_CDN_URL', 'IDB_DB_NAME', 'IDB_STORE_NAME', 'IDB_DB_VERSION',
+      'IDB_LIB_URL', 'IDB_DB_NAME', 'IDB_STORE_NAME', 'IDB_DB_VERSION',
       'isIdbLibraryReady', 'loadIdbLibrary', 'openIdbDatabase',
       'idbAdapterGet', 'idbAdapterSet', 'idbAdapterRemove',
       'DOMAIN_MIGRATION_KEYS', 'validateRawStorageValue',

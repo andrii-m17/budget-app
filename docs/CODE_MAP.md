@@ -59,6 +59,7 @@
 - Відновлення за правилом id (Rev 2.32.246): `restore*FromBackup` 6335–6603, `mergeBackupRecordsByCloudIdOrName` 6293, `restoreDropServerKnown` 6262, `restoreApplyAsEdit` 6243.
 - Назви (Rev 2.32.450, DUP-GUARD): `nameKey` (js/util-safe.js), `entityNameCheck`, `nameTakenError`/`parkNameTaken` (біля `accountNameKey`); `nameTaken` блокує планування push (`planCategoriesPush`, `planSubcategoriesPush`, `nameDomainsHaveDirty`); мітка `nameTakenMarkHtml`.
 - Підкатегорія — пара (Rev 2.32.451): `subPrioKey`/`subPriorityOf` (js/util-safe.js), `taxonomyUsage` з `category`, `cascadeTaxonomyRename(…, parentCat)` переносить пари пріоритету; платіж ОЧ: `payFindPaid`/`payFindSimilar`, `ochLinkPaidText` (js/payments.js).
+- Сторонні бібліотеки (Rev 2.32.453, OFF-1): `vendor/`, `css/fonts.css`; `IDB_LIB_URL`, `SUPABASE_SDK_URL`, `EXCEL_LIB_URL` + `loadExcelLibrary` (index.html); `sw.js`: `APP_SHELL`, `VENDOR_CACHE`, гілка fetch для `/vendor/xlsx-*`, очищення в `activate`. Опис: `docs/VENDOR.md`.
 - Excel: `handleImportFile` 17233, `importEnsureAccounts` 17174, `askImportNewAccounts` 17219.
 
 ## Push-сповіщення

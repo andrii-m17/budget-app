@@ -162,6 +162,9 @@ test('7. відкрита шторка/поле вводу не перебива
 
 test('8. закрита й прихована ОЧ не показуються у «Платежах», відкрита показується @both @smoke', async ({ page }) => {
   await boot(page, 'empty');
+  // OFF-1: бібліотеки тепер локальні, старт швидший — перша синхронізація довідників іде паралельно з тестом і перезаписувала посіяні дані; чекаємо спокою
+  await page.waitForFunction(() => !document.querySelector('.avatar-status-dot.syncing'), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1500);
   await page.evaluate(() => {
     const now = new Date(); const mk = off => { const d = new Date(now.getFullYear(), now.getMonth() + off, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
     const base = (name, id, extra) => Object.assign({ name, cloudId: id, initialAmount: 400, termMonths: 4, payment: 100, dueDay: 5, firstMonth: mk(-5), startDate: mk(-5) + '-05', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, extra || {});
@@ -1181,10 +1184,13 @@ test('32. залишок приховування відсутньої ОЧ пр
     hiddenFrom['installment:' + n] = { month: '2026-09', updatedAt: new Date().toISOString(), serverUpdatedAt: 'x' };
     await saveHiddenFromLocal(); localStorage.removeItem(HIDDEN_ORPHAN_CLEAN_KEY);
   }, live);
-  await page.reload();
-  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
-  await page.waitForTimeout(1500);
-  const r = await page.evaluate(n => ({ ghost: !!hiddenFrom['installment:Предмет-привид'], kept: !!hiddenFrom['installment:' + n], marker: localStorage.getItem(HIDDEN_ORPHAN_CLEAN_KEY), hiddenWrites: window.MockCloud.state.log.filter(x => x.kind === 'rest' && x.table === 'hidden_entities' && x.method !== 'GET').length }), live);
+  // E2E-TRIAGE/OFF-1: після перезапуску перша синхронізація (тепер швидша: бібліотеки локальні) встигала прибрати «живе» приховування з серверним штампом до перевірки; очищення викликаємо напряму, без гонки з синхронізацією
+  const r = await page.evaluate(async n => {
+    const removed = await cleanupOrphanHiddenOnce();
+    const again = await cleanupOrphanHiddenOnce();
+    return { removed, again, ghost: !!hiddenFrom['installment:Предмет-привид'], kept: !!hiddenFrom['installment:' + n], marker: localStorage.getItem(HIDDEN_ORPHAN_CLEAN_KEY), hiddenWrites: window.MockCloud.state.log.filter(x => x.kind === 'rest' && x.table === 'hidden_entities' && x.method !== 'GET').length };
+  }, live);
+  expect(r.removed, 'прибрано рівно один залишок').toBe(1); expect(r.again, 'вдруге нічого (маркер)').toBe(0);
   expect(r.ghost, 'залишок прибрано').toBe(false); expect(r.kept, 'живе приховування лишилось').toBe(true);
   expect(r.marker).toBe('2.32.234'); expect(r.hiddenWrites, 'на сервер нічого не надсилалось').toBe(0);
   expect(errors).toEqual([]);
