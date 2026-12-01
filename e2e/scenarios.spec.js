@@ -540,6 +540,7 @@ test('12. слова: різні рішення зливаються, те са�
   // D. обоє створили те саме слово: усиновлення, дубля нема, помилки нема
   await offline(true);
   await page.evaluate(async () => { const now = new Date().toISOString(); DICTIONARY.push({ id: generateUUID(), kw: 'тестслово', cat: window.__cats[0].name, sub: null, createdAt: now, updatedAt: now }); await saveDictionaryLocal(); });
+  await page.waitForTimeout(60); // E2E-FLAKY-12: «інший пристрій» створює слово пізніше за моє (мітки в мс); при збігу в одну мілісекунду LWW віддавав перемогу локальному (~10% прогонів, «категорія з сервера»)
   await page.evaluate(([cid]) => { window.MockCloud.otherDevice({ table: 'dictionary', op: 'insert', row: { id: 'srv-word-1', keyword: 'тестслово', category_id: cid, subcategory_id: null, deleted_at: null, deleted_via: null } }); }, [cats[1].id]);
   await offline(false); await syncNow();
   const dup = await page.evaluate(() => ({ srv: window.MockCloud.state.tables.dictionary.filter(r => String(r.keyword).toLowerCase() === 'тестслово' && !r.deleted_at).length, loc: DICTIONARY.filter(d => d.kw === 'тестслово' && !d.deletedAt).length, cat: (DICTIONARY.find(d => d.kw === 'тестслово') || {}).cat }));
