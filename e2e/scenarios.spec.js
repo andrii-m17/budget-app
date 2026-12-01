@@ -32,6 +32,8 @@ async function addExpenseUI(page, name, amount){
   await page.evaluate(() => switchTab('vytraty'));
   await page.fill('#expfielda7', name);
   await page.fill('#f-amount', String(amount));
+  // EDIT-SAVE-TABBAR: клік по кнопці знімає фокус з поля → клавіатура «закривається», таббар повертається, розкладка зсувається під курсором (mouseup потрапляв на мітку вкладки, ~15% прогонів) — спершу знімаємо фокус і чекаємо розкладку
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); }); await page.waitForTimeout(400);
   await page.click('.submit-btn.expense');
   await page.waitForFunction(n => expenses.some(e => e.name === n), name);
   return page.evaluate(n => expenses.find(e => e.name === n).id, name);
@@ -42,8 +44,11 @@ const slotOf = (page, id) => page.locator('.sync-slot[data-sync-id="' + id + '"]
 async function editAmountUI(page, id, amount){
   await page.evaluate(i => startEditRecord('expense', i), id);
   await page.fill('#edit-amount-' + id, String(amount));
-  // E2E-FLAKY-6: ~1 з 10 прогонів кнопка «Зберегти» панелі редагування (внизу сторінки) на мить опинялась під таббаром, і справжній клік потрапляв на мітку вкладки (елемент .lb), правка не зберігалась (таймаут очікування суми). Сценарії перевіряють синхронізацію й конфлікти, а не розкладку: подію click надсилаємо кнопці напряму (не залежить від того, що її перекриває). Розкладку «Зберегти» над таббаром перевіряють окремі тести форми.
-  await page.locator('.expense-row[data-rec-id="' + id + '"]:visible .rce-save').dispatchEvent('click');
+  // Rev 2.32.452 (EDIT-SAVE-TABBAR): після відкриття панелі редагування застосунок сам прокручує «Зберегти» над таббар — справжній клік (раніше обхід dispatchEvent через E2E-FLAKY-6)
+  // поле суми втрачає фокус (клавіатура закривається) → таббар повертається; застосунок знову піднімає «Зберегти» над нього — клік після цього справжній
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+  await page.waitForTimeout(600);
+  await page.locator('.expense-row[data-rec-id="' + id + '"]:visible .rce-save').click();
   await page.waitForFunction(([i, a]) => expenses.find(e => e.id === i).amount === a, [id, amount]);
 }
 // Спільна підготовка конфлікту: витрата синхронізована, офлайн правка суми, «інший пристрій» змінює ту саму суму, мережа повертається.

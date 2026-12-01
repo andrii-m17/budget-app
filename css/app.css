@@ -2127,6 +2127,8 @@
   /* Rev 2.32.310 (KB-FINAL, C): звіт MT-1115-6373 + вимір на моку (прокручений до низу вміст: scrollTop 1778 → 1666, вміст під шторкою зсувається на 112 пт): між додаванням body.kb-open і html.kb-sheet (enterKbSheet) є примусовий вимір розкладки; у цей момент діяли display:none для таббара й padding-bottom:0 для main-col, scrollHeight зменшувався, scrollTop обрізався назавжди. Для полів шторок тимчасовий клас html.kb-sheet-pre (знімається в мікрозавданні того ж тіку) вимикає ці старі правила (:where не змінює специфічність). */
   :where(html:not(.kb-sheet-pre)) body.kb-open nav.tabbar{ display:none; }
   :where(html:not(.kb-sheet-pre)) body.kb-open .main-col{ padding-bottom:0; }
+  /* Rev 2.32.452 (EDIT-SAVE-TABBAR, B): прокрутка до елемента (scrollIntoView) враховує зону під таббаром: 112 пт (висота панелі вкладок, як padding-bottom) + 12 пт (--sp-3). Без цього «Зберегти» панелі редагування внизу сторінки лишалась під таббаром. При відкритій клавіатурі таббара нема — правило не діє (клавіатурну логіку не чіпаємо). */
+  :where(html:not(.kb-sheet-pre)) body:not(.kb-open) .main-col{ scroll-padding-bottom:calc(112px + var(--sp-3)); }
   /* Rev 2.23.13 (6D.182) — промт користувача: у режимі шторки (html.kb-sheet)
      ні display таббара, ні padding-bottom .main-col НЕ повинні перемикатись
      — обидва лежать ПОЗА видимою зоною (під шторкою/затемненням), але сама
