@@ -7,6 +7,7 @@
     "test": "node --test",
     "e2e": "playwright test",
     "e2e:smoke": "playwright test --project=dark --grep @smoke",
+    "e2e:expenses": "playwright test --project=dark --global-timeout=1500000 e2e/scenarios.spec.js e2e/och-link-token.spec.js e2e/och-close.spec.js e2e/fix-och-apply.spec.js e2e/draft-hint.spec.js e2e/sheets-discard.spec.js e2e/sheets-close.spec.js e2e/taps.spec.js e2e/dup-guard.spec.js",
     "e2e:cloud": "playwright test -c playwright.cloud.config.js",
     "e2e:ios": "node e2e/ios/run.mjs",
     "e2e:ios:full": "node e2e/ios/full.mjs",

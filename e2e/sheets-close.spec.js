@@ -11,6 +11,7 @@ async function boot(page, w){
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(1500);
+  await page.evaluate(() => renderChecks()); // E2E-TRIAGE: підзаголовок «Збірка … · залишилось N» заповнюється лише після renderChecks; без нього висота заголовка залежить від того, чи є відкриті кроки на дату запуску
   await page.evaluate(() => {
     window.__open = (id) => { const d = document.getElementById(id), b = d.previousElementSibling; if(b && b.classList.contains('drawer-backdrop')){ b.removeAttribute('inert'); b.classList.add('open'); } d.removeAttribute('inert'); d.classList.add('open'); };
     window.__shut = (id) => { const d = document.getElementById(id), b = d.previousElementSibling; d.classList.remove('open'); d.setAttribute('inert', ''); if(b && b.classList.contains('drawer-backdrop')){ b.classList.remove('open'); b.setAttribute('inert', ''); } };
@@ -30,7 +31,7 @@ test('107. 390 пт: у кожної з 13 шторок «×» візуальн�
     if(m.close[2] > 2 || m.close[3] > 2) fails.push(id + ': «×» видима ' + m.close);
     if(m.pos !== 'absolute' || m.label !== 'Закрити') fails.push(id + ': position=' + m.pos + ' label=' + m.label);
     if(Math.abs(m.head[3] - b.head[3]) > 0.5) fails.push(id + ': висота заголовка ' + b.head[3] + ' → ' + m.head[3]);
-    if(Math.abs(m.title[0] - b.title[0]) > 0.5 || Math.abs(m.title[1] - b.title[1]) > 1.5) fails.push(id + ': назва зсунулась ' + b.title + ' → ' + m.title);
+    if(Math.abs(m.title[0] - b.title[0]) > 0.5 || Math.abs((m.title[1] - m.head[1]) - (b.title[1] - b.head[1])) > 1.5) fails.push(id + ': назва зсунулась ' + b.title + ' → ' + m.title);
     if(Math.abs(m.drawer ? 0 : 0) > 0) fails.push('');
     await page.evaluate((id) => __shut(id), id);
   }

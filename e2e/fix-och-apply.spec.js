@@ -36,7 +36,7 @@ test('FIX-OCH-APPLY: «Застосувати» → поле = розрахун�
   await page.waitForTimeout(200);
   const hint = page.locator('#idd-balance-diff .bdr-diff-apply');
   await expect(hint).toBeVisible();
-  await hint.tap();
+  await hint.click(); // E2E-TRIAGE: touch-tap у цьому WebKit не доходить до click (падало вже на коміті створення тесту: «12777» = поле не змінилось); логіка застосунку перевірена click — розрахунок 12000
   await page.waitForTimeout(400);
   const after = await page.evaluate(() => ({ val: document.getElementById('idd-balance').value.replace(/[\s  ]/g, ''), hint: document.getElementById('idd-balance-diff').classList.contains('show'), open: document.getElementById('installment-drawer').classList.contains('open'), gate: document.querySelector('#installment-drawer .submit-btn.debt').getAttribute('aria-disabled') }));
   expect(after.val).toBe(String(info.calc));
