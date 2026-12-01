@@ -19,7 +19,7 @@ function mk(opts){
     recErr: (at, e) => errs.push([at, e && e.message]),
   };
   if(opts.typeofIdbUndefined) delete g.indexedDB;
-  const c = buildSandbox(g, ['performRestore']);
+  const c = buildSandbox(g, ['performRestore', 'STORAGE_GATE', 'storageGateClosed', 'storageGateRestoreDone']);
   c.abBeforeRestore = async (store, now, source, label) => { log.push(['backup', source, label]); if(opts.backupFails) throw new Error('QuotaExceededError'); return {}; }; // перекриває справжню (її підтягує екстрактор)
   return { c, log, toasts, errs, status };
 }

@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.453">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.453"><link rel="stylesheet" href="./css/app.css?v=2.32.453"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.454">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.454"><link rel="stylesheet" href="./css/app.css?v=2.32.454"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -868,7 +868,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.453</div>
+  <div class="version-footer">Money Tree · Rev 2.32.454</div>
 </div>
   </div>
 </div>
@@ -1656,16 +1656,16 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.453"></script>
-<script src="./js/util-date.js?v=2.32.453"></script>
-<script src="./js/util-safe.js?v=2.32.453"></script>
-<script src="./js/util-misc.js?v=2.32.453"></script>
-<script src="./js/diag.js?v=2.32.453"></script>
-<script src="./js/shell.js?v=2.32.453"></script>
-<script src="./js/structure.js?v=2.32.453"></script>
-<script src="./js/analytics.js?v=2.32.453"></script>
-<script src="./js/payments.js?v=2.32.453"></script>
-<script src="./js/sheets.js?v=2.32.453"></script>
+<script src="./js/util-format.js?v=2.32.454"></script>
+<script src="./js/util-date.js?v=2.32.454"></script>
+<script src="./js/util-safe.js?v=2.32.454"></script>
+<script src="./js/util-misc.js?v=2.32.454"></script>
+<script src="./js/diag.js?v=2.32.454"></script>
+<script src="./js/shell.js?v=2.32.454"></script>
+<script src="./js/structure.js?v=2.32.454"></script>
+<script src="./js/analytics.js?v=2.32.454"></script>
+<script src="./js/payments.js?v=2.32.454"></script>
+<script src="./js/sheets.js?v=2.32.454"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -1678,22 +1678,35 @@ function mtLoadCheck(expected, loaded){
   const want = Array.isArray(expected) ? expected : [];
   return { missing: want.filter(function(n){ return have.indexOf(n) === -1; }), extra: have.filter(function(n){ return want.indexOf(n) === -1; }) };
 }
-function mtShowLoadFail(){
+// Rev 2.32.454 (OFF-2): той самий екран збою (STRUCT-3a2) тепер приймає тексти й кнопки: mtShowFailScreen({ title, text, buttons: [{ label, primary, onClick }] }); mtHideFailScreen() прибирає. Вигляд не змінено (додано лише другорядну кнопку .alt із тими самими відступами). Використання: «Оновити» при збої файлів і екрани «Сховище недоступне» (STORAGE_GATE).
+function mtShowFailScreen(cfg){
   try{
-    const st = document.createElement('style'); st.id = 'mt-load-fail-css';
-    st.textContent = '#mt-load-fail{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:#F5F6F8;color:#101828;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;text-align:center;-webkit-text-size-adjust:100%}'
+    mtHideFailScreen();
+    if(!document.getElementById('mt-load-fail-css')){
+      const st = document.createElement('style'); st.id = 'mt-load-fail-css';
+      st.textContent = '#mt-load-fail{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));background:#F5F6F8;color:#101828;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;text-align:center;-webkit-text-size-adjust:100%}'
       + '#mt-load-fail h1{margin:0;font-size:17px;line-height:22px;font-weight:600}'
       + '#mt-load-fail p{margin:0;font-size:15px;line-height:20px;color:#475467}'
       + '#mt-load-fail button{margin-top:16px;min-width:140px;height:44px;padding:0 24px;border:0;border-radius:999px;background:#15803D;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+      + '#mt-load-fail button.alt{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor;margin-top:8px}'
       + '@media (prefers-color-scheme:dark){#mt-load-fail{background:#0B0F16;color:#F1F4F8}#mt-load-fail p{color:#A3AEC0}}';
-    document.head.appendChild(st);
+      document.head.appendChild(st);
+    }
     const box = document.createElement('div'); box.id = 'mt-load-fail'; box.setAttribute('role', 'alert');
-    const h = document.createElement('h1'); h.textContent = 'Не вдалося завантажити застосунок';
-    const p = document.createElement('p'); p.textContent = 'Перевірте інтернет і спробуйте ще раз';
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Оновити'; b.addEventListener('click', function(){ location.reload(); });
-    box.appendChild(h); box.appendChild(p); box.appendChild(b);
+    const h = document.createElement('h1'); h.textContent = cfg.title;
+    const p = document.createElement('p'); p.textContent = cfg.text;
+    box.appendChild(h); box.appendChild(p);
+    (cfg.buttons || []).forEach(function(bt){
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = bt.label; if(!bt.primary) b.className = 'alt';
+      b.addEventListener('click', function(){ try{ bt.onClick(); }catch(e){} });
+      box.appendChild(b);
+    });
     document.body.appendChild(box);
   }catch(e){}
+}
+function mtHideFailScreen(){ try{ const b = document.getElementById('mt-load-fail'); if(b && b.parentNode) b.parentNode.removeChild(b); }catch(e){} }
+function mtShowLoadFail(){
+  mtShowFailScreen({ title: 'Не вдалося завантажити застосунок', text: 'Перевірте інтернет і спробуйте ще раз', buttons: [{ label: 'Оновити', primary: true, onClick: function(){ location.reload(); } }] });
 }
 (function mtLoadGuard(){
   let missing = [];
@@ -1828,7 +1841,7 @@ const LS_KEY_DICTIONARY = 'budget_dictionary_v1';
 async function loadCategories(){
   if(isDomainMigrated('categories')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_CATEGORIES);
+      const raw = await storageGet('categories', LS_KEY_CATEGORIES); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       CATEGORIES = raw ? JSON.parse(raw) : DEFAULT_CATEGORIES.map(c=>({...c, seed:true}));
       // Rev #28.C BugFix — виявлено живим тестом: на щойно мігрованому
       // домені, у якого в IndexedDB ще НЕМАЄ значення (напр. домен був
@@ -1852,7 +1865,7 @@ async function loadCategories(){
 async function loadSubcategories(){
   if(isDomainMigrated('subcategories')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_SUBCATEGORIES);
+      const raw = await storageGet('subcategories', LS_KEY_SUBCATEGORIES); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       SUBCATEGORIES = raw ? JSON.parse(raw) : DEFAULT_SUBCATEGORIES.map(s=>({...s, seed:true}));
       // Rev #28.C BugFix — той самий seed-на-першому-читанні фікс, що вище
       // в loadCategories() (дивись коментар там).
@@ -1875,7 +1888,7 @@ async function loadSubcategories(){
 async function loadSubcategoryPriority(){
   if(isDomainMigrated('subcategoryPriority')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_SUBCATEGORY_PRIORITY);
+      const raw = await storageGet('subcategoryPriority', LS_KEY_SUBCATEGORY_PRIORITY); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       SUBCATEGORY_PRIORITY = raw ? JSON.parse(raw) : {...DEFAULT_SUBCATEGORY_PRIORITY};
       // Rev #28.C BugFix — той самий seed-на-першому-читанні фікс, що вище
       // в loadCategories() (дивись коментар там).
@@ -1892,7 +1905,7 @@ async function loadSubcategoryPriority(){
 async function loadDictionary(){
   if(isDomainMigrated('dictionary')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_DICTIONARY);
+      const raw = await storageGet('dictionary', LS_KEY_DICTIONARY); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       DICTIONARY = raw ? JSON.parse(raw) : DEFAULT_DICTIONARY.map(d=>({...d}));
       // Rev #28.C BugFix — той самий seed-на-першому-читанні фікс, що вище
       // в loadCategories() (дивись коментар там).
@@ -4036,7 +4049,7 @@ function compareDictionaryForDisplay(a, b){
 async function loadBankAccounts(){
   if(isDomainMigrated('bankAccounts')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_BANKS);
+      const raw = await storageGet('bankAccounts', LS_KEY_BANKS); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       if(raw){
         bankAccounts = JSON.parse(raw);
         let migrated = false;
@@ -4078,7 +4091,7 @@ async function loadBankAccounts(){
 async function loadInstallmentAccounts(){
   if(isDomainMigrated('installmentAccounts')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_INSTALLMENTS);
+      const raw = await storageGet('installmentAccounts', LS_KEY_INSTALLMENTS); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       if(raw){
         installmentAccounts = JSON.parse(raw);
         let migrated = false;
@@ -4133,7 +4146,7 @@ async function loadInstallmentAccounts(){
 async function loadExpenses(){
   if(isDomainMigrated('expenses')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_EXP);
+      const raw = await storageGet('expenses', LS_KEY_EXP); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       expenses = raw ? JSON.parse(raw) : [];
     }catch(e){ expenses = []; }
     return;
@@ -4143,7 +4156,7 @@ async function loadExpenses(){
 async function loadIncomes(){
   if(isDomainMigrated('incomes')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_INC);
+      const raw = await storageGet('incomes', LS_KEY_INC); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       incomes = raw ? JSON.parse(raw) : [];
     }catch(e){ incomes = []; }
     return;
@@ -4153,7 +4166,7 @@ async function loadIncomes(){
 async function loadDebts(){
   if(isDomainMigrated('debts')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_DEBT);
+      const raw = await storageGet('debts', LS_KEY_DEBT); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       debts = raw ? JSON.parse(raw) : [];
     }catch(e){ debts = []; }
     return;
@@ -4167,7 +4180,7 @@ async function loadDebts(){
 async function loadHiddenFrom(){
   if(isDomainMigrated('hiddenFrom')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_HIDDEN);
+      const raw = await storageGet('hiddenFrom', LS_KEY_HIDDEN); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       hiddenFrom = raw ? JSON.parse(raw) : {};
     }catch(e){ hiddenFrom = {}; }
     return;
@@ -4177,7 +4190,7 @@ async function loadHiddenFrom(){
 async function loadIgnoredDivergences(){
   if(isDomainMigrated('ignoredDivergences')){
     try{
-      const raw = await idbAdapterGet(LS_KEY_IGNORED_DIVERGENCES);
+      const raw = await storageGet('ignoredDivergences', LS_KEY_IGNORED_DIVERGENCES); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       ignoredDivergences = raw ? JSON.parse(raw) : {};
     }catch(e){ ignoredDivergences = {}; }
     return;
@@ -6836,7 +6849,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.453';
+const APP_VERSION = '2.32.454';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -7175,14 +7188,17 @@ async function performRestore(data, info){
   try{ if(typeof indexedDB !== 'undefined') await abBeforeRestore(null, null, info.source, info.label); }
   catch(e){
     recErr('restore-no-backup', e);
+    if(STORAGE_GATE.restoring) storageGateRestoreDone(false); // Rev 2.32.454 (OFF-2): екран «Дані не знайдено» повертається
     if(statusEl) statusEl.textContent = '';
     showTextToast('Не вдалося зробити страхову копію. Відновлення скасовано, дані не змінені.', 'error');
     return;
   }
   let results;
+  if(storageGateClosed()) STORAGE_GATE.allowWrite = true; // Rev 2.32.454 (OFF-2): відновлення з копії при закритій брамі («Дані на цьому пристрої не знайдено») — явна дія користувача
   try{ results = await applyBackupData(data); }
-  catch(e){ if(statusEl) statusEl.textContent = 'Не вдалося відновити дані.'; showTextToast('Не вдалося відновити дані', 'error'); return; }
+  catch(e){ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); if(statusEl) statusEl.textContent = 'Не вдалося відновити дані.'; showTextToast('Не вдалося відновити дані', 'error'); return; }
   Object.values(results).forEach(reportSaveResult);
+  if(STORAGE_GATE.restoring || STORAGE_GATE.allowWrite) storageGateRestoreDone(Object.values(results).every(function(r){ return !(r && r.success === false); })); // Rev 2.32.454 (OFF-2)
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
   showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : ''), 'success');
   if(statusEl) statusEl.textContent = '';
@@ -7198,10 +7214,11 @@ function handleRestoreBackupFile(event){
   reader.onload = function(e){
     let parsed;
     try{ parsed = JSON.parse(e.target.result); }
-    catch(err){ statusEl.textContent = 'Помилка: файл пошкоджений або не є JSON.'; inputEl.value=''; return; }
+    catch(err){ statusEl.textContent = 'Помилка: файл пошкоджений або не є JSON.'; inputEl.value=''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); return; }
     if(!parsed || parsed.__budgetBackup !== true || !parsed.data){
       statusEl.textContent = 'Помилка: це не файл бекапу цього застосунку.';
       inputEl.value = '';
+      if(STORAGE_GATE.restoring) storageGateRestoreDone(false);
       return;
     }
     // Rev 2.15.0 — сумісність зі старішими бекапами (до Rev 2.15.0): метадані
@@ -7219,9 +7236,9 @@ function handleRestoreBackupFile(event){
     rsConfirm('Відновити дані з файлу?', rsConfirmBody(true), async function(){
       await performRestore(parsed.data, { source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
       inputEl.value = '';
-    }, function(){ inputEl.value = ''; }, oldSchema);
+    }, function(){ inputEl.value = ''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); }, oldSchema);
   };
-  reader.onerror = function(){ statusEl.textContent = 'Не вдалося прочитати файл.'; inputEl.value=''; };
+  reader.onerror = function(){ statusEl.textContent = 'Не вдалося прочитати файл.'; inputEl.value=''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); };
   reader.readAsText(file);
 }
 
@@ -7282,7 +7299,7 @@ function openIdbDatabase(){
         if(!db.objectStoreNames.contains(IDB_STORE_NAME)) db.createObjectStore(IDB_STORE_NAME);
       }
     });
-  });
+  }).catch(function(e){ idbDbPromise = null; throw e; }); // Rev 2.32.454 (OFF-2): відхилений проміс не кешується — наступна спроба відкриває з'єднання заново (раніше збій тримався до перезапуску)
   return idbDbPromise;
 }
 
@@ -7293,13 +7310,34 @@ function openIdbDatabase(){
    ковтаються (немає try/catch, що приховав би збій) — викликач (Stage
    C/D) отримає відхилений Promise і сам вирішить, як показати це
    користувачу ("без silent retry", раніше узгоджено). ---- */
+// Rev 2.32.454 (OFF-2): один повтор зі свіжим з'єднанням (мертве з'єднання після призупинення PWA в iOS).
 async function idbAdapterGet(key){
-  const db = await openIdbDatabase();
-  return db.get(IDB_STORE_NAME, key);
+  try{
+    const db = await openIdbDatabase();
+    return await db.get(IDB_STORE_NAME, key);
+  }catch(e){
+    idbDbPromise = null;
+    const db2 = await openIdbDatabase();
+    return db2.get(IDB_STORE_NAME, key);
+  }
 }
+// Запис ключів даних (storageProtectedKeys) при закритій брамі — відмова без запису (типові значення в пам'яті не мають права перекрити збережене); дрібні ключі (діагностика) брама не стосується. Другий збій запису ключа даних закриває браму.
 async function idbAdapterSet(key, value){
-  const db = await openIdbDatabase();
-  await db.put(IDB_STORE_NAME, value, key);
+  const dom = storageProtectedKeys()[key], prot = !!dom && isDomainMigrated(dom); // брама лише для доменів, що вже живуть в IndexedDB (під час міграції збій запису лишає домен на localStorage, як і раніше)
+  if(prot && storageGateClosed() && !STORAGE_GATE.allowWrite) throw new Error('storage-gate');
+  try{
+    const db = await openIdbDatabase();
+    await db.put(IDB_STORE_NAME, value, key);
+  }catch(e){
+    idbDbPromise = null;
+    try{
+      const db2 = await openIdbDatabase();
+      await db2.put(IDB_STORE_NAME, value, key);
+    }catch(e2){
+      if(prot){ STORAGE_GATE.writeFailed = true; storageGateNotify(); }
+      throw e2;
+    }
+  }
 }
 // Rev #30 (6D.125) — ПОВЕРНУТО: помилково видалено раніше цим самим Rev як
 // "мертвий код" (жоден app-домен його не викликає) — але tests/storage-
@@ -7310,6 +7348,169 @@ async function idbAdapterRemove(key){
   const db = await openIdbDatabase();
   await db.delete(IDB_STORE_NAME, key);
 }
+// ===== Rev 2.32.454 (OFF-2, клас C): «брама сховища» =====
+// Мета: коли IndexedDB недоступна або порожня «не за планом», застосунок не показує порожні дані й нічого не перезаписує типовими значеннями. Стан брами: STORAGE_GATE.domains — { домен|'storage': 'error' | 'empty' }, writeFailed — другий збій запису. Закрита брама: (1) idbAdapterSet не пише ключі даних; (2) isCloudSessionReady() = false (ні push, ні pull); (3) показано екран «Не вдалося відкрити дані» / «Дані на цьому пристрої не знайдено» (той самий компонент, що екран збою STRUCT-3a2).
+// Відновлення: «Спробувати знову», подія online, повернення в застосунок, таймер раз на 5 с. 'error' → свіже з'єднання → перечитати ВСІ домени (reloadFromStorage, без міграцій і ensure*Identity) → лише тоді відкрити; лише збій запису (пам'ять справна) → записати всі домени заново. 'empty' (канарка була, а в IndexedDB її нема; або стара копія в localStorage є, а IndexedDB порожня) → «Завантажити з хмари» (повна звірка в чисту пам'ять, запис лише після успіху всіх доменів) або «Відновити з копії». Типові значення мовчки не записуються ніколи. Не покрито: пошкоджений JSON у збереженому домені (як і раніше, loadX підставляє типове значення).
+const STORAGE_CANARY_KEY = 'mt-canary';
+const STORAGE_CANARY_LS = 'mt-canary-v1';
+const STORAGE_GATE = { domains: {}, writeFailed: false, allowWrite: false, cloudSeed: false, cloudBusy: false, cloudErr: false, busy: false, restoring: false, lastTry: 0, timer: null, shown: '' };
+// busy: поки йде відновлення, брама вважається закритою (рев'ю: інакше запис у вікні між скиданням стану й перечитуванням міг покласти типові значення в порожню базу)
+function storageGateClosed(){ return Object.keys(STORAGE_GATE.domains).length > 0 || STORAGE_GATE.writeFailed || STORAGE_GATE.busy; }
+function storageProtectedKeys(){
+  const out = {};
+  Object.keys(DOMAIN_MIGRATION_KEYS).forEach(function(d){ DOMAIN_MIGRATION_KEYS[d].forEach(function(k){ out[k] = d; }); });
+  return out;
+}
+function storageGateMark(domain, state){
+  STORAGE_GATE.domains[domain] = state;
+  storageGateNotify();
+}
+function storageGateNotify(){ try{ storageGateRender(); storageGateStartTimer(); }catch(e){} } // екран/таймер не мають права зламати помилку, яку повертає запис
+async function storageGet(domain, key){
+  try{ return await idbAdapterGet(key); }
+  catch(e){ storageGateMark(domain, 'error'); try{ recErr('storage-read', e); }catch(x){} throw e; }
+}
+// Старт, ДО loadX(): канарка. Є в IndexedDB → усе гаразд. Немає, а в localStorage є мітка «канарка була» → сховище очищено ('empty'). Мітки ще нема (пристрій до OFF-2): очищено, якщо всі ключі даних в IndexedDB порожні, а стара копія в localStorage (лишилась після міграції) є. Перший запуск без даних — не ознака збою.
+async function storageGateInit(){
+  let idbCanary;
+  try{ idbCanary = await idbAdapterGet(STORAGE_CANARY_KEY); }
+  catch(e){ STORAGE_GATE.domains.storage = 'error'; try{ recErr('storage-canary', e); }catch(x){} storageGateNotify(); return; }
+  if(idbCanary){
+    // канарка є, а «завжди засіяний» домен категорій відсутній — часткове очищення сховища
+    let cats; try{ cats = await idbAdapterGet(LS_KEY_CATEGORIES); }catch(e){ STORAGE_GATE.domains.storage = 'error'; storageGateNotify(); return; }
+    if(cats == null){ STORAGE_GATE.domains.storage = 'empty'; storageGateNotify(); }
+    return;
+  }
+  let lsCanary = false; try{ lsCanary = localStorage.getItem(STORAGE_CANARY_LS) === '1'; }catch(e){}
+  if(lsCanary){ STORAGE_GATE.domains.storage = 'empty'; storageGateNotify(); return; }
+  const keys = Object.keys(storageProtectedKeys());
+  let anyIdb = false, anyLegacy = false;
+  for(const k of keys){
+    let v = null;
+    try{ v = await idbAdapterGet(k); }catch(e){ STORAGE_GATE.domains.storage = 'error'; storageGateNotify(); return; }
+    if(v != null) anyIdb = true;
+    try{ const l = localStorage.getItem(k); if(l != null && l !== '[]' && l !== '{}' && l !== '') anyLegacy = true; }catch(e){}
+  }
+  if(!anyIdb && anyLegacy){ STORAGE_GATE.domains.storage = 'empty'; storageGateNotify(); }
+}
+async function storageWriteCanary(){
+  try{ await idbAdapterSet(STORAGE_CANARY_KEY, new Date().toISOString()); localStorage.setItem(STORAGE_CANARY_LS, '1'); }catch(e){}
+}
+function storageGateKind(){
+  const st = Object.keys(STORAGE_GATE.domains).map(function(d){ return STORAGE_GATE.domains[d]; });
+  if(st.indexOf('error') !== -1 || STORAGE_GATE.writeFailed) return 'error';
+  return st.indexOf('empty') !== -1 ? 'empty' : null;
+}
+function storageGateRender(){
+  const kind = storageGateKind();
+  if(!kind){ STORAGE_GATE.shown = ''; mtHideFailScreen(); return; }
+  if(STORAGE_GATE.restoring) return;
+  const hasCloud = kind === 'empty' && isCloudSessionReadyRaw();
+  const sig = kind + (hasCloud ? '+cloud' : '') + (STORAGE_GATE.cloudErr ? '+err' : '') + (STORAGE_GATE.cloudBusy ? '+busy' : '');
+  if(STORAGE_GATE.shown === sig && document.getElementById('mt-load-fail')) return;
+  STORAGE_GATE.shown = sig;
+  if(kind === 'error'){
+    mtShowFailScreen({ title: 'Не вдалося відкрити дані', text: 'Ваші дані на місці. Спробуйте ще раз — зазвичай це минає за кілька секунд.', buttons: [{ label: 'Спробувати знову', primary: true, onClick: function(){ storageGateRetry('button'); } }] });
+    return;
+  }
+  const buttons = [];
+  if(hasCloud) buttons.push({ label: STORAGE_GATE.cloudBusy ? 'Завантажую…' : 'Завантажити з хмари', primary: true, onClick: function(){ storageGateLoadFromCloud(); } });
+  buttons.push({ label: 'Відновити з копії', primary: !hasCloud, onClick: function(){ storageGateRestoreFromCopy(); } });
+  mtShowFailScreen({ title: 'Дані на цьому пристрої не знайдено', text: STORAGE_GATE.cloudErr ? 'Не вдалося завантажити з хмари. Спробуйте ще раз або відновіть з копії.' : 'Схоже, сховище на цьому пристрої очищено. Дані можна повернути з хмари або з копії.', buttons: buttons });
+}
+function storageGateStartTimer(){
+  if(STORAGE_GATE.timer) return;
+  STORAGE_GATE.timer = setInterval(function(){ storageGateRetry('timer'); }, 5000);
+}
+function storageGateStopTimer(){ if(STORAGE_GATE.timer){ clearInterval(STORAGE_GATE.timer); STORAGE_GATE.timer = null; } }
+// Автоповтор не частіше разу на 5 с (кнопка — без обмеження).
+async function storageGateRetry(why){
+  if(!storageGateClosed() || STORAGE_GATE.busy || STORAGE_GATE.restoring || STORAGE_GATE.cloudBusy) return;
+  const now = Date.now();
+  if(why !== 'button' && now - STORAGE_GATE.lastTry < 5000) return;
+  STORAGE_GATE.lastTry = now;
+  await storageRecover();
+}
+async function reloadFromStorage(){
+  await loadCategories(); await loadSubcategories(); await loadSubcategoryPriority(); await loadDictionary();
+  await loadExpenses(); await loadIncomes(); await loadDebts();
+  await loadBankAccounts(); await loadInstallmentAccounts(); await loadHiddenFrom(); await loadIgnoredDivergences();
+}
+async function storageFlushAll(){
+  const fns = [saveCategoriesLocal, saveSubcategoriesLocal, saveSubcategoryPriority, saveDictionaryLocal, saveExpenses, saveIncomes, saveDebts, saveBankAccountsLocal, saveInstallmentAccountsLocal, saveHiddenFromLocal, saveIgnoredDivergences];
+  STORAGE_GATE.allowWrite = true;
+  try{
+    for(const f of fns){ const r = await f(); if(r && r.success === false) return false; }
+    return true;
+  }catch(e){ return false; }
+  finally{ STORAGE_GATE.allowWrite = false; }
+}
+function storageGateOpened(why){
+  STORAGE_GATE.domains = {}; STORAGE_GATE.writeFailed = false; STORAGE_GATE.cloudErr = false; STORAGE_GATE.shown = '';
+  storageGateStopTimer(); mtHideFailScreen();
+  storageWriteCanary();
+  try{ hideStorageErrorBanner(); populateMonths(); renderAll(); renderStructure(); populateCategorySelect(); populateSubcategorySelect(''); }catch(e){}
+  try{ if(isCloudSessionReadyRaw()) syncCheck('storage-' + why); }catch(e){}
+}
+async function storageRecover(){
+  if(STORAGE_GATE.busy || STORAGE_GATE.cloudBusy) return;
+  STORAGE_GATE.busy = true; // з цього моменту брама закрита для будь-яких записів, доки не завершимо
+  let opened = false;
+  try{
+    idbDbPromise = null; // свіже з'єднання
+    const hadRead = Object.keys(STORAGE_GATE.domains).length > 0;
+    if(hadRead){
+      STORAGE_GATE.domains = {};
+      await storageGateInit();
+      if(!Object.keys(STORAGE_GATE.domains).length){
+        await reloadFromStorage(); // loadX при збої знову позначить домен
+        // пам'ять тепер повністю з сховища (де домен порожній — типове значення): записуємо все назад, щоб типові значення не лишилися лише в пам'яті
+        if(!Object.keys(STORAGE_GATE.domains).length && !(await storageFlushAll())) STORAGE_GATE.writeFailed = true;
+      }
+    }
+    if(!Object.keys(STORAGE_GATE.domains).length && STORAGE_GATE.writeFailed){
+      if(await storageFlushAll()) STORAGE_GATE.writeFailed = false;
+    }
+    opened = !Object.keys(STORAGE_GATE.domains).length && !STORAGE_GATE.writeFailed;
+  }catch(e){ try{ recErr('storage-recover', e); }catch(x){} }
+  finally{ STORAGE_GATE.busy = false; }
+  if(opened) storageGateOpened('recovered');
+  else{ STORAGE_GATE.shown = ''; storageGateNotify(); }
+}
+// «Завантажити з хмари»: чиста пам'ять → повна звірка всіх таблиць (запис на диск заблоковано) → лише якщо ВСІ домени отримано, один запис усього й відкриття брами.
+async function storageGateLoadFromCloud(){
+  if(!isCloudSessionReadyRaw() || STORAGE_GATE.cloudBusy || STORAGE_GATE.busy) return;
+  STORAGE_GATE.cloudBusy = true; STORAGE_GATE.cloudSeed = true; STORAGE_GATE.cloudErr = false; STORAGE_GATE.shown = ''; storageGateRender();
+  let ok = false;
+  try{
+    expenses = []; incomes = []; debts = []; CATEGORIES = []; SUBCATEGORIES = []; DICTIONARY = []; bankAccounts = []; installmentAccounts = []; hiddenFrom = {}; ignoredDivergences = {}; SUBCATEGORY_PRIORITY = {...DEFAULT_SUBCATEGORY_PRIORITY};
+    ok = true;
+    for(const d of PULL_DOMAINS){
+      const r = await pullOnce(d.key, { full: true });
+      if(!r || r.skipped || r.error){ ok = false; break; }
+    }
+    if(ok){ ok = await storageFlushAll(); }
+  }catch(e){ ok = false; try{ recErr('storage-cloud', e); }catch(x){} }
+  finally{ STORAGE_GATE.cloudSeed = false; STORAGE_GATE.cloudBusy = false; }
+  if(ok){ storageGateOpened('cloud'); }
+  else{ STORAGE_GATE.cloudErr = true; STORAGE_GATE.shown = ''; storageGateRender(); }
+}
+// «Відновити з копії»: екран ховається на час вибору файлу й підтвердження; запис дозволено лише всередині performRestore; після успіху брама відкривається, інакше екран повертається.
+function storageGateRestoreFromCopy(){
+  const input = document.getElementById('restore-backup-file');
+  if(!input) return;
+  const onPick = function(){ if(input.files && input.files.length){ STORAGE_GATE.restoring = true; mtHideFailScreen(); } };
+  input.addEventListener('change', onPick, { once: true });
+  input.click();
+}
+function storageGateRestoreDone(ok){
+  STORAGE_GATE.restoring = false; STORAGE_GATE.allowWrite = false;
+  if(ok){ STORAGE_GATE.domains = {}; STORAGE_GATE.writeFailed = false; storageGateOpened('restored'); }
+  else{ STORAGE_GATE.shown = ''; storageGateRender(); }
+}
+window.addEventListener('online', function(){ storageGateRetry('online'); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') storageGateRetry('visible'); });
+
 // Rev #28.C — Stage C виправлення архітектури Stage B: прапорець міграції
 // був ОДНИМ глобальним boolean (isMigrationCompleted()) і мігрував УСІ 12
 // BACKUP_LS_KEYS атомарно одним прогоном (MIGRATION_LS_KEYS = BACKUP_LS_KEYS,
@@ -8044,6 +8245,10 @@ let cloudAuthListenerBound = false;
 // перевірити "чи залогінений" без звернення до SDK щоразу.
 let cloudSession = null;
 async function applyCloudSession(session){
+  try{ return await applyCloudSessionImpl(session); }
+  finally{ if(storageGateClosed()){ STORAGE_GATE.shown = ''; storageGateNotify(); } } // Rev 2.32.454 (OFF-2): щойно з'явилась сесія — на екрані «Дані не знайдено» одразу з'являється «Завантажити з хмари»
+}
+async function applyCloudSessionImpl(session){
   // Rev #30 (6D крок 9) — wasSignedIn ЗНЯТО ДО перезапису cloudSession
   // нижче: applyCloudSession() викликається і при кожному відкритті
   // "Сервісу" (initCloudAuthUI), і на КОЖНІЙ події onAuthStateChange
@@ -9717,8 +9922,12 @@ function shouldCheckHeads(now, lastCheckAt, force){
 // самими 10 функціями (замінили свій inline-guard на цей виклик), і
 // withSyncIndicator() нижче (щоб індикатор знав, чи варто взагалі
 // анімуватись, БЕЗ дублювання умови другим написом).
-function isCloudSessionReady(){
+function isCloudSessionReadyRaw(){
   return !!(cloudSession && cloudSession.user && cloudFamilyId && isSupabaseSdkReady());
+}
+// Rev 2.32.454 (OFF-2): при закритій брамі сховища синхронізація не працює (ні push типових значень, ні pull у пам'ять, яку не можна записати); виняток — «Завантажити з хмари» (cloudSeed).
+function isCloudSessionReady(){
+  return isCloudSessionReadyRaw() && (!storageGateClosed() || STORAGE_GATE.cloudSeed);
 }
 // Rev #30 (6D.8) — display_name (public.users) для буквеного аватара в
 // редизайні Cloud Auth UI. 6D крок 0 pre-check підтвердив: ніде раніше не
@@ -10588,6 +10797,8 @@ async function clearLocalAccountData(){
   const domainOf = function(key){
     return Object.keys(DOMAIN_MIGRATION_KEYS).find(function(d){ return DOMAIN_MIGRATION_KEYS[d].indexOf(key) !== -1; }) || null;
   };
+  try{ await idbAdapterRemove(STORAGE_CANARY_KEY); }catch(e){ try{ recErr('storage-canary-rm', e); }catch(x){} } // Rev 2.32.454 (OFF-2): після виходу порожнє сховище — норма, а не «очищене системою»; канарка йде першою й окремо від даних
+  try{ localStorage.removeItem(STORAGE_CANARY_LS); }catch(e){}
   for(const key of accountLocalStorageKeys()){
     try{ localStorage.removeItem(key); cleared++; }catch(e){}
     const domain = domainOf(key);
@@ -21146,6 +21357,7 @@ function deleteDictionaryEntry(id, onDone){
 // "проміжного" стану міграції (docs/ROADMAP.md, п.28 Stage C, п.1).
 (async function initApp(){
   await ensureDomainsMigrated(Object.keys(DOMAIN_MIGRATION_KEYS));
+  await storageGateInit(); // Rev 2.32.454 (OFF-2): брама сховища — до будь-якого loadX()
   await loadStructureRefs();
   populateCategorySelect();
 populateSubcategorySelect('');
@@ -23904,6 +24116,7 @@ window.addEventListener('orientationchange', function(){
 // вкладку "Сервіс"/профіль.
 initCloudAuthUI();
 await loadAll();
+if(!storageGateClosed()) storageWriteCanary(); // Rev 2.32.454 (OFF-2): дані прочитано — канарка «сховище було заповнене»
 // Rev 2.8.0 — оновлення заголовка вкладки одразу після завантаження: без
 // цього виклику підзаголовок Аналітики лишався б із заглушковим текстом
 // із розмітки ("вересень 2026") замість реально обраного місяця.

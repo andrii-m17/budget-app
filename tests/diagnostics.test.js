@@ -35,7 +35,7 @@ function sandbox({ expenses, incomes, debts, installmentAccounts, hiddenFrom, ig
       'activeDebts',
       // Rev #30 (6D.61) — термінове питання користувача "що робити з незапушеними
       // записами" — видимість конкретних застряглих записів у Діагностиці.
-      'findUnsyncedRecordsIssues', 'activeIncomes', 'isCloudSessionReady',
+      'findUnsyncedRecordsIssues', 'activeIncomes', 'isCloudSessionReady', 'isCloudSessionReadyRaw', 'STORAGE_GATE', 'storageGateClosed',
     ]
   );
 }

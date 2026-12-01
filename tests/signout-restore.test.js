@@ -72,7 +72,7 @@ function signOutSandbox(opts){
       };
     },
   }, Object.fromEntries(Object.entries(LS)));
-  const c = buildSandbox(globals, ['accountLocalStorageKeys', 'clearLocalAccountData', 'revokeDevicePushSubscription', 'reportSignOutFallback', 'performSignOut']);
+  const c = buildSandbox(globals, ['accountLocalStorageKeys', 'clearLocalAccountData', 'STORAGE_CANARY_LS', 'STORAGE_CANARY_KEY', 'revokeDevicePushSubscription', 'reportSignOutFallback', 'performSignOut']);
   return { c, storage, calls, idbRemoved, inserts: globals_inserts };
 }
 test('W1: clearLocalAccountData прибирає всі ключі акаунта, лишає тему й статус міграції, чистить IndexedDB мігрованих доменів', async function(){
@@ -81,7 +81,7 @@ test('W1: clearLocalAccountData прибирає всі ключі акаунт�
   Object.values(LS).forEach(function(k){ assert.equal(storage.getItem(k), null, k); });
   assert.equal(storage.getItem('budget_theme_v1'), 'dark');
   assert.equal(storage.getItem('budget_migration_status_v1'), '{"categories":true}');
-  assert.deepEqual(idbRemoved, [LS.LS_KEY_CATEGORIES]);
+  assert.deepEqual(idbRemoved, ['mt-canary', LS.LS_KEY_CATEGORIES]); // Rev 2.32.454 (OFF-2): канарка сховища знімається при виході
 });
 test('W1: performSignOut — порядок: підписка → signOut → очищення → перезапуск; сесія лишилась — нічого не чиститься', async function(){
   const ok = signOutSandbox();

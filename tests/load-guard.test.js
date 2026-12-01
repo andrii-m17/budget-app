@@ -34,7 +34,7 @@ test('основний скрипт починається з перевірки
   const guard = main.slice(0, main.indexOf('function loadFailReport'));
   assert.match(guard, /throw new Error\('mt-load-fail: '/);
   assert.match(guard, /localStorage\.setItem\('mt-load-fail'/);
-  assert.match(guard, /Не вдалося завантажити застосунок/); assert.match(guard, /Перевірте інтернет і спробуйте ще раз/); assert.match(guard, /textContent = 'Оновити'/);
+  assert.match(guard, /Не вдалося завантажити застосунок/); assert.match(guard, /Перевірте інтернет і спробуйте ще раз/); assert.match(guard, /label: 'Оновити'/);
   assert.match(guard, /prefers-color-scheme:dark/); assert.match(guard, /height:44px/); assert.match(guard, /border-radius:999px/); assert.match(guard, /safe-area-inset-top/);
   assert.ok(!/var\(--/.test(guard), 'без CSS-змінних: css/*.css міг не завантажитись');
   assert.ok(!/<input|createElement\('input'\)/.test(guard), 'полів вводу немає');

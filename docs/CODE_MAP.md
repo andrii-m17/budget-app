@@ -60,6 +60,7 @@
 - Назви (Rev 2.32.450, DUP-GUARD): `nameKey` (js/util-safe.js), `entityNameCheck`, `nameTakenError`/`parkNameTaken` (біля `accountNameKey`); `nameTaken` блокує планування push (`planCategoriesPush`, `planSubcategoriesPush`, `nameDomainsHaveDirty`); мітка `nameTakenMarkHtml`.
 - Підкатегорія — пара (Rev 2.32.451): `subPrioKey`/`subPriorityOf` (js/util-safe.js), `taxonomyUsage` з `category`, `cascadeTaxonomyRename(…, parentCat)` переносить пари пріоритету; платіж ОЧ: `payFindPaid`/`payFindSimilar`, `ochLinkPaidText` (js/payments.js).
 - Сторонні бібліотеки (Rev 2.32.453, OFF-1): `vendor/`, `css/fonts.css`; `IDB_LIB_URL`, `SUPABASE_SDK_URL`, `EXCEL_LIB_URL` + `loadExcelLibrary` (index.html); `sw.js`: `APP_SHELL`, `VENDOR_CACHE`, гілка fetch для `/vendor/xlsx-*`, очищення в `activate`. Опис: `docs/VENDOR.md`.
+- Брама сховища (Rev 2.32.454, OFF-2): `STORAGE_GATE`, `storageGet`, `storageGateInit`, `storageRecover`, `reloadFromStorage`, `storageFlushAll`, `storageGateLoadFromCloud`, `storageGateRestoreFromCopy` (index.html, перед «Stage C» міграцією); екран — `mtShowFailScreen`/`mtHideFailScreen`; гачки: `initApp` (storageGateInit до loadX, канарка після loadAll), `isCloudSessionReady`, `performRestore`, `clearLocalAccountData`.
 - Excel: `handleImportFile` 17233, `importEnsureAccounts` 17174, `askImportNewAccounts` 17219.
 
 ## Push-сповіщення
