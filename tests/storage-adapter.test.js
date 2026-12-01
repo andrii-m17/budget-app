@@ -90,7 +90,7 @@ function sandbox({ localStorageInitial, idbImpl } = {}){
       'LS_KEY_IGNORED_DIVERGENCES', 'BACKUP_LS_KEYS',
       'IDB_LIB_URL', 'IDB_DB_NAME', 'IDB_STORE_NAME', 'IDB_DB_VERSION',
       'isIdbLibraryReady', 'loadIdbLibrary', 'openIdbDatabase',
-      'STORAGE_GATE', 'storageGateClosed', 'storageProtectedKeys', 'storageGateKind', 'storageGateRender', 'storageGateStartTimer', 'storageGateNotify', 'storageGet', 'storageGateMark', 'isDomainMigrated', 'mtHideFailScreen', 'mtShowFailScreen', 'isCloudSessionReadyRaw', 'recErr', 'idbAdapterGet', 'idbAdapterSet', 'idbAdapterRemove',
+      'STORAGE_GATE', 'storageGateClosed', 'storageProtectedKeys', 'storageGateKind', 'storageGateRender', 'storageGateStartTimer', 'storageGateNotify', 'storageIsQuotaError', 'storageQuotaNotice', 'storageGet', 'storageGateMark', 'isDomainMigrated', 'mtHideFailScreen', 'mtShowFailScreen', 'isCloudSessionReadyRaw', 'recErr', 'idbAdapterGet', 'idbAdapterSet', 'idbAdapterRemove',
       'DOMAIN_MIGRATION_KEYS', 'validateRawStorageValue',
       'LS_KEY_MIGRATION_STATUS', 'getMigrationStatusMap',
       'isDomainMigrated', 'markDomainMigrated',

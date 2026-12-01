@@ -6,13 +6,13 @@ const { buildSandbox, evalInSandbox } = require('./extract');
 const NAMES = ['LS_KEY_EXP', 'LS_KEY_INC', 'LS_KEY_DEBT', 'LS_KEY_BANKS', 'LS_KEY_INSTALLMENTS', 'LS_KEY_HIDDEN', 'LS_KEY_CATEGORIES', 'LS_KEY_SUBCATEGORIES', 'LS_KEY_SUBCATEGORY_PRIORITY', 'LS_KEY_DICTIONARY', 'LS_KEY_SCHEMA_VERSION', 'LS_KEY_IGNORED_DIVERGENCES', 'BACKUP_LS_KEYS',
   'IDB_LIB_URL', 'IDB_DB_NAME', 'IDB_STORE_NAME', 'IDB_DB_VERSION', 'isIdbLibraryReady', 'loadIdbLibrary', 'openIdbDatabase', 'idbAdapterGet', 'idbAdapterSet', 'idbAdapterRemove', 'DOMAIN_MIGRATION_KEYS', 'validateRawStorageValue', 'LS_KEY_MIGRATION_STATUS', 'getMigrationStatusMap', 'isDomainMigrated', 'markDomainMigrated',
   'STORAGE_CANARY_KEY', 'STORAGE_CANARY_LS', 'STORAGE_GATE', 'storageGateClosed', 'storageProtectedKeys', 'storageGateKind', 'storageGateRender', 'storageGateStartTimer', 'storageGateStopTimer', 'storageGateNotify', 'storageGet', 'storageGateMark', 'storageGateInit', 'storageWriteCanary', 'mtHideFailScreen', 'mtShowFailScreen', 'isCloudSessionReadyRaw', 'isCloudSessionReady',
-  'loadExpenses', 'saveExpenses', 'shadowNormalizeList', 'storageRecover'];
+  'loadExpenses', 'saveExpenses', 'shadowNormalizeList', 'storageRecover', 'storageIsQuotaError', 'storageQuotaNotice'];
 function fakeLocalStorage(initial){ const map = new Map(Object.entries(initial || {})); return { getItem: k => map.has(k) ? map.get(k) : null, setItem: (k, v) => map.set(k, String(v)), removeItem: k => map.delete(k), _map: map }; }
 function fakeIdb(){
   const store = new Map(); const st = { failAll: false, failPutOnce: 0, puts: 0, opens: 0 };
   return { st, store, idb: { openDB: async function(){ st.opens++; if(st.failAll) throw new Error('IDB недоступна'); return { async get(s, k){ if(st.failAll) throw new Error('IDB недоступна'); return store.has(k) ? store.get(k) : undefined; }, async put(s, v, k){ if(st.failAll) throw new Error('IDB недоступна'); if(st.failPutOnce > 0){ st.failPutOnce--; throw new Error('з\'єднання втрачено'); } st.puts++; store.set(k, v); }, async delete(s, k){ store.delete(k); } }; } } };
 }
-function mk({ ls, migrated = ['expenses'] } = {}){
+function mk({ ls, migrated = ['expenses'], extra } = {}){
   const f = fakeIdb();
   const lsx = fakeLocalStorage(Object.assign({}, ls || {}));
   const status = {}; migrated.forEach(d => { status[d] = true; });
@@ -115,4 +115,22 @@ test('storageRecover: «порожньо» (канарка в localStorage є, �
   c.storageGateMark('storage', 'empty');
   await c.storageRecover(); await c.storageRecover();
   assert.deepEqual(log, []); assert.deepEqual(gate(c).domains, { storage: 'empty' });
+});
+
+// ---- квота (рішення чату 1.12) ----
+test('QuotaExceededError: брама НЕ закривається, сталий червоний тост рівно раз, синхронізація не вимикається; інша помилка запису закриває браму як раніше', async () => {
+  const f = fakeIdb(); const lsx = fakeLocalStorage({}); lsx.setItem('budget_migration_status_v1', JSON.stringify({ expenses: true }));
+  const toasts = [];
+  const ctx = buildSandbox({ localStorage: lsx, idb: f.idb, idbLoadPromise: null, idbDbPromise: null, expenses: [], recErr(){}, document: { getElementById: () => null }, setInterval: () => 1, clearInterval(){}, showToast: o => toasts.push(o) }, NAMES);
+  const quota = () => { const e = new Error('The quota has been exceeded.'); e.name = 'QuotaExceededError'; return e; };
+  const origOpen = f.idb.openDB;
+  f.idb.openDB = async function(){ const db = await origOpen(); return { get: db.get, delete: db.delete, put: async () => { throw quota(); } }; };
+  await assert.rejects(ctx.idbAdapterSet('budget_expenses_v1', '[]'), /quota/);
+  await assert.rejects(ctx.idbAdapterSet('budget_expenses_v1', '[1]'), /quota/);
+  assert.equal(gate(ctx).writeFailed, false); assert.deepEqual(gate(ctx).domains, {}); assert.equal(ctx.storageGateClosed(), false);
+  assert.equal(toasts.length, 1); assert.equal(toasts[0].kind, 'error'); assert.equal(toasts[0].sticky, true);
+  assert.equal(toasts[0].title, 'На пристрої закінчилось місце для даних — нові зміни зберігаються лише в хмарі');
+  ctx.cloudSession = { user: { id: 'u' } }; ctx.cloudFamilyId = 'f'; ctx.isSupabaseSdkReady = () => true;
+  assert.equal(ctx.isCloudSessionReady(), true, 'синхронізація працює');
+  assert.equal(ctx.storageIsQuotaError({ code: 22 }), true); assert.equal(ctx.storageIsQuotaError(new Error('boom')), false);
 });

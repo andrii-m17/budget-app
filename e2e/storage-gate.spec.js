@@ -87,3 +87,19 @@ test('чистий перший запуск без даних і без хма�
   await expect(gateOverlay(page)).toHaveCount(0);
   expect(await page.evaluate(() => storageGateClosed())).toBe(false);
 });
+test('квота: переповнене сховище не закриває браму — сталий червоний тост, дані видно, нова витрата йде в хмару', async ({ page }) => {
+  test.setTimeout(90000);
+  await firstRun(page);
+  await page.evaluate(() => { IDBObjectStore.prototype.put = function(){ throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; });
+  await page.evaluate(() => switchTab('vytraty'));
+  await page.fill('#expfielda7', 'Квота-тест');
+  await page.fill('#f-amount', '77');
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+  await page.waitForTimeout(400);
+  await page.click('.submit-btn.expense');
+  await expect(page.locator('.success-toast')).toContainText('На пристрої закінчилось місце для даних — нові зміни зберігаються лише в хмарі', { timeout: 10000 });
+  await expect(gateOverlay(page)).toHaveCount(0);
+  expect(await page.evaluate(() => storageGateClosed())).toBe(false);
+  expect(await page.evaluate(() => expenses.length)).toBeGreaterThan(50); // дані видно
+  await expect.poll(() => page.evaluate(() => window.MockCloud.state.tables.expenses.some(r => r.note === 'Квота-тест' || r.name === 'Квота-тест')), { timeout: 20000 }).toBe(true); // синхронізація працює
+});

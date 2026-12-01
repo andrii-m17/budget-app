@@ -7329,11 +7329,13 @@ async function idbAdapterSet(key, value){
     const db = await openIdbDatabase();
     await db.put(IDB_STORE_NAME, value, key);
   }catch(e){
+    if(storageIsQuotaError(e)){ if(prot) storageQuotaNotice(); throw e; } // квота: читання працює, браму не закриваємо; синхронізація лишається
     idbDbPromise = null;
     try{
       const db2 = await openIdbDatabase();
       await db2.put(IDB_STORE_NAME, value, key);
     }catch(e2){
+      if(storageIsQuotaError(e2)){ if(prot) storageQuotaNotice(); throw e2; }
       if(prot){ STORAGE_GATE.writeFailed = true; storageGateNotify(); }
       throw e2;
     }
@@ -7353,7 +7355,7 @@ async function idbAdapterRemove(key){
 // Відновлення: «Спробувати знову», подія online, повернення в застосунок, таймер раз на 5 с. 'error' → свіже з'єднання → перечитати ВСІ домени (reloadFromStorage, без міграцій і ensure*Identity) → лише тоді відкрити; лише збій запису (пам'ять справна) → записати всі домени заново. 'empty' (канарка була, а в IndexedDB її нема; або стара копія в localStorage є, а IndexedDB порожня) → «Завантажити з хмари» (повна звірка в чисту пам'ять, запис лише після успіху всіх доменів) або «Відновити з копії». Типові значення мовчки не записуються ніколи. Не покрито: пошкоджений JSON у збереженому домені (як і раніше, loadX підставляє типове значення).
 const STORAGE_CANARY_KEY = 'mt-canary';
 const STORAGE_CANARY_LS = 'mt-canary-v1';
-const STORAGE_GATE = { domains: {}, writeFailed: false, allowWrite: false, cloudSeed: false, cloudBusy: false, cloudErr: false, busy: false, restoring: false, lastTry: 0, timer: null, shown: '' };
+const STORAGE_GATE = { quotaShown: false, domains: {}, writeFailed: false, allowWrite: false, cloudSeed: false, cloudBusy: false, cloudErr: false, busy: false, restoring: false, lastTry: 0, timer: null, shown: '' };
 // busy: поки йде відновлення, брама вважається закритою (рев'ю: інакше запис у вікні між скиданням стану й перечитуванням міг покласти типові значення в порожню базу)
 function storageGateClosed(){ return Object.keys(STORAGE_GATE.domains).length > 0 || STORAGE_GATE.writeFailed || STORAGE_GATE.busy; }
 function storageProtectedKeys(){
@@ -7364,6 +7366,13 @@ function storageProtectedKeys(){
 function storageGateMark(domain, state){
   STORAGE_GATE.domains[domain] = state;
   storageGateNotify();
+}
+// Рішення чату (1.12): переповнене сховище (QuotaExceededError) не закриває браму: дані читаються й видно. Сталий червоний тост раз на сесію; запис у хмару працює як звичайно, тож нове не губиться.
+function storageIsQuotaError(e){ return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(String(e.message || ''))); }
+function storageQuotaNotice(){
+  if(STORAGE_GATE.quotaShown) return;
+  STORAGE_GATE.quotaShown = true;
+  try{ showToast({ kind: 'error', sticky: true, title: 'На пристрої закінчилось місце для даних — нові зміни зберігаються лише в хмарі' }); }catch(e){}
 }
 function storageGateNotify(){ try{ storageGateRender(); storageGateStartTimer(); }catch(e){} } // екран/таймер не мають права зламати помилку, яку повертає запис
 async function storageGet(domain, key){
