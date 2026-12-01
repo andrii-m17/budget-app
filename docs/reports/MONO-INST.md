@@ -1,4 +1,4 @@
-# MONO-INST — Rev 2.32.128 (клас B; не запушено)
+# MONO-INST — Rev 2.32.128 (клас B)
 
 ## Що
 Прив'язка платежу Mono до ОЧ (кроки 1–2) за схемою чату (`suggested_installment_id`, `mono_accept(p_installment_id)`, див. `docs/SUPABASE_POLICY.md`).

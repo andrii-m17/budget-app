@@ -13,8 +13,8 @@ test('T1: .trash-screen лежить під таббаром (z-index менши
   const tb = SRC.slice(SRC.indexOf('nav.tabbar{'), SRC.indexOf('}', SRC.indexOf('nav.tabbar{')));
   const zt = Number((tb.match(/z-index:(\d+)/) || [])[1]);
   assert.ok(z < zt, `trash ${z} < tabbar ${zt}`);
-  assert.match(r, /var\(--sp-4\) 112px;/, 'відступ як у .main-col (112px)'); // Rev 2.32.344 (DS-N4b): 16px = --sp-4
-  assert.match(SRC, /\.main-col\{[^}]*padding-bottom:112px/);
+  assert.match(r, /var\(--sp-4\) var\(--tabbar-h\);/, 'відступ як у .main-col (--tabbar-h = 112px)'); // Rev 2.32.344 (DS-N4b): 16px = --sp-4
+  assert.match(SRC, /\.main-col\{[^}]*padding-bottom:var\(--tabbar-h\)/);
 });
 test('T1: шторки, модалки й тости лишаються над таббаром; клавіатура ховає таббар як і раніше', () => {
   const zOf = sel => { const m = new RegExp('\\n\\s*' + sel.replace(/\./g, '\\.') + '\\{').exec(SRC); return Number((SRC.slice(m ? m.index : SRC.indexOf(sel + '{')).match(/z-index:(\d+)/) || [])[1]); }; // Rev 2.32.334 (DS-1): селектор на початку рядка (у коментарях токенів теж трапляється «.drawer{»)

@@ -1,6 +1,6 @@
 # LOGIN-RET: вхід по Return у формі входу (Rev 2.32.299, клас C)
 
-Стан: реалізовано, не запушено (чекає слова чату).
+Стан: реалізовано, запушено.
 
 ## Що змінено
 - **Пароль** (`#cloud-password`): `enterkeyhint="go"`, `onkeydown="loginEnterKey(event)"`. Return = `blur()` поля (як дотик по кнопці) і той самий `signInCloudAccount()`.

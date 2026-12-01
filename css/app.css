@@ -54,7 +54,7 @@
      власний відступ через width:calc(100% - 28px); margin:0 auto. */
   .app-shell{ max-width:980px; margin:0 auto; height:100vh; height:100dvh; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); }
   .side{ display:none; }
-  .main-col{ flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; padding-bottom:112px; }
+  .main-col{ flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; padding-bottom:var(--tabbar-h); }
   .top{ padding:calc(env(safe-area-inset-top,0px) + 18px) var(--sp-5) var(--sp-5); border-bottom:1px solid var(--line); position:relative; text-align:center; }
   .page-header-buttons{ position:absolute; top:calc(env(safe-area-inset-top,0px) + 12px); right:20px; display:flex; gap:var(--sp-2); z-index:2; }
   /* Rev #30 (6D.8) — дзеркало .page-header-buttons (той самий .gear-btn,
@@ -1081,7 +1081,7 @@
   .pl-wait-sub{ display:block; font-size:var(--fs-footnote); font-weight:600; color:var(--warn-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pl-wait-btn{ flex:none; width:auto; min-height:44px; margin:0; padding:0 var(--sp-4); }
   .struct-group-label.pl-winlabel{ margin-top:var(--sp-2); margin-bottom:var(--sp-4); } /* Rev 2.32.418 (правка): відступ від заголовка розділу до першого дня (--sp-4, як між розділом і змістом на «Структурі») */
-  #payments-screen{ padding-bottom:calc(112px + env(safe-area-inset-bottom, 0px)); } /* Rev 2.32.418 (правка): останній рядок не ховається під панеллю вкладок (112 пт — висота панелі з відступом) + нижня безпечна зона */
+  #payments-screen{ padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); } /* Rev 2.32.418 (правка): останній рядок не ховається під панеллю вкладок (112 пт — висота панелі з відступом) + нижня безпечна зона */
   .pl-dayhead{ display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-3); margin:0 var(--sp-4) var(--sp-2); }
   .pl-daytitle{ font-size:var(--fs-subhead); font-weight:700; color:var(--text); }
   .pl-daysub{ font-weight:500; color:var(--text-2); }
@@ -1299,10 +1299,10 @@
      самі .expense-row-swipe/.expense-row, що Журнал), дії свайпу. */
   .service-wide-right{ margin-left:auto; display:flex; align-items:center; gap:var(--sp-2); color:var(--text-2); flex-shrink:0; }
   /* Rev 2.32.1 (T1) — таббар видно на «Видалених даних», як у Журналі: екран лежить ПІД таббаром (z-index 19 < 20 у nav.tabbar), а не над ним (було 60).
-     Нижній відступ вмісту = 112px — той самий резерв під таббар + safe-area, що й .main-col. Шторки (.drawer, 91), модалки (96) і тости (200) лишаються над таббаром;
+     Нижній відступ вмісту = var(--tabbar-h) (112px) — той самий резерв під таббар + safe-area, що й .main-col. Шторки (.drawer, 91), модалки (96) і тости (200) лишаються над таббаром;
      при відкритій клавіатурі таббар ховається як і раніше (body.kb-open). Активна вкладка — «Сервіс» (екран відкривається лише звідти). Альтернатива (піднімати таббар над екраном класом на body) відкинута: зайвий стан. */
   /* Rev 2.32.27 (MB-3) — екран «Monobank» (підекран «Сервісу», повноекранний, за зразком «Видалених даних»). Група/рядки/перемикачі за макетом; кольори й радіуси — токени застосунку (обидві теми). */
-  .mono-screen{ position:fixed; inset:0; z-index:19; background:var(--bg); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:max(12px, env(safe-area-inset-top)) var(--sp-4) 112px; touch-action:pan-y; }
+  .mono-screen{ position:fixed; inset:0; z-index:19; background:var(--bg); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:max(12px, env(safe-area-inset-top)) var(--sp-4) var(--tabbar-h); touch-action:pan-y; }
   .mono-screen.hidden{ display:none; }
   .mono-inner{ max-width:640px; margin:0 auto; }
   .mono-top{ position:relative; display:flex; align-items:center; height:48px; margin-bottom:var(--sp-4); }
@@ -1445,7 +1445,7 @@
   .mono-detail-fields{ display:flex; flex-direction:column; gap:var(--sp-3); margin-top:var(--sp-3); }
   /* Rev 2.32.59 (F2): рядки вибору/примітки у деталях Monobank — спільні .sf-* правила (див. «Структура», 2.32.58); колишнє виправлення обрізання з 2.32.34 більше не потрібне — select прозорий, текст значення окремо. */
   .mono-note{ font-size:var(--fs-subhead); line-height:1.45; color:var(--text-2); text-align:center; padding:var(--sp-6) var(--sp-4); }
-  .trash-screen{ position:fixed; inset:0; z-index:19; background:var(--bg); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:max(12px, env(safe-area-inset-top)) var(--sp-4) 112px; }
+  .trash-screen{ position:fixed; inset:0; z-index:19; background:var(--bg); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:max(12px, env(safe-area-inset-top)) var(--sp-4) var(--tabbar-h); }
   .trash-screen.hidden{ display:none; }
   /* Rev 2.31.1 (C) — свайп із краю закриває екран (installEdgeSwipeClose): горизонтальні панування браузер не веде, вертикальна прокрутка лишається; рядки мають свій touch-action:pan-y */
   .trash-screen{ touch-action:pan-y; }
@@ -1989,6 +1989,7 @@
      (ніколи не отримує transform), а .tabbar-glass — звичайний
      position:relative дочірній елемент, якому transform:scale() абсолютно
      безпечний. */
+  /* Rev 2.32.455 (TABBAR-TOKEN): резерв під панель вкладок — токен --tabbar-h у css/tokens.css (app.css змінних на :root не оголошує). */
   nav.tabbar{
     position:fixed; left:0; right:0; margin:0 auto;
     /* Відступ від нижнього краю. Виміряно за пікселями двох реальних
@@ -2128,7 +2129,7 @@
   :where(html:not(.kb-sheet-pre)) body.kb-open nav.tabbar{ display:none; }
   :where(html:not(.kb-sheet-pre)) body.kb-open .main-col{ padding-bottom:0; }
   /* Rev 2.32.452 (EDIT-SAVE-TABBAR, B): прокрутка до елемента (scrollIntoView) враховує зону під таббаром: 112 пт (висота панелі вкладок, як padding-bottom) + 12 пт (--sp-3). Без цього «Зберегти» панелі редагування внизу сторінки лишалась під таббаром. При відкритій клавіатурі таббара нема — правило не діє (клавіатурну логіку не чіпаємо). */
-  :where(html:not(.kb-sheet-pre)) body:not(.kb-open) .main-col{ scroll-padding-bottom:calc(112px + var(--sp-3)); }
+  :where(html:not(.kb-sheet-pre)) body:not(.kb-open) .main-col{ scroll-padding-bottom:calc(var(--tabbar-h) + var(--sp-3)); }
   /* Rev 2.23.13 (6D.182) — промт користувача: у режимі шторки (html.kb-sheet)
      ні display таббара, ні padding-bottom .main-col НЕ повинні перемикатись
      — обидва лежать ПОЗА видимою зоною (під шторкою/затемненням), але сама
@@ -2143,7 +2144,7 @@
      (0,2,2 / 0,2,1), тому порядок ВАЖЛИВИЙ — ці правила мають йти ПІСЛЯ
      body.kb-open вище. */
   html.kb-sheet nav.tabbar{ display:block; visibility:hidden; opacity:0; pointer-events:none; }
-  html.kb-sheet .main-col{ padding-bottom:112px; }
+  html.kb-sheet .main-col{ padding-bottom:var(--tabbar-h); }
   /* Rev 2.23.14 (6D.183) — таббар повертається на ПОЧАТКУ закриття шторки
      (html.kb-sheet-closing додається разом зі зняттям body.kb-open, JS
      exitKbSheet()) — плавне opacity 0→1 за 140мс ease-out + одразу

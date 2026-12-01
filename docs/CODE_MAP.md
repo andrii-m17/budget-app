@@ -1,4 +1,4 @@
-# Карта коду Money Tree (`index.html`, Rev 2.32.248)
+# Карта коду Money Tree (`index.html` і `js/*.js`; номери рядків звірено на Rev 2.32.455)
 
 **Захист від білого екрана (Rev 2.32.347, STRUCT-3a2):** на початку основного `<script>` — `mtLoadCheck`, `mtShowLoadFail`, `mtLoadGuard` (порівняння `<script src="./js/…">` з `window.__MT_FILES`; кожен `js/*.js` останнім рядком пише свою позначку), `loadFailReport` (з `recBgStart`; ключ `mt-load-fail` → подія `load-fail`). `sw.js`: гілка `css/`/`js/` віддає копію з кешу при `!res.ok`.
 
@@ -33,38 +33,39 @@
 Номери рядків орієнтовні (зсуваються з правками): шукай за назвою функції (`grep -n "function name"`). Оновлюй карту, коли змінюєш описану тут частину.
 
 ## Конвеєр клавіатури й листів (єдиний для всіх `.drawer` і `.app-modal`)
-- `kbSheetHostOf` 27814: хост логіки; будь-яке поле всередині `.drawer, .app-modal` автоматично на конвеєрі. Окремих гілок на форму немає (з Rev 2.32.248 прибрано стару формулу iPhone й гілку входу).
-- `beginKbFocusProxy` 28483: перший дотик → проміжне поле `kb-focus-proxy` → передача фокуса на справжнє поле. `handleKeyboardFieldFocusIn` 28953: перемикання між полями, `runProxySwitchTrick`.
-- `enterKbSheet` 28582 → `kbPipeEnter` 28685 → `kbPipeAnimate` 28700: автомат відкриття (armed → measuring → animating → settled); підйом = `computeSheetLift` 28765 за живим `visualViewport`, низ листа `kbRestBottomLayout` 28771; `updateKbSheetGeometry` 28784; `kbEnsureFieldVisible` (~28695): прокрутка поля в видиму область всередині листа (ландшафт).
-- `exitKbSheet` 28869: закриття; слухач `visualViewport resize`: поки `kbFocusInTextField()`, кадри «закрито» ігноруються (Rev 2.32.259, таймера 250 мс нема); так само виходить `updateKbSheetGeometry`. `kbResetOnBackground` (Rev 2.32.258): hidden/pagehide → blur + `handleKeyboardFieldFocusSettle`. `kbWinDiag`: діагностичні події вікна/фокуса/висоти (`kb-win-focus`, `kb-win-blur`, `kb-visibility`, `kb-vv-resize`, `kb-transient-hide`).
+- `kbSheetHostOf` 21451: хост логіки; будь-яке поле всередині `.drawer, .app-modal` автоматично на конвеєрі. Окремих гілок на форму немає (з Rev 2.32.248 прибрано стару формулу iPhone й гілку входу).
+- `beginKbFocusProxy` 22236: перший дотик → проміжне поле `kb-focus-proxy` → передача фокуса на справжнє поле. `handleKeyboardFieldFocusIn` 23407: перемикання між полями, `runProxySwitchTrick`.
+- `enterKbSheet` 22552 → `kbPipeEnter` 22690 → `kbPipeAnimate` 22933: автомат відкриття (armed → measuring → animating → settled); підйом = `computeSheetLift` 23025 за живим `visualViewport`, низ листа `kbRestBottomLayout` 23031; `updateKbSheetGeometry` 23055; `kbEnsureFieldVisible` (~28695): прокрутка поля в видиму область всередині листа (ландшафт).
+- `exitKbSheet` 23185: закриття; слухач `visualViewport resize`: поки `kbFocusInTextField()`, кадри «закрито» ігноруються (Rev 2.32.259, таймера 250 мс нема); так само виходить `updateKbSheetGeometry`. `kbResetOnBackground` (Rev 2.32.258): hidden/pagehide → blur + `handleKeyboardFieldFocusSettle`. `kbWinDiag`: діагностичні події вікна/фокуса/висоти (`kb-win-focus`, `kb-win-blur`, `kb-visibility`, `kb-vv-resize`, `kb-transient-hide`).
 - Обгортки для глобального коду: `kbSheetUsesProxy`, `focusCardFieldSafe` (~27270). Сценарій згортання: `npm run e2e:ios:bg` (`e2e/ios/kb5.mjs`). Push-клік у SW: `notificationclick` + `openForPush` (`sw.js`), тест `tests/push-tap-sw.test.js`. Тести: `tests/pilot-repository.test.js` (`kbSheetSandbox`, `pipeSandbox`), `e2e/ios/run.mjs` (симулятор).
 
 ## Ідентифікатори (id) і міграція
-- `idMigrateUnlinked` 5644, `idMigrateUnlinkedOnce` 5652: одноразове присвоєння `cloudId` непов'язаним записам; `idPushPlain` 5738: створення/оновлення рядка за id.
-- `isDomainMigrated` 10192, `DOMAIN_MIGRATION_KEYS`: міграція localStorage → IndexedDB за доменами; адаптер `idbAdapter*`.
+- `idMigrateUnlinked` 2683, `idMigrateUnlinkedOnce` 2691: одноразове присвоєння `cloudId` непов'язаним записам; `idPushPlain` 2777: створення/оновлення рядка за id.
+- `isDomainMigrated` 7580, `DOMAIN_MIGRATION_KEYS`: міграція localStorage → IndexedDB за доменами; адаптер `idbAdapter*`.
 
 ## Синхронізація й злиття
-- `PULL_DOMAINS` 12235 (FK-порядок), `pull*Core` (напр. `pullExpensesCore` 8503), `push*Pilot` / `push*RecordPilot` (8036, 8210, 8305, 4960…).
-- `mdMerge` 7334, `mdMergeServerRow` 7354, `mdPullDirty` 7444, `mdLostToServer` 7439, `mdPushCas` 7389: LWW за `updated_at`, лічильники правок, конфлікти.
-- `syncCheck` 12446 → `planSync` 12762 (через `sync_heads()`): лише змінені таблиці; повна звірка раз на 24 год або при зміні `purged_at` (`purgedAtChanged` 12733).
+- `PULL_DOMAINS` 9302 (FK-порядок), `pull*Core` (напр. `pullExpensesCore` 5685), `push*Pilot` / `push*RecordPilot` (8036, 8210, 8305, 4960…).
+- `mdMerge` 4366, `mdMergeServerRow` 4386, `mdPullDirty` 4480, `mdLostToServer` 4475, `mdPushCas` 4421: LWW за `updated_at`, лічильники правок, конфлікти.
+- `syncCheck` 9547 → `planSync` 9871 (через `sync_heads()`): лише змінені таблиці; повна звірка раз на 24 год або при зміні `purged_at` (`purgedAtChanged` 9842).
 - Одна дія з витратою = 1 запит (Rev 2.32.300, NET-1): `expApplyPushedRow`, `expRetFull`, гасіння луни `selfEchoBegin`/`selfEchoFinish`/`selfEchoCheck`/`utcMicros` (`SELF_ECHO`), події `echo-skip`/`pull-skip`; `retCols`/`applyPushRow` у `MERGE_DOMAINS.expenses`, `mdPushCas`. Rev 2.32.426 (NET-2ab): те саме для доходів і боргів (`rowRetFull`, `incApplyPushedRow`, `debApplyPushedRow`; `selfEchoFinish(id, at, table)`).
-- Realtime: `setupRealtimeSync` 12271, `teardownRealtimeSync` 12285, `scheduleRealtimeSyncCheck` 12462.
-- Середовища: `isWriteBlocked` 11313, `countingFetch` 11427, `NET_STATS` 11393; мок `dev/mock-cloud.js`.
+- Realtime: `setupRealtimeSync` 9338, `teardownRealtimeSync` 9364, `scheduleRealtimeSyncCheck` 9563.
+- Середовища: `isWriteBlocked` 7998, `countingFetch` 8112, `NET_STATS` 8078; мок `dev/mock-cloud.js`.
 
 ## Видалення й кошик
-- `deleteRecord` 15450: м'яке видалення (надгробок `deleted_at`). Кошик: `buildTrashItems` 19171, `filterTrashItems` 19232, `restoreBlockedReasonForMonthRecord` 19242, `restoreCategory` 19100, `restoreSubcategory` 19126, `restoreCascadedWords` 19086; остаточне: `purgeTrashItem` 25509, `purgeTrashFromDetail` 25744.
+- `deleteRecord` 11831: м'яке видалення (надгробок `deleted_at`). Кошик: `buildTrashItems` 15146, `filterTrashItems` 15207, `restoreBlockedReasonForMonthRecord` 15217, `restoreCategory` 15075, `restoreSubcategory` 15101, `restoreCascadedWords` 15061; остаточне: `purgeTrashItem` 19266, `purgeTrashFromDetail` 19503.
 
 ## Імпорт і відновлення з копії
-- Копія: `buildBackupPayloadData` 9722, `exportBackup` 9771, `applyBackupData` 9835, `pilotBackupKeys` 9693.
-- Відновлення за правилом id (Rev 2.32.246): `restore*FromBackup` 6335–6603, `mergeBackupRecordsByCloudIdOrName` 6293, `restoreDropServerKnown` 6262, `restoreApplyAsEdit` 6243.
+- Копія: `buildBackupPayloadData` 6906, `exportBackup` 6955, `applyBackupData` 7019, `pilotBackupKeys` 6877.
+- Відновлення за правилом id (Rev 2.32.246): `restore*FromBackup` 6335–6603, `mergeBackupRecordsByCloudIdOrName` 3331, `restoreDropServerKnown` 3300, `restoreApplyAsEdit` 3281.
 - Назви (Rev 2.32.450, DUP-GUARD): `nameKey` (js/util-safe.js), `entityNameCheck`, `nameTakenError`/`parkNameTaken` (біля `accountNameKey`); `nameTaken` блокує планування push (`planCategoriesPush`, `planSubcategoriesPush`, `nameDomainsHaveDirty`); мітка `nameTakenMarkHtml`.
 - Підкатегорія — пара (Rev 2.32.451): `subPrioKey`/`subPriorityOf` (js/util-safe.js), `taxonomyUsage` з `category`, `cascadeTaxonomyRename(…, parentCat)` переносить пари пріоритету; платіж ОЧ: `payFindPaid`/`payFindSimilar`, `ochLinkPaidText` (js/payments.js).
 - Сторонні бібліотеки (Rev 2.32.453, OFF-1): `vendor/`, `css/fonts.css`; `IDB_LIB_URL`, `SUPABASE_SDK_URL`, `EXCEL_LIB_URL` + `loadExcelLibrary` (index.html); `sw.js`: `APP_SHELL`, `VENDOR_CACHE`, гілка fetch для `/vendor/xlsx-*`, очищення в `activate`. Опис: `docs/VENDOR.md`.
 - Брама сховища (Rev 2.32.454, OFF-2): `STORAGE_GATE`, `storageGet`, `storageGateInit`, `storageRecover`, `reloadFromStorage`, `storageFlushAll`, `storageGateLoadFromCloud`, `storageGateRestoreFromCopy` (index.html, перед «Stage C» міграцією); екран — `mtShowFailScreen`/`mtHideFailScreen`; гачки: `initApp` (storageGateInit до loadX, канарка після loadAll), `isCloudSessionReady`, `performRestore`, `clearLocalAccountData`.
-- Excel: `handleImportFile` 17233, `importEnsureAccounts` 17174, `askImportNewAccounts` 17219.
+- «Зберегти» під час редагування витрати (Rev 2.32.452, EDIT-SAVE-TABBAR): `revealEditSave` (index.html, біля `beginEditRecord`) + `scroll-padding-bottom` у `.main-col` (css/app.css); слухач `focusout` панелі повторює прокрутку після закриття клавіатури.
+- Excel: `handleImportFile` 13452, `importEnsureAccounts` 13393, `askImportNewAccounts` 13438.
 
 ## Push-сповіщення
-- Клієнт: `requestPushSubscription` 11682, `openPushActionDb` 11724, `queuePushAction` 11868, `handlePushAction` 12173, `pendingPushState` 11853.
+- Клієнт: `requestPushSubscription` 8495, `openPushActionDb` 8540, `queuePushAction` 8699, `handlePushAction` 9235, `pendingPushState` 8684.
 - Service Worker `sw.js`: обробник `push` (~177), `CACHE_NAME`. Серверні функції змінює лише чат.
 - Отримання сповіщень (Rev 2.32.298, PUSH-RCPT): воркер `rcptRecord`/`rcptWrite` (черга IndexedDB `budget-app-push-receipts`), сторінка `pushReceiptTrim`, `flushPushReceipts` (виклик з `requestPushSubscription`), `pushReceiptFromTap` (з `handleMonoHash`, декларативний формат); подія `push-receipt-fail`.
 

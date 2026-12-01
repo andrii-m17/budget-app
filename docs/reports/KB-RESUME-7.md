@@ -1,4 +1,4 @@
-# KB-RESUME-7 · Rev 2.32.438 (клас C, не запушено)
+# KB-RESUME-7 · Rev 2.32.438 (клас C)
 
 ## Що зроблено (лише keep-lift; control і proxy-tap без змін)
 1. **Знімок на blur** (`kbBlurSnap`): шторка, поле, підйом, орієнтація, kbH, `blurAt`. Оновлюється у `vv resize`, лише коли `kbSheetActive` і клавіатура відкрита (без читань розмітки; не для полів входу). Після window blur не підміняється проміжними кадрами (правка за рев'ю). Скидання: window focus, focusout поля при активному вікні, `exitKbSheet`, `orientationchange`, вхід у keep-lift.
