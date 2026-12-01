@@ -38,4 +38,22 @@ function relativeLuminance(rgb){
   const ch = rgb.slice(0, 3).map(v => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 }
+// Rev 2.32.456 (POP-1): розміщення підказки біля якоря (крапка «Стан даних»). Чиста функція.
+// anchorRect { top, bottom, left, right }; popW, popH — розміри підказки; viewport { w, h }; insets { top (безпечна зона + 8), bottom (від верху таббара до низу екрана + 8) }.
+// Правила: ширина не більша за vw − 32; спершу під якорем (bottom + 8), інакше над ним (top − 8 − h), інакше бік із більшим місцем із maxHeight; по горизонталі центр на якорі, не ближче 16 pt до країв; стрілка (12 pt) на центр якоря, не ближче 16 pt до кутів підказки.
+function placeAnchoredPopover(anchorRect, popW, popH, viewport, insets){
+  const GAP = 8, EDGE = 16;
+  const w = Math.min(popW, viewport.w - 2 * EDGE);
+  const usableTop = insets.top, usableBottom = viewport.h - insets.bottom;
+  const spaceBelow = usableBottom - (anchorRect.bottom + GAP), spaceAbove = (anchorRect.top - GAP) - usableTop;
+  let side, top, maxHeight = null, h = popH;
+  if(popH <= spaceBelow){ side = 'below'; }
+  else if(popH <= spaceAbove){ side = 'above'; }
+  else{ side = spaceBelow >= spaceAbove ? 'below' : 'above'; h = Math.max(0, side === 'below' ? spaceBelow : spaceAbove); maxHeight = h; }
+  top = side === 'below' ? anchorRect.bottom + GAP : anchorRect.top - GAP - h;
+  const cx = (anchorRect.left + anchorRect.right) / 2;
+  const left = Math.max(EDGE, Math.min(cx - w / 2, viewport.w - EDGE - w));
+  const arrowX = Math.max(EDGE, Math.min(cx - left, w - EDGE));
+  return { top: top, left: left, side: side, arrowX: arrowX, width: w, maxHeight: maxHeight };
+}
 (window.__MT_FILES = window.__MT_FILES || []).push('util-misc.js');

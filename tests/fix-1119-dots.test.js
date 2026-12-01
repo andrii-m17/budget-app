@@ -28,9 +28,9 @@ test('шторки передають рахунок у крапку; «Запо
   assert.match(fn, /balSheetClose\(id\)/);
   assert.ok(fn.indexOf('balSheetClose') < fn.indexOf("openCardDebtEditor(i)"), 'закриття раніше за відкриття форми');
 });
-test('CSS: попап крапки на плитці прив\'язаний до плитки й займає ширину пари (не виходить за лівий край)', function(){
+test('POP-1: підказка «Стан даних» — fixed з розміщенням із JS; правки Rev 2.32.411 для плиток (ширина пари, ліва/права прив\'язка) прибрано; крапка на плитці лишилась', function(){
   assert.match(CSS, /\.bal-tile \.data-status\{ position:static; \}/);
-  assert.match(CSS, /\.bal-tile \.data-status-popover\{[^}]*width:calc\(200% \+ var\(--sp-3\)\)/);
-  assert.match(CSS, /#bal-debt-tile \.data-status-popover\{ left:0; right:auto; \}/);
-  assert.match(CSS, /#bal-inst-tile \.data-status-popover\{ right:0; left:auto; \}/);
+  assert.match(CSS, /\.data-status-popover\{ display:none; position:fixed;/);
+  assert.doesNotMatch(CSS, /\.bal-tile \.data-status-popover/);
+  assert.doesNotMatch(CSS, /#bal-(debt|inst)-tile \.data-status-popover/);
 });
