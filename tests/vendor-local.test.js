@@ -43,3 +43,16 @@ test('Excel: лінивий loadExcelLibrary; <script> з бібліотекою
   assert.match(INDEX, /async function exportToExcel\(\)/); assert.match(INDEX, /async function handleImportFile\(event\)/);
   assert.ok(!/tryLoadExcelLibrary/.test(INDEX.replace(/\/\/[^\n]*/g, '')));
 });
+
+// OFF-1 (рев'ю чату): сценарій 32 викликає очищення напряму, тож виклик у послідовності старту охороняємо за текстом коду.
+test('охорона: cleanupOrphanHiddenOnce() викликається в loadAll() після завантаження приховувань і рахунків; loadAll() викликається зі старту (initApp)', () => {
+  const src = INDEX;
+  const i = src.indexOf('async function loadAll()');
+  assert.ok(i > 0, 'loadAll знайдено');
+  const body = src.slice(i, src.indexOf('\n}\n', i));
+  const at = body.indexOf('await cleanupOrphanHiddenOnce();');
+  assert.ok(at > 0, 'cleanupOrphanHiddenOnce() викликається в loadAll()');
+  ['await loadHiddenFrom();', 'await loadInstallmentAccounts();', 'await loadBankAccounts();'].forEach(s => { const k = body.indexOf(s); assert.ok(k >= 0 && k < at, s + ' — до очищення'); });
+  const init = src.slice(src.indexOf('(async function initApp()'));
+  assert.match(init, /await loadAll\(\)/, 'initApp викликає loadAll()');
+});
