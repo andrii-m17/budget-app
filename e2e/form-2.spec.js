@@ -111,7 +111,7 @@ test('4. створення: дата в минулому — ОЧ видно, �
   await boot(page); await openNew(page);
   await fillNew(page, 'Холодильник', '36000', '12');
   await setVal(page, 'idd-start', '2026-01-10');
-  expect(await txt(page, 'idd-sum')).toMatch(/перший 10 січня, останній 10 грудня$/);
+  expect(await txt(page, 'idd-sum')).toMatch(/перший 10 січ, останній 10 гру$/);
   await addTap(page);
   expect(await sheetOpen(page)).toBe(false);
   expect(await inst(page, 'Холодильник')).toMatchObject({ term: 12, start: '2026-01-10' });
@@ -232,4 +232,63 @@ test('12. десктоп 1280 і iPad 820: шторка ОЧ відкриває�
     expect(await visible(page, '#idd-save')).toBe(true); expect(await visible(page, '#iddfielda1')).toBe(true);
     await page.evaluate(() => requestCloseSheet('installment-drawer', 'cancel')); await page.waitForTimeout(500);
   }
+});
+
+// ---------- FORM-2B (Rev 2.32.466): дрібні вади шторки ----------
+test('FORM-2B-1. «Нова ОЧ» 390×844 без клавіатури: підсумок і «Умови» видно над кнопками, шторка не вища за верхню межу + 8 пт @smoke', async ({ page }) => {
+  test.setTimeout(90000);
+  await boot(page); await openNew(page);
+  await setVal(page, 'iddfielda1', 'Тест Розстрочка'); await setVal(page, 'idd-initial', '69753'); await setVal(page, 'idd-term', '12');
+  await page.waitForTimeout(500);
+  const g = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const d = r('#installment-drawer'), sum = r('#idd-sum'), cond = r('#idd-cond-btn'), act = r('#installment-drawer .och-actions');
+    return { top: d.top, sumBottom: sum.bottom, condBottom: cond.bottom, actTop: act.top, sumTxt: document.getElementById('idd-sum').textContent, scrollable: document.getElementById('installment-drawer').scrollHeight > document.getElementById('installment-drawer').clientHeight + 1 };
+  });
+  expect(g.sumTxt).toMatch(/^12 × /);
+  expect(g.top, 'верх шторки не вище 8 пт').toBeGreaterThanOrEqual(7.5);
+  expect(g.sumBottom, 'підсумок не під кнопками').toBeLessThanOrEqual(g.actTop + 0.5);
+  expect(g.condBottom, '«Умови» не під кнопками').toBeLessThanOrEqual(g.actTop + 0.5);
+});
+
+test('FORM-2B-3. суми з пробілами: під час набору, вставка «69 753,50», курсор не стрибає; дата — «15 гру 2026» @smoke', async ({ page }) => {
+  test.setTimeout(90000);
+  await boot(page); await openNew(page);
+  const f = page.locator('#idd-initial');
+  await f.focus(); await page.keyboard.type('69753');
+  expect((await f.inputValue()).replace(/ /g, ' ')).toBe('69 753');
+  expect(await f.evaluate(e => e.selectionStart)).toBe(6);
+  // курсор посеред числа: вставка цифри не відправляє його в кінець
+  await f.evaluate(e => e.setSelectionRange(2, 2)); await page.keyboard.type('1');
+  expect((await f.inputValue()).replace(/ /g, ' ')).toBe('691 753');
+  expect(await f.evaluate(e => e.selectionStart)).toBe(3);
+  // вставка з комою: ціла гривня, з пробілами
+  await f.evaluate(e => { e.focus(); e.select(); });
+  await page.evaluate(() => { const e = document.getElementById('idd-initial'); const dt = new DataTransfer(); dt.setData('text', '69 753,50'); e.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); });
+  expect((await f.inputValue()).replace(/ /g, ' ')).toMatch(/^69 75[34]$/);
+  await setVal(page, 'idd-term', '12'); await page.waitForTimeout(300);
+  const pay = await page.inputValue('#idd-pay');
+  expect(pay.replace(/ /g, ' ')).toMatch(/^\d{1,3}( \d{3})*$/);
+  // ручний платіж із пробілами під час набору
+  const p = page.locator('#idd-pay'); await p.focus(); await p.evaluate(e => e.select()); await page.keyboard.type('5813');
+  expect((await p.inputValue()).replace(/ /g, ' ')).toBe('5 813');
+  // дата — власний підпис не залежить від мови пристрою
+  await setVal(page, 'idd-start', '2026-12-15'); await page.waitForTimeout(200);
+  expect(await txt(page, 'idd-date-txt')).toBe('15 гру 2026');
+  // підсумок: рік лише коли не поточний (годинник тесту — див. installClock)
+  const sum = await txt(page, 'idd-sum');
+  expect(sum).toMatch(/перший 15 гру( \d{4})?, останній 15 лис( \d{4})?$/);
+});
+
+test('FORM-2B-5. «Оплатити» у блоці місяця — зелена пігулка; «✓ Сплачено» без змін @smoke', async ({ page }) => {
+  test.setTimeout(90000);
+  await boot(page);
+  await page.evaluate(async () => { await addInstallmentAccount('Тест Розстрочка', 12000); });
+  const i = (await inst(page, 'Тест Розстрочка')).i;
+  await page.evaluate((k) => openInstallmentEditor(k), i); await page.waitForTimeout(700);
+  const st = await page.evaluate(() => { const b = document.getElementById('idd-pay-now'), cs = getComputedStyle(b), acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); return { bg: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius), h: b.getBoundingClientRect().height, acc, shown: b.offsetParent !== null }; });
+  expect(st.shown).toBe(true);
+  expect(st.bg).toBe('rgb(34, 197, 94)');
+  expect(st.radius).toBeGreaterThanOrEqual(20);
+  expect(st.h).toBeGreaterThanOrEqual(40);
 });

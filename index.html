@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.465">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.465"><link rel="stylesheet" href="./css/app.css?v=2.32.465"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.466">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.466"><link rel="stylesheet" href="./css/app.css?v=2.32.466"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.465</div>
+  <div class="version-footer">Money Tree · Rev 2.32.466</div>
 </div>
   </div>
 </div>
@@ -1545,12 +1545,12 @@
     <div class="fold-body" id="idd-contract"><div class="fold-in"><div class="idd-fields">
       <div class="ff e"><label for="iddfielda1">Назва</label><input type="text" id="iddfielda1" oninput="iddUi()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" onkeydown="ochEnterNext(event, 'idd-initial')"></div>
       <div class="idd-pair">
-        <div class="ff e"><label for="idd-initial">Загальна сума</label><input type="text" inputmode="numeric" class="mono" id="idd-initial" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-term')" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+        <div class="ff e"><label for="idd-initial">Загальна сума</label><input type="text" inputmode="numeric" class="mono" id="idd-initial" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="amountLiveFormat(this); ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-term')" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
         <div class="ff e idd-term"><label for="idd-term">Місяців</label><input type="text" inputmode="numeric" class="mono" id="idd-term" maxlength="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-pay')"></div>
       </div>
       <div class="idd-pair">
-        <div class="ff e"><label for="idd-pay" id="idd-pay-lbl">Платіж/міс · авто</label><input type="text" inputmode="numeric" class="mono" id="idd-pay" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="ochPayTouched(); iddUi()" onkeydown="ochEnterNext(event, null)" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
-        <div class="ff idd-start"><label for="idd-start">Дата оформлення</label><input type="date" id="idd-start" onchange="ochStartChanged(); iddUi()" autocomplete="off"></div>
+        <div class="ff e"><label for="idd-pay" id="idd-pay-lbl">Платіж/міс · авто</label><input type="text" inputmode="numeric" class="mono" id="idd-pay" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="amountLiveFormat(this); ochPayTouched(); iddUi()" onkeydown="ochEnterNext(event, null)" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+        <div class="ff idd-start"><label for="idd-start">Дата оформлення</label><span class="idd-date-txt" id="idd-date-txt" aria-hidden="true"></span><input type="date" id="idd-start" onchange="ochStartChanged(); iddUi()" autocomplete="off"></div>
       </div>
       <div class="och-hint" id="idd-due-hint"></div>
     </div></div></div>
@@ -1651,17 +1651,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.465"></script>
-<script src="./js/util-date.js?v=2.32.465"></script>
-<script src="./js/util-safe.js?v=2.32.465"></script>
-<script src="./js/util-misc.js?v=2.32.465"></script>
-<script src="./js/diag.js?v=2.32.465"></script>
-<script src="./js/shell.js?v=2.32.465"></script>
-<script src="./js/structure.js?v=2.32.465"></script>
-<script src="./js/analytics.js?v=2.32.465"></script>
-<script src="./js/payments.js?v=2.32.465"></script>
-<script src="./js/income.js?v=2.32.465"></script>
-<script src="./js/sheets.js?v=2.32.465"></script>
+<script src="./js/util-format.js?v=2.32.466"></script>
+<script src="./js/util-date.js?v=2.32.466"></script>
+<script src="./js/util-safe.js?v=2.32.466"></script>
+<script src="./js/util-misc.js?v=2.32.466"></script>
+<script src="./js/diag.js?v=2.32.466"></script>
+<script src="./js/shell.js?v=2.32.466"></script>
+<script src="./js/structure.js?v=2.32.466"></script>
+<script src="./js/analytics.js?v=2.32.466"></script>
+<script src="./js/payments.js?v=2.32.466"></script>
+<script src="./js/income.js?v=2.32.466"></script>
+<script src="./js/sheets.js?v=2.32.466"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6845,7 +6845,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.465';
+const APP_VERSION = '2.32.466';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12314,6 +12314,9 @@ function ochUpdateDueHint(acc){
 // ===== Rev 2.32.463 (FORM-2, B): шторка ОЧ — створення й редагування. Чисті допоміжні функції (формули графіка не змінено: стандартний платіж, овали й ланцюжок — з payments.js) =====
 const IDD = { mode: 'edit' }; // 'new' | 'edit'
 function ochDateLong(iso){ return +iso.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+iso.slice(5, 7) - 1]; }
+// Rev 2.32.466 (FORM-2B): «15 гру» (рік дописується, лише якщо відрізняється від curYear) і «15 гру 2026» (завжди з роком) — не залежать від мови пристрою
+function ochDateShort(iso, curYear){ const y = iso.slice(0, 4); return +iso.slice(8, 10) + ' ' + PAY_MONTHS_SHORT[+iso.slice(5, 7) - 1] + (curYear != null && String(curYear) !== y ? ' ' + y : ''); }
+function ochDateFull(iso){ return /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? ochDateShort(iso, 0) : ''; }
 // «69 753 ₴ · 12 міс · 5 813 ₴/міс» (відсутнє пропускається)
 function ochContractSummary(total, term, pay){
   const parts = [];
@@ -12333,15 +12336,15 @@ function ochScheduleDates(startDate, firstPayment, term){
   return { first: ppClampDate(ym(idx), day), last: ppClampDate(ym(idx + t - 1), day) };
 }
 // Підсумок під полями договору: «12 × 5 813 ₴ · перший 5 січня, останній 5 грудня»; бракує даних — підказка
-function ochScheduleSummary(total, term, pay, startDate, firstPayment){
+function ochScheduleSummary(total, term, pay, startDate, firstPayment, curYear){
   if(!(Number(total) > 0)) return 'Вкажіть суму й кількість місяців — порахуємо платіж';
   if(!(Number(term) > 0)) return 'Вкажіть кількість місяців — порахуємо платіж';
   const t = Math.round(Number(term)), p = Number(pay) > 0 ? Math.round(Number(pay)) : Math.round(Number(total) / t);
   const head = t + ' × ' + formatThousands(p) + ' ₴';
   const d = ochScheduleDates(startDate, firstPayment, t);
   if(!d) return head;
-  const y = d.last.slice(0, 4) !== d.first.slice(0, 4) ? ' ' + d.last.slice(0, 4) : '';
-  return head + ' · перший ' + ochDateLong(d.first) + ', останній ' + ochDateLong(d.last) + y;
+  const cy = curYear != null ? curYear : new Date().getFullYear(); // Rev 2.32.466 (FORM-2B): короткі місяці, рік лише коли він не поточний
+  return head + ' · перший ' + ochDateShort(d.first, cy) + ', останній ' + ochDateShort(d.last, cy);
 }
 // Прогрес для шапки й смуги: тією ж моделлю овалів, що й список (ochOvalsModel). null — терміну чи платежу нема
 function ochProgressView(term, balance, pay){
@@ -12367,6 +12370,7 @@ function iddUi(){
   if(typeof window.kbSheetNaturalSync === 'function'){ const kd = document.getElementById('installment-drawer'); if(kd) window.kbSheetNaturalSync(kd); } // Rev 2.32.465 (KB-MAXH, C): рядок з'явився/зник — свіжа натуральна висота
   const d = iddEl('installment-drawer'); if(!d) return;
   d.querySelectorAll('.ff').forEach(ffSync);
+  iddEl('idd-date-txt').textContent = ochDateFull(iddRaw('idd-start')); // Rev 2.32.466 (FORM-2B): власний підпис дати поверх нативного поля
   const total = parseAmount(iddRaw('idd-initial')), term = parseInt(iddRaw('idd-term'), 10), payRaw = parseAmount(iddRaw('idd-pay'));
   const name = iddRaw('iddfielda1');
   iddEl('idd-pay-lbl').textContent = ochPayManual ? 'Платіж/міс' : 'Платіж/міс · авто';
@@ -12375,7 +12379,7 @@ function iddUi(){
   iddEl('idd-icon').classList.toggle('cdd-icon-new', !name);
   if(IDD.mode === 'new'){
     iddEl('idd-heading').textContent = name || 'Нова ОЧ';
-    iddEl('idd-sum').textContent = ochScheduleSummary(total, term, payRaw, iddRaw('idd-start'), iddEl('idd-first').getAttribute('data-value'));
+    iddEl('idd-sum').textContent = ochScheduleSummary(total, term, payRaw, iddRaw('idd-start'), iddEl('idd-first').getAttribute('data-value'), kyivTodayISO().slice(0, 4));
     return;
   }
   const acc = installmentAccounts[editingInstallmentIdx]; if(!acc) return;

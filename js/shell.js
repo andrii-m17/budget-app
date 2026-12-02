@@ -215,6 +215,25 @@ function formatAmountBlur(el){
   }
   el.value = formatThousands(n);
 }
+// Rev 2.32.466 (FORM-2B): пробіли тисяч під час набору («69753» → «69 753»). Чиста частина: digits перед курсором зберігаються, курсор ставиться після того ж числа цифр. Значення з комою, крапкою чи мінусом не чіпаємо (їх оцінює normalizeAmount).
+function amountGroupLive(value, caret){
+  const v = String(value == null ? '' : value);
+  if(/[,.\-\u2212]/.test(v)) return { value: v, caret: caret };
+  const digits = v.replace(/\D/g, '');
+  if(!digits || digits.length > 15) return { value: v, caret: caret };
+  const before = v.slice(0, caret == null ? v.length : caret).replace(/\D/g, '').length;
+  const out = formatThousands(Number(digits));
+  let n = 0, pos = out.length;
+  if(before === 0) pos = 0;
+  else for(let i = 0; i < out.length; i++){ if(/\d/.test(out[i]) && ++n === before){ pos = i + 1; break; } }
+  return { value: out, caret: pos };
+}
+function amountLiveFormat(el){
+  const r = amountGroupLive(el.value, el.selectionStart);
+  if(r.value === el.value) return;
+  el.value = r.value;
+  if(document.activeElement === el){ try{ el.setSelectionRange(r.caret, r.caret); }catch(err){} }
+}
 function unformatAmountFocus(el){
   if(String(el.value).trim() === ''){ el.value = ''; return; }
   const n = parseAmount(el.value);

@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { installClock } = require('./clock');
 test.use({ hasTouch: true });
-const PORT = process.env.E2E_PORT || '8934';
+const PORT = process.env.E2E_PORT || '8935';
 
 async function boot(browser, w, h) {
   const ctx = await browser.newContext({ viewport: { width: w || 440, height: h || 956 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });

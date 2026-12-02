@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
-const raw = buildSandbox({}, ['ochDateLong', 'ochContractSummary', 'ochScheduleDates', 'ochScheduleSummary', 'ochProgressView', 'ochMonthBlock', 'ochNewSaveEnabled', 'ochCalcAutoPay', 'formatThousands', 'ppClampDate', 'ppDaysInMonth', 'ppPad', 'PAY_MONTHS_GEN', 'ochOvalsModel', 'ochOvalsHtml', 'installmentPaymentsLeft', 'OCH_OVALS_MAX', 'parseAmount', 'normalizeAmount', 'AMOUNT_MAX']);
+const raw = buildSandbox({}, ['ochDateLong', 'ochDateShort', 'ochDateFull', 'PAY_MONTHS_SHORT', 'amountGroupLive', 'ochContractSummary', 'ochScheduleDates', 'ochScheduleSummary', 'ochProgressView', 'ochMonthBlock', 'ochNewSaveEnabled', 'ochCalcAutoPay', 'formatThousands', 'ppClampDate', 'ppDaysInMonth', 'ppPad', 'PAY_MONTHS_GEN', 'ochOvalsModel', 'ochOvalsHtml', 'installmentPaymentsLeft', 'OCH_OVALS_MAX', 'parseAmount', 'normalizeAmount', 'AMOUNT_MAX']);
 // formatThousands ставить нерозривний пробіл: у порівняннях нормалізуємо до звичайного
 const norm = function(v){ return v == null || typeof v !== 'object' ? (typeof v === 'string' ? v.replace(/[\u00a0\u202f]/g, ' ') : v) : JSON.parse(JSON.stringify(v, function(k, x){ return typeof x === 'string' ? x.replace(/[\u00a0\u202f]/g, ' ') : x; })); };
 const c = new Proxy(raw, { get: function(t, k){ const f = t[k]; return typeof f === 'function' ? function(){ return norm(f.apply(t, arguments)); } : f; } });
@@ -28,10 +28,12 @@ test('дати графіка: «У день оформлення» — міся
   assert.equal(c.ochScheduleDates('2026-01-05', 'same_day', 0), null);
 });
 test('підсумок під полями: «12 × 5 813 ₴ · перший …, останній …»; бракує даних — підказка; ручний платіж переважає', function(){
-  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-01-05', 'same_day'), '12 × 5 813 ₴ · перший 5 січня, останній 5 грудня');
-  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-06-05', 'same_day'), '12 × 5 813 ₴ · перший 5 червня, останній 5 травня 2027');
-  assert.equal(c.ochScheduleSummary(69753, 12, 6000, '2026-01-05', 'same_day'), '12 × 6 000 ₴ · перший 5 січня, останній 5 грудня');
-  assert.equal(c.ochScheduleSummary(69753, 12, null, '2026-01-05', 'same_day'), '12 × 5 813 ₴ · перший 5 січня, останній 5 грудня', 'платіж не вказано — авто');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-01-05', 'same_day', 2026), '12 × 5 813 ₴ · перший 5 січ, останній 5 гру');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-06-05', 'same_day', 2026), '12 × 5 813 ₴ · перший 5 чер, останній 5 тра 2027');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-12-15', 'same_day', 2026), '12 × 5 813 ₴ · перший 15 гру, останній 15 лис 2027', 'приклад із ТЗ FORM-2B');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2025-12-15', 'same_day', 2026), '12 × 5 813 ₴ · перший 15 гру 2025, останній 15 лис', 'рік дописується лише коли не поточний');
+  assert.equal(c.ochScheduleSummary(69753, 12, 6000, '2026-01-05', 'same_day', 2026), '12 × 6 000 ₴ · перший 5 січ, останній 5 гру');
+  assert.equal(c.ochScheduleSummary(69753, 12, null, '2026-01-05', 'same_day', 2026), '12 × 5 813 ₴ · перший 5 січ, останній 5 гру', 'платіж не вказано — авто');
   assert.equal(c.ochScheduleSummary(69753, 0, null, '2026-01-05', 'same_day'), 'Вкажіть кількість місяців — порахуємо платіж');
   assert.equal(c.ochScheduleSummary(69753, null, null, '', 'same_day'), 'Вкажіть кількість місяців — порахуємо платіж');
   assert.equal(c.ochScheduleSummary(0, 0, null, '', 'same_day'), 'Вкажіть суму й кількість місяців — порахуємо платіж');
@@ -79,4 +81,21 @@ test('створення: дата за замовчуванням — сьог�
   assert.match(create, /iddEl\('idd-start'\)\.value = kyivTodayISO\(\)/);
   assert.match(create, /entityNameCheck\('installment', name\)/);
   assert.match(create, /payment: ochPayManual && payVal > 0 \? payVal : null/, 'авто-платіж не зберігається: лише ручний');
+});
+
+test('підпис дати оформлення: «15 гру 2026» завжди з роком, не залежить від мови пристрою; порожнє/хибне — порожньо', function(){
+  assert.equal(c.ochDateFull('2026-12-15'), '15 гру 2026');
+  assert.equal(c.ochDateFull('2027-01-05'), '5 січ 2027');
+  assert.equal(c.ochDateFull(''), '');
+  assert.equal(c.ochDateFull('15.12.2026'), '');
+});
+
+test('суми з пробілами під час набору: «69753» → «69 753», курсор лишається після тієї ж цифри; кома/мінус не чіпаються', function(){
+  assert.deepEqual(j(c.amountGroupLive('69753', 5)), { value: '69 753', caret: 6 });
+  assert.deepEqual(j(c.amountGroupLive('6 9753', 3)), { value: '69 753', caret: 2 }, 'курсор після «69»');
+  assert.deepEqual(j(c.amountGroupLive('1234', 1)), { value: '1 234', caret: 1 }, 'курсор після першої цифри');
+  assert.deepEqual(j(c.amountGroupLive('12 3456', 0)), { value: '123 456', caret: 0 });
+  assert.deepEqual(j(c.amountGroupLive('', 0)), { value: '', caret: 0 });
+  assert.equal(c.amountGroupLive('69 753,50', 9).value, '69 753,50', 'з комою — лишаємо normalizeAmount');
+  assert.equal(c.amountGroupLive('-5', 2).value, '-5');
 });
