@@ -476,7 +476,7 @@
   .ff.err{ box-shadow:inset 0 0 0 1.5px var(--expense); }
   #card-debt-drawer .cdd-pair{ display:flex; gap:var(--sp-2); margin-top:var(--sp-2); }
   #card-debt-drawer .cdd-day{ flex:0 0 152px; }
-  #card-debt-drawer .cdd-cardfields{ margin-top:var(--sp-3); }
+  #card-debt-drawer .cdd-cardfields{ padding-top:var(--sp-3); padding-bottom:2px; }
   #card-debt-drawer .cdd-cardfields > .ff:first-child{ flex:none; width:100%; }
   #card-debt-drawer .cdd-usage{ margin-top:var(--sp-3); padding:var(--sp-3) var(--sp-4); border-radius:var(--r-m); background:var(--surface-2); }
   #card-debt-drawer .cdd-usage.hidden, #card-debt-drawer .cdd-chip.hidden, #card-debt-drawer .cdd-paid-row.hidden{ display:none; }
@@ -502,8 +502,13 @@
   /* режими: у створенні немає блоку місяця, рядка «Картка…», кнопки видалення й смуги; у редагуванні поля картки згорнуті в рядок */
   #card-debt-drawer.cdd-mode-new :is(.cdd-month, .cdd-cardrow, .cdd-delete-link, .cdd-usage, .drawer-head-sub){ display:none; }
   #card-debt-drawer.cdd-mode-edit .cdd-cap{ display:none; }
-  #card-debt-drawer.cdd-mode-edit:not(.cdd-cf-open) .cdd-cardfields{ display:none; }
-  #card-debt-drawer.cdd-mode-edit.cdd-cf-open .cdd-cardrow{ display:none; }
+  /* Rev 2.32.461 (FORM-COLLAPSE): спільний згортний блок: заголовок .fold-head (стрілка повертається на 180°) + .fold-body (grid 0fr→1fr, 0,25 с кривою шторок; поля проявляються opacity 0,15 с із затримкою) */
+  .fold-head .fold-chev{ transition:transform var(--kb-dur) var(--ease-standard); }
+  .fold-body{ display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows var(--kb-dur) var(--ease-standard), opacity var(--t-micro) ease, visibility 0s linear var(--kb-dur); }
+  .fold-in{ min-height:0; overflow:hidden; }
+  .cdd-cf-open .fold-head .fold-chev{ transform:rotate(180deg); }
+  .cdd-cf-open .fold-body{ grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows var(--kb-dur) var(--ease-standard), opacity var(--t-micro) ease var(--t-micro), visibility 0s; }
+  #card-debt-drawer.cdd-mode-new .fold-body{ transition:none; }
   /* Rev 2.32.460 (KB-OPEN-1): правило :has(input:focus) .cdd-delete-link{display:none} прибрано: посилання зникало окремим кадром при фокусі (верх листа стрибав 73→189 пт); тепер шторка з клавіатурою просто прокручується */
   html:root .cdd-actions > .save-gated[aria-disabled="true"]{ pointer-events:auto; } /* створення: тап по неактивній «Додати картку» ставить фокус у назву (cddInactiveTap), а не провалюється крізь кнопку */
   #card-debt-drawer .drawer-head-icon.cdd-icon-new{ display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:var(--r-m); background:var(--surface-2); color:var(--text-2); border:1px dashed var(--line-strong); }
@@ -3170,3 +3175,5 @@
   .bal-seg, .bal-dline, .bal-dtag, .bal-fill, .bal-chart .ln, .bal-chart circle, .bal-cfill, .bal-dl, .bal-suc, .bal-potbar i, .bal-ac .bar, .bal-ac text.vt, .bal-ac .ln, .bal-ac circle{ animation:none; }
   .bal-xp, .bal-xin, .bal-chev, .odc, .bal-chart circle, .bal-sum, .bal-sg, .bal-seg2 .ind{ transition:none; }
 }
+/* Rev 2.32.461 (FORM-COLLAPSE): згортний блок без руху при «зменшити рух» (вище не ставимо: тест dialog-motion бере перший reduced-motion після hover-блоку) */
+@media (prefers-reduced-motion: reduce){ .fold-head .fold-chev, .fold-body, .cdd-cf-open .fold-body{ transition:none; } }

@@ -33,7 +33,7 @@ test('форма картки: «День платежу» — числове п
   assert.match(rowHtml, /<div class="cdd-pair">/); assert.ok(rowHtml.indexOf('cdd-limit') < rowHtml.indexOf('cdd-payday'));
   const save = SRC.slice(SRC.indexOf('async function saveCardDebtDrawer'), SRC.indexOf('async function saveCardDebtDrawer') + 3200);
   assert.match(save, /const paydayFromInput = rawPayday \? normalizePaymentDay\(rawPayday\) : null;/);
-  assert.match(save, /if\(rawPayday && paydayFromInput === null\)\{ cddEl\('card-debt-drawer'\)\.classList\.add\('cdd-cf-open'\); cddFlash\('cdd-payday'\); return; \}/);
+  assert.match(save, /if\(rawPayday && paydayFromInput === null\)\{ cddExpandCard\(\); cddFlash\('cdd-payday'\); return; \}/);
   assert.ok(save.indexOf('paydayFromInput === null') < save.indexOf('acc.name = newName'), 'перевірка до будь-яких змін');
   assert.ok(save.indexOf('acc.paymentDay = paydayFromInput;') < save.indexOf('acc.updatedAt = new Date().toISOString();'), 'день платежу входить у той самий штамп оновлення');
   assert.match(SRC, /cddEl\('cdd-payday'\)\.value = acc\.paymentDay \|\| '';/);

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
-const c = buildSandbox({ monthLabel: function(k){ return 'грудень 2026'; }, formatThousands: function(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); } }, ['cardSheetSub', 'cardSheetUsage', 'cardSheetPaidVisible', 'cardSheetNoDebtVisible', 'cardSheetSummary', 'cardSheetMonthLabel', 'cardSheetSaveEnabled']);
+const c = buildSandbox({ monthLabel: function(k){ return 'грудень 2026'; }, formatThousands: function(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); } }, ['cardSheetSub', 'cardSheetUsage', 'cardSheetPaidVisible', 'cardSheetNoDebtVisible', 'cardSheetSummary', 'cardSheetMonthLabel', 'cardSheetSaveEnabled', 'foldToggleDecision']);
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
 
 test('підпис шапки: борг внесено — «Кредитна картка · платіж до N числа»; не внесено — «Ліміт X ₴ · платіж до N числа»; без ліміту й дня — «Кредитна картка»', function(){
@@ -62,4 +62,19 @@ test('автофокус для «місяць не внесено» — ная�
   assert.match(f, /window\.kbAutofocusOpen\(drawer, el\)/);
   const o = SRC.slice(SRC.indexOf('function openCardDebtEditor('), SRC.indexOf('function closeCardDebtEditor('));
   assert.match(o, /if\(!existing\) cddFocus\('cdd-balance'\);/);
+});
+
+// FORM-COLLAPSE (Rev 2.32.461): згортний блок «Картка»
+test('foldToggleDecision: згорнуто → open; розгорнуто без помилки → close; розгорнуто з помилкою → stay + flash поля', () => {
+  assert.equal(JSON.stringify(c.foldToggleDecision(false, null)), JSON.stringify({ action: 'open' }));
+  assert.equal(JSON.stringify(c.foldToggleDecision(false, 'cdd-limit')), JSON.stringify({ action: 'open' }));
+  assert.equal(JSON.stringify(c.foldToggleDecision(true, null)), JSON.stringify({ action: 'close' }));
+  assert.equal(JSON.stringify(c.foldToggleDecision(true, 'cdd-payday')), JSON.stringify({ action: 'stay', flash: 'cdd-payday' }));
+});
+test('FORM-COLLAPSE: у згорнутому рядку значення беруться з поточних (незбережених) полів; тап по заголовку не забирає фокус; нове відкриття згорнуте, створення розгорнуте', () => {
+  const SRC = require('./extract').readIndexWithCss();
+  assert.match(SRC, /cddEl\('cdd-cardrow-v'\)\.textContent = cardSheetSummary\(lim, dd\);/); // lim/dd читаються з полів (cddNum), не зі збереженого
+  assert.match(SRC, /closest\('\.fold-head'\)[\s\S]{0,80}e\.preventDefault\(\)/);
+  assert.match(SRC, /cddSetFold\(mode === 'new'\)/);
+  assert.match(SRC, /id="cdd-cardrow" aria-expanded="false" aria-controls="cdd-cf"/);
 });

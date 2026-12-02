@@ -156,9 +156,9 @@ test('7. редагування: лише ліміт (рядок «Картка:
   await addCard(page, 'Тест Пʼять', 50000, 25);
   await rowOpen(page, 'Тест Пʼять'); await page.waitForTimeout(500);
   expect(await txt(page, '#cdd-cardrow-v')).toBe('50 000 ₴ · 25 число');
-  expect(await vis(page, '#cdd-cardfields')).toBe(false);
+  expect(await vis(page, '#cdd-cf')).toBe(false);
   await page.locator('#cdd-cardrow').tap(); await page.waitForTimeout(250);
-  expect(await vis(page, '#cdd-cardfields')).toBe(true); expect(await vis(page, '#cdd-cardrow')).toBe(false);
+  expect(await vis(page, '#cdd-cf')).toBe(true); expect(await vis(page, '#cdd-cardrow'), 'заголовок лишається').toBe(true);
   await setVal(page, 'cdd-limit', '70 000'); await page.waitForTimeout(200);
   expect(await gated(page)).toBe(false);
   await saveTap(page);
@@ -251,4 +251,62 @@ test('12. вміщається над цифровою клавіатурою б
     expect(saveOff, w + ' внесено, клавіатура: «Зберегти» у межах висоти, що вміщається над клавіатурою (посилання нижче може прокручуватись)').toBeLessThanOrEqual(limit);
     await page.evaluate(() => closeCardDebtEditor());
   }
+});
+
+// FORM-COLLAPSE (Rev 2.32.461): згортний блок «Картка»
+const foldState = (page) => page.evaluate(() => ({ open: document.getElementById('card-debt-drawer').classList.contains('cdd-cf-open'), exp: document.getElementById('cdd-cardrow').getAttribute('aria-expanded'), row: document.getElementById('cdd-cardrow-v').textContent.replace(/\u00a0/g, ' '), h: Math.round(document.getElementById('cdd-cf').getBoundingClientRect().height) }));
+test('13. згортання: розгорнути → змінити ліміт → згорнути → у рядку новий ліміт (ще не збережений) → «Зберегти»; нове відкриття — згорнуто', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await addCard(page, 'Тест Згорт', 50000, 25);
+  await rowOpen(page, 'Тест Згорт'); await page.waitForTimeout(500);
+  let f = await foldState(page); expect(f).toMatchObject({ open: false, exp: 'false', h: 0, row: '50 000 ₴ · 25 число' });
+  await page.locator('#cdd-cardrow').tap(); await page.waitForTimeout(500);
+  f = await foldState(page); expect(f.open).toBe(true); expect(f.exp).toBe('true'); expect(f.h).toBeGreaterThan(100);
+  expect(await vis(page, '#cdd-cardrow'), 'заголовок лишається на місці').toBe(true);
+  await setVal(page, 'cdd-limit', '60 000'); await page.waitForTimeout(200);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.locator('#cdd-cardrow').tap(); await page.waitForTimeout(500);
+  f = await foldState(page); expect(f).toMatchObject({ open: false, exp: 'false', h: 0, row: '60 000 ₴ · 25 число' });
+  expect(await gated(page), 'правки лишились: «Зберегти» активна').toBe(false);
+  await saveTap(page);
+  expect(await card(page, 'Тест Згорт')).toMatchObject({ limit: 60000, day: 25 });
+  await rowOpen(page, 'Тест Згорт'); await page.waitForTimeout(500);
+  f = await foldState(page); expect(f.open, 'нове відкриття — згорнуто').toBe(false); expect(f.row).toBe('60 000 ₴ · 25 число');
+});
+test('14. згортання: помилка в полі не дає згорнути блок (поле підсвічується); після виправлення згортається', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await addCard(page, 'Тест Помилка', 50000, 10);
+  await rowOpen(page, 'Тест Помилка'); await page.waitForTimeout(500);
+  await page.locator('#cdd-cardrow').tap(); await page.waitForTimeout(400);
+  await setVal(page, 'cdd-payday', '35'); await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.waitForTimeout(150);
+  await page.locator('#cdd-cardrow').tap(); await page.waitForTimeout(300);
+  expect((await foldState(page)).open, 'день 35: не згортається').toBe(true);
+  expect(await page.evaluate(() => document.getElementById('cdd-payday').closest('.ff').classList.contains('err'))).toBe(true);
+  await page.waitForTimeout(1000);
+  await setVal(page, 'cdd-payday', '20'); await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.locator('#cdd-cardrow').tap(); await page.waitForTimeout(500);
+  expect((await foldState(page)).open).toBe(false);
+});
+test('15. розгортання: верх листа росте плавно (без стрибка за кадр понад 24 пт при 60 Гц), низ незмінний; доступність: aria-expanded, висота рядка ≥ 44', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page); await page.setViewportSize({ width: 390, height: 1400 });
+  await addCard(page, 'Тест Плавно', 50000, 25);
+  await rowOpen(page, 'Тест Плавно'); await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.getElementById('cdd-cardrow').getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await page.evaluate(() => { document.getElementById('card-debt-drawer').style.maxHeight = 'none'; }); // лист не впирається в max-height: росте повністю
+  await page.waitForTimeout(100);
+  if (false) console.log('PRE', JSON.stringify(await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); const cs = getComputedStyle(d); return { h: d.getBoundingClientRect().height, minH: cs.minHeight, height: cs.height, maxH: cs.maxHeight, cls: d.className.slice(0, 120) }; })));
+  const sp = page.evaluate(() => new Promise(resolve => { const d = document.getElementById('card-debt-drawer'), s = [], t0 = performance.now(); const tick = () => { const t = Math.round(performance.now() - t0), r = d.getBoundingClientRect(); s.push([t, r.top, r.bottom]); if(t < 700) requestAnimationFrame(tick); else resolve(s); }; requestAnimationFrame(tick); }));
+  await page.waitForTimeout(100);
+  await page.evaluate(() => document.getElementById('cdd-cardrow').click());
+  const s = await sp;
+  if (false) console.log('PROBE', JSON.stringify(await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), cf = document.getElementById('cdd-cf'); const r = d.getBoundingClientRect(); return { open: d.classList.contains('cdd-cf-open'), cfH: cf.getBoundingClientRect().height, dTop: r.top, dH: r.height, dBottom: r.bottom, cs: getComputedStyle(cf).gridTemplateRows, tr: getComputedStyle(cf).transition.slice(0, 80) }; })));
+  let step = 0, bMin = 1e9, bMax = -1e9; for (let i = 1; i < s.length; i++) if (s[i][0] - s[i - 1][0] >= 12) step = Math.max(step, Math.abs(s[i][1] - s[i - 1][1]) / (s[i][0] - s[i - 1][0]) * 16.7); // пт за кадр 60 Гц s.forEach(x => { bMin = Math.min(bMin, x[2]); bMax = Math.max(bMax, x[2]); });
+  const info = JSON.stringify({ step, spread: bMax - bMin, top: s.filter((x, i) => i % 2 === 0).map(x => [x[0], Math.round(x[1])]) });
+  if (process.env.FC_DEBUG) throw new Error('DBG ' + info);
+  expect(bMax - bMin, 'низ незмінний: ' + info).toBeLessThanOrEqual(1);
+  expect(step, 'верх без стрибка (раніше 134 пт за кадр): ' + info).toBeLessThanOrEqual(24);
+  expect(s[s.length - 1][1], 'верх змістився вгору').toBeLessThan(s[0][1] - 50);
 });

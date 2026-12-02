@@ -1351,6 +1351,34 @@ test('98e. KB-OPEN-1: картка без боргу («місяць не вне
   await kbOpen1Run(browser, "switchTab('accounting'); switchAccountingTab('debts'); addBankAccount('Тест Банк', 50000); openCardDebtEditor(bankAccounts.findIndex(a => a.name === 'Тест Банк'));", 'card-debt-drawer', 'cdd-balance', true);
 });
 
+// FORM-COLLAPSE (Rev 2.32.461), B + перевірка клавіатури: звіт MT-1202-3225 (iPhone 440×894): картка з боргом, курсор у «Борг», тап по рядку «Картка» → фокус зникає (клавіатура закривається, шторка їде вниз), а висота шторки миттєво 420 → 488, верх стрибає на 68 пт. Очікується: тап по рядку не забирає фокус, верх шторки змінюється монотонно без стрибка > 8 пт за кадр, низ незмінний ±1.
+async function fcRun(browser, kbFrac, fresh){
+  const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
+  try{
+    await page.evaluate((fr) => { window.__kbNoEarly = true; window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); if(fr){ addBankAccount('Тест Банк', 50000); openCardDebtEditor(bankAccounts.findIndex(a => a.name === 'Тест Банк')); } else openCardDebtEditor(0); }, !!fresh);
+    await page.waitForTimeout(1000);
+    const bb = await page.locator('#cdd-balance').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.waitForTimeout(150);
+    await page.evaluate((k) => { window.__vv.h = window.__H0 - Math.round(window.__H0 * k); window.visualViewport.dispatchEvent(new Event('resize')); }, kbFrac);
+    await page.waitForTimeout(1200);
+    const before = await page.evaluate(() => { const r = document.getElementById('card-debt-drawer').getBoundingClientRect(); return { active: document.activeElement && document.activeElement.id, top: Math.round(r.top), bottom: Math.round(r.bottom), n: recBuf.length }; });
+    const sampler = page.evaluate(() => new Promise(resolve => { const d = document.getElementById('card-debt-drawer'), s = [], t0 = performance.now(); const tick = () => { const t = Math.round(performance.now() - t0), r = d.getBoundingClientRect(); s.push([t, r.top, r.bottom]); if(t < 900) requestAnimationFrame(tick); else resolve(s); }; requestAnimationFrame(tick); }));
+    await page.waitForTimeout(60);
+    const rb = await page.locator('#cdd-cardrow').boundingBox(); await page.touchscreen.tap(rb.x + rb.width / 2, rb.y + rb.height / 2);
+    const s = await sampler;
+    const r = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, open: document.getElementById('card-debt-drawer').classList.contains('cdd-cf-open'), kb: document.documentElement.classList.contains('kb-sheet') }));
+    let maxStep = 0, bMin = 1e9, bMax = -1e9; for(let i = 1; i < s.length; i++){ maxStep = Math.max(maxStep, Math.abs(s[i][1] - s[i - 1][1])); } s.forEach(x => { bMin = Math.min(bMin, x[2]); bMax = Math.max(bMax, x[2]); });
+    const info = JSON.stringify({ before, r, maxStep: Math.round(maxStep * 10) / 10, bottomSpread: Math.round((bMax - bMin) * 10) / 10, sample: s.filter((x, i) => i % 2 === 0 && x[0] < 500).map(x => [x[0], Math.round(x[1]), Math.round(x[2])]) });
+    if(process.env.FC_DEBUG) throw new Error('DBG ' + info);
+    expect(r.open, 'блок «Картка» розгорнуто: ' + info).toBe(true);
+    expect(r.active, 'фокус лишається в «Борг»: ' + info).toBe('cdd-balance');
+    expect(r.kb, 'клавіатурний режим лишається: ' + info).toBe(true);
+    expect(maxStep, 'верх листа без стрибка > 8 пт за кадр: ' + info).toBeLessThanOrEqual(8);
+    expect(bMax - bMin, 'низ листа незмінний ±1: ' + info).toBeLessThanOrEqual(1);
+  } finally { await ctx.close(); }
+}
+test('98f. FORM-COLLAPSE: тап по рядку «Картка» при відкритій клавіатурі (лист впирається в верх) — фокус лишається, низ незмінний', async ({ browser }) => { await fcRun(browser, 0.4); });
+
 // KB-39 (B, переробка, Rev 2.32.295): поле з кількома висотами {311, 415} (norm 415, min 311): одна траєкторія до цілі norm з кривою, підібраною під геометрію (+100 мс: поле над межею norm із запасом ≥ 4 пт; +130 мс: шлях ≤ шляху до цілі min). Якщо геометрія не дозволяє (поля входу: поле стоїть надто низько в листі) — ціль min зі швидким профілем і подія kb-early-fallback. Тести B1/B2 — на полі «Додати ОЧ» (назва), де геометрія дозволяє.
 
 // KB-39 (Rev 2.32.294), D: дві vv-події з різницею 12 мс і тим самим vvOffsetTop — одна pan-comp.
