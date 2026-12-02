@@ -21,12 +21,12 @@ const kbOpen = async (page) => {
   await page.waitForTimeout(900);
 };
 
-test.fail('S1. картка з клавіатурою, блок згорнутий: область прокрутки не довша за вміст (зараз +1 пт → шторка «гойдається» на iOS)', async ({ browser }) => {
+test('S1. картка з клавіатурою, блок згорнутий: область прокрутки не довша за вміст (зараз +1 пт → шторка «гойдається» на iOS)', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page } = await boot(browser); await kbOpen(page);
-  const m = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); return { cls: document.documentElement.className, max: d.scrollHeight - d.clientHeight }; });
+  const m = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); return { cls: document.documentElement.className, max: d.scrollHeight - d.clientHeight, oy: getComputedStyle(d).overflowY }; });
   expect(m.cls).toContain('kb-sheet');
-  expect(m.max, 'scrollHeight − clientHeight').toBeLessThanOrEqual(0);
+  expect(m.max <= 0 || m.oy === 'hidden', 'не прокручується: вміст ≤ висоти або overflow-y:hidden (надлишок ' + m.max + ' пт)').toBe(true);
   await ctx.close();
 });
 
@@ -43,5 +43,18 @@ test('S2. закриття клавіатури з розгорнутим бло
   const vis = rows.map(r => r[1]);
   expect(Math.min(...vis), 'видимий верх не вище 8 пт').toBeGreaterThanOrEqual(7);
   for (let i = 1; i < vis.length; i++) expect(vis[i] - vis[i - 1], 'видимий верх лише вниз, кадр ' + i).toBeGreaterThanOrEqual(-1);
+  await ctx.close();
+});
+
+// Rev 2.32.474 (SHEET-FIT, C): розгорнута «Картка» (надлишок > відступу) лишається прокручуваною, але без пружного відскоку; шторка входу не зачеплена.
+test('S3. картка з розгорнутою «Карткою» і клавіатурою: прокрутка лишається, overscroll-behavior-y:none; шторка входу без змін', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await boot(browser); await kbOpen(page);
+  await page.evaluate(() => cddToggleCard()); await page.waitForTimeout(900);
+  await page.evaluate(() => document.getElementById('card-debt-drawer').dispatchEvent(new Event('touchstart', { bubbles: true }))); await page.waitForTimeout(100);
+  const m = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), p = document.getElementById('profile-drawer'); return { max: d.scrollHeight - d.clientHeight, oy: getComputedStyle(d).overflowY, ob: getComputedStyle(d).overscrollBehaviorY, nos: d.classList.contains('sheet-noscroll'), pob: getComputedStyle(p).overscrollBehaviorY }; });
+  expect(m.max, 'розгорнутий блок: є що прокручувати').toBeGreaterThan(16);
+  expect(m.nos).toBe(false); expect(m.oy).toBe('auto'); expect(m.ob).toBe('none');
+  expect(m.pob, 'вхід: лишається contain').toBe('contain');
   await ctx.close();
 });

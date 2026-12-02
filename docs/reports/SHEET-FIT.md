@@ -33,3 +33,6 @@ S1 — `test.fail` у `e2e/sheet-5553.spec.js`, стане звичайним п
 ## Питання до чату
 1. На iPhone відскок пружинить і в шторці без блоку (S1), чи лише з розгорнутою «Карткою»?
 2. Власник тапає в поле нижнього ряду «Картки» чи залишає курсор у «Борзі» й розгортає блок? Від цього залежить D.
+
+## Ревізія 1 (2.32.474): що зроблено
+C: `sheetFitScroll` (index.html біля `kbMotionVar`): надлишок `scrollHeight − clientHeight ≤ 16` → клас `sheet-noscroll` → `overflow-y:hidden` під `html.kb-sheet`. A: `.drawer:has(.ff, .sf-body):not(#profile-drawer){ overscroll-behavior-y:none }`. Перерахунок: після запису `--sheet-max-h` (rAF) і на `touchstart` шторки. S1 зелений, S3 (розгорнута «Картка») підтверджує, що справжня прокрутка лишається. Не робилось: B, верхній зазор 0.

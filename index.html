@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.473">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.473"><link rel="stylesheet" href="./css/app.css?v=2.32.473"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.474">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.474"><link rel="stylesheet" href="./css/app.css?v=2.32.474"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.473</div>
+  <div class="version-footer">Money Tree · Rev 2.32.474</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.473"></script>
-<script src="./js/util-date.js?v=2.32.473"></script>
-<script src="./js/util-safe.js?v=2.32.473"></script>
-<script src="./js/util-misc.js?v=2.32.473"></script>
-<script src="./js/diag.js?v=2.32.473"></script>
-<script src="./js/shell.js?v=2.32.473"></script>
-<script src="./js/structure.js?v=2.32.473"></script>
-<script src="./js/analytics.js?v=2.32.473"></script>
-<script src="./js/payments.js?v=2.32.473"></script>
-<script src="./js/income.js?v=2.32.473"></script>
-<script src="./js/sheets.js?v=2.32.473"></script>
+<script src="./js/util-format.js?v=2.32.474"></script>
+<script src="./js/util-date.js?v=2.32.474"></script>
+<script src="./js/util-safe.js?v=2.32.474"></script>
+<script src="./js/util-misc.js?v=2.32.474"></script>
+<script src="./js/diag.js?v=2.32.474"></script>
+<script src="./js/shell.js?v=2.32.474"></script>
+<script src="./js/structure.js?v=2.32.474"></script>
+<script src="./js/analytics.js?v=2.32.474"></script>
+<script src="./js/payments.js?v=2.32.474"></script>
+<script src="./js/income.js?v=2.32.474"></script>
+<script src="./js/sheets.js?v=2.32.474"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.473';
+const APP_VERSION = '2.32.474';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23479,7 +23479,23 @@ function kbMotionPan(shift, preTop, preSy){
   kbSetLift(kbSheetCurrentLift, shift);
   captureDebugGeometry('pan-comp', { drawerId: kbSheetLabel(kbSheetDrawerEl), panShift: Math.round(shift), during: kbLiftActive, vvTopBefore: preTop, scrollYBefore: preSy }); // Rev 2.32.288 (KB-33, D): during — зсув прийшов, поки триває рух
 }
-function kbMotionVar(name, value){ document.documentElement.style.setProperty(name, value); } // єдина точка запису змінних руху для коду поза модулем
+// Rev 2.32.474 (SHEET-FIT, C): шторка форми з клавіатурою, вміст якої вищий за висоту не більше ніж на нижній відступ (16 пт), не прокручується зовсім (клас sheet-noscroll → overflow-y:hidden лише під html.kb-sheet): раніше 1–24 пт «запасу» вмикали overflow-y:auto, і iOS відтягувала шторку пружним відскоком (MT-1202-9508, S1). Ховається лише відступ, не вміст. Перевірка — після кожного запису --sheet-max-h (rAF) і на touchstart шторки (вміст міг вирости без зміни висоти). Шторку входу не чіпаємо. Ризик: застарілий клас, якщо вміст виріс без touchstart (прокрутка пальцем неможлива лише до першого дотику); альтернатива — ResizeObserver, відкинуто (KB-MAXH).
+const SHEET_FIT_SLACK = 16;
+function sheetFitIsForm(d){ return !!d && d.id !== 'profile-drawer' && !!d.querySelector('.ff, .sf-body'); }
+function sheetFitScroll(d){
+  try{
+    if(!sheetFitIsForm(d)) return;
+    if(!document.documentElement.classList.contains('kb-sheet') || !d.classList.contains('open')){ d.classList.remove('sheet-noscroll'); return; }
+    const over = d.scrollHeight - d.clientHeight;
+    d.classList.toggle('sheet-noscroll', over <= SHEET_FIT_SLACK);
+  }catch(e){}
+}
+function sheetFitSchedule(){
+  if(sheetFitSchedule.raf) return;
+  sheetFitSchedule.raf = requestAnimationFrame(function(){ requestAnimationFrame(function(){ sheetFitSchedule.raf = 0; document.querySelectorAll('.drawer.open').forEach(sheetFitScroll); }); }); // два кадри: max-height встигає застосуватись (рев'ю: проміжний clientHeight)
+}
+document.addEventListener('touchstart', function(e){ const d = e.target && e.target.closest && e.target.closest('.drawer.open'); if(d) sheetFitScroll(d); }, { capture: true, passive: true });
+function kbMotionVar(name, value){ document.documentElement.style.setProperty(name, value); if(name === '--sheet-max-h' && typeof sheetFitSchedule === 'function') sheetFitSchedule(); } // єдина точка запису змінних руху для коду поза модулем
 // Rev 2.32.465 (KB-MAXH, C): свіжа натуральна висота шторки з відкритою клавіатурою. Знімок kbSheetNaturalHeight брався лише при відкритті: після розгортання блоку чи появи рядка він застарівав, --sheet-max-h тримав стару висоту, шторка не росла (вміст прокручувався), а при закритті стрибала. Міряємо без обмеження (inline max-height:none на одну синхронну мить, без малювання), scrollTop зберігаємо (вимір може його обрізати). Викликають точково: foldMotion і cddUi/iddUi (через rAF), без ResizeObserver.
 function kbMeasureNatural(el){
   try{

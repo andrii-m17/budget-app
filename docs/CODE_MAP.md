@@ -87,6 +87,7 @@
 - Прокрутка до поля (Rev 2.32.264): `kbStartFieldScroll` (з `kbPipeAnimate`), `computeFieldScrollTarget`, `kbBezier`, `kbScrollDone`/`kbScrollWaiters`; курсор (`kb-sheet-moving`) знімає `beginSheetMoving.finish` після неї й `getAnimations()`.
 - `kb-geometry` (Rev 2.32.262): `recordKbGeometry('vv-settled')` через 450 мс після зміни висоти клавіатури та `'rest-settled'` після зняття `kb-open`: `sheetTop/Bottom/Height`, `fieldTop/Bottom`, `kbHeightCalc`, `drawerScrollHeight/ClientHeight`, `drawerScrollTop`, `actionsTop/Bottom` (прикріплений блок кнопок, `kbStickyBarOf`, Rev 2.32.263).
 - Діагностика шторок (Rev 2.32.470, SHEET-DIAG): `sheetVisTop`/`sheetScrollDiag` (js/diag.js) додають до `sheet-open`/`sheet-close`/`sheet-anim`/`kb-geometry` поля `drawerVisTop`, `bodyScrollTop/Max`, `deleteTop`; `sheet-anim` (close) — `samplesScroll`, `samplesVisTop`; подія `sheet-scroll` (`onSheetScrollRec`, жест із тишею 150 мс). `drawerTop` лишається розміткою без `clip-path`.
+- Відскок шторок (Rev 2.32.474, SHEET-FIT): `sheetFitScroll`/`sheetFitSchedule` (index.html біля `kbMotionVar`) — `sheet-noscroll` при надлишку ≤ 16 пт; `overscroll-behavior-y:none` для шторок форм (css/app.css після `html.kb-sheet .drawer.open{ overflow-x:hidden`).
 - Тести: `tests/rec-recorder.test.js` (буфер, приватність, частота, частини, черга), `e2e/cloud/rec.spec.js` (звіт частинами на тестовому сервері, офлайн-черга).
 - E2E: `npm run e2e` (WebKit); симулятор `npm run e2e:ios` лише на прямий запит чату.
 

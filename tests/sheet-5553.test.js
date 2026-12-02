@@ -34,3 +34,30 @@ test('SHEET-DIAG: видимий верх додає верхній inset clip-p
   ctx.getComputedStyle = () => ({ clipPath: 'none' });
   assert.equal(ctx.f({ getBoundingClientRect: () => ({ top: 73.4 }) }), 73);
 });
+
+// Rev 2.32.474 (SHEET-FIT, C): відскок шторок форм.
+test('SHEET-FIT: sheetFitScroll — без прокрутки при надлишку ≤ 16, хук у kbMotionVar, вхід виключено, CSS (A)+(C)', () => {
+  const H = require('./extract').readIndexWithCss();
+  assert.match(H, /const SHEET_FIT_SLACK = 16;/);
+  assert.match(H, /d\.id !== 'profile-drawer'/);
+  assert.match(H, /toggle\('sheet-noscroll', over <= SHEET_FIT_SLACK\)/);
+  assert.match(H, /function kbMotionVar\(name, value\)\{[^}]*if\(name === '--sheet-max-h' && typeof sheetFitSchedule === 'function'\) sheetFitSchedule\(\)/);
+  assert.match(H, /html\.kb-sheet \.drawer\.open\.sheet-noscroll\{ overflow-y:hidden; \}/);
+  assert.match(H, /\.drawer:has\(\.ff, \.sf-body\):not\(#profile-drawer\)\{ overscroll-behavior-y:none; \}/);
+});
+
+test('SHEET-FIT: поведінка sheetFitScroll на моку (поріг 16/17, вхід, без kb-sheet, вміст виріс)', () => {
+  const H = require('./extract').readIndexWithCss();
+  const a = H.indexOf('const SHEET_FIT_SLACK'), b = H.indexOf('function sheetFitSchedule');
+  const vm = require('node:vm');
+  const mk = (cls, ctxClasses) => { const set = new Set(cls); return { id: 'x', scrollHeight: 0, clientHeight: 0, classList: { contains: c => set.has(c), remove: c => set.delete(c), toggle: (c, on) => { on ? set.add(c) : set.delete(c); }, _s: set }, querySelector: () => ({}) }; };
+  const root = new Set(['kb-sheet']);
+  const ctx = vm.createContext({ document: { documentElement: { classList: { contains: c => root.has(c) } } } });
+  vm.runInContext(H.slice(a, b) + ';this.fit = sheetFitScroll;', ctx);
+  const d = mk(['open']);
+  d.scrollHeight = 516; d.clientHeight = 500; ctx.fit(d); assert.ok(d.classList._s.has('sheet-noscroll'), '16 → без прокрутки');
+  d.scrollHeight = 517; ctx.fit(d); assert.ok(!d.classList._s.has('sheet-noscroll'), '17 → прокрутка лишається (вміст виріс)');
+  d.scrollHeight = 510; ctx.fit(d); assert.ok(d.classList._s.has('sheet-noscroll'));
+  const p = mk(['open']); p.id = 'profile-drawer'; p.scrollHeight = 501; p.clientHeight = 500; ctx.fit(p); assert.ok(!p.classList._s.has('sheet-noscroll'), 'вхід не чіпаємо');
+  root.delete('kb-sheet'); ctx.fit(d); assert.ok(!d.classList._s.has('sheet-noscroll'), 'без kb-sheet клас знімається');
+});
