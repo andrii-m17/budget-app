@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.463">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.463"><link rel="stylesheet" href="./css/app.css?v=2.32.463"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.464">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.464"><link rel="stylesheet" href="./css/app.css?v=2.32.464"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.463</div>
+  <div class="version-footer">Money Tree · Rev 2.32.464</div>
 </div>
   </div>
 </div>
@@ -1651,17 +1651,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.463"></script>
-<script src="./js/util-date.js?v=2.32.463"></script>
-<script src="./js/util-safe.js?v=2.32.463"></script>
-<script src="./js/util-misc.js?v=2.32.463"></script>
-<script src="./js/diag.js?v=2.32.463"></script>
-<script src="./js/shell.js?v=2.32.463"></script>
-<script src="./js/structure.js?v=2.32.463"></script>
-<script src="./js/analytics.js?v=2.32.463"></script>
-<script src="./js/payments.js?v=2.32.463"></script>
-<script src="./js/income.js?v=2.32.463"></script>
-<script src="./js/sheets.js?v=2.32.463"></script>
+<script src="./js/util-format.js?v=2.32.464"></script>
+<script src="./js/util-date.js?v=2.32.464"></script>
+<script src="./js/util-safe.js?v=2.32.464"></script>
+<script src="./js/util-misc.js?v=2.32.464"></script>
+<script src="./js/diag.js?v=2.32.464"></script>
+<script src="./js/shell.js?v=2.32.464"></script>
+<script src="./js/structure.js?v=2.32.464"></script>
+<script src="./js/analytics.js?v=2.32.464"></script>
+<script src="./js/payments.js?v=2.32.464"></script>
+<script src="./js/income.js?v=2.32.464"></script>
+<script src="./js/sheets.js?v=2.32.464"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6845,7 +6845,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.463';
+const APP_VERSION = '2.32.464';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12260,7 +12260,7 @@ function iddToggleFold(headId){
   const open = iddFoldIsOpen(headId);
   const dec = foldToggleDecision(open, open && headId === 'idd-contract-btn' ? iddInvalidContract() : null);
   if(dec.action === 'stay'){ iddFlash(dec.flash); return; }
-  iddFoldSet(headId, dec.action === 'open');
+  foldMotion(document.getElementById(headId), dec.action === 'open', function(o){ iddFoldSet(headId, o); });
   if(headId === 'idd-cond-btn') ochUpdateCondSummary();
   // з відкритою клавіатурою розкриття не губить поле в фокусі: прокрутка лише «найближче», без зміни логіки шторки/клавіатури
   const a = document.activeElement, drawer = document.getElementById('installment-drawer');
@@ -13103,6 +13103,52 @@ function cddInvalidField(){
   if(dayRaw){ const dd = cddNum('cdd-payday'); if(isNaN(dd) || dd < 1 || dd > 31) return 'cdd-payday'; }
   return null;
 }
+// Rev 2.32.464 (FOLD-SMOOTH, B): плавне розгортання/згортання блоку .fold-head/.fold-body у шторці (звіт MT-1202-5128: смикання й повільність). Було: grid-template-rows 0fr→1fr = перерахунок розмітки на кожному кадрі, а шторка прив'язана до низу, тож верх рухався разом із розміткою. Тепер FLIP: кінцева розмітка застосовується одним кадром, а рух веде WAAPI лише на translate/clip-path/opacity (без перерахунку розмітки): верх шторки їде translate-ом від старого положення до нового, низ лишається (clip-path обрізає зайве знизу), елементи під блоком контр-зсунуті (стоять на місці), тіло блоку проявляється clip-path + opacity; 0,28 с кривою швидкого старту й м'якого завершення cubic-bezier(0.35, 0.45, 0.5, 0.95) (макс. нахил 1,6 проти 3,0 у --kb-ease: шторка не робить кроків > 20 пт за кадр; повільного старту нема). Згортання: розмітка згорнеться після руху (.fold-hold утримує її). Reduced motion, закрита шторка або висота не змінилась (вміст прокручується під клавіатурою) — миттєво. Клавіатурний модуль не змінено: зсув іде властивістю translate, яка накладається на transform підйому. Ризик: clip-path на час руху обрізає тінь шторки з боків (0,28 с). Альтернатива: grid-анімація (було).
+const FOLD_MS = 280;
+function foldMotion(head, open, set){
+  const body = head && head.nextElementSibling, drawer = head && head.closest ? head.closest('.drawer') : null;
+  if(body && typeof body.__foldDone === 'function') body.__foldDone();
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if(!body || !drawer || !drawer.classList.contains('open') || typeof body.animate !== 'function' || reduce){ set(open); return; }
+  let anims = [], raf = 0, rows = [], t0 = 0, below = [];
+  try{
+    const H0 = drawer.getBoundingClientRect().height;
+    set(open);
+    const H1 = drawer.getBoundingClientRect().height;
+    const D = Math.round(Math.abs(H1 - H0) * 10) / 10;
+    if(D < 2){ if(open) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(FOLD_MS * 0.6), easing: 'linear' }); return; }
+    if(!open) body.classList.add('fold-hold');
+    // елементи під блоком (прямі наступні брати на кожному рівні до шторки): стоять на місці
+    for(let n = body; n && n !== drawer; n = n.parentElement){ for(let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s); }
+    const R = parseFloat(getComputedStyle(drawer).borderBottomLeftRadius) || 0;
+    const s0 = open ? D : 0, s1 = open ? 0 : D, ease = 'cubic-bezier(0.35, 0.45, 0.5, 0.95)';
+    const clip = function(s){ return 'inset(0px 0px ' + s + 'px 0px round 0px 0px ' + R + 'px ' + R + 'px)'; };
+    const opt = { duration: FOLD_MS, easing: ease, fill: 'both' };
+    anims.push(drawer.animate([{ translate: '0px ' + s0 + 'px', clipPath: clip(s0) }, { translate: '0px ' + s1 + 'px', clipPath: clip(s1) }], opt));
+    below.forEach(function(el){ anims.push(el.animate([{ translate: '0px ' + (-s0) + 'px' }, { translate: '0px ' + (-s1) + 'px' }], opt)); });
+    anims.push(body.animate([{ clipPath: 'inset(0px 0px ' + s0 + 'px 0px)' }, { clipPath: 'inset(0px 0px ' + s1 + 'px 0px)' }], opt));
+    anims.push(body.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: Math.round(FOLD_MS * 0.6), delay: open ? Math.round(FOLD_MS * 0.2) : 0, easing: 'linear', fill: 'both' }));
+    t0 = performance.now();
+    const tick = function(){ const r = drawer.getBoundingClientRect(); rows.push([Math.round(performance.now() - t0), Math.round(r.top), Math.round(r.height)]); raf = requestAnimationFrame(tick); };
+    tick();
+    let finished = false;
+    const done = function(){
+      if(finished) return; finished = true; body.__foldDone = null; cancelAnimationFrame(raf);
+      if(!open) body.classList.remove('fold-hold'); // розмітка згортається й анімації знімаються в одному кадрі
+      anims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+      try{
+        const gaps = rows.slice(1).map(function(r, i){ return r[0] - rows[i][0]; });
+        const step = Math.max(1, Math.ceil(rows.length / 24));
+        const pick = rows.filter(function(r, i){ return i % step === 0 || i === rows.length - 1; });
+        if(typeof captureDebugGeometry === 'function') captureDebugGeometry('fold-anim', { id: head.id || '', dir: open ? 'open' : 'close', ms: FOLD_MS, frames: rows.length, maxGapMs: gaps.length ? Math.max.apply(null, gaps) : 0, samples: pick.map(function(r){ return [r[0], r[1]]; }), samplesH: pick.map(function(r){ return [r[0], r[2]]; }) });
+      }catch(e){}
+    };
+    body.__foldDone = done;
+    anims[0].onfinish = done;
+  }catch(e){
+    cancelAnimationFrame(raf); anims.forEach(function(a){ try{ a.cancel(); }catch(_){} }); body.classList.remove('fold-hold'); body.__foldDone = null; set(open);
+  }
+}
 function cddSetFold(open){
   const d = cddEl('card-debt-drawer'); d.classList.toggle('cdd-cf-open', !!open);
   cddEl('cdd-cardrow').setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -13112,7 +13158,7 @@ function cddToggleCard(){
   const d = cddEl('card-debt-drawer'), open = d.classList.contains('cdd-cf-open');
   const dec = foldToggleDecision(open, open ? cddInvalidField() : null);
   if(dec.action === 'stay'){ cddFlash(dec.flash); return; }
-  cddSetFold(dec.action === 'open');
+  foldMotion(cddEl('cdd-cardrow'), dec.action === 'open', cddSetFold);
 }
 function cddExpandCard(){ cddSetFold(true); } // збереження: показати поле з помилкою
 // Rev 2.32.463 (FORM-COLLAPSE): тап по заголовку блоку не забирає фокус із поля (клавіатура й курсор лишаються)

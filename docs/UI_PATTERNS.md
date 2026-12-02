@@ -108,6 +108,8 @@ _Виміряно Claude Code в Chrome (CDP), синтетичні дані, б
 
 **Підсумок списку (Rev 2.32.463, LIST-1):** `.card-summary.acct-sum` — заголовок + позначка `.inc-delta`, велика сума, рядок `.acct-sum-foot`, смуга `.acct-sum-bar` 6 пт (`--line`, заповнення `--accent`). Рядок списку: підпис `.cdr-sub` (`.ok` — зелений, warning — прострочено), праворуч сума + «мін. X ₴»/«ще X ₴» або пігулка «Внести».
 
+**Рух згортного блока (Rev 2.32.464, FOLD-SMOOTH):** розмітка змінюється одним кадром, рух — translate/clip-path/opacity (WAAPI) 0,28 с, крива (0.35,0.45,0.5,0.95); згортання: розмітка після руху. Не анімувати висоту/`grid-template-rows`.
+
 ## Діалог підтвердження
 `showConfirmModal(текст, onConfirm, підпис, варіант)`; варіант `danger` для руйнівних дій. Скріншоти: `docs/ui/dialog-390-dark.png`, `docs/ui/dialog-390-light.png`; `docs/ui/dialog-440-dark.png`, `docs/ui/dialog-440-light.png`.
 
