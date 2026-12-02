@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.456">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.456"><link rel="stylesheet" href="./css/app.css?v=2.32.456"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.457">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.457"><link rel="stylesheet" href="./css/app.css?v=2.32.457"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -345,14 +345,22 @@
            відкриває шторку #income-drawer з одним полем суми. Джерела
            фіксовані (INCOME_SOURCES) — без назви/ліміту/видалення в шторці. -->
       <div class="struct-tab-panel" id="acct-tab-panel-data">
-        <div class="card-summary">
-          <div class="card-summary-row">
-            <span class="card-summary-label">Дохід за місяць</span>
-            <span class="card-summary-value" id="income-summary-total">0 ₴</span>
+        <!-- Rev 2.32.457 (OBLIK-INC): картка-підсумок (сума, ▲/▼ % до попереднього місяця, смуга часток джерел, «Внесено N з M»); порожній місяць — «Ще не внесено» і пунктирна смуга. Модель — js/income.js (incomeSummaryModel). -->
+        <div class="card-summary inc-summary" id="income-summary">
+          <div class="inc-sum-top">
+            <span class="card-summary-label" id="income-summary-label">Дохід за місяць</span>
+            <span class="inc-delta hidden" id="income-summary-delta"></span>
           </div>
+          <div class="inc-sum-amount">
+            <span class="card-summary-value inc-sum-big" id="income-summary-total">0 ₴</span>
+            <span class="inc-sum-empty hidden" id="income-summary-empty">Ще не внесено</span>
+          </div>
+          <div class="inc-share" id="income-share" role="img" aria-label="Частки джерел"></div>
+          <div class="inc-sum-foot"><span id="income-summary-count"></span><span id="income-summary-prev"></span></div>
         </div>
-        <div class="section-label" style="margin-top:0;">Доходи</div>
+        <div class="section-label" style="margin-top:0;">Джерела доходу</div>
         <div class="bank-debt-table" id="income-table"></div>
+        <p class="inc-hint">Порожньо означає «ще не внесено», а не 0 ₴.</p>
       </div>
 
       <div class="struct-tab-panel acct-panel hidden" id="acct-tab-panel-debts">
@@ -868,7 +876,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.456</div>
+  <div class="version-footer">Money Tree · Rev 2.32.457</div>
 </div>
   </div>
 </div>
@@ -1598,10 +1606,8 @@
   </div>
 </div>
 
-<!-- ================= Редагування доходу (Drawer, Rev 2.17.0) =================
-     Той самий патерн шторки, що картки/ОЧ вище — джерела доходу фіксовані
-     (INCOME_SOURCES, немає додавання/перейменування/видалення), тому шторка
-     має лише одне поле суми за обраний місяць. -->
+<!-- ================= Дохід (Drawer, Rev 2.17.0; OBLIK-INC Rev 2.32.457) =================
+     Одна шторка для перегляду й внесення. Джерела фіксовані (INCOME_SOURCES). Справжнє значення суми завжди в #ind-amount (у режимі «Додати частину» це X + нове надходження, поле сховане), тож збереження, «Зберегти неактивна без змін» і очищення працюють наявним шляхом. -->
 <div class="drawer-backdrop" id="income-backdrop" onclick="requestCloseSheet('income-drawer','backdrop')" inert></div>
 <div class="drawer" id="income-drawer" role="dialog" aria-label="Дохід" aria-modal="true" inert>
   <div class="drawer-handle" aria-hidden="true"></div>
@@ -1610,16 +1616,28 @@
       <span class="drawer-head-icon" id="ind-icon"></span>
       <div class="drawer-head-text">
         <h2 id="ind-heading">Дохід</h2>
-        <div class="drawer-head-sub">Джерело доходу</div>
+        <div class="drawer-head-sub" id="ind-sub">Дохід за місяць</div>
       </div>
     </div>
     <button class="drawer-close" onclick="requestCloseSheet('income-drawer','close')" aria-label="Закрити"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
-  <div class="field">
+  <div class="inc-field" id="ind-amount-box">
     <label for="ind-amount">Сума</label>
-    <input type="text" inputmode="numeric" class="cdd-amount-input" id="ind-amount" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false">
+    <div class="inc-field-row"><input type="text" inputmode="numeric" class="inc-input" id="ind-amount" placeholder="0" onfocus="unformatAmountFocus(this); incSheetFocusChange()" onblur="formatAmountBlur(this); incSheetFocusChange()" oninput="incSheetInput()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span class="inc-cur" aria-hidden="true">₴</span></div>
   </div>
-  <button type="button" class="submit-btn income pill" onclick="saveIncomeDrawer()">Зберегти</button>
+  <div class="inc-added hidden" id="ind-added-row"><span>Уже внесено</span><span class="mono" id="ind-added-val">0 ₴</span></div>
+  <div class="inc-field hidden" id="ind-add-box">
+    <label for="fldinc2">+ Ще надходження</label>
+    <div class="inc-field-row"><input type="text" inputmode="numeric" class="inc-input" id="fldinc2" placeholder="0" oninput="incAddPartInput()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span class="inc-cur" aria-hidden="true">₴</span></div>
+  </div>
+  <div class="inc-total hidden" id="ind-total-row"><span id="ind-total-label">Разом</span><span class="mono" id="ind-total-val">0 ₴</span></div>
+  <button type="button" class="inc-chip hidden" id="ind-add-part-btn" onclick="incAddPartStart()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Додати частину</button>
+  <div class="inc-chart" id="ind-chart"></div>
+  <div class="inc-actions">
+    <button type="button" class="inc-cancel" id="ind-cancel-btn" onclick="incSheetCancel()">Скасувати</button>
+    <button type="button" class="submit-btn income pill" onclick="saveIncomeDrawer()">Зберегти</button>
+  </div>
+  <button type="button" class="inc-clear hidden" id="ind-clear-btn" onclick="incClearStart()">Очистити дохід</button>
 </div>
 
 <!-- ================= Власний модальний діалог (Rev 2.0.5) =================
@@ -1656,16 +1674,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.456"></script>
-<script src="./js/util-date.js?v=2.32.456"></script>
-<script src="./js/util-safe.js?v=2.32.456"></script>
-<script src="./js/util-misc.js?v=2.32.456"></script>
-<script src="./js/diag.js?v=2.32.456"></script>
-<script src="./js/shell.js?v=2.32.456"></script>
-<script src="./js/structure.js?v=2.32.456"></script>
-<script src="./js/analytics.js?v=2.32.456"></script>
-<script src="./js/payments.js?v=2.32.456"></script>
-<script src="./js/sheets.js?v=2.32.456"></script>
+<script src="./js/util-format.js?v=2.32.457"></script>
+<script src="./js/util-date.js?v=2.32.457"></script>
+<script src="./js/util-safe.js?v=2.32.457"></script>
+<script src="./js/util-misc.js?v=2.32.457"></script>
+<script src="./js/diag.js?v=2.32.457"></script>
+<script src="./js/shell.js?v=2.32.457"></script>
+<script src="./js/structure.js?v=2.32.457"></script>
+<script src="./js/analytics.js?v=2.32.457"></script>
+<script src="./js/payments.js?v=2.32.457"></script>
+<script src="./js/income.js?v=2.32.457"></script>
+<script src="./js/sheets.js?v=2.32.457"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6849,7 +6868,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.456';
+const APP_VERSION = '2.32.457';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -11426,57 +11445,152 @@ function switchAccountingTab(tab, opts){
 // відкриває шторку #income-drawer з одним полем суми — той самий принцип,
 // що populateBankDebtTable()/populateInstallmentTable() вище, лише без
 // назви/ліміту/видалення (джерела не можна додати/перейменувати/прибрати).
+// Rev 2.32.457 (OBLIK-INC): список джерел із підписами порівняння з попереднім місяцем, картка-підсумок і графік «Пів року» в шторці. Чиста логіка — js/income.js; тут лише відображення й збереження (модель даних і шлях збереження не змінено).
+const INC_SOURCE_COLORS = ['var(--color-info)', 'var(--color-accent-purple)', 'var(--color-warning)'];
+function incomeAmountOf(sourceId, ym){
+  const e = activeIncomes().find(function(inc){ return sameIncomeSource(inc.source, sourceId) && monthKey(inc.date) === ym; }); // Rev #30 (6D.43): видалене джерело = «не внесено»
+  return e ? e.amount : null;
+}
 function populateIncomeTable(){
   const el = document.getElementById('income-table');
   if(!el || !selectedMonth) return;
-  const CHEVRON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+  const prevM = incShiftMonth(selectedMonth, -1);
   el.innerHTML = INCOME_SOURCES.map(function(s, i){
-    // Rev #30 (6D.43) — activeIncomes(): видалене джерело доходу мало б показувати 0, не свою стару суму.
-    const existing = activeIncomes().find(function(inc){ return sameIncomeSource(inc.source, s.id) && monthKey(inc.date)===selectedMonth; });
-    const amount = existing ? existing.amount : 0;
-    return `<button type="button" class="card-debt-compact-row" id="income-row-${i}" onclick="openIncomeEditor(${i})" aria-label="${escapeAttr(incomeSourceLabel(s))}, редагувати">
+    const cur = incomeAmountOf(s.id, selectedMonth), prev = incomeAmountOf(s.id, prevM), filled = cur > 0;
+    const sub = incomeRowSub(cur, prev, prevM);
+    const subText = (!filled && s.id === 'other') ? 'Необов\'язково' : (sub.text || 'Ще не внесено');
+    const right = filled ? `<span class="cdr-balance mono">${fmt(cur)}</span>` : `<span class="inc-pill${s.id === 'other' ? ' neutral' : ''}">Внести</span>`;
+    return `<button type="button" class="card-debt-compact-row inc-row" id="income-row-${i}" onclick="openIncomeEditor(${i})" aria-label="${escapeAttr(incomeSourceLabel(s))}, ${filled ? 'редагувати' : 'внести'}">
       <span class="cdr-avatar">${incomeIconHtml(s, 38)}</span>
       <span class="cdr-main">
         <span class="cdr-name">${escapeHtml(incomeSourceLabel(s))}</span>
-        <span class="cdr-sub">Дохід</span>
+        <span class="cdr-sub inc-sub ${sub.tone}">${escapeHtml(subText)}</span>
       </span>
-      <span class="cdr-amounts">
-        <span class="cdr-balance mono">${fmt(amount)}</span>
-      </span>
-      <span class="cdr-chevron" aria-hidden="true">${CHEVRON}</span>
+      <span class="cdr-amounts">${right}</span>
     </button>`;
   }).join('');
   updateIncomeTotal();
+  incSheetDataChanged(); // відкрита шторка: значення оновлюється, якщо його не редагують (другий пристрій)
 }
 function updateIncomeTotal(){
   const el = document.getElementById('income-summary-total');
   if(!el || !selectedMonth) return;
-  let sum = 0;
-  INCOME_SOURCES.forEach(function(s){
-    // Rev #30 (6D.43) — activeIncomes(): видалене джерело не мало б рахуватись у сумі.
-    const existing = activeIncomes().find(function(inc){ return sameIncomeSource(inc.source, s.id) && monthKey(inc.date)===selectedMonth; });
-    if(existing) sum += existing.amount;
-  });
+  const prevM = incShiftMonth(selectedMonth, -1);
+  const m = incomeSummaryModel(INCOME_SOURCES.map(function(s){ return { cur: incomeAmountOf(s.id, selectedMonth), prev: incomeAmountOf(s.id, prevM) }; }));
+  const monthName = UA_MONTHS[+selectedMonth.slice(5, 7) - 1] || '';
+  document.getElementById('income-summary-label').textContent = 'Дохід за ' + monthName;
+  const empty = m.total <= 0;
+  el.classList.toggle('hidden', empty);
+  document.getElementById('income-summary-empty').classList.toggle('hidden', !empty);
+  const dEl = document.getElementById('income-summary-delta');
+  if(empty){ dEl.className = 'inc-delta'; dEl.textContent = '0 з ' + m.count + ' джерел'; }
+  else if(m.delta){ dEl.className = 'inc-delta ' + (m.delta.dir === 'up' ? 'up' : 'flat'); dEl.textContent = (m.delta.dir === 'up' ? '▲ ' : (m.delta.dir === 'down' ? '▼ ' : '')) + incFmt(Math.abs(m.delta.pct)) + ' % до ' + incMonthGen(prevM); }
+  else dEl.className = 'inc-delta hidden';
+  const share = document.getElementById('income-share');
+  share.classList.toggle('empty', empty);
+  share.innerHTML = empty ? '' : m.shares.map(function(p, i){ return p > 0 ? `<span style="flex:${p};background:${INC_SOURCE_COLORS[i] || INC_SOURCE_COLORS[0]}"></span>` : ''; }).join('');
+  share.setAttribute('aria-label', empty ? 'Нічого не внесено' : 'Частки джерел: ' + m.shares.filter(function(p){ return p > 0; }).join(', ') + ' %');
+  document.getElementById('income-summary-count').textContent = empty ? '' : 'Внесено ' + m.filled + ' з ' + m.count + ' джерел';
+  document.getElementById('income-summary-prev').textContent = m.prevTotal > 0 ? (empty ? 'У ' : 'у ') + incMonthLoc(prevM) + ' ' + fmt(m.prevTotal) : '';
+  const sum = m.total;
   el.textContent = fmt(sum);
   setDashFinal('income-summary-total', sum); // Rev 2.29.0 (A): data-final для лічильника «Обліку»
 }
 let editingIncomeIdx = -1;
+// Стан відкритої шторки: mode 'view' (перегляд/редагування суми) | 'add' (додати частину); saved — сума, що зараз у даних (0 = не внесено); shown — значення, яке шторка показала останнім (для оновлення з іншого пристрою).
+const incSheet = { mode: 'view', saved: 0, shown: 0 };
+function incSheetOpen(){ const d = document.getElementById('income-drawer'); return !!d && d.classList.contains('open'); }
+function incFieldValue(){ // число з поля суми: null — порожньо; NaN — некоректно
+  const raw = (document.getElementById('ind-amount').value || '').trim();
+  if(raw === '') return null;
+  const r = normalizeAmount(raw, { allowZero: true });
+  return r.ok ? r.value : NaN;
+}
+function incSheetChartInit(){
+  const s = INCOME_SOURCES[editingIncomeIdx];
+  if(!s) return;
+  const series = incomeSeries(function(ym){ return incomeAmountOf(s.id, ym); }, selectedMonth, 6);
+  incSheet.series = series;
+  const chartEl = document.getElementById('ind-chart');
+  chartEl.style.setProperty('--inc-c', s.fg); chartEl.style.setProperty('--inc-cb', s.bg); // колір графіка = колір іконки джерела
+  incSheetChartRender(false);
+}
+function incSheetChartRender(patch){
+  const box = document.getElementById('ind-chart');
+  if(!box || !incSheet.series) return;
+  let v = incFieldValue();
+  if(incSheet.mode === 'add') v = Number(String(document.getElementById('ind-amount').value).replace(/\D/g, '')) || null;
+  const model = incomeChartModel(incSheet.series, v > 0 ? v : null);
+  if(!model.hasHistory){ box.innerHTML = '<div class="inc-chart-empty">Історія з\'явиться з наступного місяця</div>'; return; }
+  const headCls = 'inc-ch-delta ' + (model.head.tone === 'up' ? 'up' : '');
+  if(patch && box.querySelector('.inc-bars')){
+    box.querySelector('.inc-ch-delta').className = headCls; box.querySelector('.inc-ch-delta').textContent = model.head.text;
+    box.querySelectorAll('.inc-col').forEach(function(col, i){
+      const b = model.bars[i]; if(!b) return;
+      col.querySelector('.inc-bar').style.height = b.h + 'px';
+      col.querySelector('.inc-bar').classList.toggle('ph', b.current && b.empty);
+      col.querySelector('.inc-col-val').textContent = b.current ? (b.empty ? '—' : incFmt(b.amount)) : '';
+    });
+    const line = box.querySelector('.inc-avg-line'), lbl = box.querySelector('.inc-avg-lbl');
+    if(model.avg){ line.style.bottom = (model.avgH - 1) + 'px'; lbl.style.bottom = (model.avgH + 2) + 'px'; lbl.textContent = 'сер. ' + incFmt(model.avg); line.hidden = lbl.hidden = false; } else line.hidden = lbl.hidden = true;
+    return;
+  }
+  const cols = model.bars.map(function(b){
+    return `<div class="inc-col"><span class="inc-col-val mono">${b.current ? (b.empty ? '—' : incFmt(b.amount)) : ''}</span><div class="inc-bar${b.current ? ' cur' : ''}${b.current && b.empty ? ' ph' : ''}" style="height:${b.h}px"></div></div>`;
+  }).join('');
+  const months = model.bars.map(function(b){ return `<span${b.current ? ' class="cur"' : ''}>${escapeHtml(incMonthShort(b.month))}</span>`; }).join('');
+  box.innerHTML = `<div class="inc-chart-head"><span>Пів року</span><span class="${headCls}">${escapeHtml(model.head.text)}</span></div>
+    <div class="inc-bars" role="img" aria-label="Дохід за 6 місяців">
+      <div class="inc-avg-line"${model.avg ? '' : ' hidden'} style="bottom:${Math.max(0, model.avgH - 1)}px"></div><span class="inc-avg-lbl mono"${model.avg ? '' : ' hidden'} style="bottom:${model.avgH + 2}px">${model.avg ? 'сер. ' + incFmt(model.avg) : ''}</span>
+      <div class="inc-bars-grid">${cols}</div>
+    </div>
+    <div class="inc-months">${months}</div>`;
+}
+function incSheetUi(){ // видимість елементів за станом
+  const add = incSheet.mode === 'add';
+  const input = document.getElementById('ind-amount');
+  const focused = document.activeElement === input;
+  const v = incFieldValue();
+  const dirty = !add && ((v === null ? 0 : v) !== incSheet.saved);
+  document.getElementById('ind-amount-box').classList.toggle('hidden', add);
+  document.getElementById('ind-added-row').classList.toggle('hidden', !add);
+  document.getElementById('ind-add-box').classList.toggle('hidden', !add);
+  document.getElementById('ind-total-row').classList.toggle('hidden', !add);
+  document.getElementById('ind-add-part-btn').classList.toggle('hidden', add || !(incSheet.saved > 0) || focused || dirty); // лише в перегляді, коли сума вже збережена
+  document.getElementById('ind-clear-btn').classList.toggle('hidden', add || !(incSheet.saved > 0) || focused || dirty); // як і «Додати частину»: лише в перегляді (з клавіатурою компоновка вміщається над нею без прокрутки)
+  document.getElementById('ind-chart').classList.toggle('hidden', add); // у режимі «Додати частину» графіка нема (макет)
+}
+function incSheetFocusChange(){ setTimeout(function(){ incSheetUi(); incSheetDataChanged(); }, 0); } // після blur перевіряємо, чи дані змінились, поки поле було у фокусі (другий пристрій)
+function incSheetInput(){ incSheetUi(); incSheetChartRender(true); }
+function incFocusField(el){
+  const drawer = document.getElementById('income-drawer');
+  try{ if(typeof window.kbAutofocusOpen === 'function' && window.kbAutofocusOpen(drawer, el)) return; }catch(e){}
+  try{ el.focus({ preventScroll: true }); }catch(e){ el.focus(); }
+}
 function openIncomeEditor(i){
   const s = INCOME_SOURCES[i];
   if(!s || !selectedMonth) return;
   editingIncomeIdx = i;
   lastFocusedBeforeDialog = document.activeElement;
   // Rev #30 (6D.43) — activeIncomes(): видалене джерело має відкриватись порожнім, як ніколи не введене.
-  const existing = activeIncomes().find(function(inc){ return sameIncomeSource(inc.source, s.id) && monthKey(inc.date)===selectedMonth; });
+  const existing = incomeAmountOf(s.id, selectedMonth);
+  incSheet.mode = 'view'; incSheet.saved = existing > 0 ? existing : 0; incSheet.shown = incSheet.saved;
   document.getElementById('ind-icon').innerHTML = incomeIconHtml(s, 34);
   document.getElementById('ind-heading').textContent = incomeSourceLabel(s);
-  document.getElementById('ind-amount').value = existing ? formatThousands(existing.amount) : '';
+  document.getElementById('ind-sub').textContent = 'Дохід за ' + (UA_MONTHS[+selectedMonth.slice(5, 7) - 1] || '') + ' ' + selectedMonth.slice(0, 4);
+  document.getElementById('ind-clear-btn').textContent = 'Очистити дохід за ' + (UA_MONTHS[+selectedMonth.slice(5, 7) - 1] || '');
+  document.getElementById('ind-amount').value = existing ? formatThousands(existing) : '';
+  document.getElementById('fldinc2').value = '';
   beginSaveGate('income', false); // Rev 2.32.144 (SAVE-DIRTY): початкове значення для «Зберегти»
+  incSheetChartInit();
+  incSheetUi();
   document.getElementById('income-backdrop').removeAttribute('inert');
   document.getElementById('income-drawer').removeAttribute('inert');
   document.getElementById('income-backdrop').classList.add('open');
   document.getElementById('income-drawer').classList.add('open');
-  focusFirstIn(document.getElementById('income-drawer'));
+  // Рішення OBLIK-INC: доходу за місяць немає → фокус у полі суми (внесення); дохід є → перегляд без фокуса (контейнер), тап по полю — редагування. Через наявний kbAutofocusOpen (KB-39), клавіатурний модуль не змінено.
+  if(existing > 0) focusFirstIn(document.getElementById('income-drawer'));
+  else incFocusField(document.getElementById('ind-amount'));
   lockBackgroundScroll();
 }
 function closeIncomeEditor(){
@@ -11490,10 +11604,79 @@ function closeIncomeEditor(){
   restoreFocus();
   if(wasOpen) unlockBackgroundScroll();
 }
+// «Скасувати»: у режимі «Додати частину» — назад до перегляду без запису; інакше закриття з «Скасувати зміни?» за наявності незбережених змін (requestCloseSheet).
+function incSheetCancel(){
+  if(incSheet.mode === 'add'){ incAddPartCancel(); return; }
+  requestCloseSheet('income-drawer', 'cancel');
+}
+function incAddPartStart(){
+  if(!(incSheet.saved > 0)) return;
+  incSheet.mode = 'add';
+  const f = document.getElementById('fldinc2'); f.value = '';
+  document.getElementById('ind-amount').value = formatThousands(incSheet.saved);
+  document.getElementById('ind-added-val').textContent = fmt(incSheet.saved);
+  document.getElementById('ind-total-label').textContent = 'Разом за ' + (UA_MONTHS[+selectedMonth.slice(5, 7) - 1] || '');
+  document.getElementById('ind-total-val').textContent = fmt(incSheet.saved);
+  incSheetUi(); incSheetChartRender(true); refreshSaveGates();
+  incFocusField(f);
+}
+function incAddPartInput(){
+  const raw = (document.getElementById('fldinc2').value || '').trim();
+  const r = raw === '' ? { ok: true, value: 0 } : normalizeAmount(raw, { allowZero: true });
+  const added = r.ok ? r.value : 0;
+  const total = incomeTotalWith(incSheet.saved, added);
+  document.getElementById('ind-amount').value = formatThousands(total); // справжнє значення для збереження: X + нове надходження
+  document.getElementById('ind-total-val').textContent = fmt(total);
+  incSheetChartRender(true); refreshSaveGates();
+}
+function incAddPartCancel(){
+  incSheet.mode = 'view';
+  document.getElementById('fldinc2').value = '';
+  document.getElementById('ind-amount').value = incSheet.saved > 0 ? formatThousands(incSheet.saved) : '';
+  try{ document.activeElement && document.activeElement.blur(); }catch(e){}
+  incSheetUi(); incSheetChartRender(true); refreshSaveGates();
+}
+// «Очистити дохід за <місяць>»: підтвердження, далі наявний шлях (порожня сума = м'яке видалення; повертається з «Видалених даних»).
+function incClearStart(){
+  if(!(incSheet.saved > 0)) return;
+  const monthName = UA_MONTHS[+selectedMonth.slice(5, 7) - 1] || '';
+  showConfirmModal('Очистити дохід за ' + monthName + '?', async function(){
+    document.getElementById('ind-amount').value = '';
+    await saveIncomeDrawer();
+  }, 'Очистити');
+}
+// Дані змінились (синхронізація з іншого пристрою) при відкритій шторці: якщо суму не редагують — оновлюємо; якщо редагують — лишаємо як є.
+function incSheetDataChanged(){
+  if(!incSheetOpen() || editingIncomeIdx < 0) return;
+  const s = INCOME_SOURCES[editingIncomeIdx]; if(!s) return;
+  if(incSheet.mode === 'add'){ // «Додати частину»: «Уже внесено» оновлюється з даних, «Разом» перераховується від нового надходження
+    const nowAdd = incomeAmountOf(s.id, selectedMonth); incSheet.saved = nowAdd > 0 ? nowAdd : 0;
+    document.getElementById('ind-added-val').textContent = fmt(incSheet.saved); incAddPartInput();
+    return;
+  }
+  const now = incomeAmountOf(s.id, selectedMonth), nowN = now > 0 ? now : 0;
+  const input = document.getElementById('ind-amount');
+  const v = incFieldValue(), cur = v === null ? 0 : v;
+  const untouched = document.activeElement !== input && cur === incSheet.shown;
+  incSheet.saved = nowN; // збережене в даних завжди актуальне (для «Додати частину» і «Очистити»)
+  if(untouched && nowN !== incSheet.shown){
+    incSheet.shown = nowN;
+    input.value = nowN ? formatThousands(nowN) : '';
+    beginSaveGate('income', false);
+  }
+  const series = incomeSeries(function(ym){ return incomeAmountOf(s.id, ym); }, selectedMonth, 6);
+  incSheet.series = series;
+  incSheetUi(); incSheetChartRender(false);
+}
 async function saveIncomeDrawer(){
   const s = INCOME_SOURCES[editingIncomeIdx];
   if(!s || !selectedMonth) return;
   const raw = document.getElementById('ind-amount').value.trim();
+  // Rev 2.32.457 (OBLIK-INC): некоректний ввід (від'ємне, завелике, не число) НЕ очищає дохід — показуємо причину й лишаємо шторку (раніше NaN вважався «порожнім» і м'яко видаляв запис).
+  if(raw !== ''){
+    const chk = normalizeAmount(raw, { allowZero: true });
+    if(!chk.ok){ showTextToast(chk.error, 'error'); flashField(incSheet.mode === 'add' ? 'fldinc2' : 'ind-amount'); return; }
+  }
   const amount = parseAmount(raw);
   // Природний ключ запису — джерело+місяць (як в Excel: одна колонка = одне
   // число на місяць), тому це UPSERT, а не додавання нового запису щоразу.
@@ -11543,7 +11726,7 @@ async function saveIncomeDrawer(){
   if(pushedRecord) pushIncomeRecordPilot(pushedRecord);
   closeIncomeEditor();
   renderAll();
-  showToast({ kind: 'success', title: 'Збережено' }); // Rev 2.32.413 (FIX-1119 п.8): стандартний тост TOAST-1 (зверху, з анімацією) замість дрібного «Збережено» внизу шторки
+  showToast({ kind: 'success', title: 'Збережено' }); // Rev 2.32.413 (FIX-1119 п.8): стандартний тост TOAST-1 (зверху, з анімацією) замість дрібного «Збережено» �
 }
 function flashField(id){ const el=document.getElementById(id); el.style.borderColor='var(--color-error)'; setTimeout(()=>{el.style.borderColor='';},900); }
 

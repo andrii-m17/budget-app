@@ -6,7 +6,7 @@
 //
 // Версію кешу треба піднімати руками при кожному релізі HTML-файлу —
 // інакше стара закешована версія може пережити оновлення на сервері.
-const CACHE_NAME = 'budget-app-v2.32.456';
+const CACHE_NAME = 'budget-app-v2.32.457';
 // Rev 2.32.453 (OFF-1): бібліотека SheetJS (0,9 МБ) — в окремому кеші, ім'я містить версію: звичайний реліз застосунку його НЕ чіпає (activate нижче лишає лише CACHE_NAME і VENDOR_CACHE), зміна версії бібліотеки дає нове ім'я, а старі budget-vendor-* видаляються.
 const VENDOR_CACHE = 'budget-vendor-xlsx-0.18.5';
 const VENDOR_XLSX_URL = './vendor/xlsx-0.18.5.full.min.js';
@@ -27,6 +27,7 @@ const APP_SHELL = [
   './js/structure.js', // Rev 2.32.346 (STRUCT-3)
   './js/analytics.js', // Rev 2.32.348 (STRUCT-3)
   './js/payments.js', // Rev 2.32.350 (STRUCT-3)
+  './js/income.js', // Rev 2.32.457 (OBLIK-INC): чисті функції «Доходів»
   './js/sheets.js', // Rev 2.32.370 (DS-4a0)
   './css/fonts.css', // Rev 2.32.453 (OFF-1): шрифти власні, офлайн-старт без Google Fonts
   './vendor/fonts/inter-cyrillic.woff2',

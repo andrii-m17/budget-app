@@ -71,7 +71,8 @@ test('експорт Excel: колонка «Джерело» — підпис (
   assert.ok(SRC.includes("'Джерело': incomeSourceDisplay(e.source)"));
 });
 test('джерело: усі порівняння через sameIncomeSource; пошук місячного запису в редакторі/переліку теж; показ через incomeSourceDisplay/incomeSourceLabel; новий дохід пишеться id', () => {
-  assert.equal((SRC.match(/sameIncomeSource\(inc\.source, s\.id\) && monthKey\(inc\.date\)===selectedMonth/g) || []).length, 4);
+  assert.equal((SRC.match(/sameIncomeSource\(inc\.source, s\.id\) && monthKey\(inc\.date\)===selectedMonth/g) || []).length, 1); // збереження (upsert); Rev 2.32.457 (OBLIK-INC): читання — через incomeAmountOf
+  assert.equal((SRC.match(/sameIncomeSource\(inc\.source, sourceId\) && monthKey\(inc\.date\) === ym/g) || []).length, 1);
   assert.ok(!/inc\.source===s\.(key|id)/.test(SRC) && !/inc\.source===c\.source/.test(SRC), 'прямих порівнянь не лишилось');
   assert.ok(SRC.includes("sameIncomeSource(i.source, rec.source)"), 'відновлення з копії');
   ['label: incomeSourceDisplay(inc.source)', "kind==='income' ? incomeSourceDisplay(rec.source)", "title: incomeSourceDisplay(e.source)", "incomeSourceDisplay(rec.source), rec.amount"].forEach(x => assert.ok(SRC.includes(x), x));
