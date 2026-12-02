@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.462">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.462"><link rel="stylesheet" href="./css/app.css?v=2.32.462"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.463">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.463"><link rel="stylesheet" href="./css/app.css?v=2.32.463"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -370,15 +370,15 @@
              з повним редагуванням (назва/ліміт/борг/мін.платіж/чекбокс/
              видалення) — там же й підтвердження (Зберегти), без окремого
              глобального "Зберегти борги". -->
-        <div class="card-summary">
-          <div class="card-summary-row">
+        <!-- Rev 2.32.463 (LIST-1): підсумок «Борги» і «ОЧ» однакової будови: заголовок + позначка «N з M», велика сума, рядок «X з Y ₴» і смуга X/Y. -->
+        <div class="card-summary inc-summary acct-sum" id="card-debt-summary">
+          <div class="inc-sum-top">
             <span class="card-summary-label">Загальний борг</span>
-            <span class="card-summary-value" id="card-debt-summary-balance">0 ₴</span>
+            <span class="inc-delta" id="card-debt-summary-count"></span>
           </div>
-          <div class="card-summary-row">
-            <span class="card-summary-label">Разом мін. платіж</span>
-            <span class="card-summary-value warn" id="card-debt-summary-minpay">0 ₴</span>
-          </div>
+          <div class="inc-sum-amount"><span class="card-summary-value inc-sum-big" id="card-debt-summary-balance">0 ₴</span></div>
+          <div class="acct-sum-foot" id="card-debt-summary-minpay"></div>
+          <div class="acct-sum-bar" aria-hidden="true"><i id="card-debt-summary-bar"></i></div>
         </div>
         <div class="section-label" style="margin-top:0;">Борги по картках</div>
         <div class="bank-debt-table" id="bank-debt-table"></div>
@@ -389,15 +389,14 @@
         <!-- Rev 2.16.6 — той самий компактний список + шторка, що Борги по
              картках (Rev 2.16.5): підсумкова картка (Разом ОЧ + Разом на
              місяць) над списком, тап відкриває #installment-drawer. -->
-        <div class="card-summary">
-          <div class="card-summary-row">
-            <span class="card-summary-label">Разом ОЧ</span>
-            <span class="card-summary-value" id="installment-balance-total-value">0 ₴</span>
+        <div class="card-summary inc-summary acct-sum" id="installment-summary">
+          <div class="inc-sum-top">
+            <span class="card-summary-label">Загальний залишок ОЧ</span>
+            <span class="inc-delta" id="installment-summary-count"></span>
           </div>
-          <div class="card-summary-row">
-            <span class="card-summary-label">Разом на місяць</span>
-            <span class="card-summary-value warn" id="installment-total-value">0 ₴</span>
-          </div>
+          <div class="inc-sum-amount"><span class="card-summary-value inc-sum-big" id="installment-balance-total-value">0 ₴</span></div>
+          <div class="acct-sum-foot" id="installment-summary-pay"></div>
+          <div class="acct-sum-bar" aria-hidden="true"><i id="installment-summary-bar"></i></div>
         </div>
         <div class="section-label" style="margin-top:0;">Оплати частинами (ОЧ)</div>
         <div class="bank-debt-table" id="installment-table"></div>
@@ -876,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.462</div>
+  <div class="version-footer">Money Tree · Rev 2.32.463</div>
 </div>
   </div>
 </div>
@@ -1526,7 +1525,7 @@
 <div class="drawer-backdrop" id="installment-backdrop" onclick="requestCloseSheet('installment-drawer','backdrop')" inert></div>
 <div class="drawer idd-mode-edit" id="installment-drawer" role="dialog" aria-label="ОЧ" aria-modal="true" inert>
   <div class="drawer-handle" aria-hidden="true"></div>
-  <!-- Rev 2.32.462 (FORM-2): одна шторка для створення й редагування ОЧ (стандарт форм FORM-1: без «×», поля з підписом усередині, «Скасувати»/«Зберегти», «Видалити ОЧ» під кнопками). Існуюча ОЧ: шапка з «N з M платежів», смуга прогресу, блок місяця («Оплатити» / «✓ Сплачено»), згортні «Договір» і «Умови» (спільний .fold-head/.fold-body з FORM-COLLAPSE). Створення: поля договору розгорнуті без заголовка, підсумок графіка, «Умови» згорнуті. Ідентифікатори полів без змін. -->
+  <!-- Rev 2.32.463 (FORM-2): одна шторка для створення й редагування ОЧ (стандарт форм FORM-1: без «×», поля з підписом усередині, «Скасувати»/«Зберегти», «Видалити ОЧ» під кнопками). Існуюча ОЧ: шапка з «N з M платежів», смуга прогресу, блок місяця («Оплатити» / «✓ Сплачено»), згортні «Договір» і «Умови» (спільний .fold-head/.fold-body з FORM-COLLAPSE). Створення: поля договору розгорнуті без заголовка, підсумок графіка, «Умови» згорнуті. Ідентифікатори полів без змін. -->
   <div class="drawer-head">
     <div class="drawer-head-main">
       <span class="drawer-head-icon" id="idd-icon"></span>
@@ -1652,17 +1651,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.462"></script>
-<script src="./js/util-date.js?v=2.32.462"></script>
-<script src="./js/util-safe.js?v=2.32.462"></script>
-<script src="./js/util-misc.js?v=2.32.462"></script>
-<script src="./js/diag.js?v=2.32.462"></script>
-<script src="./js/shell.js?v=2.32.462"></script>
-<script src="./js/structure.js?v=2.32.462"></script>
-<script src="./js/analytics.js?v=2.32.462"></script>
-<script src="./js/payments.js?v=2.32.462"></script>
-<script src="./js/income.js?v=2.32.462"></script>
-<script src="./js/sheets.js?v=2.32.462"></script>
+<script src="./js/util-format.js?v=2.32.463"></script>
+<script src="./js/util-date.js?v=2.32.463"></script>
+<script src="./js/util-safe.js?v=2.32.463"></script>
+<script src="./js/util-misc.js?v=2.32.463"></script>
+<script src="./js/diag.js?v=2.32.463"></script>
+<script src="./js/shell.js?v=2.32.463"></script>
+<script src="./js/structure.js?v=2.32.463"></script>
+<script src="./js/analytics.js?v=2.32.463"></script>
+<script src="./js/payments.js?v=2.32.463"></script>
+<script src="./js/income.js?v=2.32.463"></script>
+<script src="./js/sheets.js?v=2.32.463"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6846,7 +6845,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.462';
+const APP_VERSION = '2.32.463';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12034,6 +12033,37 @@ function confirmDeleteRecord(kind, id){
 // Rev 2.16.5): dirtyInstallmentRows/markInstallmentDirty/hasUnsavedAccountingChanges
 // прибрані — редагування живе ізольовано в шторці #installment-drawer, список
 // більше не має інлайн-полів, які можна лишити "напівзаповненими".
+// Rev 2.32.463 (LIST-1): одна модель рядка ОЧ для списку й підсумку (раніше обчислення жило лише в рядку); формули — ті самі, що були
+function instRowModel(acc, month){
+  const name = acc.name;
+  const existing = activeDebts().find(function(d){ return d.name === name && d.kind === 'installment' && d.month === month; });
+  const resolved = resolveInstallmentFact(name, month, existing);
+  const linkedSum = linkedExpensesSum(name, month);
+  const lastRec = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === name && monthKey2(d.month) <= month && d.monthlyPayment > 0; }).sort(function(a, b){ return monthKey2(a.month).localeCompare(monthKey2(b.month)); }).pop();
+  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, month) });
+  const pst = installmentPaymentState({ linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: month, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
+  const pview = installmentStateView(pst);
+  const paidOff = installmentPaidOffOffer(name, month);
+  const before = installmentBalanceBefore(name, month);
+  const num = before == null ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc));
+  return { balance: resolved.balance, pay: resolved.pay != null ? resolved.pay : 0, pst: pst, pview: pview, paid: pview.badge === 'check', paidOff: paidOff, num: num };
+}
+function updateInstallmentSummary(){
+  const balEl = document.getElementById('installment-balance-total-value');
+  if(!balEl || !selectedMonth) return;
+  const items = [];
+  installmentAccounts.forEach(function(acc){
+    if(!isInstallmentVisibleForMonth(acc, selectedMonth)) return;
+    const m = instRowModel(acc, selectedMonth);
+    items.push({ active: !m.paidOff, paid: m.paid, pay: m.pay, balance: m.balance });
+  });
+  const t = installmentListTotals(items);
+  if(items.length && !t.known){ balEl.textContent = '—'; setDashFinal('installment-balance-total-value', null); }
+  else { balEl.textContent = fmt(t.balance); setDashFinal('installment-balance-total-value', t.balance); }
+  document.getElementById('installment-summary-count').textContent = 'сплачено ' + t.paidN + ' з ' + t.count;
+  document.getElementById('installment-summary-pay').textContent = 'Платежі за ' + listMonthWord(selectedMonth) + ' ' + formatThousands(t.payDone) + ' з ' + fmt(t.payAll) + ' сплачено';
+  document.getElementById('installment-summary-bar').style.setProperty('--p', String(Math.round(t.frac * 100)));
+}
 function populateInstallmentTable(){
   const el = document.getElementById('installment-table');
   if(!el || !selectedMonth) return;
@@ -12052,40 +12082,23 @@ function populateInstallmentTable(){
     el.innerHTML = emptyStateHtml('installment'); // Rev 2.32.139 (EMPTY-1): замість «Ще немає жодної ОЧ…»
     updateInstallmentTotal();
     updateInstallmentBalanceTotal();
+    updateInstallmentSummary();
     return;
   }
   const CHEVRON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
   const CHECK = `<svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
   el.innerHTML = visible.map(function(x){
     const acc = x.acc, i = x.i, name = acc.name;
-    // Rev #30 (6D.44) — activeDebts(): tombstoned факт цього місяця має показувати оцінку (est), не свій застарілий баланс.
-    const existing = activeDebts().find(function(d){ return d.name===name && d.kind==='installment' && d.month===selectedMonth; });
-    // Rev 2.22.75 (6D.148) — resolveInstallmentFact(): прив'язана витрата
-    // цього місяця тепер пріоритетна над existing (докоментар над самою
-    // функцією вище).
-    const resolved = resolveInstallmentFact(name, selectedMonth, existing);
-    const balance = resolved.balance; // Rev 2.32.125 (BUG-OCH): null = залишок невідомий → «—», не «0 ₴»
-    const payment = resolved.pay != null ? resolved.pay : 0;
-    // Rev 2.17.0 — "оплата цього місяця внесена" для ОЧ визначається
-    // автоматично (без ручного чекбоксу, як у карток): наявність витрати,
-    // прив'язаної до цієї ОЧ саме в обраному місяці (linkedExpensesSum), той
-    // самий сигнал, що вже підказка "Прив'язана витрата" в шторці нижче.
-    // Rev 2.32.149: історія 6D.102 («частково внесено» за порівнянням із типовим платежем) скасована, див. нижче.
-    const linkedSum = linkedExpensesSum(name, selectedMonth);
-    // Rev 2.32.149 (OCH-WARN): «!» (жовтий бейдж + помаранчевий «Платіж …») при внесеному платежі, меншому за типовий, прибрано: введений платіж реальний, відхилення від звичного не проблема. Тепер будь-яка прив'язана витрата за місяць = внесено (галочка). typicalMonthlyPayment тут більше не потрібен; його формули (оцінка залишку, «Найближчі платежі») не змінено. Справжнє попередження «не внесено після дати» у цьому рядку ніколи не існувало (немає бейджа), нового не додаємо.
-    // Rev 2.32.151 (OCH-STATE): ✓ / ½ / «скоро» / «!» за сумою прив'язаних витрат і ОЧІКУВАНИМ платежем (див. installmentPaymentState); замість «будь-яка витрата = ✓» (Rev 2.32.149).
-    const lastRec = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === name && monthKey2(d.month) <= selectedMonth && d.monthlyPayment > 0; }).sort(function(a, b){ return monthKey2(a.month).localeCompare(monthKey2(b.month)); }).pop();
-    const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, selectedMonth) }); // Rev 2.32.164 (OCH-CHAIN): обчислений ланцюжок, а не останній запис
-    const pst = installmentPaymentState({ linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: selectedMonth, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
-    const pview = installmentStateView(pst);
-    const paid = pview.badge === 'check';
+    const rm = instRowModel(acc, selectedMonth); // Rev 2.32.463 (LIST-1): та сама логіка, що була тут, винесена в instRowModel
+    const balance = rm.balance; // Rev 2.32.125 (BUG-OCH): null = залишок невідомий
+    const payment = rm.pay;
+    const pview = rm.pview, paid = rm.paid, paidOff = rm.paidOff;
     const BADGE_TITLES = { half: 'Частково внесено', bang: 'Платіж прострочено' };
     const paidBadge = pview.badge === 'check' ? `<span class="cdr-paid-badge" aria-hidden="true">${CHECK}</span>`
       : pview.badge === 'half' ? installmentProgressRingHtml(pview.frac, pview.text || BADGE_TITLES.half) // Rev 2.32.155: кільце замість «½»
       : pview.badge === 'bang' ? `<span class="cdr-paid-badge bang" role="img" aria-label="${BADGE_TITLES.bang}">${INSTALLMENT_BANG_SVG}</span>` : '';
-    const dueSub = acc.dueDay ? ` · до ${acc.dueDay} числа` : '';
-    const paidOff = installmentPaidOffOffer(name, selectedMonth); // Rev 2.32.441 (OCH-CLOSE): стан із ланцюжка й записів боргу; у місяцях до останнього платежу підпису нема; Rev 2.32.69: тихий підпис «Погашено · Приховати з …» (тап відкриває діалог)
-    const subHtml = paidOff ? `<span class="cdr-sub"><span class="cdr-paidoff" role="button" tabindex="0" data-paidoff="${i}" onclick="event.stopPropagation(); offerHidePaidOffInstallment(installmentAccounts[${i}].name)">Закрито · Приховати з ${escapeHtml(paidOff.label)}</span></span>` : `<span class="cdr-sub${pview.accent ? ' warn' : ''}">${pview.text ? escapeHtml(pview.text) : 'Оплата частинами' + dueSub}</span>`; // Rev 2.32.151: підпис стану замінює «Оплата частинами · до N числа» (один рядок)
+    const rsub = installmentRowSub({ paid: paid, month: selectedMonth, dueDay: acc.dueDay, k: rm.num ? rm.num.k : 0, n: rm.num ? rm.num.n : 0 }); // Rev 2.32.463 (LIST-1)
+    const subHtml = paidOff ? `<span class="cdr-sub"><span class="cdr-paidoff" role="button" tabindex="0" data-paidoff="${i}" onclick="event.stopPropagation(); offerHidePaidOffInstallment(installmentAccounts[${i}].name)">Закрито · Приховати з ${escapeHtml(paidOff.label)}</span></span>` : `<span class="cdr-sub${rsub.tone ? ' ' + rsub.tone : pview.accent ? ' warn' : ''}">${escapeHtml(rsub.text)}</span>`; // Rev 2.32.151: підпис стану замінює «Оплата частинами · до N числа» (один рядок)
     return `<button type="button" class="card-debt-compact-row" id="installment-row-${i}" onclick="openInstallmentEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати${paidOff ? ', закрито' : ''}">
       <span class="cdr-avatar">${bankIcon(name, 38, true, 'installment')}${paidBadge}</span>
       <span class="cdr-main">
@@ -12093,14 +12106,15 @@ function populateInstallmentTable(){
         ${subHtml}
       </span>
       <span class="cdr-amounts">
-        <span class="cdr-balance mono">${balance != null ? fmt(balance) : '—'}</span>
-        <span class="cdr-minpay mono${paid ? ' paid' : pview.accent ? ' soon' : ''}">Платіж ${fmt(payment)}</span>
+        <span class="cdr-balance mono">${fmt(payment)}</span>
+        <span class="cdr-minpay mono${paid ? ' paid' : pview.accent ? ' soon' : ''}">${balance != null ? 'ще ' + fmt(balance) : 'ще —'}</span>
       </span>
       <span class="cdr-chevron" aria-hidden="true">${CHEVRON}</span>
     </button>`;
   }).join('');
   updateInstallmentTotal();
   updateInstallmentBalanceTotal();
+  updateInstallmentSummary(); // Rev 2.32.463 (LIST-1)
 }
 // Rev 2.16.6 — винесено з populateInstallmentTable/checkInstallmentDivergence:
 // та сама "очікувана" пара залишок/платіж (Модель C, FINANCIAL_RULES §4-5),
@@ -12181,22 +12195,8 @@ function updateInstallmentTotal(){
 }
 // Rev 2.11.4 — та сама ідея, що updateInstallmentTotal() вище, але для
 // "Залишок" (сума боргу ОЧ, що лишилась), а не "Платіж/міс".
-function updateInstallmentBalanceTotal(){
-  const totalEl = document.getElementById('installment-balance-total-value');
-  if(!totalEl || !selectedMonth) return;
-  let sum = 0, known = 0;
-  installmentAccounts.forEach(function(acc){
-    if(!isInstallmentVisibleForMonth(acc, selectedMonth)) return;
-    // Rev #30 (6D.44) — activeDebts().
-    const existing = activeDebts().find(function(d){ return d.name===acc.name && d.kind==='installment' && d.month===selectedMonth; });
-    const b = resolveInstallmentFact(acc.name, selectedMonth, existing).balance;
-    if(b != null){ sum += b; known++; } // Rev 2.32.125 (BUG-OCH): невідомий залишок не рахується як 0
-  });
-  const anyVisible = installmentAccounts.some(function(acc){ return isInstallmentVisibleForMonth(acc, selectedMonth); });
-  if(anyVisible && !known){ totalEl.textContent = '—'; setDashFinal('installment-balance-total-value', null); return; } // усі залишки невідомі
-  totalEl.textContent = fmt(sum);
-  setDashFinal('installment-balance-total-value', sum);
-}
+// Rev 2.32.463 (LIST-1): «Загальний залишок ОЧ» тепер рахує updateInstallmentSummary (одна модель рядка); функція лишається для наявних викликів
+function updateInstallmentBalanceTotal(){ /* див. updateInstallmentSummary */ }
 let editingInstallmentIdx = -1;
 // Rev 2.16.6 — тап по компактній ОЧ відкриває шторку з полями, заповненими
 // збереженим фактом або "очікуваним" значенням (той самий carry-forward, що
@@ -12230,9 +12230,9 @@ function ochCondSummary(first, mode){
 }
 function ochUpdateCondSummary(){
   const el = document.getElementById('idd-cond-val'); if(!el) return;
-  el.textContent = ochCondSummary(document.getElementById('idd-first').getAttribute('data-value'), document.getElementById('idd-mode').getAttribute('data-value')); // Rev 2.32.462 (FORM-2): рядок «Умови» завжди показує поточні значення (розгортання — стрілка), а не «Згорнути»
+  el.textContent = ochCondSummary(document.getElementById('idd-first').getAttribute('data-value'), document.getElementById('idd-mode').getAttribute('data-value')); // Rev 2.32.463 (FORM-2): рядок «Умови» завжди показує поточні значення (розгортання — стрілка), а не «Згорнути»
 }
-// Rev 2.32.462 (FORM-2): згортні «Договір» і «Умови» — спільний компонент .fold-head / .fold-body (FORM-COLLAPSE); стан — aria-expanded на заголовку, згорнуте тіло inert
+// Rev 2.32.463 (FORM-2): згортні «Договір» і «Умови» — спільний компонент .fold-head / .fold-body (FORM-COLLAPSE); стан — aria-expanded на заголовку, згорнуте тіло inert
 function iddFoldIsOpen(headId){ const h = document.getElementById(headId); return !!h && h.getAttribute('aria-expanded') === 'true'; }
 function iddFoldSet(headId, open){
   const h = document.getElementById(headId); if(!h) return;
@@ -12293,7 +12293,7 @@ function ochAutoPay(){
   document.getElementById('idd-pay').value = v != null ? formatThousands(v) : '';
   if(typeof refreshSaveGates === 'function') refreshSaveGates();
 }
-function ochPayTouched(){ // Rev 2.32.462 (FORM-2): ручна правка платежу знімає «авто»; порожнє поле повертає автоплатіж із суми й місяців
+function ochPayTouched(){ // Rev 2.32.463 (FORM-2): ручна правка платежу знімає «авто»; порожнє поле повертає автоплатіж із суми й місяців
   ochPayManual = !!document.getElementById('idd-pay').value.trim();
   if(!ochPayManual){ ochAutoPay(); return; }
   if(typeof refreshSaveGates === 'function') refreshSaveGates();
@@ -12311,7 +12311,7 @@ function ochUpdateDueHint(acc){
   const d = ochDueDayFor(document.getElementById('idd-start').value, acc && acc.dueDay);
   el.textContent = d ? 'День платежу: ' + d : '';
 }
-// ===== Rev 2.32.462 (FORM-2, B): шторка ОЧ — створення й редагування. Чисті допоміжні функції (формули графіка не змінено: стандартний платіж, овали й ланцюжок — з payments.js) =====
+// ===== Rev 2.32.463 (FORM-2, B): шторка ОЧ — створення й редагування. Чисті допоміжні функції (формули графіка не змінено: стандартний платіж, овали й ланцюжок — з payments.js) =====
 const IDD = { mode: 'edit' }; // 'new' | 'edit'
 function ochDateLong(iso){ return +iso.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+iso.slice(5, 7) - 1]; }
 // «69 753 ₴ · 12 міс · 5 813 ₴/міс» (відсутнє пропускається)
@@ -12481,7 +12481,7 @@ function openInstallmentEditor(i){
   const resolved = resolveInstallmentFact(name, selectedMonth, existing);
   const balance = resolved.balance;
   const payment = resolved.pay;
-  iddSetMode('edit'); // Rev 2.32.462 (FORM-2): «Договір» і «Умови» згорнуті при кожному відкритті
+  iddSetMode('edit'); // Rev 2.32.463 (FORM-2): «Договір» і «Умови» згорнуті при кожному відкритті
   document.getElementById('idd-icon').classList.remove('cdd-icon-new');
   document.getElementById('idd-icon').innerHTML = bankIcon(name, 32, true, 'installment');
   document.getElementById('idd-heading').textContent = stripLeadingEmoji(name);
@@ -12502,7 +12502,7 @@ function openInstallmentEditor(i){
     ? `Прив'язана витрата цього місяця: ${fmt(est.linkedSum)}`
     : '';
   ochUpdateDueHint(acc);
-  // Rev 2.32.462 (FORM-2): смуга — за тією ж моделлю овалів (залишок місяця або, якщо його нема, початкова сума = 0 сплачено); блок місяця — за станом оплати цього місяця
+  // Rev 2.32.463 (FORM-2): смуга — за тією ж моделлю овалів (залишок місяця або, якщо його нема, початкова сума = 0 сплачено); блок місяця — за станом оплати цього місяця
   const progBal = balance != null ? balance : (Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null);
   document.getElementById('idd-prog').dataset.balance = progBal != null ? String(progBal) : '';
   clearAllFieldHints(); ochSetCond(false); ochUpdateCondSummary(); // Rev 2.32.172: «Умови» згорнуті при кожному відкритті
@@ -12528,7 +12528,7 @@ function openInstallmentFromPayments(name){
       const fieldEl = document.getElementById('idd-start'); // Rev 2.32.171: «Дата створення» (день платежу тепер береться з неї)
       if(document.getElementById('installment-drawer').classList.contains('open') && fieldEl){
         installmentReturnToPayments = true;
-        iddFoldSet('idd-contract-btn', true); // Rev 2.32.462 (FORM-2): поле «Дата оформлення» лежить у згорнутому «Договорі»
+        iddFoldSet('idd-contract-btn', true); // Rev 2.32.463 (FORM-2): поле «Дата оформлення» лежить у згорнутому «Договорі»
         hintField(fieldEl); // Rev 2.32.172: єдина підказка «заповніть поле» (тепле кільце лише на полі)
         try{ fieldEl.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' }); }catch(e){}
         return 'drawer';
@@ -12636,7 +12636,7 @@ document.addEventListener('pointerdown', function(e){
 // (installmentAccounts) і залишок+платіж (debts, цей місяць) разом, один тап
 // "Зберегти" в шторці — той самий принцип, що saveCardDebtDrawer() для карток.
 async function saveInstallmentDrawer(confirmedDup){
-  if(IDD.mode === 'new'){ await iddCreate(); return; } // Rev 2.32.462 (FORM-2): створення з тієї ж шторки
+  if(IDD.mode === 'new'){ await iddCreate(); return; } // Rev 2.32.463 (FORM-2): створення з тієї ж шторки
   const acc = installmentAccounts[editingInstallmentIdx];
   if(!acc || !selectedMonth) return;
   const paidBefore = installmentPaidOffNow(acc.name); // Rev 2.32.441 (OCH-CLOSE): стан ДО будь-яких змін рахунку й запису боргу (за рев'ю)
@@ -12780,7 +12780,7 @@ async function addInstallmentAccount(name, amount){
   reportSaveResult(await saveInstallmentAccounts());
   populateInstallmentTable();
 }
-// Rev 2.32.462 (FORM-2): openAddInstallmentModal тепер відкриває шторку (див. вище, поруч з iddOpenNew-логікою); діалог «Нова ОЧ:» прибрано
+// Rev 2.32.463 (FORM-2): openAddInstallmentModal тепер відкриває шторку (див. вище, поруч з iddOpenNew-логікою); діалог «Нова ОЧ:» прибрано
 /* ============ Погашена ОЧ: пропозиція приховати (Rev 2.32.69) ============
    Запис місяця ОЧ: balance — залишок ПІСЛЯ платежу місяця (estimateInstallment: попередній залишок − платіж). Нічого не ховається автоматично: лише після явного підтвердження (діалог після збереження або тихий підпис у «Обліку»). Приховування — наявний механізм hideEntityFromMonth (hiddenFrom), серверні нагадування його вже поважають (hidden_from_month). */
 // records: [{ month: 'YYYY-MM', balance, monthlyPayment }] одного рядка ОЧ (без видалених). ОЧ погашена, якщо в останньому відомому записі залишок ≤ 0, або платіж останнього запису ≥ попереднього відомого залишку (> 0).
@@ -12941,39 +12941,85 @@ function populateBankDebtTable(){
     const minPayment = (existing && existing.minPayment != null) ? existing.minPayment : 0;
     const paid = !!(existing && existing.minPaymentDone);
     const paidBadge = paid ? `<span class="cdr-paid-badge" aria-hidden="true">${CHECK}</span>` : '';
-    return `<button type="button" class="card-debt-compact-row" id="bank-debt-row-${i}" onclick="openCardDebtEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати">
+    // Rev 2.32.463 (LIST-1): підпис за станом (внесено/мін. платіж/термін), праворуч борг + «мін. X ₴»; не внесено — зелена «Внести» (тап по рядку, як і раніше, відкриває шторку з курсором у «Борг»)
+    const st = cardRowState({ entered: !!existing, balance: balance, minPayment: minPayment, done: paid, day: acc.paymentDay, month: selectedMonth, today: kyivTodayISO() });
+    const amountsHtml = st.enter ? `<span class="inc-pill">Внести</span>` : st.kind === 'nodebt' ? `<span class="cdr-balance mono">${fmt(0)}</span>` : `<span class="cdr-balance mono">${fmt(balance)}</span><span class="cdr-minpay mono${paid ? ' paid' : ''}">мін. ${fmt(minPayment)}</span>`;
+    return `<button type="button" class="card-debt-compact-row" id="bank-debt-row-${i}" onclick="openCardDebtEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, ${escapeAttr(st.text)}, редагувати">
       <span class="cdr-avatar">${bankIcon(name, 38, true, 'card')}${paidBadge}</span>
       <span class="cdr-main">
         <span class="cdr-name">${escapeHtml(stripLeadingEmoji(name))}${incompleteDotHtml('card', i, cardIncompleteReasons(acc))}${nameTakenMarkHtml(acc)}</span>
-        <span class="cdr-sub">Кредитна картка</span>
+        <span class="cdr-sub${st.tone ? ' ' + st.tone : ''}">${escapeHtml(st.text)}</span>
       </span>
-      <span class="cdr-amounts">
-        <span class="cdr-balance mono">${fmt(balance)}</span>
-        <span class="cdr-minpay mono${paid ? ' paid' : ''}">Мін. ${fmt(minPayment)}</span>
-      </span>
+      <span class="cdr-amounts">${amountsHtml}</span>
       <span class="cdr-chevron" aria-hidden="true">${CHEVRON}</span>
     </button>`;
   }).join('');
   updateBankDebtTotal();
 }
+// ===== Rev 2.32.463 (LIST-1, B): підсумки й підписи рядків «Борги» і «ОЧ». Лише подання: модель даних, формули й CARD-DUE не змінено. =====
+function listDaysWord(k){ const a = k % 10, b = k % 100; return a === 1 && b !== 11 ? 'день' : (a >= 2 && a <= 4 && !(b >= 12 && b <= 14)) ? 'дні' : 'днів'; }
+// Стан рядка картки. o: { entered, balance, minPayment, done, day, month, today }. kind: notentered | nodebt | paid | entered | nodue | overdue | due. «Через K днів», «Сьогодні», «Термін минув» — лише у поточному місяці; в інших — «Внесено».
+function cardRowState(o){
+  const bal = Number(o.balance) || 0;
+  if(!o.entered) return { kind: 'notentered', text: 'Не внесено', tone: '', enter: true };
+  if(!(bal > 0)) return { kind: 'nodebt', text: 'Боргу немає', tone: '', enter: false };
+  if(o.done) return { kind: 'paid', text: '✓ Мін. платіж внесено', tone: 'ok', enter: false };
+  if(String(o.month) !== String(o.today).slice(0, 7)) return { kind: 'entered', text: 'Внесено', tone: '', enter: false };
+  const day = Number(o.day);
+  if(!(day > 0)) return { kind: 'nodue', text: 'Мін. платіж не позначено', tone: '', enter: false };
+  const due = ppClampDate(o.month, day), dn = +due.slice(8, 10), diff = ppDayDiff(o.today, due);
+  if(diff < 0) return { kind: 'overdue', text: 'Термін минув ' + dn + ' числа', tone: 'warn', enter: false };
+  if(diff === 0) return { kind: 'due', text: 'До ' + dn + ' числа · Сьогодні', tone: '', enter: false };
+  if(diff === 1) return { kind: 'due', text: 'До ' + dn + ' числа · Завтра', tone: '', enter: false };
+  return { kind: 'due', text: 'До ' + dn + ' числа · через ' + diff + ' ' + listDaysWord(diff), tone: '', enter: false };
+}
+// Підсумок «Борги»: items [{ entered, balance, minPayment, done }]
+function cardListTotals(items){
+  let balance = 0, entered = 0, minDone = 0, minAll = 0;
+  (items || []).forEach(function(c){
+    if(c.entered) entered++;
+    balance += Number(c.balance) || 0;
+    const m = Number(c.minPayment) || 0; minAll += m; if(c.done) minDone += m;
+  });
+  return { balance: balance, entered: entered, count: (items || []).length, minDone: minDone, minAll: minAll, frac: minAll > 0 ? Math.min(1, minDone / minAll) : 0 };
+}
+// Підсумок «ОЧ»: items [{ active, paid, pay, balance }]; невідомий залишок (null) не рахується як 0
+function installmentListTotals(items){
+  let balance = 0, known = 0, paidN = 0, count = 0, payDone = 0, payAll = 0;
+  (items || []).forEach(function(c){
+    if(c.balance != null){ balance += Number(c.balance) || 0; known++; }
+    if(!c.active) return;
+    count++; const p = Number(c.pay) || 0; payAll += p;
+    if(c.paid){ paidN++; payDone += p; }
+  });
+  return { balance: balance, known: known, rows: (items || []).length, paidN: paidN, count: count, payDone: payDone, payAll: payAll, frac: payAll > 0 ? Math.min(1, payDone / payAll) : 0 };
+}
+// Підпис рядка ОЧ: «✓ Сплачено в грудні» / «Остання оплата · до 5 числа» / «3 з 12 · до 5 числа»; без терміну — «Оплата частинами · до K числа»
+function installmentRowSub(o){
+  if(o.paid) return { text: '✓ Сплачено в ' + incMonthLoc(o.month), tone: 'ok' };
+  const due = Number(o.dueDay) > 0 ? ' · до ' + +ppClampDate(o.month, Number(o.dueDay)).slice(8, 10) + ' числа' : '';
+  if(o.k > 0 && o.n > 0) return { text: (o.k >= o.n ? 'Остання оплата' : o.k + ' з ' + o.n) + due, tone: '' };
+  return { text: 'Оплата частинами' + due, tone: '' };
+}
+function listMonthWord(month){ return String(monthLabel(month)).split(' ')[0]; }
 // Rev 2.16.5 — підсумкова картка над списком: лише 2 суми (загальний борг +
 // разом мін. платіж), за явним рішенням користувача — без "Доступно" й без
 // лічильника "оплачено N з M" (та інформація вже видна прямо на картках).
 function updateBankDebtTotal(){
   const balanceEl = document.getElementById('card-debt-summary-balance');
-  const minpayEl = document.getElementById('card-debt-summary-minpay');
-  if(!balanceEl || !minpayEl || !selectedMonth) return;
-  let totalBalance = 0, totalMinpay = 0;
+  if(!balanceEl || !selectedMonth) return;
+  const items = [];
   bankAccounts.forEach(function(acc){
     if(!isCardVisibleForMonth(acc, selectedMonth)) return; // Rev 2.32.137
-    // Rev #30 (6D.44) — activeDebts().
     const existing = findAccountMonthDebt(activeDebts(), acc, selectedMonth, 'card'); // Rev 2.32.237 (CARD-BY-ID)
-    totalBalance += existing ? existing.balance : 0;
-    totalMinpay += (existing && existing.minPayment != null) ? existing.minPayment : 0;
+    items.push({ entered: !!existing, balance: existing ? existing.balance : 0, minPayment: existing && existing.minPayment != null ? existing.minPayment : 0, done: !!(existing && existing.minPaymentDone) });
   });
-  balanceEl.textContent = fmt(totalBalance);
-  minpayEl.textContent = fmt(totalMinpay);
-  setDashFinal('card-debt-summary-balance', totalBalance); setDashFinal('card-debt-summary-minpay', totalMinpay);
+  const t = cardListTotals(items);
+  balanceEl.textContent = fmt(t.balance);
+  document.getElementById('card-debt-summary-count').textContent = 'внесено ' + t.entered + ' з ' + t.count;
+  document.getElementById('card-debt-summary-minpay').textContent = 'Мін. платежі ' + formatThousands(t.minDone) + ' з ' + fmt(t.minAll) + ' внесено';
+  document.getElementById('card-debt-summary-bar').style.setProperty('--p', String(Math.round(t.frac * 100)));
+  setDashFinal('card-debt-summary-balance', t.balance);
 }
 // д-місяць у боргах зберігався як 'YYYY-MM' (тип input=month), а monthKey()
 // в решті коду рахується з дати 'YYYY-MM-DD' через .slice(0,7) — для d.month
@@ -13045,7 +13091,7 @@ function cddNoDebt(){
   cddSetPaid(false);
   cddUi(); refreshSaveGates();
 }
-// Rev 2.32.462 (FORM-COLLAPSE, B): блок «Картка» розгортається й згортається тим самим рядком (спільний компонент .fold-head / .fold-body, далі для «Договору» й «Умов» в ОЧ). Чиста foldToggleDecision: що робити при тапі. Помилка в полі не дає згорнути (flashField); згортання не скидає правок. Висота — grid-template-rows 0fr→1fr, 0,25 с (css/app.css), без покадрових змін розмітки: низ шторки лишається над клавіатурою, змінюється лише верх. Тап по рядку не забирає фокус (pointerdown.preventDefault нижче): клавіатура й курсор лишаються. Звіт MT-1202-3225: раніше тап забирав фокус і висота мінялась миттєво (верх стрибав на 68 пт посеред руху вниз).
+// Rev 2.32.463 (FORM-COLLAPSE, B): блок «Картка» розгортається й згортається тим самим рядком (спільний компонент .fold-head / .fold-body, далі для «Договору» й «Умов» в ОЧ). Чиста foldToggleDecision: що робити при тапі. Помилка в полі не дає згорнути (flashField); згортання не скидає правок. Висота — grid-template-rows 0fr→1fr, 0,25 с (css/app.css), без покадрових змін розмітки: низ шторки лишається над клавіатурою, змінюється лише верх. Тап по рядку не забирає фокус (pointerdown.preventDefault нижче): клавіатура й курсор лишаються. Звіт MT-1202-3225: раніше тап забирав фокус і висота мінялась миттєво (верх стрибав на 68 пт посеред руху вниз).
 function foldToggleDecision(open, invalidId){
   if(!open) return { action: 'open' };
   return invalidId ? { action: 'stay', flash: invalidId } : { action: 'close' };
@@ -13069,7 +13115,7 @@ function cddToggleCard(){
   cddSetFold(dec.action === 'open');
 }
 function cddExpandCard(){ cddSetFold(true); } // збереження: показати поле з помилкою
-// Rev 2.32.462 (FORM-COLLAPSE): тап по заголовку блоку не забирає фокус із поля (клавіатура й курсор лишаються)
+// Rev 2.32.463 (FORM-COLLAPSE): тап по заголовку блоку не забирає фокус із поля (клавіатура й курсор лишаються)
 // (лише mousedown: preventDefault на pointerdown скасовує й сам click у WebKit; mousedown.preventDefault лишає фокус у полі, click спрацьовує)
 document.addEventListener('mousedown', function(e){
   const b = e.target && e.target.closest ? e.target.closest('.fold-head') : null;
@@ -14803,7 +14849,7 @@ function refreshSaveGates(){
     const snap = saveGateSnaps[kind];
     const btn = document.querySelector(SAVE_GATE_BTN[kind]);
     if(!btn || !snap) return;
-    const iNew = kind === 'inst' && typeof IDD !== 'undefined' && IDD.mode === 'new'; // Rev 2.32.462 (FORM-2): створення ОЧ — активна, коли є назва, сума й місяці
+    const iNew = kind === 'inst' && typeof IDD !== 'undefined' && IDD.mode === 'new'; // Rev 2.32.463 (FORM-2): створення ОЧ — активна, коли є назва, сума й місяці
     const on = iNew ? ochNewSaveEnabled(document.getElementById('iddfielda1').value, parseAmount(document.getElementById('idd-initial').value), document.getElementById('idd-term').value) : (kind === 'card' && cdd.mode === 'new') ? cardSheetSaveEnabled('new', document.getElementById('cddfielda1') && document.getElementById('cddfielda1').value) : saveFormChanged(snap.fields, readSaveGateFields(kind), snap.force); // Rev 2.32.458 (FORM-1): створення — активна, коли є назва
     setSaveGate(btn, on);
   });

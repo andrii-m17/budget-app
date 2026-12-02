@@ -36,8 +36,8 @@ test('S5: наступний місяць без запису, є прив\'яз
   assert.equal(resolve([D('2026-09', 3000, 1000)], [E('2026-10-05', 1000)], '2026-10').balance, 2000);
 });
 test('«Облік»: невідомий залишок показується «—», у «Разом ОЧ» не перетворюється на 0; відмова без початкової суми видима', function(){
-  assert.match(SRC, /balance != null \? fmt\(balance\) : '—'/);
-  assert.match(SRC, /if\(b != null\)\{ sum \+= b; known\+\+; \}/);
-  assert.match(SRC, /anyVisible && !known\)\{ totalEl\.textContent = '—'/);
+  assert.match(SRC, /balance != null \? 'ще ' \+ fmt\(balance\) : 'ще —'/); // Rev 2.32.463 (LIST-1): «ще X ₴»
+  assert.match(SRC, /if\(c\.balance != null\)\{ balance \+= Number\(c\.balance\) \|\| 0; known\+\+; \}/); // LIST-1: installmentListTotals
+  assert.match(SRC, /items\.length && !t\.known\)\{ balEl\.textContent = '—'/);
   assert.match(SRC, /iddFlash\('idd-initial'\);\s*showTextToast\('Вкажіть початкову суму ОЧ/);
 });

@@ -94,7 +94,7 @@
      за словами користувача, "занадто близько". */
   .profile-preview-hint{ text-align:center; font-size:var(--fs-footnote); color:var(--text-2); margin:0 0 var(--sp-5); line-height:1.4; }
   .avatar-status-dot{ position:absolute; bottom:-1px; right:-1px; width:11px; height:11px; border-radius:50%; border:2px solid var(--surface); background:var(--text-2); display:flex; align-items:center; justify-content:center; }
-  .avatar-status-dot.online{ background:var(--color-success); }
+  .avatar-status-dot.online{ background:var(--accent); }
   .avatar-status-dot.offline{ background:var(--color-error); }
   .avatar-status-dot.hidden{ display:none; }
   /* Rev #30 (6D, індикатор синхронізації; 6D.34 — редизайн за референсом) —
@@ -366,6 +366,11 @@
   .cdr-balance{ display:block; font-size:var(--fs-subhead); font-weight:700; font-family:'JetBrains Mono',monospace; color:var(--text); }
   .cdr-minpay{ display:block; font-size:var(--fs-caption2); color:var(--text-2); margin-top:2px; font-family:'JetBrains Mono',monospace; }
   .cdr-minpay.paid{ color:var(--color-success); font-weight:700; }
+  .cdr-sub.ok{ color:var(--accent-text); font-weight:600; }
+  /* Rev 2.32.463 (LIST-1): підсумок «Борги»/«ОЧ» — рядок «X з Y ₴» і суцільна смуга X/Y (зелена; ширина — змінна --p, %) */
+  .acct-sum-foot{ margin-top:var(--sp-2); font-size:var(--fs-caption1); color:var(--text-2); }
+  .acct-sum-bar{ margin-top:var(--sp-2); height:6px; border-radius:var(--r-xs); background:var(--line); overflow:hidden; }
+  .acct-sum-bar > i{ display:block; height:100%; width:calc(var(--p, 0) * 1%); border-radius:var(--r-xs); background:var(--accent); }
   .cdr-chevron{ flex-shrink:0; color:var(--color-muted); }
   /* Rev 2.32.457 (OBLIK-INC): «Облік → Доходи». Картка-підсумок (.inc-summary), рядки джерел (.inc-row, .inc-sub, .inc-pill) і шторка доходу (#income-drawer: .inc-field, .inc-chart, .inc-actions). Лише токени (відступи --sp-*, кегль --fs-*, радіуси --r-*); колір графіка джерела задає JS через --inc-c/--inc-cb (кольори іконки джерела). Розміри за макетом «Облік, форми, налаштування», розділ 1. */
   .inc-sum-top{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); }
@@ -639,9 +644,9 @@
   #installment-drawer .och-form .cdd-delete-link{ margin-top:6px; padding-top:8px; } /* колонка «Платіж/міс» без знака валюти — місце під назви */
   .och-ovals{ display:flex; gap:2px; width:100%; overflow:hidden; align-items:center; }
   .och-oval{ display:block; flex:1 1 0; min-width:0; height:5px; border-radius:var(--r-2xs); background:var(--color-track-bg); }
-  .och-oval.on{ background:var(--color-success); }
+  .och-oval.on{ background:var(--accent); }
   .och-solid{ display:block; width:100%; height:5px; border-radius:var(--r-2xs); background:var(--color-track-bg); overflow:hidden; }
-  .och-solid > i{ display:block; height:100%; border-radius:var(--r-2xs); background:var(--color-success); }
+  .och-solid > i{ display:block; height:100%; border-radius:var(--r-2xs); background:var(--accent); }
   /* Rev 2.32.173/174 (OCH-FORM-3, без скла): шторка r 28 зверху з відступом 14, ручка 36×4; заголовок: логотип 32 (r 8), назва 15/500, підзаголовок 11, закриття — коло 30; поле 34 / r 12 / текст 14 / підпис 10 px caps (підпис→поле 3, між рядками 8, між колонками 8). «Умови» — звичайне поле (токени поля, висота 34, r 12), сегменти — НАЯВНИЙ компонент (.struct-tabs + .seg-indicator + initSegments): контейнер 32 / r 12, повзунок r 10 (--color-success-bg / --color-success), решта приглушені; кнопки 40 / r 14: звичайна «Оплатити» й зелена «Зберегти»; закріплений футер із тонкою лінією; «Видалити ОЧ» 12 px. Без градієнтів, блиску й backdrop-filter. */
   @media (max-width:1279px){
     #installment-drawer{ border-radius:var(--r-xl) var(--r-xl) var(--radius-xl) var(--radius-xl); padding:14px 14px 12px; }
@@ -774,7 +779,7 @@
   @media (hover:hover) and (pointer:fine){ .auto-hint-edit-btn:hover{ color:var(--text); } }
   .field select.manual-flag{ border-color:var(--color-warning); background:var(--color-warning-bg); }
   .submit-btn{ width:100%; margin-top:var(--sp-2); background:var(--accent); color:#fff; border:none; border-radius:var(--r-s); padding:var(--sp-4); font-size:var(--fs-subhead); font-weight:600; cursor:pointer; transition:background var(--duration-fast) var(--easing-standard); }
-  .submit-btn.income{ background:var(--color-success); }
+  .submit-btn.income{ background:var(--accent); }
   .submit-btn.debt{ background:var(--color-warning); }
   /* Rev 2.11.4 — окремий модифікатор саме для "Додати витрату" (за референс-
      скріном): червоний колір + трохи більше округлення, ніж базовий
@@ -825,7 +830,7 @@
   .profile-head-email{ font-size:var(--fs-footnote); color:var(--text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .profile-status-line{ display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-caption1); color:var(--text-2); margin-top:2px; }
   .profile-status-dot{ width:7px; height:7px; border-radius:50%; background:var(--text-2); flex-shrink:0; }
-  .profile-status-dot.online{ background:var(--color-success); }
+  .profile-status-dot.online{ background:var(--accent); }
   .profile-status-dot.offline{ background:var(--color-error); }
   .profile-status-dot.syncing{ background:var(--color-info); animation:syncPulse 1s ease-in-out infinite; }
   .profile-status-dot.done{ background:var(--color-success); animation:syncPop var(--t-m) ease-out; }
@@ -1633,7 +1638,7 @@
   .n-row-sub{ font-size:var(--fs-caption1); color:var(--text-2); line-height:1.35; }
   .n-switch-input{ appearance:none; -webkit-appearance:none; flex:0 0 auto; width:51px; height:31px; border-radius:var(--r-pill); background:var(--line-strong); position:relative; margin:0; cursor:pointer; transition:background var(--duration-fast) var(--easing-standard); }
   .n-switch-input::after{ content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform var(--duration-fast) var(--easing-standard); }
-  .n-switch-input:checked{ background:var(--color-success); }
+  .n-switch-input:checked{ background:var(--accent); }
   .n-switch-input:checked::after{ transform:translateX(20px); }
   .n-days{ display:flex; gap:var(--sp-2); padding:0 var(--sp-4) var(--sp-3); }
   .n-days button{ flex:1; min-height:44px; border:1.5px solid var(--line-strong); border-radius:var(--r-s); background:var(--surface); color:var(--text); font-size:var(--fs-subhead); font-weight:600; cursor:pointer; }

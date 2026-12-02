@@ -63,8 +63,8 @@ test('shouldSweepPress: знімає лише невідстежуваний .is
 });
 
 test('«Облік»: сума в підсумку має data-final з тієї ж змінної, що й текст fmt(); 5 лічильників; лічильників ≤ 6', () => {
-  [['income-summary-total', 'sum'], ['installment-total-value', 'sum'], ['installment-balance-total-value', 'sum']].forEach(([id, v]) => assert.ok(SRC.includes(`setDashFinal('${id}', ${v})`), id));
-  assert.ok(SRC.includes("setDashFinal('card-debt-summary-balance', totalBalance); setDashFinal('card-debt-summary-minpay', totalMinpay);"));
+  [['income-summary-total', 'sum'], ['installment-balance-total-value', 't.balance']].forEach(([id, v]) => assert.ok(SRC.includes(`setDashFinal('${id}', ${v})`), id));
+  assert.ok(SRC.includes("setDashFinal('card-debt-summary-balance', t.balance);"));
   assert.match(ACCT, /const ACCT_COUNTER_IDS = \[[^\]]*\]/);
   assert.equal((ACCT.match(/'[a-z-]+'/g) || []).length > 0, true);
   assert.match(ACCT, /runner\.counters\.length >= DASH_MAX_COUNTERS/);
@@ -105,7 +105,7 @@ test('суми від 0 при кожному перемиканні: replay →
   const pa = ACCT.slice(ACCT.indexOf('function playAccount'), ACCT.indexOf('function onAcctRowIntersect'));
   assert.match(pa, /let from = 0;\s*if\(mode === 'update' \|\| \(mode === 'full' && trigger === 'month'\)\)/, 'replay/segment: from=0');
   assert.match(pa, /ACCT_COUNTER_IDS\.forEach\(function\(id\)\{ const el = document\.getElementById\(id\); if\(el && u\.contains\(el\)\) addCounter\(el, delay\); \}\)/);
-  ['card-debt-summary-balance', 'card-debt-summary-minpay', 'installment-balance-total-value', 'installment-total-value', 'income-summary-total'].forEach(id => assert.ok(ACCT.includes("'" + id + "'"), id));
+  ['card-debt-summary-balance', 'installment-balance-total-value', 'income-summary-total'].forEach(id => assert.ok(ACCT.includes("'" + id + "'"), id));
   assert.match(pa, /acctClearDeferred\(\);/, 'відкладені рядки скидаються на кожен показ сегмента (раз на показ)');
   assert.match(pa, /trigger: meta\.trigger \|\| 'tab', segment: acctSegmentName\(panel\)/);
 });

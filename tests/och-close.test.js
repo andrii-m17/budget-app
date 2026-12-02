@@ -78,7 +78,7 @@ test('шляхи виклику діалогу: форма витрати, ре�
   assert.equal(callers, 3, 'визначення + 2 виклики (додавання, редагування); mono_accept, pull і відновлення не викликають діалог');
   const monoAccept = SRC.slice(SRC.indexOf('async function monoAcceptRow'), SRC.indexOf('function monoInstToggle('));
   assert.doesNotMatch(monoAccept, /offerHidePaid|offerPaidOff/);
-  assert.match(SRC, /const paidOff = installmentPaidOffOffer\(name, selectedMonth\);/);
+  assert.match(SRC, /const paidOff = installmentPaidOffOffer\(name, month\);/);
 });
 test('offerHidePaidOffInstallment: тексти без змін; offer лише коли не прихована з hideFrom; підпис у рядку не показується в місяцях до останнього платежу', () => {
   assert.match(SRC, /showConfirmModal\('ОЧ «' \+ stripLeadingEmoji\(name\) \+ '» закрито\\n\\nОстанній платіж внесено\. Приховати її з ' \+ offer\.label \+ '\? Нагадування припиняться, історія залишиться\.'/);

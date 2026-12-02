@@ -402,7 +402,7 @@ function dashRevealCard(card, attempt){
   runner.start();
 }
 // ===== Rev 2.29.0 (A) — поява «Обліку» (підсумки, рядки списків, сегменти); спільні makeDashRunner/IntersectionObserver із «Аналітикою» (M2.x) =====
-const ACCT_COUNTER_IDS = ['income-summary-total', 'card-debt-summary-balance', 'card-debt-summary-minpay', 'installment-balance-total-value', 'installment-total-value'];
+const ACCT_COUNTER_IDS = ['income-summary-total', 'card-debt-summary-balance', 'installment-balance-total-value']; // Rev 2.32.463 (LIST-1): «Разом мін. платіж» і «Разом на місяць» прибрано з підсумків
 const ACCT_TABLE_IDS = ['income-table', 'bank-debt-table', 'installment-table'];
 const ACCT_MAX_ROWS = 10;          // перші видимі рядки з'являються по черзі
 const ACCT_ROW_STAGGER_MS = 25;    // × --motion-k

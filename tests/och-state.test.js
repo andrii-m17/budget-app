@@ -96,7 +96,7 @@ test('приховані ОЧ не потрапляють у «Найближч�
   assert.equal(r.items.length + r.later.length + r.unconfirmed.length, 0);
 });
 test('розмітка рядка ОЧ: значки ✓/½/«!» за станом, «!» лише для overdue, typicalMonthlyPayment у рядку не використовується для статусу; формули оцінки не змінені', function(){
-  const row = SRC.slice(SRC.indexOf('const pst = installmentPaymentState('), SRC.indexOf('const paidOff = installmentPaidOffOffer(name'));
+  const row = SRC.slice(SRC.indexOf('function instRowModel'), SRC.indexOf('function populateInstallmentTable')) + SRC.slice(SRC.indexOf('function populateInstallmentTable'), SRC.indexOf('function installmentChainSpec')); // Rev 2.32.463 (LIST-1): обчислення стану в instRowModel
   assert.match(row, /days: installmentRemindDays\(\)/); assert.ok(!/typicalMonthlyPayment/.test(row));
   assert.match(row, /pview\.badge === 'bang'/); assert.match(row, /pview\.badge === 'half'/);
   assert.match(SRC, /const pay = linkedSum > 0 \? linkedSum : typicalPay;/);
@@ -169,7 +169,7 @@ test('без очікуваного платежу в старому місяц�
   assert.equal(c.installmentExpectedPayment({ monthPay: 3000, lastPay: 2500, prevBalance: 10000 }), 3000);   // «Платіж на місяць» того місяця
   assert.equal(c.installmentExpectedPayment({ monthPay: null, lastPay: 2500, prevBalance: 10000 }), 2500);   // останній відомий до цього місяця
   const row = SRC.slice(SRC.indexOf('const lastRec = activeDebts().filter(function(d){ return d.kind === \'installment\''), SRC.indexOf('const pview = installmentStateView(pst)'));
-  assert.match(row, /monthKey2\(d\.month\) <= selectedMonth/); assert.match(row, /firstMonth: installmentStartMonthFor\(acc\) \|\| null/);
+  assert.match(row, /monthKey2\(d\.month\) <= month/); assert.match(row, /firstMonth: installmentStartMonthFor\(acc\) \|\| null/);
 });
 
 // ---- Rev 2.32.155 (OCH-RING): кільце прогресу замість «½» ----
