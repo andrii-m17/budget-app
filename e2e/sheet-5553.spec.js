@@ -78,7 +78,8 @@ test('S4. ОЧ, тап у «Платіж/міс»: низ поля ≤ верх 
   await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1000);
   const g = await geo(page, 'idd-pay'); console.log('S4', JSON.stringify(g));
   expect(g.cls).toContain('kb-sheet');
-  expect(g.fieldBottom, 'низ поля ' + g.fieldBottom + ' vs верх кнопок ' + g.barTop).toBeLessThanOrEqual(g.barTop - 8);
+  expect(g.fieldBottom, 'низ поля ' + g.fieldBottom + ' vs верх кнопок ' + g.barTop).toBeLessThanOrEqual(g.barTop - 8); // Rev 2.32.478 (E): рамка ще й з запасом 48 пт, коли дозволяє верх шторки
+  expect(g.fieldBottom, 'правило E: 48 пт під полем до кнопок').toBeLessThanOrEqual(g.barTop - 48 + 0.5);
   expect(g.fieldTop, 'поле не вилізло зверху').toBeGreaterThanOrEqual(g.drawerTop);
   await ctx.close();
 });

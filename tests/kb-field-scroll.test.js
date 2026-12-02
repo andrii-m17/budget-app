@@ -60,3 +60,13 @@ test('KB-13/C → KB-18/D: закриття веде kbCloseScroll — scrollTop
   assert.match(HTML, /kbFlipScroll\(sc, function\(\)\{ sc\.scrollTop = 0; \}, KB_MOTION_DUR, KB_MOTION_EASING, null, \{ extras: true \}\);/); // Rev 2.32.476 (OCH-BTN): кнопки ОЧ їдуть із шторкою
   assert.doesNotMatch(HTML, /kbScrollRaf|kbCloseScrollRaf/, 'покадрової (rAF) прокрутки більше немає');
 });
+
+// Rev 2.32.478 (SHEET-MOTION-2, E): одне правило — 48 пт під полем і з закріпленим рядом, і без нього.
+test('E: нижня межа поля = висота − (ряд кнопок) − 48 і з рядом, і без нього; верхня межа важливіша', () => {
+  // без ряду: 48 (як у доході)
+  assert.equal(num('computeFieldScrollTarget({ fieldTop: 500, fieldBottom: 556, scrollTop: 0, scrollH: 900, finalClientH: 498, barH: 0 })'), 556 - (498 - 48));
+  // з рядом 84: поле закінчується на 48 пт вище верху ряду
+  assert.equal(num('computeFieldScrollTarget({ fieldTop: 500, fieldBottom: 556, scrollTop: 0, scrollH: 900, finalClientH: 498, barH: 84 })'), 556 - (498 - 84 - 48));
+  // поле вже з запасом ≥ 48: не рухаємо
+  assert.equal(num('computeFieldScrollTarget({ fieldTop: 300, fieldBottom: 356, scrollTop: 0, scrollH: 900, finalClientH: 498, barH: 84 })'), 0);
+});
