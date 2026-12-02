@@ -74,3 +74,12 @@ test('SHEET-FIT рев. 2: kbFieldBoxOf (рамка .ff), kbStartFieldScroll ї�
   assert.equal(ctx.f(inp, sc), box, 'рамка .ff усередині контейнера прокрутки');
   assert.equal(ctx.f({ closest: () => box }, { contains: () => false }) !== box, true, 'рамка поза контейнером — сам input');
 });
+
+test('OCH-BTN: kbFlipScroll гасить зсув закріпленого ряду й «Видалити» (translate), finishExit — клацання при знятті kb-sheet', () => {
+  const H = require('./extract').readIndexWithCss();
+  assert.match(H, /function kbBtnExtras\(sc\)/);
+  assert.match(H, /function kbFlipScroll\(sc, setScroll, dur, easing, grow, opts\)/);
+  assert.match(H, /const exOwn = exEls\.map\(/);
+  assert.match(H, /let exSnap = \[\], exSnapTop = \[\];/);
+  assert.match(H, /duration: 160, easing: 'ease-out'/);
+});

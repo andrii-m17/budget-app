@@ -96,9 +96,9 @@ test('J3. тап по рамці .ff (не по рядку значення) с�
   const f = page.locator('#idd-initial').locator('xpath=..'); const bb = await f.boundingBox();
   await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + 6);
   expect(await page.evaluate(() => document.activeElement && document.activeElement.id), 'тап по верху рамки → фокус у полі').toBe('idd-initial');
-  await page.evaluate(() => document.activeElement.blur());
+  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(800); // Rev 2.32.476: закриття клавіатури рухає кнопки (FLIP 250 мс): міряємо накриття в спокої
   // рамка дати: верх, ліва межа й низ рамки потрапляють у саме поле дати
-  const hit = await page.evaluate(() => { const ff = document.querySelector('.ff.idd-start'), r = ff.getBoundingClientRect(); return [[r.left + 4, r.top + 4], [r.left + r.width / 2, r.top + 4], [r.right - 4, r.bottom - 4], [r.left + 4, r.bottom - 4]].map(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.id; }); });
+  const hit = await page.evaluate(() => { const ff = document.querySelector('.ff.idd-start'); const r = ff.getBoundingClientRect(); return [[r.left + 4, r.top + 4], [r.left + r.width / 2, r.top + 4], [r.right - 4, r.bottom - 4], [r.left + 4, r.bottom - 4]].map(([x, y]) => { const e = document.elementFromPoint(x, y); return e && e.id; }); });
   expect(hit).toEqual(['idd-start', 'idd-start', 'idd-start', 'idd-start']);
   await ctx.close();
 });

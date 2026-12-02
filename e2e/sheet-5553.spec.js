@@ -112,3 +112,30 @@ test('S6. картка: розгортання блоку з клавіатур�
   expect(m.sc, 'поле було видно — прокрутка не змінилась').toBe(s0);
   await ctx.close();
 });
+
+// Rev 2.32.476 (OCH-BTN, C): закриття клавіатури в ОЧ з розгорнутим «Договором»: кнопки й «Видалити ОЧ» їдуть із закріпленого місця у звичайне разом зі шторкою (FLIP), без стрибка в перший кадр і без «клацання» при знятті kb-sheet.
+test('S7. ОЧ, закриття клавіатури: стрибок кнопок і «Видалити» за перший кадр не більший за крок низу шторки; коли низ шторки стоїть — вони теж стоять', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  await page.evaluate(() => iddFoldSet('idd-cond-btn', false)); await page.waitForTimeout(600);
+  const bb = await page.locator('#idd-initial').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1000);
+    await page.evaluate(() => { const d = document.getElementById('installment-drawer'), bar = d.querySelector('.och-actions'), del = document.getElementById('idd-delete'); window.__r = { rows: [[d.getBoundingClientRect().bottom, bar.getBoundingClientRect().top, del.getBoundingClientRect().top, 0]], stop: false };
+    (function loop() { if (window.__r.stop) return; requestAnimationFrame(() => { window.__r.rows.push([d.getBoundingClientRect().bottom, bar.getBoundingClientRect().top, del.getBoundingClientRect().top, performance.now()]); loop(); }); })(); });
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(900);
+  const rows = await page.evaluate(() => { window.__r.stop = true; return window.__r.rows; });
+  const stB = [], stD = [];
+  for (let i = 1; i < rows.length; i++) {
+    const dB = rows[i][0] - rows[i - 1][0], dBar = rows[i][1] - rows[i - 1][1], dDel = rows[i][2] - rows[i - 1][2];
+    if (Math.abs(dB) < 0.5) { stB.push(Math.abs(dBar)); stD.push(Math.abs(dDel)); }
+  }
+  const f0 = [rows[1][0] - rows[0][0], rows[1][1] - rows[0][1], rows[1][2] - rows[0][2]];
+  expect(Math.abs(f0[1]), 'перший кадр: кнопки ' + f0[1] + ' vs низ шторки ' + f0[0]).toBeLessThanOrEqual(Math.abs(f0[0]) + 2);
+  expect(Math.abs(f0[2]), 'перший кадр: «Видалити» ' + f0[2] + ' vs низ шторки ' + f0[0]).toBeLessThanOrEqual(Math.abs(f0[0]) + 2);
+  expect(stB.length, 'кадри після зупинки шторки є').toBeGreaterThan(0); expect(stD.length).toBeGreaterThan(0);
+  const soft = (a) => Math.max(0, ...a) <= Math.max(1.5, 0.7 * a.reduce((x, y) => x + y, 0)); // одним кроком (6/10 пт) — не м'яко; доїзд 160 мс розкладається на кілька кадрів
+  expect(soft(stB), 'кнопки: доїзд після зупинки шторки не одним кроком: ' + stB.map(Math.round)).toBe(true);
+  expect(soft(stD), '«Видалити»: доїзд після зупинки шторки не одним кроком: ' + stD.map(Math.round)).toBe(true);
+  await ctx.close();
+});

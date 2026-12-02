@@ -45,7 +45,7 @@ test('C: натуральна оновлюється після foldMotion і в
   assert.match(SRC, /window\.kbSheetNaturalRefresh\(drawer, open\)/);
   assert.match(SRC, /window\.kbSheetNaturalSync\(kd\)/g);
   assert.match(SRC, /function kbMeasureNatural\(el\)\{[\s\S]{0,260}style\.maxHeight = 'none'[\s\S]{0,200}scrollTop/);
-  assert.match(SRC, /kbFlipScroll\(drawerEl, function\(\)\{ kbMotionVar\('--sheet-max-h', N \+ 'px'\); drawerEl\.scrollTop = 0; \}, KB_MOTION_DUR, KB_MOTION_EASING, \{ D: N - hClamp, drawer: drawerEl \}\)/);
+  assert.match(SRC, /kbFlipScroll\(drawerEl, function\(\)\{ kbMotionVar\('--sheet-max-h', N \+ 'px'\); drawerEl\.scrollTop = 0; \}, KB_MOTION_DUR, KB_MOTION_EASING, \{ D: N - hClamp, drawer: drawerEl, extras: true \}\)/);
   assert.match(SRC, /hJump: Math\.round\(hJumpMax\)/);
 });
 test('B: рух без анімації height/max-height (лише translate, clip-path, transform)', function(){
@@ -53,7 +53,8 @@ test('B: рух без анімації height/max-height (лише translate, c
   const body = SRC.slice(i, j);
   assert.ok(!/animate\(\[\{ (max-)?height/.test(body));
   assert.match(body, /clipPath: clip\(GD\)/);
-  assert.ok(!/translate: '0px/.test(body), 'без translate на шторці');
+  assert.ok(!/(sc|drawer)\.animate\(\[\{ translate/.test(body), 'без translate на самій шторці (translate лише на кнопках ОЧ, Rev 2.32.476)');
+  assert.ok(!/translate: '0px/.test(body.replace(/exEls\.forEach[^\n]*\n/, '')), 'translate лише в exEls.forEach');
 });
 test('kbMeasureNatural: міряє без обмеження, повертає inline max-height і зберігає scrollTop (мок DOM)', function(){
   const c = buildSandbox({}, ['kbMeasureNatural']);

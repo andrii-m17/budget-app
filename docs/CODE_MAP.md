@@ -89,6 +89,7 @@
 - Діагностика шторок (Rev 2.32.470, SHEET-DIAG): `sheetVisTop`/`sheetScrollDiag` (js/diag.js) додають до `sheet-open`/`sheet-close`/`sheet-anim`/`kb-geometry` поля `drawerVisTop`, `bodyScrollTop/Max`, `deleteTop`; `sheet-anim` (close) — `samplesScroll`, `samplesVisTop`; подія `sheet-scroll` (`onSheetScrollRec`, жест із тишею 150 мс). `drawerTop` лишається розміткою без `clip-path`.
 - Відскок шторок (Rev 2.32.474, SHEET-FIT): `sheetFitScroll`/`sheetFitSchedule` (index.html біля `kbMotionVar`) — `sheet-noscroll` при надлишку ≤ 16 пт; `overscroll-behavior-y:none` для шторок форм (css/app.css після `html.kb-sheet .drawer.open{ overflow-x:hidden`).
 - Поле з фокусом (Rev 2.32.475, SHEET-FIT рев. 2): `kbFieldBoxOf` (рамка `.ff`) у `kbStartFieldScroll`; `foldMotion.done` викликає `kbMotionReveal` після розгортання.
+- Кнопки ОЧ на закритті (Rev 2.32.476, OCH-BTN): `kbBtnExtras` + `exOwn` у `kbFlipScroll` (FLIP закріпленого ряду й «Видалити»); `finishExit` гасить зсув розкладки при знятті `kb-sheet`.
 - Тести: `tests/rec-recorder.test.js` (буфер, приватність, частота, частини, черга), `e2e/cloud/rec.spec.js` (звіт частинами на тестовому сервері, офлайн-черга).
 - E2E: `npm run e2e` (WebKit); симулятор `npm run e2e:ios` лише на прямий запит чату.
 
