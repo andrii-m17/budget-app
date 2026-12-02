@@ -15132,3 +15132,10 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Як: класи `c-green`/`c-blue` тепер працюють на `.svc-ic` (незалежно від `.service-tile-icon`); CSS-SVC (прибирання старих стилів) їх не чіпає.
 - Тести: юніт +1 (`svc-set`), WebKit `svc-set` 7 і `e2e:smoke` зелені.
 - Перевірити на iPhone: «Сервіс» і «Налаштування», світла й темна тема: значки ті самі, що до 468.
+
+## 32.538. Rev 2.32.470 — SHEET-DIAG (A): діагностика прокрутки шторок (лише запис, рух не змінено)
+- Що: події `sheet-open`/`sheet-close`/`sheet-anim`/`kb-geometry` несуть `drawerVisTop` (верх з урахуванням `clip-path`), `bodyScrollTop`, `bodyScrollMax` (шторка сама є областю прокрутки), `deleteTop` («Видалити …»); `sheet-anim` (close) ще `samplesScroll` і `samplesVisTop` (пари [мс, значення] щокадру); нова подія `sheet-scroll` (один жест: `scrollFrom/To/Min/Peak`, `scrollEvents`, `bodyScrollMax`; на iOS під час відскоку `scrollTop` виходить за [0, max]).
+- Чому: звіти MT-1202-5553 і MT-1202-5727: `drawerTop` береться з `getBoundingClientRect` без `clip-path` (−201 при видимому 8), внутрішньої прокрутки в записі не було.
+- Ключі додано в обидва білі списки (`REC_ALLOWED_KEYS` усередину, кінцівки не зсунуто; `DEBUG_EVENT_ALLOWLIST`), тип `sheet-scroll` у `REC_ALLOWED_TYPES`. Слухач `scroll` пасивний, у capture, лише для `.drawer.open`.
+- Тести: `tests/sheet-5553.test.js` (todo → 4 звичайних), усього 2615 зелених. Нових полів вводу немає.
+- Перевірити на iPhone: не потрібно (запис); для наступного звіту: запис зі сценарієм, картка з клавіатурою — потягнути вгору й униз; ОЧ — закрити клавіатуру.

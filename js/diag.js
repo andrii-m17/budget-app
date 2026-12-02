@@ -397,6 +397,8 @@ const DEBUG_LOG_MAX_BYTES_FOR_SEND = 600000; // той самий ліміт, щ
 // жорстка вимога приватності ТЗ ("value"/"text" з полів форми сюди
 // принципово не можуть пройти, навіть якщо якийсь слухач їх передасть).
 const DEBUG_EVENT_ALLOWLIST = [
+  // Rev 2.32.470 (SHEET-DIAG, A): видимий верх, прокрутка області вмісту шторки, верх «Видалити …», жест прокрутки
+  'drawerVisTop', 'bodyScrollTop', 'bodyScrollMax', 'deleteTop', 'samplesScroll', 'samplesVisTop', 'scrollEvents', 'scrollFrom', 'scrollTo', 'scrollMin', 'scrollPeak',
   'during', // Rev 2.32.288 (KB-33): pan-comp
   'need', 'lmin', 'lnorm', // Rev 2.32.295 (KB-39 B): kb-early-fallback
   'deadline', 'rel', 'earlyState', // Rev 2.32.296 (KB-40): sheet-open.earlyState; Rev 2.32.294 (KB-39): kb-early.deadline, autofocus-transfer.rel
@@ -639,7 +641,7 @@ function recordKbGeometry(why){
   if(!recOn()) return; // Rev 2.32.262 (KB-9): тепер і для бортового самописця (vv-settled, rest-settled)
   try{
     const d = document.querySelector('.drawer.open');
-    pushDebugEvent(Object.assign({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'kb-geometry' }, kbgSnapshot(kbgMeasure(why)), d ? (function(){ const bar = kbStickyBarOf(d), br = bar ? bar.getBoundingClientRect() : null; return { drawerId: d.id || null, drawerScrollHeight: d.scrollHeight, drawerClientHeight: d.clientHeight, drawerScrollTop: Math.round(d.scrollTop), actionsTop: br ? Math.round(br.top) : null, actionsBottom: br ? Math.round(br.bottom) : null }; })() : {}));
+    pushDebugEvent(Object.assign({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'kb-geometry' }, kbgSnapshot(kbgMeasure(why)), d ? (function(){ const bar = kbStickyBarOf(d), br = bar ? bar.getBoundingClientRect() : null; return { drawerId: d.id || null, drawerScrollHeight: d.scrollHeight, drawerClientHeight: d.clientHeight, drawerScrollTop: Math.round(d.scrollTop), drawerVisTop: sheetVisTop(d), bodyScrollTop: Math.round(d.scrollTop), bodyScrollMax: Math.max(0, d.scrollHeight - d.clientHeight), deleteTop: (function(){ const x = d.querySelector('.cdd-delete-link'); return x ? Math.round(x.getBoundingClientRect().top) : null; })(), actionsTop: br ? Math.round(br.top) : null, actionsBottom: br ? Math.round(br.bottom) : null }; })() : {}));
   }catch(e){}
 }
 
@@ -653,6 +655,42 @@ function pushDebugEvent(raw){
   if(!debugRecordingActive){ if(recBgOn) recPush(raw); return; } // Rev 2.32.260 (REC-1): поза ручним записом події йдуть у бортовий буфер (білі списки)
   debugEventBuffer = ringBufferPush(debugEventBuffer, sanitizeDebugEvent(raw), DEBUG_RECORDING_MAX_EVENTS);
 }
+// Rev 2.32.470 (SHEET-DIAG, A): лише запис, рух не змінюється. Видимий верх шторки з урахуванням clip-path (getBoundingClientRect його не враховує: у звіті MT-1202-5553 drawerTop −201 був розміткою, а видимий верх 8), прокрутка області вмісту (шторка сама й є областю прокрутки: bodyScrollTop/bodyScrollMax) і верх кнопки «Видалити …» (deleteTop).
+function sheetVisTop(d){
+  try{
+    const r = d.getBoundingClientRect(), m = /inset\(\s*([\d.]+)px/.exec(getComputedStyle(d).clipPath || '');
+    return Math.round(r.top + (m ? parseFloat(m[1]) : 0));
+  }catch(e){ return null; }
+}
+function sheetScrollDiag(d){
+  try{
+    if(!d) return {};
+    const del = d.querySelector('.cdd-delete-link');
+    return { drawerVisTop: sheetVisTop(d), bodyScrollTop: Math.round(d.scrollTop), bodyScrollMax: Math.max(0, d.scrollHeight - d.clientHeight), deleteTop: del ? Math.round(del.getBoundingClientRect().top) : null };
+  }catch(e){ return {}; }
+}
+// Rev 2.32.470 (SHEET-DIAG, A): подія sheet-scroll — один жест прокрутки шторки: початок і кінець (тиша ≥ 150 мс), мінімальний і найбільший scrollTop (на iOS під час відскоку scrollTop виходить за [0, max]), scrollMax. Слухач пасивний, лише для .drawer.
+let sheetScrollG = null, sheetScrollTimer = null;
+function onSheetScrollRec(e){
+  try{
+    const d = e && e.target;
+    if(!d || !d.classList || !d.classList.contains('drawer') || !d.classList.contains('open')) return;
+    if(typeof recOn === 'function' && !recOn() && !debugRecordingActive) return;
+    const y = d.scrollTop, now = performance.now();
+    if(!sheetScrollG || sheetScrollG.el !== d){ sheetScrollFinish(); sheetScrollG = { el: d, id: d.id || null, t0: now, from: Math.round(y), min: y, peak: y, n: 0 }; }
+    const g = sheetScrollG; g.n++; g.to = y; if(y < g.min) g.min = y; if(y > g.peak) g.peak = y;
+    if(sheetScrollTimer) clearTimeout(sheetScrollTimer);
+    sheetScrollTimer = setTimeout(sheetScrollFinish, 150);
+  }catch(err){}
+}
+function sheetScrollFinish(){
+  const g = sheetScrollG; sheetScrollG = null; if(sheetScrollTimer){ clearTimeout(sheetScrollTimer); sheetScrollTimer = null; }
+  if(!g) return;
+  try{
+    pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'sheet-scroll', drawerId: g.id, durationMs: Math.round(performance.now() - g.t0), scrollEvents: g.n, scrollFrom: g.from, scrollTo: Math.round(g.to), scrollMin: Math.round(g.min), scrollPeak: Math.round(g.peak), bodyScrollMax: Math.max(0, g.el.scrollHeight - g.el.clientHeight), drawerClientHeight: g.el.clientHeight });
+  }catch(err){}
+}
+try{ document.addEventListener('scroll', onSheetScrollRec, { capture: true, passive: true }); }catch(e){}
 // captureDebugGeometry(type, extra) — єдина точка збору "знімку" геометрії,
 // спільна для resize/scroll/orientationchange/visibilitychange/kb-open.
 function captureDebugGeometry(type, extra){
@@ -726,7 +764,7 @@ function captureDebugGeometry(type, extra){
     activeRectTop: active && typeof active.getBoundingClientRect === 'function' ? Math.round(active.getBoundingClientRect().top) : null,
     activeRectBottom: active && typeof active.getBoundingClientRect === 'function' ? Math.round(active.getBoundingClientRect().bottom) : null,
     kbH: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb-h')) || 0,
-  }, extra || {}));
+  }, (/^sheet-(open|close|anim)$/.test(type) ? sheetScrollDiag(openDrawer) : {}), extra || {}));
 }
 function onDebugWindowResize(){ captureDebugGeometry('resize'); }
 function onDebugVvResize(){ captureDebugGeometry('vv-resize'); }
@@ -1125,8 +1163,8 @@ const REC_MIRROR_KEY = 'budget-rec-buffer-v1';
 const REC_QUEUE_KEY = 'budget-rec-queue-v1';
 const REC_RATE_KEY = 'budget-rec-rate-v1';
 const REC_SENT_KEY = 'budget-rec-sent-v1';
-const REC_ALLOWED_TYPES = ['login-lock', 'login-fill', 'login-submit', 'kb-shot-close', 'touch-cancel', 'native-focus', 'switch-miss', 'kb-early-fallback', 'autofocus-transfer', 'kb-early-skip', 'err', 'kb-resume', 'kb-resume-lift', 'kb-early', 'autofill', 'enter-next', 'arrow-direct', 'switch-trace', 'pan-comp', 'deeplink', 'app-visible-sync', 'inbox-new-toast', 'kb-heights', 'sheet-open', 'sheet-close', 'sheet-anim', 'caret-hidden', 'pan-corrected', 'switch-native', 'native-switch', 'proxy-switch', 'focus-transfer', 'focus-transfer-forced', 'focus-proxy', 'field-scroll', 'kb-vv-resize', 'kb-win-focus', 'kb-win-blur', 'kb-visibility', 'kb-bg-reset', 'kb-transient-hide', 'kb-open-class-changed', 'kb-open-released', 'kb-frames', 'kb-guard', 'kb-geometry', 'tabbar-restore', 'vv-resize', 'vv-scroll', 'focusin', 'focusout', 'visibilitychange', 'pageshow', 'pagehide', 'orientationchange', 'resize', 'touch', 'intercept-miss', 'intercept-via-label', 'switch-intercept', 'focus-no-preventscroll', 'sync-heads', 'sync-delta', 'sync-full', 'sync-full-recon', 'rt-status', 'autosync', 'push-msg', 'push-apply', 'push-click', 'push-route', 'sw-update', 'signout', 'signout-fallback', 'signout-no-server', 'login', 'js-error', 'write-blocked', 'rec-trigger', 'push-receipt-fail', 'load-fail', 'tab-anim', 'tab-mini', 'sheet-swipe', 'tab-scroll', 'fold-anim', 'sheet-discard', 'echo-skip', 'pull-skip', 'suggest-tap', 'push-toast'];
-const REC_ALLOWED_KEYS = ['sinceClose', 'idShort', 'via', 'started', 'ran', 'finished', 'mini', 'byUser', 'vel', 'closed', 'at', 'startEl', 'changed', 'why', 'cutAfterMs', 'cutBy', 'lagMs', 'anims', 'earlyState', 't', 'wall', 'type', 'innerW', 'innerH', 'vvW', 'vvH', 'vvOffsetTop', 'scrollY', 'kbInset', 'kbH', 'activeElementTag', 'activeElementId', 'activeElementType', 'orientation', 'tabbarTop', 'tabbarHeight', 'drawerId', 'choice', 'drawerTop', 'drawerBottom', 'drawerHeight', 'backdropId', 'sheetLiftCss', 'sheetRestBottom', 'sheetBottomAtTransfer', 'sheetFinalBottom', 'activeRectTop', 'activeRectBottom', 'ms', 'proxyActive', 'legs', 'frames', 'maxGapMs', 'durationMs', 'samples', 'phase', 'jumpMaxPx', 'settledY', 'settleDeltaPx', 'from', 'to', 'switchKind', 'dir', 'keyboardTypeOk', 'panMax400', 'hasFocus', 'variant', 'hasFocusStart', 'hasFocusEnd', 'kbShownMs', 'panMax', 'intercept', 'branch', 'transferMs', 'jumpMax', 'keptLift', 'liftTarget', 'centerTarget', 'fieldCenterAtTouch', 'liftMore', 'liftClamped', 'growBefore', 'eligibleBy', 'blurToHiddenMs', 'kbKind', 'kbHSource', 'kbHUsed', 'liftAnimMs', 'touchDuringLift', 'visibleToTouchMs', 'fieldTopAtTouch', 'released', 'releaseAt', 'moveMax', 'docScrollH', 'visibility', 'kbOpen', 'msAfterFocusout', 'blips', 'firstKbFrameT', 'kbReleaseVvH', 'kbReleaseBaseVh', 'skipped', 'field', 'delta', 'bodyClasses', 'targetTag', 'targetId', 'targetClasses', 'touchX', 'touchY', 'kbgWhy', 'devClass', 'sheetTop', 'sheetBottom', 'sheetHeight', 'fieldTop', 'fieldBottom', 'kbHeightCalc', 'tabbarGap', 'drawerScrollHeight', 'drawerClientHeight', 'drawerScrollTop', 'actionsTop', 'actionsBottom', 'scrollFrom', 'scrollTo', 'samplesExt', 'samplesH', 'caretColor', 'proxyTop', 'proxyBottom', 'table', 'rows', 'ok', 'changedTables', 'profiles', 'full', 'failed', 'server', 'fetched', 'removed', 'dirty', 'trigger', 'reason', 'pushType', 'clients', 'focus', 'source', 'found', 'applied', 'result', 'cleared', 'unsubscribed', 'message', 'stackTop', 'tab', 'count', 'kind', 'errorCode', 'route', 'online', 'why', 'gap', 'anims', 'proxyInputmode', 'targetInputmode', 'via', 'kbHs', 'kbHCount', 'visible', 'shown', 'tapped', 'scrollTop', 'panShift', 'fieldCenter', 'centerC', 'preemptD', 'iosR', 'cAfter', 'maxScroll', 'scrollAfter', 'padAdded', 'relayCenter', 'maxShift', 'relayCount', 'relayIds', 'relayCenters', 'during', 'fields', 'by', 'expected', 'src', 'factor', 'target', 'deadline', 'rel', 'need', 'lmin', 'lnorm', 'vvTopBefore', 'scrollYBefore', 'distPx', 'prevTabindex', 'targetTabindex', 'sinceTouchEnd', 'enterHop', 'activeStart', 'activeEnd', 'sinceIntercept', 'stPreMs', 'stEnterMs', 'stCapMs', 'stPipeMs', 'stRestMs', 'stTotalMs', 'firstFrameMs', 'firstAnimMs', 'samplesLift', 'pageTop', 'pageTopStart', 'pageTopEnd', 'latencyMs', 'platformField', 'ev', 'inputType', 'autofill', 'filled', 'kd', 'on', 'id', 'hJump', 'samplesBelow', 'scroll', 'tail', 'files', 'ageMin', 'loadVer', 'lenBefore', 'lenAfter', 'lenPost', 'same', 'composing', 'catFilled', 'sinceMs', 'inList', 'fieldFocus', 'picked', 'iosV', 'standalone', 'dpr', 'coarse'];
+const REC_ALLOWED_TYPES = ['login-lock', 'login-fill', 'login-submit', 'kb-shot-close', 'touch-cancel', 'native-focus', 'switch-miss', 'kb-early-fallback', 'autofocus-transfer', 'kb-early-skip', 'err', 'kb-resume', 'kb-resume-lift', 'kb-early', 'autofill', 'enter-next', 'arrow-direct', 'switch-trace', 'pan-comp', 'deeplink', 'app-visible-sync', 'inbox-new-toast', 'kb-heights', 'sheet-open', 'sheet-close', 'sheet-anim', 'caret-hidden', 'pan-corrected', 'switch-native', 'native-switch', 'proxy-switch', 'focus-transfer', 'focus-transfer-forced', 'focus-proxy', 'field-scroll', 'kb-vv-resize', 'kb-win-focus', 'kb-win-blur', 'kb-visibility', 'kb-bg-reset', 'kb-transient-hide', 'kb-open-class-changed', 'kb-open-released', 'kb-frames', 'kb-guard', 'kb-geometry', 'tabbar-restore', 'vv-resize', 'vv-scroll', 'focusin', 'focusout', 'visibilitychange', 'pageshow', 'pagehide', 'orientationchange', 'resize', 'touch', 'intercept-miss', 'intercept-via-label', 'switch-intercept', 'focus-no-preventscroll', 'sync-heads', 'sync-delta', 'sync-full', 'sync-full-recon', 'rt-status', 'autosync', 'push-msg', 'push-apply', 'push-click', 'push-route', 'sw-update', 'signout', 'signout-fallback', 'signout-no-server', 'login', 'js-error', 'write-blocked', 'rec-trigger', 'push-receipt-fail', 'load-fail', 'tab-anim', 'tab-mini', 'sheet-swipe', 'tab-scroll', 'sheet-scroll', 'fold-anim', 'sheet-discard', 'echo-skip', 'pull-skip', 'suggest-tap', 'push-toast'];
+const REC_ALLOWED_KEYS = ['sinceClose', 'idShort', 'via', 'started', 'ran', 'finished', 'mini', 'byUser', 'vel', 'closed', 'at', 'startEl', 'changed', 'why', 'cutAfterMs', 'cutBy', 'lagMs', 'anims', 'earlyState', 't', 'wall', 'type', 'innerW', 'innerH', 'vvW', 'vvH', 'vvOffsetTop', 'scrollY', 'kbInset', 'kbH', 'activeElementTag', 'activeElementId', 'activeElementType', 'orientation', 'tabbarTop', 'tabbarHeight', 'drawerId', 'choice', 'drawerTop', 'drawerBottom', 'drawerHeight', 'drawerVisTop', 'bodyScrollTop', 'bodyScrollMax', 'deleteTop', 'samplesScroll', 'samplesVisTop', 'scrollEvents', 'scrollMin', 'scrollPeak', 'backdropId', 'sheetLiftCss', 'sheetRestBottom', 'sheetBottomAtTransfer', 'sheetFinalBottom', 'activeRectTop', 'activeRectBottom', 'ms', 'proxyActive', 'legs', 'frames', 'maxGapMs', 'durationMs', 'samples', 'phase', 'jumpMaxPx', 'settledY', 'settleDeltaPx', 'from', 'to', 'switchKind', 'dir', 'keyboardTypeOk', 'panMax400', 'hasFocus', 'variant', 'hasFocusStart', 'hasFocusEnd', 'kbShownMs', 'panMax', 'intercept', 'branch', 'transferMs', 'jumpMax', 'keptLift', 'liftTarget', 'centerTarget', 'fieldCenterAtTouch', 'liftMore', 'liftClamped', 'growBefore', 'eligibleBy', 'blurToHiddenMs', 'kbKind', 'kbHSource', 'kbHUsed', 'liftAnimMs', 'touchDuringLift', 'visibleToTouchMs', 'fieldTopAtTouch', 'released', 'releaseAt', 'moveMax', 'docScrollH', 'visibility', 'kbOpen', 'msAfterFocusout', 'blips', 'firstKbFrameT', 'kbReleaseVvH', 'kbReleaseBaseVh', 'skipped', 'field', 'delta', 'bodyClasses', 'targetTag', 'targetId', 'targetClasses', 'touchX', 'touchY', 'kbgWhy', 'devClass', 'sheetTop', 'sheetBottom', 'sheetHeight', 'fieldTop', 'fieldBottom', 'kbHeightCalc', 'tabbarGap', 'drawerScrollHeight', 'drawerClientHeight', 'drawerScrollTop', 'actionsTop', 'actionsBottom', 'scrollFrom', 'scrollTo', 'samplesExt', 'samplesH', 'caretColor', 'proxyTop', 'proxyBottom', 'table', 'rows', 'ok', 'changedTables', 'profiles', 'full', 'failed', 'server', 'fetched', 'removed', 'dirty', 'trigger', 'reason', 'pushType', 'clients', 'focus', 'source', 'found', 'applied', 'result', 'cleared', 'unsubscribed', 'message', 'stackTop', 'tab', 'count', 'kind', 'errorCode', 'route', 'online', 'why', 'gap', 'anims', 'proxyInputmode', 'targetInputmode', 'via', 'kbHs', 'kbHCount', 'visible', 'shown', 'tapped', 'scrollTop', 'panShift', 'fieldCenter', 'centerC', 'preemptD', 'iosR', 'cAfter', 'maxScroll', 'scrollAfter', 'padAdded', 'relayCenter', 'maxShift', 'relayCount', 'relayIds', 'relayCenters', 'during', 'fields', 'by', 'expected', 'src', 'factor', 'target', 'deadline', 'rel', 'need', 'lmin', 'lnorm', 'vvTopBefore', 'scrollYBefore', 'distPx', 'prevTabindex', 'targetTabindex', 'sinceTouchEnd', 'enterHop', 'activeStart', 'activeEnd', 'sinceIntercept', 'stPreMs', 'stEnterMs', 'stCapMs', 'stPipeMs', 'stRestMs', 'stTotalMs', 'firstFrameMs', 'firstAnimMs', 'samplesLift', 'pageTop', 'pageTopStart', 'pageTopEnd', 'latencyMs', 'platformField', 'ev', 'inputType', 'autofill', 'filled', 'kd', 'on', 'id', 'hJump', 'samplesBelow', 'scroll', 'tail', 'files', 'ageMin', 'loadVer', 'lenBefore', 'lenAfter', 'lenPost', 'same', 'composing', 'catFilled', 'sinceMs', 'inList', 'fieldFocus', 'picked', 'iosV', 'standalone', 'dpr', 'coarse'];
 // Значення: числа (округлені), булеві, короткі очищені рядки, масиви чисел/коротких рядків/пар, плоскі об'єкти з тих самих листків. Усе інше відкидається.
 function recSanitizeValue(v, depth){
   if(v == null) return null;
