@@ -72,7 +72,7 @@ test('картка: текст «Така назва вже є…»; видал�
   assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').ok, false);
   assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').message, 'Така назва вже є. Оберіть іншу.');
   assert.equal(h2.entityNameCheck('card', 'стара').ok, true, 'видалена не рахується');
-  assert.match(SRC, /check: function\(n\)\{ return entityNameCheck\('installment', n\); \}/);
+  assert.match(SRC, /async function iddCreate\(\)\{[\s\S]*?entityNameCheck\('installment', name\)/); // Rev 2.32.462 (FORM-2): створення ОЧ — шторка, перевірка в iddCreate
   assert.match(SRC, /async function cddCreate\(\)\{[\s\S]*?entityNameCheck\('card', name\)/); // Rev 2.32.458 (FORM-1): створення картки — шторка, перевірка в cddCreate
   assert.match(SRC, /async function addInstallmentAccount\(name, amount\)\{[\s\S]*?entityNameCheck\('installment'/);
   assert.match(SRC, /async function addBankAccount\(name, creditLimit, paymentDay\)\{[\s\S]*?entityNameCheck\('card'/);

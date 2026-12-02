@@ -39,7 +39,7 @@ async function closeVia(page, k, via){
   const id = FORMS[k].id;
   if(via === 'backdrop'){ await page.touchscreen.tap(195, 24); }
   else if(via === 'esc'){ await page.keyboard.press('Escape'); }
-  else if(via === 'close'){ await page.evaluate((id) => { const d = document.getElementById(id); (d.querySelector('.drawer-close') || d.querySelector('.sr-close') || d.querySelector('.cdd-cancel')).click(); }, id); }
+  else if(via === 'close'){ await page.evaluate((id) => { const d = document.getElementById(id); (d.querySelector('.drawer-close') || d.querySelector('.sr-close') || d.querySelector('.cdd-cancel') || d.querySelector('.idd-cancel')).click(); }, id); }
   else if(via === 'swipe'){ await page.evaluate((h) => __swipe(h, 150, 10, 30), '#' + id + ' .drawer-handle'); }
   await page.waitForTimeout(900);
 }

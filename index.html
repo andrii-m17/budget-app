@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.461">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.461"><link rel="stylesheet" href="./css/app.css?v=2.32.461"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.462">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.462"><link rel="stylesheet" href="./css/app.css?v=2.32.462"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -876,7 +876,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.461</div>
+  <div class="version-footer">Money Tree · Rev 2.32.462</div>
 </div>
   </div>
 </div>
@@ -1524,51 +1524,40 @@
      "Оплатити цю ОЧ" (payInstallmentQuick), обидві збережені за проханням
      користувача. -->
 <div class="drawer-backdrop" id="installment-backdrop" onclick="requestCloseSheet('installment-drawer','backdrop')" inert></div>
-<div class="drawer" id="installment-drawer" role="dialog" aria-label="ОЧ" aria-modal="true" inert>
+<div class="drawer idd-mode-edit" id="installment-drawer" role="dialog" aria-label="ОЧ" aria-modal="true" inert>
   <div class="drawer-handle" aria-hidden="true"></div>
+  <!-- Rev 2.32.462 (FORM-2): одна шторка для створення й редагування ОЧ (стандарт форм FORM-1: без «×», поля з підписом усередині, «Скасувати»/«Зберегти», «Видалити ОЧ» під кнопками). Існуюча ОЧ: шапка з «N з M платежів», смуга прогресу, блок місяця («Оплатити» / «✓ Сплачено»), згортні «Договір» і «Умови» (спільний .fold-head/.fold-body з FORM-COLLAPSE). Створення: поля договору розгорнуті без заголовка, підсумок графіка, «Умови» згорнуті. Ідентифікатори полів без змін. -->
   <div class="drawer-head">
     <div class="drawer-head-main">
       <span class="drawer-head-icon" id="idd-icon"></span>
       <div class="drawer-head-text">
         <h2 id="idd-heading">ОЧ</h2>
-        <div class="drawer-head-sub">Оплата частинами</div>
+        <div class="drawer-head-sub" id="idd-sub">Оплата частинами</div>
       </div>
     </div>
-    <button class="drawer-close" onclick="requestCloseSheet('installment-drawer','close')" aria-label="Закрити"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
-  <!-- Rev 2.32.171 (OCH-MODEL): компактна форма ОЧ (поля 34 px, підписи 10 px): назва; «Загальна сума» і «Місяців»; «Дата створення» і «Платіж/міс»; два сегменти; необов'язковий «Залишок за банком»; «Оплатити» і «Зберегти» закріплені внизу; «Видалити ОЧ». Поле «Дата платежу» прибрано: день платежу = число дати створення (для ОЧ без дати створення dueDay лишається). -->
   <div class="och-form">
-    <div class="field">
-      <label for="iddfielda1">Назва</label>
-      <input type="text" id="iddfielda1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" onkeydown="ochEnterNext(event, 'idd-initial')">
+    <div class="idd-prog hidden" id="idd-prog"><span class="idd-ovals" id="idd-ovals"></span><div class="idd-prog-txt" id="idd-prog-txt"></div></div>
+    <div class="idd-month" id="idd-month">
+      <div class="idd-month-lbl" id="idd-month-lbl"></div>
+      <div class="idd-month-row"><span class="idd-month-txt" id="idd-month-txt"></span><button type="button" class="installment-pay-btn" id="idd-pay-now" onclick="payInstallmentQuick()">Оплатити</button><span class="idd-paid hidden" id="idd-paid-ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Сплачено</span></div>
     </div>
-    <div class="row-2">
-      <div class="field">
-        <label for="idd-initial">Загальна сума</label>
-        <input type="text" inputmode="numeric" class="cdd-amount-input" id="idd-initial" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay()" onkeydown="ochEnterNext(event, 'idd-term')" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)">
+    <button type="button" class="fold-head idd-fold" id="idd-contract-btn" aria-expanded="false" aria-controls="idd-contract" onclick="iddToggleFold('idd-contract-btn')"><span class="cdd-cardrow-t"><span class="cdd-cardrow-l">Договір</span><span class="cdd-cardrow-v" id="idd-contract-val"></span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fold-chev"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="fold-body" id="idd-contract"><div class="fold-in"><div class="idd-fields">
+      <div class="ff e"><label for="iddfielda1">Назва</label><input type="text" id="iddfielda1" oninput="iddUi()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" onkeydown="ochEnterNext(event, 'idd-initial')"></div>
+      <div class="idd-pair">
+        <div class="ff e"><label for="idd-initial">Загальна сума</label><input type="text" inputmode="numeric" class="mono" id="idd-initial" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-term')" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+        <div class="ff e idd-term"><label for="idd-term">Місяців</label><input type="text" inputmode="numeric" class="mono" id="idd-term" maxlength="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-pay')"></div>
       </div>
-      <div class="field">
-        <label for="idd-term">Місяців</label>
-        <input type="text" inputmode="numeric" class="cdd-amount-input" id="idd-term" maxlength="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay()" onkeydown="ochEnterNext(event, 'idd-pay')">
+      <div class="idd-pair">
+        <div class="ff e"><label for="idd-pay" id="idd-pay-lbl">Платіж/міс · авто</label><input type="text" inputmode="numeric" class="mono" id="idd-pay" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="ochPayTouched(); iddUi()" onkeydown="ochEnterNext(event, null)" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+        <div class="ff idd-start"><label for="idd-start">Дата оформлення</label><input type="date" id="idd-start" onchange="ochStartChanged(); iddUi()" autocomplete="off"></div>
       </div>
-    </div>
-    <div class="row-2">
-      <div class="field">
-        <label for="idd-start">Дата створення</label>
-        <input type="date" id="idd-start" onchange="ochStartChanged()" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="idd-pay">Платіж/міс</label>
-        <input type="text" inputmode="numeric" class="cdd-amount-input" id="idd-pay" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="ochPayTouched()" onkeydown="ochEnterNext(event, null)" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)">
-      </div>
-    </div>
-    <div class="och-hint" id="idd-due-hint"></div>
-    <!-- Rev 2.32.172: «Умови» згорнуті за замовчуванням (стан не зберігається між відкриттями): один рядок із поточними значеннями; розгортання показує сегменти й необов'язковий «Залишок за банком». -->
-    <button type="button" class="och-cond-row" id="idd-cond-btn" aria-expanded="false" aria-controls="idd-cond" onclick="ochToggleCond()">
-      <span class="och-cond-title">Умови</span><span class="och-cond-val" id="idd-cond-val"></span>
-      <svg class="och-cond-chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-    </button>
-    <div class="och-cond" id="idd-cond" hidden>
+      <div class="och-hint" id="idd-due-hint"></div>
+    </div></div></div>
+    <div class="idd-sum" id="idd-sum"></div>
+    <button type="button" class="fold-head idd-fold" id="idd-cond-btn" aria-expanded="false" aria-controls="idd-cond" onclick="ochToggleCond()"><span class="cdd-cardrow-t"><span class="cdd-cardrow-l">Умови</span><span class="cdd-cardrow-v" id="idd-cond-val"></span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="fold-chev"><path d="m6 9 6 6 6-6"/></svg></button>
+    <div class="fold-body" id="idd-cond"><div class="fold-in"><div class="idd-fields">
       <div class="och-seg-block">
         <span class="och-seg-label" id="idd-first-l">Перший платіж</span>
         <div class="struct-tabs och-seg" id="idd-first" role="radiogroup" aria-labelledby="idd-first-l" data-value="same_day">
@@ -1583,19 +1572,15 @@
           <button type="button" class="struct-tab-btn active" role="radio" aria-checked="true" data-v="manual" onclick="ochSegPick('idd-mode', 'manual')">Вношу вручну</button>
         </div>
       </div>
-      <div class="field">
-        <label for="idd-balance">Залишок за банком до платежу цього місяця (необов'язково)</label>
-        <input type="text" inputmode="numeric" class="cdd-amount-input" id="idd-balance" placeholder="—" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="checkInstallmentDivergence()" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)">
-        <span class="bdr-diff-warning" id="idd-balance-diff"></span>
-      </div>
-    </div>
+      <div class="ff e idd-bal"><label for="idd-balance">Залишок за банком до платежу цього місяця (необов'язково)</label><input type="text" inputmode="numeric" class="mono" id="idd-balance" placeholder="—" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="checkInstallmentDivergence()" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+      <span class="bdr-diff-warning" id="idd-balance-diff"></span>
+    </div></div></div>
     <div class="bdr-init-amount" id="idd-linked-note"></div>
     <div class="och-actions">
-      <!-- Rev 2.32.321 (SHEET-FOOTER-4, B): «Видалити ОЧ» — квадратна кнопка-кошик ліворуч у ряду дій (було окреме посилання під рядом); та сама дія з підтвердженням -->
-      <button type="button" class="och-delete-btn" aria-label="Видалити ОЧ" onclick="deleteInstallmentFromDrawer()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></button>
-      <button type="button" class="installment-pay-btn" onclick="payInstallmentQuick()">Оплатити</button>
-      <button type="button" class="submit-btn debt pill" onclick="saveInstallmentDrawer()">Зберегти</button>
+      <button type="button" class="idd-cancel" onclick="requestCloseSheet('installment-drawer','cancel')">Скасувати</button>
+      <button type="button" class="submit-btn debt pill" id="idd-save" onclick="saveInstallmentDrawer()">Зберегти</button>
     </div>
+    <button type="button" class="cdd-delete-link" id="idd-delete" onclick="deleteInstallmentFromDrawer()">Видалити ОЧ</button>
   </div>
 </div>
 
@@ -1667,17 +1652,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.461"></script>
-<script src="./js/util-date.js?v=2.32.461"></script>
-<script src="./js/util-safe.js?v=2.32.461"></script>
-<script src="./js/util-misc.js?v=2.32.461"></script>
-<script src="./js/diag.js?v=2.32.461"></script>
-<script src="./js/shell.js?v=2.32.461"></script>
-<script src="./js/structure.js?v=2.32.461"></script>
-<script src="./js/analytics.js?v=2.32.461"></script>
-<script src="./js/payments.js?v=2.32.461"></script>
-<script src="./js/income.js?v=2.32.461"></script>
-<script src="./js/sheets.js?v=2.32.461"></script>
+<script src="./js/util-format.js?v=2.32.462"></script>
+<script src="./js/util-date.js?v=2.32.462"></script>
+<script src="./js/util-safe.js?v=2.32.462"></script>
+<script src="./js/util-misc.js?v=2.32.462"></script>
+<script src="./js/diag.js?v=2.32.462"></script>
+<script src="./js/shell.js?v=2.32.462"></script>
+<script src="./js/structure.js?v=2.32.462"></script>
+<script src="./js/analytics.js?v=2.32.462"></script>
+<script src="./js/payments.js?v=2.32.462"></script>
+<script src="./js/income.js?v=2.32.462"></script>
+<script src="./js/sheets.js?v=2.32.462"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6861,7 +6846,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.461';
+const APP_VERSION = '2.32.462';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12245,22 +12230,43 @@ function ochCondSummary(first, mode){
 }
 function ochUpdateCondSummary(){
   const el = document.getElementById('idd-cond-val'); if(!el) return;
-  const body = document.getElementById('idd-cond');
-  el.textContent = body && !body.hidden ? 'Згорнути' : ochCondSummary(document.getElementById('idd-first').getAttribute('data-value'), document.getElementById('idd-mode').getAttribute('data-value')); // розгорнуто — «Згорнути», згорнуто — поточні значення
+  el.textContent = ochCondSummary(document.getElementById('idd-first').getAttribute('data-value'), document.getElementById('idd-mode').getAttribute('data-value')); // Rev 2.32.462 (FORM-2): рядок «Умови» завжди показує поточні значення (розгортання — стрілка), а не «Згорнути»
 }
-function ochSetCond(open){
-  const body = document.getElementById('idd-cond'), btn = document.getElementById('idd-cond-btn');
-  if(!body || !btn) return;
-  body.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  ochUpdateCondSummary();
+// Rev 2.32.462 (FORM-2): згортні «Договір» і «Умови» — спільний компонент .fold-head / .fold-body (FORM-COLLAPSE); стан — aria-expanded на заголовку, згорнуте тіло inert
+function iddFoldIsOpen(headId){ const h = document.getElementById(headId); return !!h && h.getAttribute('aria-expanded') === 'true'; }
+function iddFoldSet(headId, open){
+  const h = document.getElementById(headId); if(!h) return;
+  h.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const body = h.nextElementSibling; if(body){ if(open) body.removeAttribute('inert'); else body.setAttribute('inert', ''); }
 }
-function ochToggleCond(){
-  const body = document.getElementById('idd-cond'); if(!body) return;
-  ochSetCond(body.hidden);
+function ochSetCond(open){ iddFoldSet('idd-cond-btn', open); ochUpdateCondSummary(); }
+// Поле з помилкою (пусте обов'язкове, невірне значення), яке не дає згорнути «Договір»; null — усе гаразд (порожні необов'язкові поля помилкою не є)
+function iddInvalidContract(){
+  const v = function(id){ return document.getElementById(id).value.trim(); };
+  if(!v('iddfielda1')) return 'iddfielda1';
+  const total = v('idd-initial'); if(total){ const n = parseAmount(total); if(isNaN(n) || n <= 0) return 'idd-initial'; }
+  const term = v('idd-term'); if(term){ const t = parseInt(term, 10); if(isNaN(t) || t < 1 || t > 360 || String(t) !== term) return 'idd-term'; }
+  const pay = v('idd-pay'); if(ochPayManual && pay){ const n = Math.round(parseAmount(pay)); if(isNaN(n) || n <= 0) return 'idd-pay'; }
+  const start = v('idd-start'); if(start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) return 'idd-start';
+  return null;
+}
+function iddFlash(id){
+  const el = document.getElementById(id); if(!el) return;
+  if(el.closest && el.closest('#idd-contract')) iddFoldSet('idd-contract-btn', true);
+  const f = el.closest ? el.closest('.ff') : null;
+  if(f){ f.classList.add('err'); setTimeout(function(){ f.classList.remove('err'); }, 900); } else flashField(id);
+}
+function iddToggleFold(headId){
+  const open = iddFoldIsOpen(headId);
+  const dec = foldToggleDecision(open, open && headId === 'idd-contract-btn' ? iddInvalidContract() : null);
+  if(dec.action === 'stay'){ iddFlash(dec.flash); return; }
+  iddFoldSet(headId, dec.action === 'open');
+  if(headId === 'idd-cond-btn') ochUpdateCondSummary();
   // з відкритою клавіатурою розкриття не губить поле в фокусі: прокрутка лише «найближче», без зміни логіки шторки/клавіатури
   const a = document.activeElement, drawer = document.getElementById('installment-drawer');
-  if(a && a !== document.body && drawer && drawer.contains(a) && typeof window.kbMotionReveal === 'function'){ try{ window.kbMotionReveal(a); }catch(e){} } // Rev 2.32.273 (KB-19): показ поля лише через kbMotion (без scrollIntoView)
+  if(dec.action === 'open' && a && a !== document.body && drawer && drawer.contains(a) && typeof window.kbMotionReveal === 'function'){ try{ window.kbMotionReveal(a); }catch(e){} } // Rev 2.32.273 (KB-19): показ поля лише через kbMotion
 }
+function ochToggleCond(){ iddToggleFold('idd-cond-btn'); }
 let ochPayManual = false;
 function ochSetSeg(id, value){
   const seg = document.getElementById(id); if(!seg) return;
@@ -12287,7 +12293,11 @@ function ochAutoPay(){
   document.getElementById('idd-pay').value = v != null ? formatThousands(v) : '';
   if(typeof refreshSaveGates === 'function') refreshSaveGates();
 }
-function ochPayTouched(){ ochPayManual = true; if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
+function ochPayTouched(){ // Rev 2.32.462 (FORM-2): ручна правка платежу знімає «авто»; порожнє поле повертає автоплатіж із суми й місяців
+  ochPayManual = !!document.getElementById('idd-pay').value.trim();
+  if(!ochPayManual){ ochAutoPay(); return; }
+  if(typeof refreshSaveGates === 'function') refreshSaveGates();
+}
 function ochStartChanged(){ ochUpdateDueHint(installmentAccounts[editingInstallmentIdx]); if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
 // День платежу: число дати створення; для старої ОЧ без дати створення — збережений dueDay.
 function ochDueDayFor(startDate, savedDueDay){
@@ -12300,6 +12310,161 @@ function ochUpdateDueHint(acc){
   const el = document.getElementById('idd-due-hint'); if(!el) return;
   const d = ochDueDayFor(document.getElementById('idd-start').value, acc && acc.dueDay);
   el.textContent = d ? 'День платежу: ' + d : '';
+}
+// ===== Rev 2.32.462 (FORM-2, B): шторка ОЧ — створення й редагування. Чисті допоміжні функції (формули графіка не змінено: стандартний платіж, овали й ланцюжок — з payments.js) =====
+const IDD = { mode: 'edit' }; // 'new' | 'edit'
+function ochDateLong(iso){ return +iso.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+iso.slice(5, 7) - 1]; }
+// «69 753 ₴ · 12 міс · 5 813 ₴/міс» (відсутнє пропускається)
+function ochContractSummary(total, term, pay){
+  const parts = [];
+  if(Number(total) > 0) parts.push(formatThousands(Number(total)) + ' ₴');
+  if(Number(term) > 0) parts.push(Math.round(Number(term)) + ' міс');
+  if(Number(pay) > 0) parts.push(formatThousands(Math.round(Number(pay))) + ' ₴/міс');
+  return parts.join(' · ');
+}
+// Перший і останній платіж за графіком моделі: перший місяць = місяць дати оформлення (+1 для «Наступного місяця»), день = число дати оформлення (31 у короткому місяці — останній день, ppClampDate); останній = перший + (місяців − 1). null — дати чи терміну нема.
+function ochScheduleDates(startDate, firstPayment, term){
+  const sd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(startDate || ''));
+  const t = Math.round(Number(term));
+  if(!sd || !(t >= 1)) return null;
+  const idx = +sd[1] * 12 + (+sd[2] - 1) + (firstPayment === 'next_month' ? 1 : 0);
+  const ym = function(i){ return Math.floor(i / 12) + '-' + String(i % 12 + 1).padStart(2, '0'); };
+  const day = +sd[3];
+  return { first: ppClampDate(ym(idx), day), last: ppClampDate(ym(idx + t - 1), day) };
+}
+// Підсумок під полями договору: «12 × 5 813 ₴ · перший 5 січня, останній 5 грудня»; бракує даних — підказка
+function ochScheduleSummary(total, term, pay, startDate, firstPayment){
+  if(!(Number(total) > 0)) return 'Вкажіть суму й кількість місяців — порахуємо платіж';
+  if(!(Number(term) > 0)) return 'Вкажіть кількість місяців — порахуємо платіж';
+  const t = Math.round(Number(term)), p = Number(pay) > 0 ? Math.round(Number(pay)) : Math.round(Number(total) / t);
+  const head = t + ' × ' + formatThousands(p) + ' ₴';
+  const d = ochScheduleDates(startDate, firstPayment, t);
+  if(!d) return head;
+  const y = d.last.slice(0, 4) !== d.first.slice(0, 4) ? ' ' + d.last.slice(0, 4) : '';
+  return head + ' · перший ' + ochDateLong(d.first) + ', останній ' + ochDateLong(d.last) + y;
+}
+// Прогрес для шапки й смуги: тією ж моделлю овалів, що й список (ochOvalsModel). null — терміну чи платежу нема
+function ochProgressView(term, balance, pay){
+  const m = ochOvalsModel(term, balance, pay);
+  if(m.mode !== 'ovals') return null;
+  const n = m.term || m.total, done = m.paid !== undefined ? m.paid : m.done;
+  return { model: m, n: n, done: done, text: 'Сплачено ' + done + ' з ' + n + ' · залишок ' + formatThousands(Math.max(0, Number(balance) || 0)) + ' ₴', sub: 'Оплата частинами · ' + done + ' з ' + n + ' платежів' };
+}
+// Блок місяця: «5 813 ₴ · до 1 січня» + кнопка «Оплатити» або «✓ Сплачено» (paid — з installmentPaymentState, ту ж ознаку показує рядок списку)
+function ochMonthBlock(o){
+  const amount = Number(o && o.amount) > 0 ? formatThousands(Math.round(Number(o.amount))) + ' ₴' : '—';
+  return { text: amount + (o && o.dueDate ? ' · до ' + ochDateLong(o.dueDate) : ''), paid: !!(o && o.paid) };
+}
+// Створення: обов'язкові — назва, сума, місяців (ціле 1–360)
+function ochNewSaveEnabled(name, total, term){
+  const t = parseInt(term, 10);
+  return !!String(name || '').trim() && Number(total) > 0 && t >= 1 && t <= 360 && String(t) === String(term).trim();
+}
+function iddEl(id){ return document.getElementById(id); }
+function iddRaw(id){ return iddEl(id).value.trim(); }
+// Живе оновлення підписів і підсумків за значеннями полів (також незбережених правок)
+function iddUi(){
+  const d = iddEl('installment-drawer'); if(!d) return;
+  d.querySelectorAll('.ff').forEach(ffSync);
+  const total = parseAmount(iddRaw('idd-initial')), term = parseInt(iddRaw('idd-term'), 10), payRaw = parseAmount(iddRaw('idd-pay'));
+  const name = iddRaw('iddfielda1');
+  iddEl('idd-pay-lbl').textContent = ochPayManual ? 'Платіж/міс' : 'Платіж/міс · авто';
+  iddEl('idd-contract-val').textContent = ochContractSummary(total, term, payRaw);
+  iddEl('idd-icon').innerHTML = name ? bankIcon(name, 32, true, 'installment') : CDD_NEW_ICON;
+  iddEl('idd-icon').classList.toggle('cdd-icon-new', !name);
+  if(IDD.mode === 'new'){
+    iddEl('idd-heading').textContent = name || 'Нова ОЧ';
+    iddEl('idd-sum').textContent = ochScheduleSummary(total, term, payRaw, iddRaw('idd-start'), iddEl('idd-first').getAttribute('data-value'));
+    return;
+  }
+  const acc = installmentAccounts[editingInstallmentIdx]; if(!acc) return;
+  // смуга й шапка за поточними (навіть незбереженими) сумою, місяцями й платежем: залишок зсувається на різницю суми
+  const base = iddEl('idd-prog').dataset.balance;
+  const bal = base === '' || base == null ? null : Number(base) + ((total > 0 ? total : 0) - (Number(acc.initialAmount) || 0));
+  const pv = bal != null && !isNaN(bal) ? ochProgressView(term, bal, payRaw > 0 ? payRaw : null) : null;
+  iddEl('idd-prog').classList.toggle('hidden', !pv);
+  iddEl('idd-ovals').innerHTML = pv ? ochOvalsHtml(pv.model) : '';
+  iddEl('idd-prog-txt').textContent = pv ? pv.text : '';
+  iddEl('idd-sub').textContent = pv ? pv.sub : 'Оплата частинами';
+}
+// Блок місяця за станом ОЧ у вибраному місяці (та сама логіка очікуваного платежу й ознаки «сплачено», що в рядку списку)
+function iddMonthRender(acc){
+  const name = acc.name;
+  const existing = activeDebts().find(function(d){ return d.name === name && d.kind === 'installment' && d.month === selectedMonth; });
+  const linkedSum = linkedExpensesSum(name, selectedMonth);
+  const lastRec = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === name && monthKey2(d.month) <= selectedMonth && d.monthlyPayment > 0; }).sort(function(a, b){ return monthKey2(a.month).localeCompare(monthKey2(b.month)); }).pop();
+  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, selectedMonth) });
+  const pst = installmentPaymentState({ linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: selectedMonth, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
+  const std = installmentStandardPayment(acc);
+  const blk = ochMonthBlock({ amount: expected != null ? expected : std, dueDate: acc.dueDay ? ppClampDate(selectedMonth, acc.dueDay) : null, paid: pst.kind === 'paid' });
+  const t = monthLabel(selectedMonth);
+  iddEl('idd-month-lbl').textContent = t.charAt(0).toUpperCase() + t.slice(1);
+  iddEl('idd-month-txt').textContent = blk.text;
+  iddEl('idd-pay-now').classList.toggle('hidden', blk.paid);
+  iddEl('idd-paid-ok').classList.toggle('hidden', !blk.paid);
+}
+function iddSetMode(mode){
+  IDD.mode = mode;
+  const d = iddEl('installment-drawer');
+  d.classList.toggle('idd-mode-new', mode === 'new'); d.classList.toggle('idd-mode-edit', mode !== 'new');
+  iddEl('idd-save').textContent = mode === 'new' ? 'Додати ОЧ' : 'Зберегти';
+  if(mode === 'new'){ iddFoldSet('idd-contract-btn', true); iddFoldSet('idd-cond-btn', false); }
+  else { iddFoldSet('idd-contract-btn', false); iddFoldSet('idd-cond-btn', false); } // кожне відкриття наявної ОЧ — «Договір» і «Умови» згорнуті
+}
+function iddShow(){
+  iddEl('installment-backdrop').removeAttribute('inert');
+  iddEl('installment-drawer').removeAttribute('inert');
+  iddEl('installment-backdrop').classList.add('open');
+  iddEl('installment-drawer').classList.add('open');
+}
+// Створення ОЧ — шторка замість діалогу «Нова ОЧ:»; дублі назви — entityNameCheck (DUP-GUARD), як і раніше
+function openAddInstallmentModal(){
+  lastFocusedBeforeDialog = document.activeElement;
+  editingInstallmentIdx = -1;
+  iddSetMode('new');
+  ['iddfielda1', 'idd-initial', 'idd-term', 'idd-pay', 'idd-balance'].forEach(function(id){ iddEl(id).value = ''; });
+  iddEl('idd-start').value = kyivTodayISO();
+  ochPayManual = false;
+  const segDefs = ochDefaultSegments('');
+  ochSetSeg('idd-first', segDefs.firstPayment); ochSetSeg('idd-mode', segDefs.payMode);
+  iddEl('idd-heading').textContent = 'Нова ОЧ';
+  iddEl('idd-prog').classList.add('hidden'); iddEl('idd-prog').dataset.balance = '';
+  iddEl('idd-linked-note').innerHTML = ''; iddEl('idd-balance-diff').textContent = ''; iddEl('idd-due-hint').textContent = '';
+  clearAllFieldHints(); ochUpdateCondSummary(); iddUi();
+  beginSaveGate('inst', false);
+  iddShow();
+  try{ if(!(typeof window.kbAutofocusOpen === 'function' && window.kbAutofocusOpen(iddEl('installment-drawer'), iddEl('iddfielda1')))) iddEl('iddfielda1').focus({ preventScroll: true }); }catch(e){ try{ iddEl('iddfielda1').focus(); }catch(e2){} }
+  lockBackgroundScroll();
+}
+// Тап по неактивній «Додати ОЧ»: підсвітка першого обов'язкового поля, якого бракує (глобальний capture-слухач SAVE-DIRTY)
+function iddInactiveTap(){
+  if(IDD.mode !== 'new') return;
+  const id = !iddRaw('iddfielda1') ? 'iddfielda1' : (!(parseAmount(iddRaw('idd-initial')) > 0) ? 'idd-initial' : 'idd-term');
+  iddFlash(id);
+  try{ iddEl(id).focus({ preventScroll: true }); }catch(e){}
+}
+async function iddCreate(){
+  const name = iddRaw('iddfielda1');
+  const total = parseAmount(iddRaw('idd-initial'));
+  const rawTerm = iddRaw('idd-term'), term = parseInt(rawTerm, 10);
+  if(!name){ iddFlash('iddfielda1'); return; }
+  if(!total || isNaN(total) || total <= 0){ iddFlash('idd-initial'); return; }
+  if(!rawTerm || isNaN(term) || term < 1 || term > 360 || String(term) !== rawTerm){ iddFlash('idd-term'); return; }
+  const rawStart = iddRaw('idd-start');
+  if(rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)){ iddFlash('idd-start'); return; }
+  const rawPay = iddRaw('idd-pay'), payVal = rawPay ? Math.round(parseAmount(rawPay)) : null;
+  if(ochPayManual && rawPay && (isNaN(payVal) || payVal <= 0)){ iddFlash('idd-pay'); return; }
+  const chk = entityNameCheck('installment', name);
+  if(!chk.ok){ nameCheckWarn(chk, 'iddfielda1'); return; } // DUP-GUARD
+  const nowISO = new Date().toISOString();
+  // firstMonth: вибраний місяць, а якщо дата оформлення раніша — її місяць (частина платежів уже мала бути: ланцюжок і овали рахуються від дати оформлення)
+  const startM = rawStart ? rawStart.slice(0, 7) : null;
+  installmentAccounts.push({ name: name, initialAmount: total, firstMonth: startM && startM < selectedMonth ? startM : selectedMonth, termMonths: term, startDate: rawStart || null, payment: ochPayManual && payVal > 0 ? payVal : null, firstPayment: iddEl('idd-first').getAttribute('data-value'), payMode: iddEl('idd-mode').getAttribute('data-value'), dueDay: ochDueDayFor(rawStart, null), createdAt: nowISO, updatedAt: nowISO, clientId: generateUUID() });
+  reportSaveResult(await saveInstallmentAccounts());
+  closeInstallmentEditor();
+  populateInstallmentTable();
+  renderAll();
+  showToast({ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji(name) });
 }
 function openInstallmentEditor(i){
   const acc = installmentAccounts[i];
@@ -12316,6 +12481,8 @@ function openInstallmentEditor(i){
   const resolved = resolveInstallmentFact(name, selectedMonth, existing);
   const balance = resolved.balance;
   const payment = resolved.pay;
+  iddSetMode('edit'); // Rev 2.32.462 (FORM-2): «Договір» і «Умови» згорнуті при кожному відкритті
+  document.getElementById('idd-icon').classList.remove('cdd-icon-new');
   document.getElementById('idd-icon').innerHTML = bankIcon(name, 32, true, 'installment');
   document.getElementById('idd-heading').textContent = stripLeadingEmoji(name);
   document.getElementById('iddfielda1').value = stripLeadingEmoji(name);
@@ -12335,7 +12502,11 @@ function openInstallmentEditor(i){
     ? `Прив'язана витрата цього місяця: ${fmt(est.linkedSum)}`
     : '';
   ochUpdateDueHint(acc);
+  // Rev 2.32.462 (FORM-2): смуга — за тією ж моделлю овалів (залишок місяця або, якщо його нема, початкова сума = 0 сплачено); блок місяця — за станом оплати цього місяця
+  const progBal = balance != null ? balance : (Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null);
+  document.getElementById('idd-prog').dataset.balance = progBal != null ? String(progBal) : '';
   clearAllFieldHints(); ochSetCond(false); ochUpdateCondSummary(); // Rev 2.32.172: «Умови» згорнуті при кожному відкритті
+  iddMonthRender(acc); iddUi();
   checkInstallmentDivergence();
   beginSaveGate('inst', false); // Rev 2.32.171: форма не тримає розрахункових значень як «зміну»; «Зберегти» активна лише після реальної зміни (SAVE-DIRTY)
   document.getElementById('installment-backdrop').removeAttribute('inert');
@@ -12357,6 +12528,7 @@ function openInstallmentFromPayments(name){
       const fieldEl = document.getElementById('idd-start'); // Rev 2.32.171: «Дата створення» (день платежу тепер береться з неї)
       if(document.getElementById('installment-drawer').classList.contains('open') && fieldEl){
         installmentReturnToPayments = true;
+        iddFoldSet('idd-contract-btn', true); // Rev 2.32.462 (FORM-2): поле «Дата оформлення» лежить у згорнутому «Договорі»
         hintField(fieldEl); // Rev 2.32.172: єдина підказка «заповніть поле» (тепле кільце лише на полі)
         try{ fieldEl.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' }); }catch(e){}
         return 'drawer';
@@ -12464,14 +12636,15 @@ document.addEventListener('pointerdown', function(e){
 // (installmentAccounts) і залишок+платіж (debts, цей місяць) разом, один тап
 // "Зберегти" в шторці — той самий принцип, що saveCardDebtDrawer() для карток.
 async function saveInstallmentDrawer(confirmedDup){
+  if(IDD.mode === 'new'){ await iddCreate(); return; } // Rev 2.32.462 (FORM-2): створення з тієї ж шторки
   const acc = installmentAccounts[editingInstallmentIdx];
   if(!acc || !selectedMonth) return;
   const paidBefore = installmentPaidOffNow(acc.name); // Rev 2.32.441 (OCH-CLOSE): стан ДО будь-яких змін рахунку й запису боргу (за рев'ю)
   const rawName = document.getElementById('iddfielda1').value.trim();
   const newInitial = parseAmount(document.getElementById('idd-initial').value);
-  if(!rawName){ flashField('iddfielda1'); return; }
+  if(!rawName){ iddFlash('iddfielda1'); return; }
   if(!newInitial || isNaN(newInitial) || newInitial<=0){
-    flashField('idd-initial');
+    iddFlash('idd-initial');
     showTextToast('Вкажіть початкову суму ОЧ: без неї запис не зберігається', 'warning'); // Rev 2.32.125 (BUG-OCH): раніше відмова була тиха (лише мигало поле)
     return;
   }
@@ -12514,12 +12687,12 @@ async function saveInstallmentDrawer(confirmedDup){
   // Rev 2.32.171 (OCH-MODEL): модель ОЧ. «Місяців» — необов'язкове ціле 1–360; «Дата створення» — YYYY-MM-DD (день платежу = її число; без дати створення dueDay лишається як був); «Платіж/міс» пишеться в payment лише якщо користувач сам його змінив (інакше null: стандартний платіж = сума ÷ місяці); сегменти пишуться явно. Для старих ОЧ нові поля null до першого «Зберегти».
   const rawTerm = document.getElementById('idd-term').value.trim();
   const termVal = rawTerm ? parseInt(rawTerm, 10) : null;
-  if(rawTerm && (isNaN(termVal) || termVal < 1 || termVal > 360 || String(termVal) !== rawTerm)){ flashField('idd-term'); return; }
+  if(rawTerm && (isNaN(termVal) || termVal < 1 || termVal > 360 || String(termVal) !== rawTerm)){ iddFlash('idd-term'); return; }
   const rawStart = document.getElementById('idd-start').value.trim();
-  if(rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)){ flashField('idd-start'); return; }
+  if(rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)){ iddFlash('idd-start'); return; }
   const rawStdPay = document.getElementById('idd-pay').value.trim();
   const stdPayVal = rawStdPay ? Math.round(parseAmount(rawStdPay)) : null;
-  if(ochPayManual && rawStdPay && (isNaN(stdPayVal) || stdPayVal <= 0)){ flashField('idd-pay'); return; }
+  if(ochPayManual && rawStdPay && (isNaN(stdPayVal) || stdPayVal <= 0)){ iddFlash('idd-pay'); return; }
   acc.termMonths = termVal;
   acc.startDate = rawStart || null;
   acc.payment = ochPayManual && stdPayVal > 0 ? stdPayVal : null;
@@ -12607,12 +12780,7 @@ async function addInstallmentAccount(name, amount){
   reportSaveResult(await saveInstallmentAccounts());
   populateInstallmentTable();
 }
-function openAddInstallmentModal(){
-  showInstallmentModal('Нова ОЧ:', '', '', async function(name, amount){
-    if(!entityNameCheck('installment', name).ok) return false; // Rev 2.32.450 (DUP-GUARD)
-    await addInstallmentAccount(name, amount, false);
-  }, undefined, { check: function(n){ return entityNameCheck('installment', n); } });
-}
+// Rev 2.32.462 (FORM-2): openAddInstallmentModal тепер відкриває шторку (див. вище, поруч з iddOpenNew-логікою); діалог «Нова ОЧ:» прибрано
 /* ============ Погашена ОЧ: пропозиція приховати (Rev 2.32.69) ============
    Запис місяця ОЧ: balance — залишок ПІСЛЯ платежу місяця (estimateInstallment: попередній залишок − платіж). Нічого не ховається автоматично: лише після явного підтвердження (діалог після збереження або тихий підпис у «Обліку»). Приховування — наявний механізм hideEntityFromMonth (hiddenFrom), серверні нагадування його вже поважають (hidden_from_month). */
 // records: [{ month: 'YYYY-MM', balance, monthlyPayment }] одного рядка ОЧ (без видалених). ОЧ погашена, якщо в останньому відомому записі залишок ≤ 0, або платіж останнього запису ≥ попереднього відомого залишку (> 0).
@@ -12877,7 +13045,7 @@ function cddNoDebt(){
   cddSetPaid(false);
   cddUi(); refreshSaveGates();
 }
-// Rev 2.32.461 (FORM-COLLAPSE, B): блок «Картка» розгортається й згортається тим самим рядком (спільний компонент .fold-head / .fold-body, далі для «Договору» й «Умов» в ОЧ). Чиста foldToggleDecision: що робити при тапі. Помилка в полі не дає згорнути (flashField); згортання не скидає правок. Висота — grid-template-rows 0fr→1fr, 0,25 с (css/app.css), без покадрових змін розмітки: низ шторки лишається над клавіатурою, змінюється лише верх. Тап по рядку не забирає фокус (pointerdown.preventDefault нижче): клавіатура й курсор лишаються. Звіт MT-1202-3225: раніше тап забирав фокус і висота мінялась миттєво (верх стрибав на 68 пт посеред руху вниз).
+// Rev 2.32.462 (FORM-COLLAPSE, B): блок «Картка» розгортається й згортається тим самим рядком (спільний компонент .fold-head / .fold-body, далі для «Договору» й «Умов» в ОЧ). Чиста foldToggleDecision: що робити при тапі. Помилка в полі не дає згорнути (flashField); згортання не скидає правок. Висота — grid-template-rows 0fr→1fr, 0,25 с (css/app.css), без покадрових змін розмітки: низ шторки лишається над клавіатурою, змінюється лише верх. Тап по рядку не забирає фокус (pointerdown.preventDefault нижче): клавіатура й курсор лишаються. Звіт MT-1202-3225: раніше тап забирав фокус і висота мінялась миттєво (верх стрибав на 68 пт посеред руху вниз).
 function foldToggleDecision(open, invalidId){
   if(!open) return { action: 'open' };
   return invalidId ? { action: 'stay', flash: invalidId } : { action: 'close' };
@@ -12901,7 +13069,7 @@ function cddToggleCard(){
   cddSetFold(dec.action === 'open');
 }
 function cddExpandCard(){ cddSetFold(true); } // збереження: показати поле з помилкою
-// Rev 2.32.461 (FORM-COLLAPSE): тап по заголовку блоку не забирає фокус із поля (клавіатура й курсор лишаються)
+// Rev 2.32.462 (FORM-COLLAPSE): тап по заголовку блоку не забирає фокус із поля (клавіатура й курсор лишаються)
 // (лише mousedown: preventDefault на pointerdown скасовує й сам click у WebKit; mousedown.preventDefault лишає фокус у полі, click спрацьовує)
 document.addEventListener('mousedown', function(e){
   const b = e.target && e.target.closest ? e.target.closest('.fold-head') : null;
@@ -14635,7 +14803,8 @@ function refreshSaveGates(){
     const snap = saveGateSnaps[kind];
     const btn = document.querySelector(SAVE_GATE_BTN[kind]);
     if(!btn || !snap) return;
-    const on = (kind === 'card' && cdd.mode === 'new') ? cardSheetSaveEnabled('new', document.getElementById('cddfielda1') && document.getElementById('cddfielda1').value) : saveFormChanged(snap.fields, readSaveGateFields(kind), snap.force); // Rev 2.32.458 (FORM-1): створення — активна, коли є назва
+    const iNew = kind === 'inst' && typeof IDD !== 'undefined' && IDD.mode === 'new'; // Rev 2.32.462 (FORM-2): створення ОЧ — активна, коли є назва, сума й місяці
+    const on = iNew ? ochNewSaveEnabled(document.getElementById('iddfielda1').value, parseAmount(document.getElementById('idd-initial').value), document.getElementById('idd-term').value) : (kind === 'card' && cdd.mode === 'new') ? cardSheetSaveEnabled('new', document.getElementById('cddfielda1') && document.getElementById('cddfielda1').value) : saveFormChanged(snap.fields, readSaveGateFields(kind), snap.force); // Rev 2.32.458 (FORM-1): створення — активна, коли є назва
     setSaveGate(btn, on);
   });
   const eb = document.querySelector('.record-edit-panel .rce-save');
@@ -14651,7 +14820,7 @@ function refreshSaveGates(){
   // Неактивна «Зберегти»: гасимо клік (Enter/Space на кнопці, програмний click) до inline-обробника.
   document.addEventListener('click', function(e){
     const b = e.target.closest && e.target.closest('.save-gated[aria-disabled="true"]');
-    if(b){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(b.id === 'cdd-save') cddInactiveTap(); }
+    if(b){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(b.id === 'cdd-save') cddInactiveTap(); if(b.id === 'idd-save') iddInactiveTap(); }
   }, true);
   // Перемальовування списків (renderRecords/Журнал) перестворює панель редагування: оновлюємо стан кнопки.
   ['records-list', 'journal-list'].forEach(function(id){

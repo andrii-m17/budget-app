@@ -89,19 +89,21 @@ test('«Далі» на клавіатурі: назва → сума → міс
   c.ochEnterNext({ key: 'Enter', preventDefault: () => prevented++, target: { blur: () => blurred++ } }, null); assert.equal(blurred, 1); assert.equal(prevented, 2);
   c.ochEnterNext({ key: 'a', preventDefault: () => prevented++, target: {} }, 'x'); assert.equal(prevented, 2, 'інші клавіші не чіпає');
 });
-test('форма: розмітка — поля й сегменти за описом; без «Дати платежу», прогресу й підсумків; кнопки в одному ряду, закріплені; захисні атрибути; поля 34 px, підписи 10 px', function(){
-  const form = SRC.slice(SRC.indexOf('<div class="och-form">'), SRC.indexOf('</div>', SRC.indexOf('onclick="saveInstallmentDrawer()"')) + 30);
-  ['Назва', 'Загальна сума', 'Місяців', 'Дата створення', 'Платіж/міс', 'Перший платіж', 'Списання', "Залишок за банком до платежу цього місяця (необов'язково)"].forEach(l => assert.ok(form.includes(l), l));
-  ['У день оформлення', 'Наступного місяця', 'Автоматично', 'Вношу вручну', 'Оплатити', 'Зберегти', 'Видалити ОЧ'].forEach(l => assert.ok(form.includes(l), l));
-  assert.ok(!/idd-due-day|Дата платежу|progress|t-bar|Разом/.test(form));
+test('форма (FORM-2): розмітка — поля з підписом усередині, згортні «Договір» і «Умови», без «×»; «Скасувати»/«Зберегти» в одному ряду, закріплені; «Видалити ОЧ» під кнопками; захисні атрибути', function(){
+  const form = SRC.slice(SRC.indexOf('<div class="och-form">'), SRC.indexOf('</div>', SRC.indexOf('id="idd-delete"')) + 30);
+  ['Назва', 'Загальна сума', 'Місяців', 'Дата оформлення', 'Платіж/міс · авто', 'Перший платіж', 'Списання', "Залишок за банком до платежу цього місяця (необов'язково)"].forEach(l => assert.ok(form.includes(l), l));
+  ['У день оформлення', 'Наступного місяця', 'Автоматично', 'Вношу вручну', 'Оплатити', 'Сплачено', 'Скасувати', 'Зберегти', 'Видалити ОЧ', 'Договір', 'Умови'].forEach(l => assert.ok(form.includes(l), l));
+  assert.ok(!/idd-due-day|Дата платежу|t-bar|Разом/.test(form));
+  const head = SRC.slice(SRC.indexOf('id="installment-drawer"'), SRC.indexOf('<div class="och-form">'));
+  assert.ok(!/drawer-close/.test(head), 'шапка ОЧ без «×» (закриття — «Скасувати» або свайп)');
   assert.match(form, /<input type="date" id="idd-start"/);
   assert.match(form, /<div class="struct-tabs och-seg" id="idd-first"[^>]*>\s*<button type="button" class="struct-tab-btn active"/, 'сегменти — наявний компонент .struct-tabs');
   assert.match(form, /<div class="struct-tabs och-seg" id="idd-mode"[^>]*>\s*<button type="button" class="struct-tab-btn"[^>]*>Автоматично[\s\S]*?class="struct-tab-btn active"[^>]*>Вношу вручну/);
-  assert.match(form, /<div class="och-actions">\s*(?:<!--[^]*?-->\s*)?<button type="button" class="och-delete-btn" aria-label="Видалити ОЧ"[^>]*><svg[^]*?<\/svg><\/button>\s*<button type="button" class="installment-pay-btn"[^>]*>Оплатити<\/button>\s*<button type="button" class="submit-btn debt pill"[^>]*>Зберегти<\/button>\s*<\/div>/);
+  assert.match(form, /<div class="och-actions">\s*<button type="button" class="idd-cancel" onclick="requestCloseSheet\('installment-drawer','cancel'\)">Скасувати<\/button>\s*<button type="button" class="submit-btn debt pill" id="idd-save" onclick="saveInstallmentDrawer\(\)">Зберегти<\/button>\s*<\/div>\s*<button type="button" class="cdd-delete-link" id="idd-delete" onclick="deleteInstallmentFromDrawer\(\)">Видалити ОЧ<\/button>/);
+  assert.match(form, /<button type="button" class="fold-head idd-fold" id="idd-contract-btn" aria-expanded="false"/);
   for(const id of ['iddfielda1', 'idd-initial', 'idd-term', 'idd-pay', 'idd-balance']) assert.match(form, new RegExp('id="' + id + '"[^>]*autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"'));
-  assert.match(CSS, /#installment-drawer \.och-form \.field input\{ height:34px; padding:0 12px; \}/);
-  assert.match(CSS, /#installment-drawer \.och-form \.field label\{ font-size:var\(--fs-caption2\);/);
   assert.match(CSS, /#installment-drawer \.och-actions\{ position:sticky; bottom:0;/);
+  assert.match(CSS, /#installment-drawer\.drawer \.och-form \.cdd-delete-link\{ border-top:0; height:44px; margin-top:var\(--sp-4\);/, 'відступ над «Видалити ОЧ» 16 пт');
 });
 test('«Зберегти» неактивна без змін (SAVE-DIRTY): у перелік полів додано нову модель (місяці, дата, платіж, сегменти); явний запис значень за замовчуванням лише після «Зберегти»', function(){
   assert.match(SRC, /inst: \[\['name', 'iddfielda1', 'txt'\], \['initial', 'idd-initial', 'amt'\], \['term', 'idd-term', 'txt'\], \['start', 'idd-start', 'txt'\], \['pay', 'idd-pay', 'amt'\], \['first', 'idd-first', 'seg'\], \['mode', 'idd-mode', 'seg'\], \['balance', 'idd-balance', 'amt'\]\]/);
@@ -134,20 +136,21 @@ test('таблиця Аналітики: «Платіж/міс» = станда�
 });
 
 // ---- Rev 2.32.172: «Умови», єдина підказка поля, підказка про відхилення ----
-test('«Умови»: рядок із поточними значеннями, згорнуті за замовчуванням, у розгорнутих — сегменти й «Залишок за банком»; стан не зберігається', function(){
+test('«Умови» (FORM-2): згортний рядок із поточними значеннями (спільний .fold-head), згорнуті за замовчуванням, у розгорнутих — сегменти й «Залишок за банком»; стан не зберігається', function(){
   assert.equal(g.ochCondSummary('next_month', 'manual'), 'Наступного місяця · Вручну');
   assert.equal(g.ochCondSummary('same_day', 'auto'), 'У день оформлення · Автоматично'); assert.equal(g.ochCondSummary(undefined, undefined), 'У день оформлення · Вручну');
-  const form = SRC.slice(SRC.indexOf('<div class="och-form">'), SRC.indexOf('</div>', SRC.indexOf('onclick="saveInstallmentDrawer()"')));
-  assert.match(form, /<button type="button" class="och-cond-row" id="idd-cond-btn" aria-expanded="false" aria-controls="idd-cond" onclick="ochToggleCond\(\)">/);
-  assert.match(form, /<div class="och-cond" id="idd-cond" hidden>/);
-  const body = form.slice(form.indexOf('<div class="och-cond" id="idd-cond" hidden>'), form.indexOf('<div class="och-actions">'));
+  const form = SRC.slice(SRC.indexOf('<div class="och-form">'), SRC.indexOf('</div>', SRC.indexOf('id="idd-delete"')));
+  assert.match(form, /<button type="button" class="fold-head idd-fold" id="idd-cond-btn" aria-expanded="false" aria-controls="idd-cond" onclick="ochToggleCond\(\)">/);
+  assert.match(form, /<div class="fold-body" id="idd-cond">/);
+  const body = form.slice(form.indexOf('<div class="fold-body" id="idd-cond">'), form.indexOf('<div class="och-actions">'));
   ['id="idd-first"', 'id="idd-mode"', 'id="idd-balance"'].forEach(x => assert.ok(body.includes(x), x + ' у «Умовах»'));
   assert.ok(form.indexOf('id="idd-pay"') < form.indexOf('id="idd-cond"'), 'платіж/міс лишається над «Умовами»');
-  const open = SRC.slice(SRC.indexOf('function openInstallmentEditor'), SRC.indexOf('function openInstallmentEditor') + 5200);
-  assert.match(open, /clearAllFieldHints\(\); ochSetCond\(false\); ochUpdateCondSummary\(\);/, 'при кожному відкритті згорнуті');
+  const open = SRC.slice(SRC.indexOf('function openInstallmentEditor'), SRC.indexOf('function openInstallmentEditor') + 6500);
+  assert.match(open, /iddSetMode\('edit'\)/, 'режим edit згортає «Договір» і «Умови» при кожному відкритті');
+  assert.match(SRC, /else \{ iddFoldSet\('idd-contract-btn', false\); iddFoldSet\('idd-cond-btn', false\); \}/);
   assert.ok(!/localStorage[^;]*(cond|och)/i.test(SRC.slice(SRC.indexOf('function ochSetCond'), SRC.indexOf('function ochSetCond') + 400)), 'стан не зберігається');
-  // розкриття з клавіатурою: лише scrollIntoView «nearest» для поля в фокусі, без чіпання клавіатурної логіки
-  const tog = SRC.slice(SRC.indexOf('function ochToggleCond'), SRC.indexOf('let ochPayManual'));
+  // розкриття з клавіатурою: лише kbMotionReveal для поля в фокусі, без чіпання клавіатурної логіки
+  const tog = SRC.slice(SRC.indexOf('function iddToggleFold'), SRC.indexOf('function ochToggleCond'));
   assert.match(tog, /kbMotionReveal\(a\)/); assert.ok(!/kb-|focusCardField|visualViewport/.test(tog));
   assert.match(SRC, /if\(typeof ochSetCond === 'function' && el\.closest && el\.closest\('#idd-cond'\)\) ochSetCond\(true\);/, '«Заповнити» розгортає «Умови» для «Залишку»');
 });
@@ -201,9 +204,10 @@ test('фінальний макет без скла: поле 34 / r 12 / тек
   assert.match(FINAL, /\.och-seg \.struct-tab-btn\{ height:100%; padding:0 4px; border-radius:var\(--r-s\);/);
   assert.match(FINAL, /\.och-seg \.struct-tab-btn\.active\{ color:var\(--color-success\);/);
   assert.match(FINAL, /\.och-seg \.seg-indicator\{ border-radius:var\(--r-s\); background:var\(--color-success-bg\); border:1px solid var\(--color-success\); box-shadow:none; \}/);
-  assert.match(FINAL, /\.och-actions\{ gap:8px;[^}]*border-top:1px solid var\(--line\);/); assert.match(FINAL, /\.och-actions > button\{ height:40px; border-radius:var\(--r-s\); \}/);
-  assert.match(FINAL, /\.och-actions \.submit-btn\.debt\{ background:var\(--accent\); border:0; color:#fff; box-shadow:none; \}/);
-  assert.match(FINAL, /\.och-form \.cdd-delete-link\{ font-size:var\(--fs-caption1\);/);
+  // Rev 2.32.462 (FORM-2): ряд дій і «Видалити ОЧ» — за стандартом форм (кнопки 50 / r --r-m, відступи 12/16 пт, без лінії); попередні правила нижче перекриті
+  assert.match(CSS, /#installment-drawer\.drawer \.och-actions\{ gap:var\(--sp-3\); padding:var\(--sp-4\) 0 var\(--sp-3\); margin-top:var\(--sp-4\); margin-bottom:calc\(-1 \* var\(--sp-3\)\); bottom:-12px; border-top:0; \}/);
+  assert.match(CSS, /#installment-drawer\.drawer \.och-actions > button\{ height:50px; border-radius:var\(--r-m\);/);
+  assert.match(CSS, /#installment-drawer \.och-actions \.submit-btn\.debt\{ background:var\(--accent\); border:0; color:#fff; box-shadow:none; \}/);
 });
 test('без скла: жодних --och-glass-*, градієнтів, блиску й backdrop-filter у блоці форми ОЧ; сегменти — наявний компонент (initSegments: .struct-tabs у SEGMENT_SELECTOR), без власного .och-seg button', function(){
   const block = FINAL.slice(0, FINAL.indexOf('#installment-drawer .och-form .cdd-delete-link{ font-size:12px') + 200);
@@ -221,9 +225,9 @@ test('фінальний макет: шторка r 28 зверху з відс�
   assert.match(FINAL, /#installment-drawer \.drawer-close\{ width:30px; height:30px; border-radius:50%; \}/);
   assert.match(SRC, /idd-icon'\)\.innerHTML = bankIcon\(name, 32, true, 'installment'\)/);
 });
-test('стани: «Умови» згорнуті — значення (напр. «Наступного місяця · Вручну»), розгорнуті — «Згорнути»; за замовчуванням за банком (ПУМБ: Наступного місяця · Вручну)', function(){
-  const mk = hidden => { const els = { 'idd-cond': { hidden }, 'idd-cond-val': { textContent: '' }, 'idd-first': { getAttribute: () => 'next_month' }, 'idd-mode': { getAttribute: () => 'manual' } }; const c = buildSandbox({ document: { getElementById: id => els[id] || null } }, ['ochCondSummary', 'ochUpdateCondSummary']); c.ochUpdateCondSummary(); return els['idd-cond-val'].textContent; };
-  assert.equal(mk(true), 'Наступного місяця · Вручну'); assert.equal(mk(false), 'Згорнути');
+test('стани: рядок «Умови» завжди показує значення (напр. «Наступного місяця · Вручну»); за замовчуванням за банком (ПУМБ: Наступного місяця · Вручну)', function(){
+  const mk = () => { const els = { 'idd-cond-val': { textContent: '' }, 'idd-first': { getAttribute: () => 'next_month' }, 'idd-mode': { getAttribute: () => 'manual' } }; const c = buildSandbox({ document: { getElementById: id => els[id] || null } }, ['ochCondSummary', 'ochUpdateCondSummary']); c.ochUpdateCondSummary(); return els['idd-cond-val'].textContent; };
+  assert.equal(mk(), 'Наступного місяця · Вручну');
   const d = g.ochDefaultSegments('ПУМБ Dyson'); assert.equal(g.ochCondSummary(d.firstPayment, d.payMode), 'Наступного місяця · Вручну');
   const m = g.ochDefaultSegments('Моно Ноутбук'); assert.equal(g.ochCondSummary(m.firstPayment, m.payMode), 'У день оформлення · Автоматично');
 });

@@ -603,13 +603,13 @@ function pressEndAllTouch(e){
 
 const BUTTON_VARIANT_MAP = {
   primary: ['chk-fl', 'submit-btn', 'rce-save', 'dsp-action', 'sync-card-btn', 'trash-restore-btn', 'mono-primary'],
-  secondary: ['rs-cancel', 'chk-sk', 'add-trigger-btn', 'show-journal-link', 'journal-reset-btn', 'rce-cancel', 'diag-issue-ignore', 'installment-pay-btn', 'dbg-rec-btn', 'inc-cancel', 'cdd-cancel'],
+  secondary: ['rs-cancel', 'chk-sk', 'add-trigger-btn', 'show-journal-link', 'journal-reset-btn', 'rce-cancel', 'diag-issue-ignore', 'installment-pay-btn', 'dbg-rec-btn', 'inc-cancel', 'cdd-cancel', 'idd-cancel'],
   text: ['bal-more', 'sr-close', 'mn', 'mono-back', 'notif-back', 't-footer-link', 'cdd-delete-link', 'dsp-link', 'auto-hint-edit-btn', 'ilh-act', 'n-diag-toggle', 'mono-kw-undo', 'struct-delete-row', 'notif-readall', 'bdr-diff-apply', 'journal-empty-reset', 'inc-clear'],
   danger: ['danger-outline'],
   icon: ['mb', 'ilh-x', 'och-delete-btn', 'drawer-close', 'gear-btn', 'notif-bell-btn', 'profile-header-btn', 'update-btn', 'date-nav-btn', 'journal-back-btn', 'journal-search-clear', 'bdr-icon-btn', 'data-status-dot', 'exp-del', 'notif-row-trash'],
   segment: ['struct-tab-btn', 'theme-toggle-btn'],
   chip: ['trash-chip', 'mono-inst-label', 'mono-refund-label', 'mono-chip-refund', 'mono-cat-btn', 'inc-chip', 'cdd-chip'],
-  row: ['bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head'],
+  row: ['bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head', 'idd-fold'],
   reference: ['mini-head', 'tab-vytraty', 'scroll-top-btn', 'side-tab', 'side-collapse-btn', 'och-cond-row']
 };
 // Класи-модифікатори (не визначають варіант самі): стани й кольорові різновиди.
@@ -849,7 +849,8 @@ function fillIncomplete(kind, i, codes){
       const raw = String(el.value == null ? '' : el.value).trim();
       if(raw !== '') return; // Rev 2.32.150: явний «0» (і платіж ОЧ) — введено, не порожнє
       if(!first) first = el;
-      if(typeof ochSetCond === 'function' && el.closest && el.closest('#idd-cond')) ochSetCond(true); // «Залишок за банком» лежить у згорнутих «Умовах»
+      if(typeof ochSetCond === 'function' && el.closest && el.closest('#idd-cond')) ochSetCond(true);
+      if(typeof iddFoldSet === 'function' && el.closest && el.closest('#idd-contract')) iddFoldSet('idd-contract-btn', true); // Rev 2.32.462 (FORM-2): поля договору лежать у згорнутому «Договорі» // «Залишок за банком» лежить у згорнутих «Умовах»
       hintField(el); // Rev 2.32.172: той самий компонент, що в тапі по «ОЧ без дати»
     });
     if(first) first.scrollIntoView({ block: 'center' });

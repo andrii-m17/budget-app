@@ -120,7 +120,7 @@ function nodayEnv(opts){
     openInstallmentEditor: i => { log.push('editor:' + i); if(o.editorThrows) throw new Error('x'); },
     document: { getElementById: id => id === 'idd-start' ? field : id === 'installment-drawer' ? drawer : mk(true), querySelectorAll: () => [] },
     highlightInstallmentRow: i => log.push('row-hl:' + i), restoreFocus: () => log.push('restore'), unlockBackgroundScroll: () => log.push('unlock'), openPaymentsScreen: () => log.push('payments-open'),
-    installmentReturnToPayments: false,
+    installmentReturnToPayments: false, iddFoldSet: () => {}, // Rev 2.32.462 (FORM-2): розгортання «Договору»
   };
   const c = buildSandbox(g, ['FIELD_HINT_MS', 'clearFieldHint', 'hintField', 'clearAllFieldHints', 'openInstallmentFromPayments', 'closeInstallmentEditor']);
   return { c, log, classes, timers };

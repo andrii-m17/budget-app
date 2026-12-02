@@ -39,5 +39,5 @@ test('«Облік»: невідомий залишок показується �
   assert.match(SRC, /balance != null \? fmt\(balance\) : '—'/);
   assert.match(SRC, /if\(b != null\)\{ sum \+= b; known\+\+; \}/);
   assert.match(SRC, /anyVisible && !known\)\{ totalEl\.textContent = '—'/);
-  assert.match(SRC, /flashField\('idd-initial'\);\s*showTextToast\('Вкажіть початкову суму ОЧ/);
+  assert.match(SRC, /iddFlash\('idd-initial'\);\s*showTextToast\('Вкажіть початкову суму ОЧ/);
 });

@@ -25,7 +25,7 @@ test('107. 390 пт: у кожної з 13 шторок «×» візуальн�
   await boot(page, 390);
   const fails = [];
   for (const id of IDS){
-    if(id === 'card-debt-drawer') continue; // Rev 2.32.458 (FORM-1): шторка картки без «×» (закриття — «Скасувати» або свайп)
+    if(id === 'card-debt-drawer' || id === 'installment-drawer') continue; // Rev 2.32.458 (FORM-1) і 2.32.462 (FORM-2): шторки картки й ОЧ без «×» (закриття — «Скасувати» або свайп)
     await page.evaluate((id) => __open(id), id); await page.waitForTimeout(250);
     const m = await measure(page, id), b = BASE['390'][id];
     if(!m.close) { fails.push(id + ': «×» зникла з розмітки'); await page.evaluate((id) => __shut(id), id); continue; }
@@ -45,7 +45,7 @@ test('108. 1280 пт (бічна панель без смужки): «×» ли�
   await boot(page, 1280);
   const fails = [];
   for (const id of IDS){
-    if(id === 'card-debt-drawer') continue; // Rev 2.32.458 (FORM-1): без «×»
+    if(id === 'card-debt-drawer' || id === 'installment-drawer') continue; // Rev 2.32.458 (FORM-1), 2.32.462 (FORM-2): без «×»
     await page.evaluate((id) => __open(id), id); await page.waitForTimeout(250);
     const m = await measure(page, id), b = BASE['1280'][id];
     if(!m.close || m.close[2] < 20 || m.close[3] < 20) fails.push(id + ': «×» не видима ' + (m.close || 'немає'));

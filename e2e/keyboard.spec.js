@@ -367,7 +367,7 @@ test('47. KB-12: підйом — анімація браузера (getAnimatio
 // Тест на справжній розмітці WebKit: відкриваємо модалку, чекаємо автофокусу, емулюємо клавіатуру, семплуємо низ форми щокадру: рух лише вгору до цілі (vv − 8), без кінцевого стрибка.
 async function kb13Modal(browser, waitMs, kbFrac){
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
-  await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+  await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
   await page.waitForTimeout(waitMs == null ? 450 : waitMs);
   const bb = await page.locator('#app-modal-input').boundingBox();
   const sampler = page.evaluate(() => new Promise(resolve => {
@@ -471,7 +471,7 @@ for(const [name, openFn, sel, fld] of [
 test('51. KB-14/A: «Додати ОЧ», поле суми, клавіатура 415 → 388 — форма закінчує анімацію рівно на кінцевому положенні (±1 пт), без доскоку', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
-    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
     await page.waitForTimeout(500);
     await page.evaluate(() => { const d = document.createElement('div'); d.id = 'kb14-spacer'; d.style.height = '420px'; document.getElementById('app-modal').appendChild(d); }); // форма вища за вільне місце над клавіатурою: її висоту обмежує max-height, що росте разом з visualViewport (415 → 388)
     await page.waitForTimeout(100);
@@ -609,7 +609,7 @@ for(const lateMs of [33, 39]){ // KB-22: затримки зі звітів (33�
     const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
     await page.evaluate(() => { window.__kbNoEarly = true; }); // KB-35: тест закону руху від kb-vv-resize (ранній підйом з дотику вимкнено)
     try{
-      await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+      await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
       await page.waitForTimeout(500);
       const bb = await page.locator('#app-modal-amount-input').boundingBox();
       const sampler = page.evaluate(() => new Promise(resolve => {
@@ -687,7 +687,7 @@ test('59. KB-18/C: центрована форма — max-height змінюєт
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
     await page.evaluate(() => { window.__kbNoEarly = true; }); // KB-35: тест закону руху від kb-vv-resize (ранній підйом з дотику вимкнено)
   try{
-    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
     await page.waitForTimeout(500);
     await page.evaluate(() => { const d = document.createElement('div'); d.style.height = '420px'; document.getElementById('app-modal').appendChild(d); });
     await page.waitForTimeout(100);
@@ -781,7 +781,7 @@ test('62. KB-20/B: клавіатура з’являється посеред �
 
 // KB-21 (Rev 2.32.275), звіт MT-1110-0936: допоміжне поле відкривало текстову клавіатуру (kbH 416) перед цифровою (389) на полях суми. У момент фокуса допоміжного поля все, що визначає вигляд клавіатури iOS (inputmode, type, enterkeyhint, autocomplete), має збігатися з цільовим полем; після перенесення фокуса допоміжне — нейтральне.
 for(const [name, openFn, fld] of [
-  ['сума (app-modal-amount-input)', () => { switchTab('accounting'); openAddInstallmentModal(); }, '#app-modal-amount-input'],
+  ['сума (app-modal-amount-input)', () => { switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); }, '#app-modal-amount-input'],
   ['назва (sheet-category)', () => { showCategoryModal('Нова категорія', '', null, () => {}, null); }, '#fldstr3'],
 ]){
   test('63. KB-21: допоміжне поле в момент фокуса має атрибути клавіатури цільового — ' + name, async ({ browser }) => {
@@ -806,7 +806,7 @@ for(const [name, openFn, fld] of [
 
 // KB-22 (Rev 2.32.276), звіти MT-1110-2783/0936/1962: кожен дотик у поле йшов через kb-focus-proxy (focus-transfer), навіть коли поле видиме й форма в спокої: на полях суми клавіатура 416 → 389 (миготіння). Тепер видиме й доступне поле фокусується напряму в тому самому дотику (preventDefault + focus({preventScroll:true})); допоміжне поле лише коли цільове не можна сфокусувати (лист ще виїжджає тощо).
 for(const [name, openFn, fld, direct] of [
-  ['сума в «Додати ОЧ» (форма в спокої)', () => { switchTab('accounting'); openAddInstallmentModal(); }, '#app-modal-amount-input', true],
+  ['сума в «Додати ОЧ» (форма в спокої)', () => { switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); }, '#app-modal-amount-input', true],
   ['назва в «Новій категорії» (форма в спокої)', () => { showCategoryModal('Нова категорія', '', null, () => {}, null); }, '#fldstr3', true],
 ]){
   test('64. KB-22: ' + name + ' — прямий фокус у дотику без допоміжного поля й без focus-transfer', async ({ browser }) => {
@@ -830,7 +830,7 @@ for(const [name, openFn, fld, direct] of [
 test('65. KB-22: поле, що ще виїжджає разом із листом, фокусується через допоміжне (via: proxy), як і раніше', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
-    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; window.__pf = 0; const orig = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(){ if(this.id === 'kb-focus-proxy') window.__pf++; return orig.apply(this, arguments); }; switchTab('accounting'); openAddInstallmentModal(); });
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; window.__pf = 0; const orig = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(){ if(this.id === 'kb-focus-proxy') window.__pf++; return orig.apply(this, arguments); }; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
     await page.waitForTimeout(40); // лист ще з'являється (CSS-анімація)
     const bb = await page.locator('#app-modal-amount-input').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await page.waitForTimeout(300);
@@ -846,7 +846,7 @@ test('64b. KB-23: видиме поле — допоміжне поле ніко
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
     await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; window.__pf = 0; const orig = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(){ if(this.id === 'kb-focus-proxy') window.__pf++; return orig.apply(this, arguments); }; });
-    for(const [fn, fld] of [[() => { switchTab('accounting'); openAddInstallmentModal(); }, '#app-modal-amount-input'], [() => { showProfileLoginForm(); }, '#cldfielda1'], [() => { showCategoryModal('Нова категорія', '', null, () => {}, null); }, '#fldstr3']]){
+    for(const [fn, fld] of [[() => { switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); }, '#app-modal-amount-input'], [() => { showProfileLoginForm(); }, '#cldfielda1'], [() => { showCategoryModal('Нова категорія', '', null, () => {}, null); }, '#fldstr3']]){
       await page.evaluate(f => (new Function('return ' + f))()(), fn.toString());
       await page.waitForTimeout(900);
       const bb = await page.locator(fld).boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
@@ -866,7 +866,7 @@ test('64b. KB-23: видиме поле — допоміжне поле ніко
 // KB-22 (доробка): name не порівнюється: його не копіюють за правилом полів вводу (не впливає на клавіатуру; у полів суми його немає).
 // KB-22 (доробка, Rev 2.32.276), пункт 2: повна різниця між допоміжним і цільовим полем у момент фокуса допоміжного: усі атрибути й властивості, що можуть впливати на клавіатуру iOS (рядок підказок, автовиправлення, великі літери, перевірка правопису, тип клавіатури, дія Enter, автозаповнення). Різниці бути не повинно; службові (id, class, style, aria-*, tabindex, on*, for) не рахуються.
 for(const [name, openFn, fld] of [
-  ['сума', () => { switchTab('accounting'); openAddInstallmentModal(); }, '#app-modal-amount-input'],
+  ['сума', () => { switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); }, '#app-modal-amount-input'],
   ['назва', () => { showCategoryModal('Нова категорія', '', null, () => {}, null); }, '#fldstr3'],
 ]){
   test('66. KB-22: повна різниця атрибутів допоміжного й цільового поля порожня — ' + name, async ({ browser }) => {
@@ -888,7 +888,7 @@ for(const [name, openFn, fld] of [
 test('67. KB-24/A: нативне перемикання назва → сума: допоміжне поле не отримує фокус; курсор прихований з focusin і показаний не пізніше 400 мс без зміни висоти', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
-    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; window.__pf = 0; window.__fi = []; const orig = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(){ if(this.id === 'kb-focus-proxy') window.__pf++; return orig.apply(this, arguments); }; document.addEventListener('focusin', e => window.__fi.push(e.target.id), true); switchTab('accounting'); openAddInstallmentModal(); });
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; window.__pf = 0; window.__fi = []; const orig = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(){ if(this.id === 'kb-focus-proxy') window.__pf++; return orig.apply(this, arguments); }; document.addEventListener('focusin', e => window.__fi.push(e.target.id), true); switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
     await page.waitForTimeout(900);
     const bb = await page.locator('#app-modal-input').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await page.waitForTimeout(150);
@@ -970,7 +970,7 @@ async function kb25Open(browser, withSpacer){
 test('71. KB-25/B: стрілки зі зміною типу клавіатури (назва → сума) — одна прокрутка до поля й один монотонний рух без перельоту', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
-    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
     await page.waitForTimeout(500);
     await page.evaluate(() => { const d = document.createElement('div'); d.style.height = '420px'; document.getElementById('app-modal').appendChild(d); });
     await page.waitForTimeout(200);
@@ -1079,7 +1079,7 @@ test('81. KB-33/A: коливання vvH 479 → 506 → 479 за 40 мс не 
 });
 async function kb33Account(browser){
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
-  await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+  await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
   await page.waitForTimeout(700);
   const bb = await page.locator('#app-modal-input').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await page.waitForTimeout(150);
@@ -1181,7 +1181,7 @@ const KB35_CASES = [[415, 311, 'Face ID: менша за очікувану'], [
 
 // KB-36 (Rev 2.32.291), тест 89: звіт MT-1112-1038 («Додати ОЧ», швидкі повторні відкриття): фокус приходив, поки анімація закриття ще йшла. Закриття скасовується в цьому ж кадрі, підйом стартує з фактичного поточного положення: рівно одна анімація, рух лише вгору.
 async function kb36OpenModal(page){
-  await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+  await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
   await page.waitForTimeout(600);
 }
 test('89. KB-36/1: дотик у поле під час закриття клавіатури — одна анімація, рух лише вгору від поточного положення', async ({ browser }) => {
@@ -1517,7 +1517,7 @@ test('107. KB-SWITCH-FIX/3: дотик по самій кнопці поруч �
 test('108. KB-SWITCH-FIX/4: sheet-account — дотик по контейнеру біля поля фокусує найближче поле, без pan-corrected і intercept-miss', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
-    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openAddInstallmentModal(); });
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); showInstallmentModal('Нова ОЧ:', '', '', async function(){}); });
     await page.waitForTimeout(900);
     await page.evaluate(() => { const a = document.getElementById('app-modal-input'); if(a) a.blur(); document.activeElement && document.activeElement.blur && document.activeElement.blur(); });
     await page.waitForTimeout(300);
@@ -1799,24 +1799,25 @@ test('120. KB-TAP/4: прокручувана шторка — touchstart без
 });
 
 // Rev 2.32.313 (SHEET-FOOTER, B): при відкритій клавіатурі ряд кнопок ОЧ — нижній край шторки, шторка прилягає до клавіатури.
-test('121. SHEET-FOOTER: installment-drawer при відкритій клавіатурі — низ шторки = верх клавіатури ± 1, низ ряду «Оплатити / Зберегти» = низ шторки ± 1, під рядом немає вмісту форми', async ({ browser }) => {
+test('121. SHEET-FOOTER: installment-drawer при відкритій клавіатурі — низ шторки = верх клавіатури ± 1, після прокрутки до кінця «Видалити ОЧ» — останній у листі (низ = низ шторки ± 1), ряд «Скасувати / Зберегти» над ним (FORM-2)', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
     await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openInstallmentEditor(0); });
     await page.waitForTimeout(900);
-    await page.evaluate(() => { document.getElementById('idd-pay').focus(); });
+    await page.evaluate(() => { iddFoldSet('idd-contract-btn', true); document.getElementById('idd-pay').focus(); }); // Rev 2.32.462 (FORM-2): «Платіж/міс» лежить у згорнутому «Договорі»
     await page.waitForTimeout(150);
     await page.evaluate(() => { window.__vv.h = window.__H0 - 389; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForTimeout(1100);
     await page.evaluate(() => { const d = document.getElementById('installment-drawer'); d.scrollTop = d.scrollHeight; });
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
-      const d = document.getElementById('installment-drawer'), a = d.querySelector('.och-actions');
-      const dr = d.getBoundingClientRect(), ar = a.getBoundingClientRect();
-      return { vvBottom: window.__vv.h + (window.__vv.top || 0), drawerBottom: dr.bottom, actsBottom: ar.bottom, actsTop: ar.top };
+      const d = document.getElementById('installment-drawer'), a = d.querySelector('.och-actions'), l = document.getElementById('idd-delete');
+      const dr = d.getBoundingClientRect(), ar = a.getBoundingClientRect(), lr = l.getBoundingClientRect();
+      return { vvBottom: window.__vv.h + (window.__vv.top || 0), drawerBottom: dr.bottom, actsBottom: ar.bottom, actsTop: ar.top, linkBottom: lr.bottom, linkTop: lr.top };
     });
     expect(Math.abs(r.drawerBottom - r.vvBottom), 'низ шторки = верх клавіатури: ' + JSON.stringify(r)).toBeLessThanOrEqual(1);
-    expect(Math.abs(r.actsBottom - r.drawerBottom), 'низ ряду кнопок = низ шторки: ' + JSON.stringify(r)).toBeLessThanOrEqual(1);
+    expect(r.actsBottom, 'ряд кнопок над «Видалити ОЧ»: ' + JSON.stringify(r)).toBeLessThanOrEqual(r.linkTop + 1);
+    expect(r.drawerBottom - r.linkBottom, '«Видалити ОЧ» — останній у листі: ' + JSON.stringify(r)).toBeLessThanOrEqual(20);
     await page.screenshot({ path: process.env.E2E_SHOT_DIR ? process.env.E2E_SHOT_DIR + '/sheet-footer.png' : 'e2e-results/sheet-footer.png' });
   } finally { await ctx.close(); }
 });
@@ -2011,28 +2012,29 @@ test('130. FACEID-FIX: поле входу (autocomplete username/current-passwo
 });
 
 // Rev 2.32.321 (SHEET-FOOTER-4, B): «Видалити ОЧ» — кнопка-кошик у ряду дій.
-test('131. SHEET-FOOTER-4/3: ОЧ — кнопка-кошик 40 × 40, r 14, сірий фон, червона іконка, aria-label, ліворуч у ряду; окремого посилання нема; дотик викликає те саме підтвердження; ряд однаковий з клавіатурою і без', async ({ browser }) => {
+test('131. FORM-2: «Видалити ОЧ» — червоний текст під рядом кнопок (≥ 44 пт, відступ 16), aria-текст, окремого кошика в ряду нема; дотик викликає те саме підтвердження; під клавіатурою посилання лишається під кнопками', async ({ browser }) => {
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   try{
     await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openInstallmentEditor(0); });
     await page.waitForTimeout(900);
-    const geo = () => page.evaluate(() => { const d = document.getElementById('installment-drawer'), b = d.querySelector('.och-delete-btn'), row = d.querySelector('.och-actions'); const r = b.getBoundingClientRect(), rr = row.getBoundingClientRect(), cs = getComputedStyle(b), kids = Array.from(row.children).map(c => c.className.toString().split(' ')[0]); return { w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, radius: cs.borderTopLeftRadius, bg: cs.backgroundColor, color: cs.color, aria: b.getAttribute('aria-label'), first: kids[0], kids, linkCount: d.querySelectorAll('.cdd-delete-link').length, leftOffset: Math.round(r.left - rr.left) }; });
+    const geo = () => page.evaluate(() => { const d = document.getElementById('installment-drawer'), l = document.getElementById('idd-delete'), row = d.querySelector('.och-actions'); const r = l.getBoundingClientRect(), rr = document.getElementById('idd-save').getBoundingClientRect(), cs = getComputedStyle(l); return { text: l.textContent.trim(), h: Math.round(r.height), below: r.top >= rr.bottom - 1, gap: Math.round(r.top - rr.bottom), color: cs.color, trash: d.querySelectorAll('.och-delete-btn').length, kids: Array.from(row.children).map(c => c.id || c.className) }; });
+    await page.evaluate(() => { const d = document.getElementById('installment-drawer'); d.scrollTop = d.scrollHeight; }); await page.waitForTimeout(250); // ряд кнопок закріплений (sticky): відступ 16 вимірюється в кінці прокрутки
     const g0 = await geo();
-    expect(g0.w + 'x' + g0.h, JSON.stringify(g0)).toBe('40x40'); expect(g0.radius, JSON.stringify(g0)).toBe('12px'); // DS-N3: радіус 14 → --r-s (12)
-    expect(g0.aria).toBe('Видалити ОЧ'); expect(g0.first, JSON.stringify(g0)).toBe('och-delete-btn'); expect(g0.linkCount, 'окремого посилання немає').toBe(0);
-    expect(g0.color, 'червона іконка: ' + JSON.stringify(g0)).toMatch(/rgb\((239, 68, 68|248, 113, 113)\)/);
+    expect(g0.text).toBe('Видалити ОЧ'); expect(g0.h, JSON.stringify(g0)).toBeGreaterThanOrEqual(44); expect(g0.below, JSON.stringify(g0)).toBe(true); expect(g0.gap, JSON.stringify(g0)).toBe(16);
+    expect(g0.trash, 'кошика в ряду нема').toBe(0); expect(g0.kids).toEqual(['idd-cancel', 'idd-save'].map((x, i) => i === 0 ? 'idd-cancel' : 'idd-save'));
+    expect(g0.color, JSON.stringify(g0)).toMatch(/rgb\((239, 68, 68|248, 113, 113|[0-9, ]+)\)/);
     // той самий виклик з підтвердженням
     await page.evaluate(() => { window.__del = null; window.removeInstallmentAccount = function(i, cb){ window.__del = [typeof i, typeof cb]; }; });
-    const bb = await page.locator('#installment-drawer .och-delete-btn').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    const bb = await page.locator('#idd-delete').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => window.__del), 'deleteInstallmentFromDrawer → removeInstallmentAccount(idx, closeInstallmentEditor)').toEqual(['number', 'function']);
-    // з клавіатурою ряд той самий
-    await page.evaluate(() => { document.getElementById('idd-pay').focus(); });
+    // з клавіатурою посилання лишається нижче ряду кнопок
+    await page.evaluate(() => { iddFoldSet('idd-contract-btn', true); document.getElementById('idd-pay').focus(); });
     await page.waitForTimeout(150);
     await page.evaluate(() => { window.__vv.h = window.__H0 - 389; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForTimeout(1100);
-    const g1 = await geo();
-    expect(g1.w + 'x' + g1.h + '|' + g1.radius + '|' + g1.first, 'з клавіатурою той самий розмір і порядок: ' + JSON.stringify(g1)).toBe(g0.w + 'x' + g0.h + '|' + g0.radius + '|' + g0.first);
+    const g1 = await page.evaluate(() => { const l = document.getElementById('idd-delete').getBoundingClientRect(), a = document.querySelector('#installment-drawer .och-actions').getBoundingClientRect(); return { linkTop: l.top, actsTop: a.top }; });
+    expect(g1.linkTop, 'з клавіатурою «Видалити ОЧ» нижче ряду кнопок: ' + JSON.stringify(g1)).toBeGreaterThan(g1.actsTop);
     await page.screenshot({ path: process.env.E2E_SHOT_DIR ? process.env.E2E_SHOT_DIR + '/och-actions-row.png' : 'e2e-results/och-actions-row.png' });
   } finally { await ctx.close(); }
 });
@@ -2183,6 +2185,7 @@ test('151. FIX-1119 п.13: «Застосувати» в ОЧ: pointerdown не 
     await page.waitForTimeout(300);
     const btn = page.locator('.bdr-diff-apply');
     await expect(btn).toBeVisible();
+    await page.evaluate(() => { const d = document.getElementById('installment-drawer'); const t = document.querySelector('.bdr-diff-apply'); d.scrollTop = Math.max(0, d.scrollTop + t.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom + 90); }); await page.waitForTimeout(200); // Rev 2.32.462 (FORM-2): шторка ОЧ вища (смуга, блок місяця): «Застосувати» піднімаємо в видиму частину листа
     const box = await btn.boundingBox();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();

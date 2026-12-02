@@ -506,9 +506,51 @@
   .fold-head .fold-chev{ transition:transform var(--kb-dur) var(--ease-standard); }
   .fold-body{ display:grid; grid-template-rows:0fr; opacity:0; visibility:hidden; transition:grid-template-rows var(--kb-dur) var(--ease-standard), opacity var(--t-micro) ease, visibility 0s linear var(--kb-dur); }
   .fold-in{ min-height:0; overflow:hidden; }
-  .cdd-cf-open .fold-head .fold-chev{ transform:rotate(180deg); }
-  .cdd-cf-open .fold-body{ grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows var(--kb-dur) var(--ease-standard), opacity var(--t-micro) ease var(--t-micro), visibility 0s; }
+  .cdd-cf-open .fold-head .fold-chev, .fold-head[aria-expanded="true"] .fold-chev{ transform:rotate(180deg); }
+  .cdd-cf-open .fold-body, .fold-head[aria-expanded="true"] + .fold-body{ grid-template-rows:1fr; opacity:1; visibility:visible; transition:grid-template-rows var(--kb-dur) var(--ease-standard), opacity var(--t-micro) ease var(--t-micro), visibility 0s; }
   #card-debt-drawer.cdd-mode-new .fold-body{ transition:none; }
+  /* Rev 2.32.462 (FORM-2): шторка ОЧ за макетом «Облік, форми, налаштування», розділ 3: те саме поле .ff, спільний .fold (Договір, Умови), смуга прогресу відрізками, блок місяця з «Оплатити»/«✓ Сплачено». Режими new/edit; без «×»; «Видалити ОЧ» червоним текстом під кнопками з відступом 16 пт. Лише токени. */
+  #installment-drawer .idd-fields{ display:flex; flex-direction:column; gap:var(--sp-2); padding-top:var(--sp-2); }
+  #installment-drawer .idd-fields > .ff{ flex:none; width:100%; }
+  #installment-drawer .idd-pair{ display:flex; gap:var(--sp-2); }
+  #installment-drawer .idd-pair > .ff{ flex:1 1 0; }
+  #installment-drawer .idd-pair > .idd-term{ flex:0 0 112px; }
+  #installment-drawer .idd-pair > .idd-start{ flex:0 0 152px; }
+  #installment-drawer .idd-bal label{ right:var(--sp-4); overflow:hidden; text-overflow:ellipsis; }
+  #installment-drawer .ff input[type="date"]{ -webkit-appearance:none; appearance:none; min-height:0; height:auto; text-align:left; }
+  #installment-drawer .idd-prog{ margin-top:var(--sp-3); padding:var(--sp-3) var(--sp-4); border-radius:var(--r-m); background:var(--surface-2); }
+  #installment-drawer .idd-prog .och-ovals{ gap:var(--sp-1); }
+  #installment-drawer .idd-prog-txt{ margin-top:var(--sp-2); font-size:var(--fs-footnote); color:var(--text-2); }
+  #installment-drawer .idd-month{ margin-top:var(--sp-3); }
+  #installment-drawer .idd-month-lbl{ margin:0 0 0 var(--sp-1); font-size:var(--fs-caption2); font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--text-2); }
+  #installment-drawer .idd-month-row{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:56px; margin-top:var(--sp-2); padding:0 var(--sp-3) 0 var(--sp-4); border-radius:var(--r-m); background:var(--surface-2); font-size:var(--fs-callout); }
+  #installment-drawer .idd-month-txt{ min-width:0; font-weight:600; white-space:nowrap; }
+  #installment-drawer .idd-month-row .installment-pay-btn{ margin:0; flex:none; width:auto; height:40px; padding:0 var(--sp-4); white-space:nowrap; }
+  #installment-drawer .idd-prog .och-oval:not(.on){ background:var(--line-strong); } /* у темній темі стандартний трек ліг би на тло плашки */
+  #installment-drawer .idd-paid{ display:inline-flex; align-items:center; gap:var(--sp-1); color:var(--color-success); font-weight:600; font-size:var(--fs-subhead); }
+  #installment-drawer .idd-fold{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); width:100%; height:56px; margin-top:var(--sp-2); padding:0 var(--sp-3) 0 var(--sp-4); box-sizing:border-box; border:none; border-radius:var(--r-m); background:var(--surface-2); color:var(--text); font:var(--fs-subhead) 'Inter', sans-serif; text-align:left; cursor:pointer; }
+  #installment-drawer .idd-fold svg{ color:var(--text-3); flex-shrink:0; }
+  #installment-drawer .idd-fold .cdd-cardrow-t{ min-width:0; }
+  #installment-drawer .idd-fold .cdd-cardrow-l{ display:block; font-size:var(--fs-caption1); color:var(--text-2); }
+  #installment-drawer .idd-fold .cdd-cardrow-v{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #installment-drawer .idd-sum{ margin:var(--sp-3) var(--sp-1) 0; font-size:var(--fs-caption1); line-height:1.45; color:var(--text-2); }
+  #installment-drawer .idd-sum:empty{ display:none; }
+  #installment-drawer .bdr-init-amount:empty, #installment-drawer .bdr-diff-warning:empty{ display:none; }
+  #installment-drawer .och-seg-block{ margin-bottom:0; }
+  #installment-drawer.drawer .och-actions{ gap:var(--sp-3); padding:var(--sp-4) 0 var(--sp-3); margin-top:var(--sp-4); margin-bottom:calc(-1 * var(--sp-3)); bottom:-12px; border-top:0; } /* закріплений ряд накриває й нижній відступ листа (12 пт): вміст не проглядає під кнопками; потік не змінюється (padding 12 = margin −12) */
+  #installment-drawer.drawer .och-actions > button{ height:50px; border-radius:var(--r-m); font:600 var(--fs-subhead) 'Inter', sans-serif; }
+  #installment-drawer.drawer .idd-cancel{ background:transparent; border:1px solid var(--line-strong); color:var(--text); cursor:pointer; }
+  #installment-drawer.drawer .och-form .cdd-delete-link{ border-top:0; height:44px; margin-top:var(--sp-4); padding:0; font-size:var(--fs-subhead); color:var(--expense); }
+  #installment-drawer .hidden{ display:none; }
+  #installment-drawer.idd-mode-new :is(.idd-prog, .idd-month, .idd-fold[id="idd-contract-btn"], .cdd-delete-link, .drawer-head-sub){ display:none; }
+  #installment-drawer.idd-mode-new #idd-cond-btn{ margin-top:var(--sp-2); }
+  #installment-drawer.idd-mode-new .idd-fields{ padding-top:0; }
+  #installment-drawer.idd-mode-new .idd-sum{ margin-top:var(--sp-2); } /* створення компактніше: з підсумком і клавіатурою лист мусить вміститись на ≥ 852 пт заввишки */
+  #installment-drawer.idd-mode-new .fold-body{ transition:none; }
+  #installment-drawer.idd-mode-new #idd-contract{ grid-template-rows:1fr; opacity:1; visibility:visible; }
+  #installment-drawer.idd-mode-edit .idd-sum{ display:none; }
+  html:root .och-actions > .save-gated[aria-disabled="true"]{ pointer-events:auto; } /* створення: тап по неактивній «Додати ОЧ» підсвічує поле (iddInactiveTap) */
+  #installment-drawer .drawer-head-icon.cdd-icon-new{ display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:var(--r-m); background:var(--surface-2); color:var(--text-2); border:1px dashed var(--line-strong); }
   /* Rev 2.32.460 (KB-OPEN-1): правило :has(input:focus) .cdd-delete-link{display:none} прибрано: посилання зникало окремим кадром при фокусі (верх листа стрибав 73→189 пт); тепер шторка з клавіатурою просто прокручується */
   html:root .cdd-actions > .save-gated[aria-disabled="true"]{ pointer-events:auto; } /* створення: тап по неактивній «Додати картку» ставить фокус у назву (cddInactiveTap), а не провалюється крізь кнопку */
   #card-debt-drawer .drawer-head-icon.cdd-icon-new{ display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:var(--r-m); background:var(--surface-2); color:var(--text-2); border:1px dashed var(--line-strong); }
@@ -1948,6 +1990,7 @@
   /* Rev 2.32.268 (KB-14, B): прикріплений блок кнопок має займати в розмітці ТОЙ САМИЙ простір, що й звичайний (звіт MT-1108-2709): раніше (KB-9) padding-top 8 + margin-top 6 додавали листу +6 (mono-detail: 575 → 581) і +8 (struct: 398 → 406) саме при відкритті клавіатури, тож висота листа з клавіатурою міняла розмір, хоча лист вміщується. Спроба замінити margin-top на padding-top теж давала +6: верхній margin колапсує з нижнім margin попереднього блоку (12 пт), а padding ні. Тому верхній margin лишено базовим, padding-top 0, а візуальний відступ над кнопками (щоб вміст, що прокручується, не торкався їх) малюється box-shadow без впливу на розмітку; нижній padding 20 пт перекрито негативним margin. WebKit рахує sticky від краю вмісту (без нижнього padding листа 20 пт): bottom:-20px ставить смугу впритул до краю листа. */
   /* Rev 2.32.313 (SHEET-FOOTER, B): знімок «ПУМБ Dyson»: під рядом «Оплатити / Зберегти» при відкритій клавіатурі видно «Видалити ОЧ» (рядок вмісту), під шторкою — смуга сторінки 8 пт. Ряд кнопок ОЧ іде в потоці останнім (flex order) і є нижнім краєм шторки: sticky bottom та від'ємний margin-bottom на висоту нижнього відступу шторки (12 пт), фон суцільний; вміст прокручується під ним. Закрита клавіатура — без змін. */
   html.kb-sheet #installment-drawer .och-form{ display:flex; flex-direction:column; }
+  html.kb-sheet #installment-drawer #idd-delete{ order:100; } /* Rev 2.32.462 (FORM-2): «Видалити ОЧ» лишається під кнопками й при клавіатурі (ряд кнопок order:99 — закріплений) */
   html.kb-sheet #installment-drawer .och-actions{ order:99; bottom:-12px; margin-bottom:-12px; padding-bottom:18px; margin-top:12px; border-top-color:transparent; margin-left:calc(-1 * var(--sheet-pad-x)); margin-right:calc(-1 * var(--sheet-pad-x)); padding-left:var(--sheet-pad-x); padding-right:var(--sheet-pad-x); }
   html.kb-sheet .drawer.open :is(.mono-detail-actions, .sf-actions){ position:sticky; bottom:-20px; z-index:2; background:var(--surface); padding:0 0 20px; margin-bottom:-20px; box-shadow:0 -8px 0 0 var(--surface); }
   /* Rev 2.32.315 (SHEET-FOOTER-2, B): ПІСЛЯ правила mono-detail-actions/sf-actions вище (та сама специфічність, інакше воно перекриває тіні й z-index); звіт MT-1115-3231: навколо кнопок і між ними при відкритій клавіатурі проглядав вміст форми. Спільна панель дій для всіх шторок із рядом дій (.och-actions, .mono-detail-actions, .sf-actions): суцільний непрозорий фон на всю ширину шторки (тінь убік на 40 пт, обрізається краєм шторки; кнопки лишаються з горизонтальними відступами шторки), z-index над вмістом, ледь помітна лінія-роздільник (--color-border) від краю до краю. */
