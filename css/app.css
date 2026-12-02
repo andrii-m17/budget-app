@@ -1448,6 +1448,10 @@
   .svc-row{ display:flex; align-items:center; gap:var(--sp-3); width:100%; min-height:56px; padding:0 var(--sp-4); border:0; border-top:1px solid var(--line); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; box-sizing:border-box; }
   .svc-row:first-child{ border-top:0; }
   .svc-ic{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:var(--r-s); background:var(--surface-2); color:var(--text-2); }
+  /* Rev 2.32.469 (SVC-ICONS): значки й кольори з 467 повернуто (гліфи з 467; плашка лишається 32 пт). Класи c-green/c-blue працюють на .svc-ic і не залежать від .service-tile-icon. */
+  .svc-ic svg{ width:16px; height:16px; }
+  .svc-ic.c-green{ background:var(--color-primary-bg); color:var(--color-primary-hover); }
+  .svc-ic.c-blue{ background:var(--color-info-bg); color:var(--color-info); }
   .svc-tx{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
   .svc-t{ font-size:var(--fs-subhead); color:var(--text); }
   .svc-s{ font-size:var(--fs-caption1); color:var(--text-2); line-height:1.35; }

@@ -43,3 +43,19 @@ test('«Налаштування»: Загальні, Допомога, Про �
   assert.match(SRC, /const DEV_TOOLS_KEY = 'budget-dev-tools-v1'/);
   assert.match(SRC, /function devToolsOn\(\)\{ try\{ return localStorage\.getItem\(DEV_TOOLS_KEY\) === '1'; \}catch\(e\)\{ return false; \} \}/);
 });
+
+// Rev 2.32.469 (SVC-ICONS): значки «Сервісу» й «Повідомити про проблему» — гліфи й кольори з 467; класи c-green/c-blue працюють на .svc-ic.
+test('SVC-ICONS: кожен рядок «Сервісу» має кольоровий значок, класи кольору не залежать від .service-tile-icon', () => {
+  const want = { 'export-btn': 'c-green', 'import-tile': 'c-green', 'backup-export-tile': 'c-blue', 'mono-btn': 'c-blue', 'trash-btn': 'c-blue' };
+  for (const [id, c] of Object.entries(want)) {
+    const i = SRC.indexOf('class="svc-row" id="' + id + '"');
+    assert.ok(i > 0, id);
+    assert.ok(SRC.slice(i, i + 200).includes('<span class="svc-ic ' + c + '"'), id + ' → ' + c);
+  }
+  assert.ok(/class="svc-row" onclick="openRestoreSheet\(\)"><span class="svc-ic c-green"/.test(SRC), 'відновлення');
+  assert.ok(/id="settings-report-row"[^>]*>\s*<span class="svc-ic c-green"/.test(SRC), 'Повідомити про проблему');
+  assert.ok(/\.svc-ic\.c-green\{/.test(SRC) && /\.svc-ic\.c-blue\{/.test(SRC), 'стилі на .svc-ic');
+  assert.ok(/\.svc-ic\{[^}]*width:32px;[^}]*height:32px/.test(SRC), 'плашка 32');
+  const mono = SRC.slice(SRC.indexOf('id="mono-btn"'), SRC.indexOf('id="mono-btn"') + 700);
+  assert.ok(/<rect x="2" y="5" width="20" height="14" rx="2"\/>/.test(mono), 'Monobank: картка з розмірами');
+});
