@@ -378,3 +378,4 @@ _Підтримує Claude Code після кожного Rev. Чат звіря
 
 - **SHEET-5553 (Крок 0, закомічено):** drawerTop від'ємний — розмітка до clip-path (видимий верх 8); порожня прокрутка — +1…24 пт понад вміст (відскок iOS); `docs/reports/SHEET-5553.md`. Далі SHEET-FIT (C) і SVC-SCROLL (B).
 - **SHEET-DIAG (2.32.470, A):** у записі шторок є `drawerVisTop`, `bodyScrollTop/Max`, `deleteTop`, `samplesScroll/VisTop` і подія `sheet-scroll`; чекає запису з телефона.
+- **SVC-SCROLL (2.32.471, B):** «Сервіс» 390×844 без прокрутки (було +36 пт через футер); чекає перевірки на iPhone і «можна пушити».
