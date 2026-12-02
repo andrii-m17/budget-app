@@ -37,7 +37,7 @@ test('U1/U2: перевірка при старті, з фону й раз на 
 });
 test('U: версія в «Про застосунок» і події sw-update (found, applied)', function(){
   assert.match(SRC, /id="about-version"/);
-  assert.match(SRC, /'Версія застосунку: ' \+ APP_VERSION/);
+  assert.match(SRC, /'Версія ' \+ APP_VERSION/);
   assert.match(SRC, /type: 'sw-update', found: true, applied: false/);
   assert.match(SRC, /type: 'sw-update', found: true, applied: true/);
 });

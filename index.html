@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.467">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.467"><link rel="stylesheet" href="./css/app.css?v=2.32.467"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.468">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.468"><link rel="stylesheet" href="./css/app.css?v=2.32.468"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -600,6 +600,7 @@
        відсотків/часу — цього застосунок не рахує, а мокап-цифри "45%" /
        "~12 сек" були б неправдою). Видима лише залогіненому (той самий
        toggle, що раніше). -->
+  <!-- Rev 2.32.468 (SVC-SET, B): «Сервіс» — про дані: картка стану з малою кнопкою «Оновити» (та сама syncAllPilotManual), групи рядків у стилі iOS (рядок 56, значок 32, ›). «Повідомити про проблему», «Перевірки», «Для розробника» переїхали в Налаштування (docs/specs/SVC-SET.md). Ідентифікатори й дії рядків — ті самі. -->
   <div class="sync-card hidden" id="sync-card">
     <div class="sync-card-row">
       <span class="sync-card-icon" id="sync-card-icon" aria-hidden="true"></span>
@@ -607,275 +608,40 @@
         <div class="sync-card-title" id="sync-card-title">Дані синхронізовано</div>
         <div class="sync-card-sub" id="sync-all-status">Синхронізація активна</div>
       </div>
+      <button type="button" class="sync-card-btn svc-mini" id="sync-all-btn" onclick="syncAllPilotManual()">Оновити</button>
     </div>
-    <!-- Rev #30 (6D.77) BugFix — за проханням користувача: панель
-         домен-за-доменом (6D.67/6D.72/6D.73) під кнопкою прибрано зовсім —
-         цикл 1.2с/домен не встигав показати навіть половину з 9 доменів за
-         типовий час синхронізації, тому панель просто мигтіла шматками
-         замість давати корисну інформацію. -->
-    <!-- Rev #30 (6D.78) — за проханням користувача: іконка кнопки замінена
-         на ТУ САМУ іконку, що вже використовується для вкладки "Сервіс"
-         (side-tab data-tab="service" вище) — той самий SVG, не новий. -->
-    <button type="button" class="submit-btn pill sync-card-btn" id="sync-all-btn" onclick="syncAllPilotManual()">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-      Синхронізувати зараз
-    </button>
   </div>
 
-  <div class="section-label">Excel</div>
-  <div class="service-grid">
-    <button type="button" class="service-tile" id="export-btn" onclick="exportToExcel()">
-      <span
-        class="service-tile-icon service-tile-icon--right c-green"
-        style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;"
-      >
-        <svg
-          width="29"
-          height="29"
-          viewBox="69 37 213 210"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <g transform="translate(20 0)">
-            <path
-              d="M 219.00 155.00 L 218.00 156.00 L 215.00 157.00 L 205.00 167.00 L 205.00 168.00 L 181.00 192.00 L 181.00 193.00 L 180.00 194.00 L 180.00 198.00 L 181.00 199.00 L 181.00 200.00 L 182.00 200.00 L 185.00 202.00 L 187.00 202.00 L 188.00 201.00 L 189.00 201.00 L 212.00 178.00 L 213.00 178.00 L 214.00 179.00 L 214.00 244.00 L 217.00 247.00 L 222.00 247.00 L 225.00 244.00 L 225.00 243.00 L 226.00 242.00 L 226.00 179.00 L 227.00 178.00 L 228.00 178.00 L 231.00 181.00 L 232.00 181.00 L 236.00 185.00 L 236.00 186.00 L 239.00 189.00 L 240.00 189.00 L 245.00 194.00 L 245.00 195.00 L 250.00 200.00 L 251.00 200.00 L 252.00 201.00 L 258.00 201.00 L 259.00 200.00 L 259.00 199.00 L 260.00 198.00 L 261.00 195.00 L 260.00 194.00 L 260.00 193.00 L 243.00 176.00 L 243.00 175.00 L 225.00 157.00 L 224.00 157.00 L 221.00 155.00 Z
-              M 104.00 106.00 L 101.00 109.00 L 101.00 114.00 L 102.00 115.00 L 102.00 116.00 L 106.00 120.00 L 106.00 121.00 L 108.00 123.00 L 108.00 124.00 L 111.00 127.00 L 111.00 128.00 L 113.00 130.00 L 113.00 131.00 L 115.00 133.00 L 115.00 134.00 L 118.00 137.00 L 118.00 138.00 L 120.00 140.00 L 120.00 141.00 L 121.00 142.00 L 121.00 144.00 L 118.00 147.00 L 118.00 148.00 L 115.00 151.00 L 115.00 152.00 L 113.00 154.00 L 113.00 155.00 L 110.00 158.00 L 110.00 159.00 L 108.00 161.00 L 108.00 162.00 L 105.00 165.00 L 105.00 166.00 L 103.00 168.00 L 103.00 169.00 L 101.00 171.00 L 101.00 177.00 L 103.00 179.00 L 105.00 179.00 L 106.00 180.00 L 107.00 180.00 L 108.00 179.00 L 109.00 179.00 L 110.00 178.00 L 111.00 178.00 L 111.00 177.00 L 114.00 174.00 L 114.00 173.00 L 117.00 170.00 L 117.00 169.00 L 119.00 167.00 L 119.00 166.00 L 121.00 164.00 L 121.00 163.00 L 123.00 161.00 L 123.00 160.00 L 126.00 157.00 L 126.00 156.00 L 128.00 154.00 L 130.00 154.00 L 131.00 155.00 L 131.00 156.00 L 134.00 159.00 L 134.00 160.00 L 136.00 162.00 L 136.00 163.00 L 138.00 165.00 L 138.00 166.00 L 141.00 169.00 L 141.00 170.00 L 144.00 173.00 L 144.00 174.00 L 146.00 176.00 L 146.00 177.00 L 148.00 179.00 L 150.00 179.00 L 151.00 180.00 L 152.00 180.00 L 153.00 179.00 L 155.00 179.00 L 157.00 177.00 L 157.00 176.00 L 158.00 175.00 L 158.00 173.00 L 157.00 172.00 L 157.00 171.00 L 155.00 169.00 L 155.00 168.00 L 152.00 165.00 L 152.00 164.00 L 150.00 162.00 L 150.00 161.00 L 148.00 159.00 L 148.00 158.00 L 145.00 155.00 L 145.00 154.00 L 142.00 151.00 L 142.00 150.00 L 139.00 147.00 L 139.00 146.00 L 137.00 144.00 L 137.00 141.00 L 140.00 138.00 L 140.00 137.00 L 143.00 134.00 L 143.00 133.00 L 145.00 131.00 L 145.00 130.00 L 148.00 127.00 L 148.00 126.00 L 150.00 124.00 L 150.00 123.00 L 153.00 120.00 L 153.00 119.00 L 155.00 117.00 L 155.00 116.00 L 157.00 114.00 L 157.00 109.00 L 154.00 106.00 L 149.00 106.00 L 148.00 107.00 L 147.00 107.00 L 146.00 108.00 L 146.00 109.00 L 144.00 111.00 L 144.00 112.00 L 142.00 114.00 L 142.00 115.00 L 139.00 118.00 L 139.00 119.00 L 137.00 121.00 L 137.00 122.00 L 134.00 125.00 L 134.00 126.00 L 132.00 128.00 L 132.00 129.00 L 130.00 131.00 L 128.00 131.00 L 126.00 129.00 L 126.00 128.00 L 123.00 125.00 L 123.00 124.00 L 121.00 122.00 L 121.00 121.00 L 119.00 119.00 L 119.00 118.00 L 116.00 115.00 L 116.00 114.00 L 114.00 112.00 L 114.00 111.00 L 111.00 108.00 L 111.00 107.00 L 110.00 107.00 L 109.00 106.00 Z
-              M 68.00 39.00 L 61.00 43.00 L 56.00 48.00 L 50.00 60.00 L 50.00 212.00 L 52.00 218.00 L 62.00 230.00 L 75.00 235.00 L 162.00 235.00 L 167.00 231.00 L 167.00 227.00 L 163.00 223.00 L 76.00 223.00 L 69.00 220.00 L 63.00 213.00 L 62.00 210.00 L 62.00 62.00 L 63.00 59.00 L 69.00 52.00 L 76.00 49.00 L 169.00 49.00 L 170.00 50.00 L 170.00 84.00 L 174.00 89.00 L 213.00 91.00 L 213.00 134.00 L 217.00 138.00 L 222.00 137.00 L 225.00 133.00 L 224.00 83.00 L 179.00 38.00 L 175.00 37.00 L 75.00 37.00 Z
-              M 182.00 60.00 L 183.00 59.00 L 184.00 59.00 L 202.00 77.00 L 202.00 78.00 L 201.00 79.00 L 183.00 79.00 L 182.00 78.00 Z"
-              fill="currentColor"
-              stroke="currentColor"
-              stroke-width="3.5"
-              stroke-linejoin="round"
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-            />
-          </g>
-        </svg>
-      </span>
-      <span class="service-tile-label">
-        <span>Експорт в Excel</span>
-        <span class="service-tile-sub">Збережіть дані у файл</span>
-      </span>
-    </button>
-
-    <button type="button" class="service-tile" id="import-tile" onclick="triggerImportFileInput()">
-      <span
-        class="service-tile-icon service-tile-icon--right c-green"
-        style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;"
-      >
-        <svg
-          width="29"
-          height="29"
-          viewBox="74 37 213 202"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <g transform="translate(20 0)">
-            <path
-              d="M 223.00 151.00 L 222.00 152.00 L 221.00 152.00 L 219.00 155.00 L 219.00 216.00 L 218.00 217.00 L 217.00 217.00 L 211.00 211.00 L 211.00 210.00 L 206.00 205.00 L 205.00 205.00 L 201.00 201.00 L 201.00 200.00 L 195.00 194.00 L 194.00 194.00 L 193.00 193.00 L 190.00 193.00 L 189.00 194.00 L 188.00 194.00 L 186.00 196.00 L 186.00 202.00 L 200.00 216.00 L 200.00 217.00 L 221.00 238.00 L 222.00 238.00 L 223.00 239.00 L 229.00 239.00 L 265.00 203.00 L 265.00 202.00 L 266.00 201.00 L 266.00 198.00 L 265.00 197.00 L 265.00 196.00 L 263.00 194.00 L 261.00 194.00 L 260.00 193.00 L 257.00 194.00 L 233.00 218.00 L 232.00 218.00 L 231.00 217.00 L 231.00 155.00 L 229.00 152.00 L 228.00 152.00 L 227.00 151.00 Z
-              M 108.00 107.00 L 106.00 110.00 L 106.00 113.00 L 108.00 115.00 L 108.00 116.00 L 111.00 119.00 L 111.00 120.00 L 113.00 122.00 L 113.00 123.00 L 116.00 126.00 L 116.00 127.00 L 118.00 129.00 L 118.00 130.00 L 121.00 133.00 L 121.00 134.00 L 123.00 136.00 L 123.00 137.00 L 126.00 140.00 L 126.00 141.00 L 127.00 142.00 L 127.00 143.00 L 125.00 145.00 L 125.00 146.00 L 123.00 148.00 L 123.00 149.00 L 120.00 152.00 L 120.00 153.00 L 117.00 156.00 L 117.00 157.00 L 115.00 159.00 L 115.00 160.00 L 113.00 162.00 L 113.00 163.00 L 110.00 166.00 L 110.00 167.00 L 108.00 169.00 L 108.00 170.00 L 106.00 172.00 L 106.00 175.00 L 107.00 176.00 L 107.00 177.00 L 109.00 179.00 L 111.00 179.00 L 112.00 180.00 L 113.00 179.00 L 115.00 179.00 L 119.00 175.00 L 119.00 174.00 L 121.00 172.00 L 121.00 171.00 L 124.00 168.00 L 124.00 167.00 L 126.00 165.00 L 126.00 164.00 L 129.00 161.00 L 129.00 160.00 L 132.00 157.00 L 132.00 156.00 L 134.00 154.00 L 135.00 154.00 L 140.00 159.00 L 140.00 160.00 L 142.00 162.00 L 142.00 163.00 L 145.00 166.00 L 145.00 167.00 L 147.00 169.00 L 147.00 170.00 L 150.00 173.00 L 150.00 174.00 L 152.00 176.00 L 152.00 177.00 L 154.00 179.00 L 156.00 179.00 L 157.00 180.00 L 158.00 180.00 L 159.00 179.00 L 161.00 179.00 L 163.00 177.00 L 163.00 176.00 L 164.00 175.00 L 164.00 173.00 L 163.00 172.00 L 163.00 171.00 L 161.00 169.00 L 161.00 168.00 L 159.00 166.00 L 159.00 165.00 L 156.00 162.00 L 156.00 161.00 L 153.00 158.00 L 153.00 157.00 L 151.00 155.00 L 151.00 154.00 L 148.00 151.00 L 148.00 150.00 L 146.00 148.00 L 146.00 147.00 L 144.00 145.00 L 144.00 144.00 L 143.00 143.00 L 143.00 141.00 L 145.00 139.00 L 145.00 138.00 L 148.00 135.00 L 148.00 134.00 L 150.00 132.00 L 150.00 131.00 L 153.00 128.00 L 153.00 127.00 L 155.00 125.00 L 155.00 124.00 L 157.00 122.00 L 157.00 121.00 L 160.00 118.00 L 160.00 117.00 L 162.00 115.00 L 162.00 114.00 L 163.00 113.00 L 163.00 109.00 L 160.00 106.00 L 155.00 106.00 L 154.00 107.00 L 153.00 107.00 L 152.00 108.00 L 152.00 109.00 L 149.00 112.00 L 149.00 113.00 L 147.00 115.00 L 147.00 116.00 L 145.00 118.00 L 145.00 119.00 L 142.00 122.00 L 142.00 123.00 L 140.00 125.00 L 140.00 126.00 L 137.00 129.00 L 137.00 130.00 L 136.00 131.00 L 134.00 131.00 L 132.00 129.00 L 132.00 128.00 L 129.00 125.00 L 129.00 124.00 L 127.00 122.00 L 127.00 121.00 L 125.00 119.00 L 125.00 118.00 L 122.00 115.00 L 122.00 114.00 L 120.00 112.00 L 120.00 111.00 L 115.00 106.00 L 110.00 106.00 L 109.00 107.00 Z
-              M 76.00 38.00 L 67.00 43.00 L 61.00 49.00 L 57.00 56.00 L 55.00 64.00 L 55.00 209.00 L 57.00 216.00 L 65.00 228.00 L 76.00 234.00 L 81.00 235.00 L 168.00 235.00 L 173.00 230.00 L 172.00 226.00 L 169.00 223.00 L 82.00 223.00 L 75.00 220.00 L 70.00 215.00 L 67.00 207.00 L 67.00 65.00 L 68.00 61.00 L 75.00 52.00 L 82.00 49.00 L 175.00 49.00 L 176.00 50.00 L 176.00 84.00 L 178.00 88.00 L 182.00 90.00 L 217.00 90.00 L 218.00 91.00 L 218.00 134.00 L 223.00 138.00 L 228.00 137.00 L 230.00 134.00 L 229.00 83.00 L 186.00 39.00 L 181.00 37.00 Z
-              M 187.00 59.00 L 188.00 58.00 L 189.00 58.00 L 208.00 77.00 L 208.00 78.00 L 207.00 79.00 L 189.00 79.00 L 187.00 77.00 Z"
-              fill="currentColor"
-              stroke="currentColor"
-              stroke-width="3.5"
-              stroke-linejoin="round"
-              fill-rule="evenodd"
-              clip-rule="evenodd"
-            />
-          </g>
-        </svg>
-      </span>
-      <span class="service-tile-label">
-        <span>Імпорт з Excel</span>
-        <span class="service-tile-sub">Додайте дані з файлу</span>
-      </span>
-    </button>
+  <div class="section-label compact">Джерела</div>
+  <div class="svc-group">
+    <button type="button" class="svc-row" id="mono-btn" onclick="openMonoScreen()"><span class="svc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V10m4 11V10m6 11V10m4 11V10M3 10l9-6 9 6"/></svg></span><span class="svc-tx"><span class="svc-t">Monobank</span><span class="svc-s">Підключення й операції</span></span><span class="test-badge hidden" id="mono-badge" aria-label="Нових операцій"></span><svg class="svc-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
 
-  <!-- Rev 2.32.453 (OFF-1): SheetJS — власна копія (vendor/), лінива; повідомлення показується лише якщо файл не вдалося отримати (немає в кеші service worker і немає мережі). -->
+  <div class="section-label compact">Копії та файли</div>
+  <div class="svc-group">
+    <button type="button" class="svc-row" id="backup-export-tile" onclick="exportBackup()"><span class="svc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></span><span class="svc-tx"><span class="svc-t">Створити резервну копію</span><span class="svc-s">Файл з усіма даними</span></span><svg class="svc-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="svc-row" onclick="openRestoreSheet()"><span class="svc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9m0 0-4 4m4-4 4 4M5 4h14"/></svg></span><span class="svc-tx"><span class="svc-t">Відновити з копії</span><span class="svc-s">Відновіть усі дані з файлу</span></span><svg class="svc-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="svc-row" id="export-btn" onclick="exportToExcel()"><span class="svc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6m0 0-2-2m2 2 2-2"/></svg></span><span class="svc-tx"><span class="svc-t">Експорт в Excel</span><span class="svc-s">Збережіть дані у файл</span></span><svg class="svc-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="svc-row" id="import-tile" onclick="triggerImportFileInput()"><span class="svc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 17v-6m0 0-2 2m2-2 2 2"/></svg></span><span class="svc-tx"><span class="svc-t">Імпорт з Excel</span><span class="svc-s">Додайте дані з файлу</span></span><svg class="svc-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
   <div class="import-status hidden" id="excel-offline-notice" style="color:var(--color-warning);">
     Excel-функції зараз недоступні: бібліотеку не вдалося отримати (її ще немає в кеші застосунку, а інтернету немає). Відкрийте застосунок з інтернетом один раз.
   </div>
-
-
   <input type="file" id="import-file" accept=".xlsx,.xls" style="display:none;" onchange="handleImportFile(event)">
   <div class="import-status" id="import-status"></div>
-
-  <div class="section-label">Резервна копія</div>
-  <div class="service-grid">
-    <button type="button" class="service-tile" id="backup-export-tile" onclick="exportBackup()">
-      <span
-        class="service-tile-icon c-blue"
-        style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;"
-      >
-        <svg
-          width="29"
-          height="29"
-          viewBox="58 41 236 201"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M 174.00 147.00 L 173.00 148.00 L 172.00 148.00 L 157.00 163.00 L 157.00 164.00 L 140.00 181.00 L 140.00 187.00 L 142.00 189.00 L 143.00 189.00 L 144.00 190.00 L 146.00 190.00 L 147.00 189.00 L 148.00 189.00 L 168.00 169.00 L 169.00 169.00 L 170.00 170.00 L 170.00 237.00 L 171.00 238.00 L 171.00 240.00 L 173.00 242.00 L 179.00 242.00 L 180.00 241.00 L 181.00 241.00 L 181.00 240.00 L 182.00 239.00 L 182.00 216.00 L 183.00 215.00 L 183.00 214.00 L 182.00 213.00 L 182.00 193.00 L 183.00 192.00 L 183.00 170.00 L 184.00 169.00 L 185.00 169.00 L 205.00 189.00 L 207.00 189.00 L 208.00 190.00 L 209.00 189.00 L 211.00 189.00 L 213.00 187.00 L 213.00 185.00 L 214.00 184.00 L 213.00 183.00 L 213.00 181.00 L 193.00 161.00 L 193.00 160.00 L 181.00 148.00 L 180.00 148.00 L 179.00 147.00 Z
-            M 61.00 137.00 L 60.00 142.00 L 61.00 163.00 L 64.00 172.00 L 72.00 185.00 L 84.00 196.00 L 94.00 201.00 L 104.00 204.00 L 123.00 203.00 L 125.00 200.00 L 125.00 196.00 L 122.00 193.00 L 106.00 192.00 L 97.00 189.00 L 89.00 184.00 L 80.00 175.00 L 74.00 164.00 L 72.00 156.00 L 72.00 144.00 L 74.00 136.00 L 80.00 125.00 L 93.00 113.00 L 105.00 108.00 L 120.00 108.00 L 126.00 103.00 L 127.00 92.00 L 132.00 79.00 L 147.00 62.00 L 163.00 54.00 L 173.00 52.00 L 183.00 52.00 L 196.00 55.00 L 210.00 63.00 L 224.00 79.00 L 228.00 88.00 L 231.00 105.00 L 235.00 108.00 L 246.00 108.00 L 262.00 114.00 L 273.00 124.00 L 280.00 137.00 L 282.00 148.00 L 281.00 159.00 L 278.00 168.00 L 273.00 176.00 L 265.00 184.00 L 255.00 190.00 L 243.00 193.00 L 230.00 194.00 L 228.00 200.00 L 231.00 204.00 L 233.00 205.00 L 251.00 204.00 L 258.00 202.00 L 272.00 194.00 L 277.00 190.00 L 287.00 177.00 L 292.00 165.00 L 294.00 154.00 L 292.00 135.00 L 287.00 123.00 L 281.00 114.00 L 271.00 105.00 L 260.00 99.00 L 250.00 96.00 L 243.00 96.00 L 241.00 93.00 L 239.00 82.00 L 229.00 64.00 L 219.00 54.00 L 209.00 47.00 L 189.00 40.00 L 163.00 41.00 L 154.00 44.00 L 137.00 54.00 L 127.00 64.00 L 121.00 73.00 L 116.00 85.00 L 115.00 93.00 L 109.00 96.00 L 98.00 97.00 L 81.00 106.00 L 69.00 119.00 Z"
-            fill="currentColor"
-            stroke="currentColor"
-            stroke-width="3.5"
-            stroke-linejoin="round"
-            fill-rule="evenodd"
-            clip-rule="evenodd"
-          />
-        </svg>
-      </span>
-      <span class="service-tile-label">
-        <span>Резервне копіювання</span>
-        <span class="service-tile-sub">Створіть копію усіх даних</span>
-      </span>
-    </button>
-
-    <button type="button" class="service-tile" onclick="openRestoreSheet()">
-      <span
-        class="service-tile-icon c-green"
-        style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;"
-      >
-        <svg
-          width="29"
-          height="29"
-          viewBox="54 26 217 213"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <path
-            d="M 72.00 45.00 L 69.00 48.00 L 68.00 98.00 L 71.00 103.00 L 119.00 103.00 L 122.00 100.00 L 122.00 94.00 L 119.00 91.00 L 91.00 91.00 L 90.00 89.00 L 113.00 66.00 L 129.00 57.00 L 152.00 51.00 L 173.00 51.00 L 197.00 58.00 L 220.00 74.00 L 235.00 93.00 L 241.00 106.00 L 245.00 121.00 L 246.00 136.00 L 243.00 154.00 L 239.00 165.00 L 229.00 182.00 L 220.00 192.00 L 204.00 204.00 L 185.00 212.00 L 167.00 215.00 L 148.00 214.00 L 136.00 211.00 L 124.00 206.00 L 108.00 195.00 L 97.00 184.00 L 88.00 171.00 L 80.00 151.00 L 78.00 138.00 L 74.00 135.00 L 69.00 136.00 L 67.00 139.00 L 67.00 148.00 L 73.00 168.00 L 82.00 185.00 L 99.00 204.00 L 115.00 215.00 L 137.00 224.00 L 156.00 227.00 L 169.00 227.00 L 183.00 225.00 L 199.00 220.00 L 219.00 209.00 L 235.00 194.00 L 242.00 185.00 L 251.00 168.00 L 257.00 147.00 L 258.00 128.00 L 256.00 114.00 L 251.00 98.00 L 244.00 84.00 L 229.00 65.00 L 212.00 52.00 L 198.00 45.00 L 176.00 39.00 L 156.00 38.00 L 138.00 41.00 L 114.00 51.00 L 97.00 63.00 L 82.00 79.00 L 81.00 49.00 L 77.00 45.00 Z"
-            fill="currentColor"
-            stroke="currentColor"
-            stroke-width="3.5"
-            stroke-linejoin="round"
-            fill-rule="evenodd"
-            clip-rule="evenodd"
-          />
-        </svg>
-      </span>
-      <span class="service-tile-label">
-        <span>Відновити</span>
-        <span class="service-tile-sub">Відновіть усі дані з копії</span>
-      </span>
-    </button>
-  </div>
-
-  <input
-    type="file"
-    id="restore-backup-file"
-    accept=".json"
-    style="display:none;"
-    onchange="handleRestoreBackupFile(event)">
+  <input type="file" id="restore-backup-file" accept=".json" style="display:none;" onchange="handleRestoreBackupFile(event)">
   <div class="import-status" id="backup-status"></div>
 
-  <div class="section-label compact">Дані</div>
-  <div class="service-group">
-  <!-- Rev 2.32.27 (MB-3): рядок «Monobank» у «Сервісі» (назва й стрілка; лічильник нових операцій — MB-4). Інтеграція, а не налаштування вигляду, тому живе тут. -->
-  <button type="button" class="service-wide-card" id="mono-btn" onclick="openMonoScreen()">
-    <span class="service-tile-icon c-blue">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-    </span>
-    <span class="service-wide-text">
-      <span class="service-wide-title">Monobank</span>
-      <span class="service-wide-sub">Витрати з картки</span>
-    </span>
-    <span class="service-wide-right">
-      <span class="test-badge hidden" id="mono-badge" aria-label="Нових операцій"></span>
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-    </span>
-  </button>
-
-  <!-- Rev 2.23.23 (6D.192, Ревізія D) — рядок "Видалені дані": нейтральний
-       сірий бейдж із кількістю (updateTrashBadge(), прихований при 0) і
-       шеврон; без червоних крапок і кольорових акцентів. -->
-  <!-- Rev 2.23.30 (6D.199): рядок "Сповіщення" переїхав із "Сервісу" в "Налаштування". -->
-  <button type="button" class="service-wide-card" id="trash-btn" onclick="openTrashScreen()">
-    <span class="service-tile-icon c-blue">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-      </svg>
-    </span>
-    <span class="service-wide-text">
-      <span class="service-wide-title">Видалені дані</span>
-      <span class="service-wide-sub">Відновлення або остаточне видалення</span>
-    </span>
-    <span class="service-wide-right">
-      <span class="test-badge hidden" id="trash-badge" aria-label="Видалених записів"></span>
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-    </span>
-  </button>
-
-  </div>
-  <!-- Rev 2.32.260 (REC-1): розділ «Допомога»: «Повідомити про проблему» (картка, зелена іконка), «Перевірки» і «Для розробника» (згруповані рядки). «Діагностика даних» переїхала у шторку «Для розробника». -->
-  <div class="section-label compact">Допомога</div>
-  <div class="service-group">
-  <button type="button" class="service-wide-card" id="rec-report-btn" onclick="openRecReport()">
-    <span class="service-tile-icon c-green">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><!-- Tabler Icons «message-report», MIT --><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/><path d="M12 8v3"/><path d="M12 14v.01"/></svg>
-    </span>
-    <span class="service-wide-text">
-      <span class="service-wide-title">Повідомити про проблему</span>
-      <span class="service-wide-sub">Надішле запис останніх дій</span>
-    </span>
-    <span class="service-wide-right"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
-  </button>
-
-  <div class="chk-card" id="checks-service-group">
-    <button type="button" class="chk-row" id="checks-btn" onclick="openChecksDrawer()">
-      <span>Перевірки</span>
-      <span class="chk-end"><span class="chk-badge hidden" id="checks-badge" aria-label="Кроків, що лишились"></span><span class="chk-mut"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></span>
-    </button>
-    <button type="button" class="chk-row chk-mut" id="diagnostics-btn" onclick="openTestingDrawer()">
-      <span>Для розробника</span>
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-    </button>
-  </div>
+  <div class="section-label compact">Кошик</div>
+  <div class="svc-group">
+    <button type="button" class="svc-row" id="trash-btn" onclick="openTrashScreen()"><span class="svc-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><span class="svc-tx"><span class="svc-t">Видалені дані</span><span class="svc-s">Відновлення видалених записів</span></span><span class="test-badge hidden" id="trash-badge" aria-label="Видалених записів"></span><svg class="svc-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
 
-  <div class="section-label" style="color:var(--color-error);">Небезпечні дії</div>
-  <button type="button" class="service-danger-card" onclick="clearAllData()">
-    <span
-      class="service-tile-icon"
-      style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;"
-    >
-      <svg
-        width="29"
-        height="29"
-        viewBox="77 34 189 203"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <path
-          d="M 193.00 115.00 L 189.00 115.00 L 186.00 118.00 L 186.00 119.00 L 185.00 120.00 L 185.00 140.00 L 184.00 141.00 L 184.00 166.00 L 183.00 167.00 L 183.00 187.00 L 185.00 189.00 L 186.00 189.00 L 187.00 190.00 L 189.00 190.00 L 190.00 189.00 L 191.00 189.00 L 192.00 188.00 L 193.00 188.00 L 193.00 187.00 L 194.00 186.00 L 194.00 172.00 L 195.00 171.00 L 195.00 153.00 L 196.00 152.00 L 196.00 126.00 L 197.00 125.00 L 197.00 119.00 L 196.00 118.00 L 196.00 117.00 L 195.00 116.00 L 194.00 116.00 Z
-          M 149.00 115.00 L 146.00 118.00 L 146.00 119.00 L 145.00 120.00 L 145.00 179.00 L 144.00 180.00 L 144.00 185.00 L 145.00 186.00 L 145.00 187.00 L 148.00 190.00 L 152.00 190.00 L 153.00 189.00 L 154.00 189.00 L 155.00 188.00 L 155.00 187.00 L 156.00 186.00 L 156.00 155.00 L 157.00 154.00 L 157.00 119.00 L 156.00 118.00 L 156.00 117.00 L 155.00 116.00 L 154.00 116.00 L 153.00 115.00 Z
-          M 100.00 89.00 L 97.00 92.00 L 97.00 105.00 L 98.00 106.00 L 99.00 148.00 L 100.00 149.00 L 101.00 199.00 L 102.00 200.00 L 102.00 217.00 L 106.00 226.00 L 113.00 233.00 L 124.00 237.00 L 211.00 237.00 L 223.00 233.00 L 231.00 225.00 L 234.00 218.00 L 236.00 190.00 L 237.00 189.00 L 237.00 179.00 L 238.00 178.00 L 239.00 159.00 L 240.00 158.00 L 240.00 148.00 L 241.00 147.00 L 241.00 138.00 L 242.00 137.00 L 242.00 128.00 L 243.00 127.00 L 243.00 117.00 L 244.00 116.00 L 244.00 107.00 L 245.00 106.00 L 245.00 96.00 L 246.00 95.00 L 245.00 90.00 L 242.00 88.00 L 238.00 88.00 L 234.00 92.00 L 232.00 119.00 L 231.00 120.00 L 231.00 130.00 L 230.00 131.00 L 230.00 140.00 L 229.00 141.00 L 229.00 150.00 L 228.00 151.00 L 228.00 161.00 L 227.00 162.00 L 226.00 181.00 L 225.00 182.00 L 225.00 192.00 L 224.00 193.00 L 223.00 214.00 L 220.00 220.00 L 215.00 224.00 L 212.00 225.00 L 124.00 225.00 L 118.00 222.00 L 114.00 216.00 L 109.00 92.00 L 104.00 88.00 Z
-          M 77.00 72.00 L 77.00 76.00 L 78.00 78.00 L 81.00 80.00 L 262.00 80.00 L 264.00 79.00 L 266.00 76.00 L 266.00 71.00 L 263.00 68.00 L 144.00 68.00 L 143.00 67.00 L 143.00 64.00 L 144.00 63.00 L 144.00 60.00 L 145.00 59.00 L 145.00 56.00 L 146.00 55.00 L 146.00 51.00 L 150.00 46.00 L 194.00 46.00 L 198.00 51.00 L 198.00 54.00 L 199.00 55.00 L 199.00 58.00 L 200.00 59.00 L 201.00 63.00 L 203.00 64.00 L 208.00 64.00 L 210.00 63.00 L 212.00 60.00 L 211.00 59.00 L 211.00 56.00 L 210.00 55.00 L 210.00 52.00 L 209.00 51.00 L 208.00 45.00 L 206.00 41.00 L 202.00 37.00 L 196.00 34.00 L 149.00 34.00 L 142.00 37.00 L 137.00 43.00 L 136.00 47.00 L 135.00 48.00 L 135.00 51.00 L 134.00 52.00 L 134.00 56.00 L 133.00 57.00 L 133.00 60.00 L 132.00 61.00 L 132.00 67.00 L 131.00 68.00 L 81.00 68.00 Z"
-          fill="currentColor"
-          stroke="currentColor"
-          stroke-width="3.5"
-          stroke-linejoin="round"
-          fill-rule="evenodd"
-          clip-rule="evenodd"
-        />
-      </svg>
-    </span>
+  <div class="svc-group svc-group-danger">
+    <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
+  </div>
 
-    <span class="service-danger-text">
-      <span class="service-danger-title">Видалити всі дані</span>
-      <span class="service-danger-sub">Видаляє всі витрати, доходи та борги</span>
-    </span>
-  </button>
-
-  <div class="version-footer">Money Tree · Rev 2.32.467</div>
+  <div class="version-footer">Money Tree · Rev 2.32.468</div>
 </div>
   </div>
 </div>
@@ -1298,19 +1064,18 @@
     <h2>Налаштування</h2>
     <button class="drawer-close" onclick="closeSettings()" aria-label="Закрити"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
-  <!-- Rev 2.23.30 (6D.199) — "Налаштування" за патерном iOS (згруповані списки): Сповіщення / Вигляд / Про застосунок.
-       Функції пунктів НЕ змінено, лише групування й порядок (тема лишилась тими самими кнопками setThemeChoice). -->
-  <div class="n-section-label" style="margin-top:2px;">Сповіщення</div>
+  <!-- Rev 2.32.468 (SVC-SET, B): Налаштування — про сам застосунок: «Загальні» (сповіщення, тема), «Допомога» (що нового, повідомити про проблему, надіслані звіти), «Про застосунок» (версія й оновлення), «Для розробника» (перемикач, за замовчуванням вимкнений: «Перевірки» й «Для розробника»). Дії рядків — наявні. -->
+  <div class="n-section-label" style="margin-top:2px;">Загальні</div>
   <div class="n-group">
-    <!-- Rev 2.32.12 (R): рядок «Сповіщення» — лише назва й стрілка (без підпису, стану, бейджів) -->
     <button type="button" class="n-row n-row-link" id="settings-notifications-row" onclick="openNotificationsFromSettings()" aria-label="Сповіщення">
       <span class="n-row-text">
         <span class="n-row-title">Сповіщення</span>
       </span>
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+      <span class="n-row-state" id="settings-notif-state"></span>
+      <svg class="svc-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
     </button>
   </div>
-  <div class="n-section-label">Вигляд</div>
+  <div class="n-section-label">Тема</div>
   <div class="theme-toggle" id="theme-toggle" role="radiogroup" aria-label="Тема застосунку">
     <button type="button" class="theme-toggle-btn" data-theme-choice="auto" onclick="setThemeChoice('auto')" role="radio">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg>
@@ -1325,12 +1090,56 @@
       Темна
     </button>
   </div>
-  <div class="n-section-label">Про застосунок</div>
-  <div class="drawer-empty">
-    Мова та валюта поки фіксовані — українська, ₴. З'являться тут, тільки коли
-    будуть реально працювати (без декоративних перемикачів «про людське око»).
+  <div class="n-section-label">Допомога</div>
+  <div class="n-group">
+    <button type="button" class="n-row n-row-link" id="settings-whatsnew-row" onclick="settingsGo(openWhatsNew)">
+      <span class="n-row-text"><span class="n-row-title">Що нового</span></span>
+      <svg class="svc-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button type="button" class="n-row n-row-link" id="settings-report-row" onclick="settingsGo(openRecReport)">
+      <span class="n-row-text"><span class="n-row-title">Повідомити про проблему</span><span class="n-row-sub">Надішле запис останніх дій</span></span>
+      <svg class="svc-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button type="button" class="n-row n-row-link" id="settings-sent-row" onclick="settingsGo(openRecSentFromSettings)">
+      <span class="n-row-text"><span class="n-row-title">Надіслані звіти</span></span>
+      <svg class="svc-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
   </div>
-  <div class="drawer-empty" id="about-version"></div>
+  <div class="n-section-label">Про застосунок</div>
+  <div class="n-group">
+    <div class="n-row" id="settings-about-row">
+      <span class="n-row-text"><span class="n-row-title" id="about-version"></span></span>
+      <span class="n-row-state" id="about-state"></span>
+      <button type="button" class="svc-mini hidden" id="about-update-btn" onclick="settingsGo(openUpdateModal)">Оновити</button>
+    </div>
+  </div>
+  <div class="n-section-label">Для розробника</div>
+  <div class="n-group" id="dev-group">
+    <label class="n-row">
+      <span class="n-row-text"><span class="n-row-title">Інструменти розробника</span><span class="n-row-sub">Показує «Перевірки» і діагностику</span></span>
+      <input type="checkbox" class="n-switch-input" id="dev-tools-switch" role="switch" aria-label="Інструменти розробника" onchange="setDevTools(this.checked)">
+    </label>
+    <button type="button" class="n-row n-row-link hidden" data-dev-only id="checks-btn" onclick="settingsGo(openChecksDrawer)">
+      <span class="n-row-text"><span class="n-row-title">Перевірки</span></span>
+      <span class="chk-badge hidden" id="checks-badge" aria-label="Кроків, що лишились"></span>
+      <svg class="svc-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <button type="button" class="n-row n-row-link hidden" data-dev-only id="diagnostics-btn" onclick="settingsGo(openTestingDrawer)">
+      <span class="n-row-text"><span class="n-row-title">Для розробника</span></span>
+      <svg class="svc-chev" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ================= «Що нового» (Rev 2.32.468, SVC-SET): останні зміни застосунку людською мовою з константи WHATS_NEW ================= -->
+<div class="drawer-backdrop" id="whatsnew-backdrop" onclick="closeWhatsNew()" inert></div>
+<div class="drawer" id="whatsnew-drawer" role="dialog" aria-label="Що нового" aria-modal="true" inert>
+  <div class="drawer-handle" aria-hidden="true"></div>
+  <div class="drawer-head">
+    <h2>Що нового</h2>
+    <button class="drawer-close" onclick="closeWhatsNew()" aria-label="Закрити"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <div class="n-group" id="whatsnew-list"></div>
 </div>
 
 <!-- ================= Профіль / Cloud Auth (Drawer, Rev #30 6D.8) =================
@@ -1651,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.467"></script>
-<script src="./js/util-date.js?v=2.32.467"></script>
-<script src="./js/util-safe.js?v=2.32.467"></script>
-<script src="./js/util-misc.js?v=2.32.467"></script>
-<script src="./js/diag.js?v=2.32.467"></script>
-<script src="./js/shell.js?v=2.32.467"></script>
-<script src="./js/structure.js?v=2.32.467"></script>
-<script src="./js/analytics.js?v=2.32.467"></script>
-<script src="./js/payments.js?v=2.32.467"></script>
-<script src="./js/income.js?v=2.32.467"></script>
-<script src="./js/sheets.js?v=2.32.467"></script>
+<script src="./js/util-format.js?v=2.32.468"></script>
+<script src="./js/util-date.js?v=2.32.468"></script>
+<script src="./js/util-safe.js?v=2.32.468"></script>
+<script src="./js/util-misc.js?v=2.32.468"></script>
+<script src="./js/diag.js?v=2.32.468"></script>
+<script src="./js/shell.js?v=2.32.468"></script>
+<script src="./js/structure.js?v=2.32.468"></script>
+<script src="./js/analytics.js?v=2.32.468"></script>
+<script src="./js/payments.js?v=2.32.468"></script>
+<script src="./js/income.js?v=2.32.468"></script>
+<script src="./js/sheets.js?v=2.32.468"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6845,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.467';
+const APP_VERSION = '2.32.468';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -21294,6 +21103,81 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ============ Налаштування (Drawer) ============ */
+// ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
+// Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
+const WHATS_NEW = [
+  { rev: '2.32.468', text: 'Сервіс і Налаштування розділено: у Сервісі лише дані й файли, у Налаштуваннях — усе про сам застосунок, зокрема «Що нового» і версія.' },
+  { rev: '2.32.467', text: 'Блоки в шторках картки й ОЧ розгортаються плавно, навіть коли відкрита клавіатура.' },
+  { rev: '2.32.466', text: 'У шторці ОЧ дата завжди виглядає як «15 гру 2026», суми пишуться з пробілами, а «Оплатити» — зелена кнопка.' },
+  { rev: '2.32.465', text: 'Шторка з клавіатурою стала вищою й завжди лишає трохи місця зверху.' },
+  { rev: '2.32.464', text: 'Блоки «Картка», «Договір» і «Умови» розгортаються без смикання.' },
+  { rev: '2.32.463', text: 'У «Боргах» і «ОЧ» зʼявились підсумки зверху, а кожен рядок показує свій стан без відкриття шторки.' },
+  { rev: '2.32.462', text: 'Нову ОЧ створюють у шторці: графік платежів і платіж на місяць видно одразу.' },
+  { rev: '2.32.458', text: 'Нова шторка кредитної картки: усі поля в одному місці, а «Видалити картку» — під кнопками.' },
+  { rev: '2.32.457', text: 'Облік → Доходи: новий список і шторка доходу.' },
+  { rev: '2.32.456', text: 'Біля крапки статусу зʼявилась підказка про стан даних.' },
+];
+const DEV_TOOLS_KEY = 'budget-dev-tools-v1';
+function devToolsOn(){ try{ return localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){ return false; } }
+// Показує або ховає рядки «Перевірки» й «Для розробника» в Налаштуваннях; стан — у localStorage (на пристрої), за замовчуванням вимкнено
+function applyDevToolsUI(){
+  const on = devToolsOn();
+  document.querySelectorAll('#dev-group [data-dev-only]').forEach(function(el){ el.classList.toggle('hidden', !on); });
+  const sw = document.getElementById('dev-tools-switch'); if(sw) sw.checked = on;
+}
+function setDevTools(on){
+  try{ if(on) localStorage.setItem(DEV_TOOLS_KEY, '1'); else localStorage.removeItem(DEV_TOOLS_KEY); }catch(e){}
+  applyDevToolsUI();
+}
+// Стан сповіщень на пристрої для рядка в Налаштуваннях: дозвіл системи (як у шторці «Сповіщення»)
+function settingsNotifState(){ const p = currentPermissionState(); return p.supported && p.permission === 'granted' ? 'Увімкнено' : 'Вимкнено'; }
+// Версія й оновлення: «Версія 2.32.x» і «● актуальна» або кнопка «Оновити», якщо новий service worker уже чекає (та сама логіка, що в плашці оновлення)
+function renderSettingsAbout(){
+  const v = document.getElementById('about-version'); if(v) v.textContent = 'Версія ' + APP_VERSION;
+  const waiting = !!swUiState().waiting;
+  const st = document.getElementById('about-state'), btn = document.getElementById('about-update-btn');
+  if(st){ st.textContent = waiting ? '' : '● актуальна'; st.classList.toggle('hidden', waiting); }
+  if(btn) btn.classList.toggle('hidden', !waiting);
+}
+function renderSettingsExtra(){
+  const n = document.getElementById('settings-notif-state'); if(n) n.textContent = settingsNotifState();
+  renderSettingsAbout(); applyDevToolsUI();
+}
+// Рядок Налаштувань відкриває інший екран: спершу закриває Налаштування (так само, як «Сповіщення»)
+function settingsGo(fn){ closeSettings(); fn(); }
+function openRecSentFromSettings(){
+  openTestingDrawer();
+  const list = document.getElementById('rec-sent-list');
+  if(list && list.classList.contains('hidden') && typeof toggleRecSent === 'function') toggleRecSent();
+}
+function renderWhatsNew(){
+  const box = document.getElementById('whatsnew-list'); if(!box) return;
+  box.textContent = '';
+  WHATS_NEW.slice(0, 10).forEach(function(it){
+    const row = document.createElement('div'); row.className = 'n-row';
+    const tx = document.createElement('span'); tx.className = 'n-row-text';
+    const t = document.createElement('span'); t.className = 'n-row-title'; t.textContent = it.text;
+    const s = document.createElement('span'); s.className = 'n-row-sub'; s.textContent = 'Версія ' + it.rev;
+    tx.appendChild(t); tx.appendChild(s); row.appendChild(tx); box.appendChild(row);
+  });
+}
+function openWhatsNew(){
+  renderWhatsNew();
+  const backdrop = document.getElementById('whatsnew-backdrop'), drawer = document.getElementById('whatsnew-drawer');
+  const wasOpen = drawer && drawer.classList.contains('open');
+  lastFocusedBeforeDialog = document.activeElement;
+  if(backdrop){ backdrop.removeAttribute('inert'); backdrop.classList.add('open'); }
+  if(drawer){ drawer.removeAttribute('inert'); drawer.classList.add('open'); focusFirstIn(drawer); }
+  if(!wasOpen) lockBackgroundScroll();
+}
+function closeWhatsNew(){
+  const backdrop = document.getElementById('whatsnew-backdrop'), drawer = document.getElementById('whatsnew-drawer');
+  const wasOpen = drawer && drawer.classList.contains('open');
+  if(backdrop){ backdrop.classList.remove('open'); backdrop.setAttribute('inert', ''); }
+  if(drawer){ drawer.classList.remove('open'); drawer.setAttribute('inert', ''); }
+  restoreFocus();
+  if(wasOpen) unlockBackgroundScroll();
+}
 function openSettings(){
   lastFocusedBeforeDialog = document.activeElement;
   document.getElementById('settings-backdrop').removeAttribute('inert');
@@ -21301,6 +21185,7 @@ function openSettings(){
   document.getElementById('settings-backdrop').classList.add('open');
   document.getElementById('settings-drawer').classList.add('open');
   syncThemeToggleUI();
+  renderSettingsExtra(); // Rev 2.32.468 (SVC-SET)
   focusFirstIn(document.getElementById('settings-drawer'));
   lockBackgroundScroll();
 }
@@ -24958,7 +24843,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
     navigator.serviceWorker.register('./sw.js').then(function(registration){
       swRegistration = registration;
       const aboutEl = document.getElementById('about-version');
-      if(aboutEl) aboutEl.textContent = 'Версія застосунку: ' + APP_VERSION; // Rev 2.32.25 (U)
+      if(aboutEl) aboutEl.textContent = 'Версія ' + APP_VERSION; // Rev 2.32.25 (U); Rev 2.32.468 (SVC-SET): коротший підпис
       checkForAppUpdate(); // Rev 2.32.25 (U): перевірка нової версії при старті
       // Rev 2.3.6 — виявлення оновлення: якщо на сервері з'явився новий
       // sw.js, браузер сам качає його у фоні (installing) і генерує

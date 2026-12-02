@@ -200,8 +200,8 @@ test('поле «Інше»: абстрактні id і name (fldchkN), autocomp
   CH(device().ctx).forEach((c, i) => forbidden.forEach(w => assert.ok(!('fldchk' + (i + 1)).includes(w), w)));
   assert.match(SRC, /if\(!fld\.value\.trim\(\)\)\{ err\.style\.display = 'block'; fld\.focus\(\); return; \}/);
 });
-test('джерело: два рядки в «Сервісі», чекліста й qa.json у клієнті немає, скла немає, розміри й анімація як у макеті v2', () => {
-  assert.match(SRC, /id="checks-btn" onclick="openChecksDrawer\(\)"/); assert.match(SRC, /id="diagnostics-btn" onclick="openTestingDrawer\(\)"/);
+test('джерело: два рядки в «Налаштуваннях» (SVC-SET), чекліста й qa.json у клієнті немає, скла немає, розміри й анімація як у макеті v2', () => {
+  assert.match(SRC, /id="checks-btn" onclick="settingsGo\(openChecksDrawer\)"/); assert.match(SRC, /id="diagnostics-btn" onclick="settingsGo\(openTestingDrawer\)"/);
   assert.ok(!/Тестування/.test(SRC.replace(/\/\/.*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '')), 'підпис «Тестування» прибрано з інтерфейсу');
   ['qa.json?v=', 'toggleQaChecklist', 'copyQaResult', 'Скопіювати результат', 'Чекліст перевірки', 'budget-qa-state-v1', 'chk-gb', 'chk-ab', 'push-diag-errors-btn'].forEach(n => assert.equal(SRC.indexOf(n), -1, n));
   const checksCss = SRC.slice(SRC.indexOf('.chk-card{'), SRC.indexOf('.n-diag-empty{'));

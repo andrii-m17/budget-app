@@ -1201,7 +1201,7 @@ const abList = page => page.evaluate(async () => (await abStore().list()).map(m 
 test('33. відновлення: без копії — одразу вибір файлу; після відновлення з файлу — лист із двома рядками, підтвердження, повернення стану, статус; через 14 днів знову лише файл @smoke', async ({ page }) => {
   const errors = await boot(page, 'typical');
   await page.evaluate(() => switchTab('service'));
-  const tile = page.locator('#view-service .service-tile', { hasText: 'Відновити' });
+  const tile = page.locator('#view-service .svc-row', { hasText: 'Відновити' });
   // 1. копії немає: лист не показується, відкривається вибір файлу
   expect(await abList(page)).toEqual([]);
   // OPS-2: фікстурні витрати дістають serverBase/serverUpdatedAt після першої синхронізації з моком; без очікування тест інколи читав їх раніше (e is undefined)
@@ -1255,7 +1255,7 @@ test('33. відновлення: без копії — одразу вибір 
 test('33b. ERR-3: страхова копія не вдалась (IndexedDB кидає) — відновлення з файлу скасовано: суми без змін, копії нема, тост «Не вдалося зробити страхову копію…», у самописці подія restore-no-backup', async ({ page }) => {
   const errors = await boot(page, 'typical');
   await page.evaluate(() => switchTab('service'));
-  const tile = page.locator('#view-service .service-tile', { hasText: 'Відновити' });
+  const tile = page.locator('#view-service .svc-row', { hasText: 'Відновити' });
   await page.waitForFunction(() => expenses.some(x => !x.deletedAt && x.serverBase && x.serverUpdatedAt), null, { timeout: 15000 });
   const ex = await page.evaluate(() => { const e = expenses.find(x => !x.deletedAt && x.serverBase && x.serverUpdatedAt); return { id: e.id, amount: e.amount }; });
   const file = await page.evaluate(() => JSON.stringify({ __budgetBackup: true, appVersion: APP_VERSION, schemaVersion: SCHEMA_VERSION, createdAt: new Date().toISOString(), data: buildBackupPayloadData() }));

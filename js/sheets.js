@@ -16,7 +16,7 @@ const SHEET_SWIPE_ZONE = '.drawer-handle, .drawer-head, .sf-title';
 const SHEET_CLOSERS = {
   'pay-action-drawer': 'closePayAction', 'mono-detail-drawer': 'closeMonoDetail', 'notifications-drawer': 'closeNotificationsDrawer',
   'trash-detail-drawer': 'closeTrashDetail', 'checks-drawer': 'closeChecksDrawer', 'testing-drawer': 'closeTestingDrawer',
-  'rec-report-drawer': 'closeRecReport', 'debug-record-drawer': 'closeDebugRecordDrawer', 'settings-drawer': 'closeSettings',
+  'rec-report-drawer': 'closeRecReport', 'debug-record-drawer': 'closeDebugRecordDrawer', 'settings-drawer': 'closeSettings', 'whatsnew-drawer': 'closeWhatsNew',
   'profile-drawer': 'closeProfileLoginDrawer', 'struct-drawer': 'closeStructForm', 'card-debt-drawer': 'closeCardDebtEditor',
   'installment-drawer': 'closeInstallmentEditor', 'income-drawer': 'closeIncomeEditor', 'app-modal': 'closeAppModal', 'bal-sheet-debt': 'closeDebtSheet', 'bal-sheet-inst': 'closeInstSheet', 'bal-sheet-cats': 'closeCatsSheet'
 };

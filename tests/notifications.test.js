@@ -178,7 +178,7 @@ test('describeDeliveryRow: Прийнято Apple / Помилка код / бе
 });
 test('екран «Сповіщення» (R): рядок у «Налаштуваннях» без підпису/стану; головний тумблер, групи, виняток, діагностика у «Тестуванні», чисті id часу', () => {
   const row = SRC.slice(SRC.indexOf('id="settings-notifications-row"'), SRC.indexOf('</button>', SRC.indexOf('id="settings-notifications-row"')));
-  assert.ok(!/n-row-sub|n-row-state|settings-notifications-state|badge/.test(row));
+  assert.ok(!/n-row-sub|badge/.test(row) && /id="settings-notif-state"/.test(row)); // Rev 2.32.468 (SVC-SET): праворуч стан «Увімкнено»/«Вимкнено»
   assert.match(row, /<span class="n-row-title">Сповіщення<\/span>/);
   const r = SRC.slice(SRC.indexOf('function renderNotificationsDrawer'), SRC.indexOf('let notificationDiagOpen'));
   assert.match(r, /dimWrap\.setAttribute\('inert', ''\)/);
@@ -288,7 +288,7 @@ test('джерело (6D.199): «Сповіщення» немає в Серві
   const svc = SRC.slice(SRC.indexOf('id="view-service"'), SRC.indexOf('id="view-service"') + 40000);
   assert.equal(svc.includes('id="notifications-btn"'), false);
   const st = SRC.slice(SRC.indexOf('id="settings-drawer"'), SRC.indexOf('id="settings-drawer"') + 6000);
-  assert.ok(st.includes('settings-notifications-row') && st.includes('id="theme-toggle"') && st.includes('Мова та валюта поки фіксовані'));
+  assert.ok(st.includes('settings-notifications-row') && st.includes('id="theme-toggle"') && !st.includes('Мова та валюта поки фіксовані')); // Rev 2.32.468 (SVC-SET): абзац прибрано
   ['auto', 'light', 'dark'].forEach(function(t){ assert.ok(st.includes("setThemeChoice('" + t + "')"), t); });
 });
 

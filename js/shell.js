@@ -535,7 +535,7 @@ function playTabTransition(ctx, prevTab, tab, fromScroll, t0){
 // --- Реакція на натискання (M1): один механізм для кнопок, чипів, рядків, карток ---
 // .is-pressed ставиться на pointerdown (passive), знімається на pointerup/pointercancel/відхід пальця/visibilitychange; не раніше PRESS_MIN_MS.
 // Сам ефект (scale + opacity) — WAAPI: не конфліктує з власними transition/transform елементів (свайп .expense-row, .selected).
-const PRESS_SELECTOR = 'button, [role="button"], .expense-row, .card-debt-compact-row, .service-tile, .service-danger-card, .service-wide-card, .n-row, .name-suggest-item, .profile-menu-item, .show-journal-link';
+const PRESS_SELECTOR = 'button, [role="button"], .svc-row, .expense-row, .card-debt-compact-row, .service-tile, .service-danger-card, .service-wide-card, .n-row, .name-suggest-item, .profile-menu-item, .show-journal-link';
 const PRESS_EXCLUDE = 'nav.tabbar, .scroll-top-btn, .drawer-handle, [data-no-press]';
 const pressStates = new Map();
 function pressCanScale(){ try{ return !!(window.CSS && CSS.supports && CSS.supports('scale', '1')); }catch(e){ return false; } }
@@ -621,18 +621,18 @@ function pressEndAllTouch(e){
 }
 
 const BUTTON_VARIANT_MAP = {
-  primary: ['chk-fl', 'submit-btn', 'rce-save', 'dsp-action', 'sync-card-btn', 'trash-restore-btn', 'mono-primary'],
+  primary: ['chk-fl', 'submit-btn', 'rce-save', 'dsp-action', 'sync-card-btn', 'svc-mini', 'trash-restore-btn', 'mono-primary'],
   secondary: ['rs-cancel', 'chk-sk', 'add-trigger-btn', 'show-journal-link', 'journal-reset-btn', 'rce-cancel', 'diag-issue-ignore', 'installment-pay-btn', 'dbg-rec-btn', 'inc-cancel', 'cdd-cancel', 'idd-cancel'],
   text: ['bal-more', 'sr-close', 'mn', 'mono-back', 'notif-back', 't-footer-link', 'cdd-delete-link', 'dsp-link', 'auto-hint-edit-btn', 'ilh-act', 'n-diag-toggle', 'mono-kw-undo', 'struct-delete-row', 'notif-readall', 'bdr-diff-apply', 'journal-empty-reset', 'inc-clear'],
   danger: ['danger-outline'],
   icon: ['mb', 'ilh-x', 'och-delete-btn', 'drawer-close', 'gear-btn', 'notif-bell-btn', 'profile-header-btn', 'update-btn', 'date-nav-btn', 'journal-back-btn', 'journal-search-clear', 'bdr-icon-btn', 'data-status-dot', 'exp-del', 'notif-row-trash'],
   segment: ['struct-tab-btn', 'theme-toggle-btn'],
   chip: ['trash-chip', 'mono-inst-label', 'mono-refund-label', 'mono-chip-refund', 'mono-cat-btn', 'inc-chip', 'cdd-chip'],
-  row: ['bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head', 'idd-fold'],
+  row: ['svc-row', 'bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head', 'idd-fold'],
   reference: ['mini-head', 'tab-vytraty', 'scroll-top-btn', 'side-tab', 'side-collapse-btn', 'och-cond-row']
 };
 // Класи-модифікатори (не визначають варіант самі): стани й кольорові різновиди.
-const BUTTON_MODIFIER_CLASSES = ['on', 'hidden', 'active', 'link', 'pill', 'income', 'debt', 'expense', 'danger', 'secondary', 'btn-loading', 'journal-empty-reset-x', 'accent', 'save-gated', 'chk-mut', 'k', 'first', 'more'];
+const BUTTON_MODIFIER_CLASSES = ['on', 'hidden', 'svc-danger', 'active', 'link', 'pill', 'income', 'debt', 'expense', 'danger', 'secondary', 'btn-loading', 'journal-empty-reset-x', 'accent', 'save-gated', 'chk-mut', 'k', 'first', 'more'];
 // className → variant (або null). parentClassName — клас контейнера для безкласових кнопок (.n-days > button = chip; .tabbar-glass > button = reference).
 function buttonVariantOf(className, parentClassName){
   const cls = String(className || '').split(/\s+/).filter(Boolean);

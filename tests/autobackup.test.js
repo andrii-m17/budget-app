@@ -43,7 +43,7 @@ test('копій за розкладом ніде немає: ні щоденн�
   assert.match(SRC, /indexedDB\.open\(AB_DB, 1\)/);
 });
 test('плитка «Відновити» веде в openRestoreSheet; без копії одразу вибір файлу; з копією лист із двома рядками; тексти за макетом', () => {
-  assert.match(SRC, /class="service-tile" onclick="openRestoreSheet\(\)"/);
+  assert.match(SRC, /class="svc-row" onclick="openRestoreSheet\(\)"/);
   const body = SRC.slice(SRC.indexOf('async function openRestoreSheet()'), SRC.indexOf('function abPartnerName'));
   assert.match(body, /if\(!cur\)\{ triggerRestoreBackupInput\(\); return; \}/);
   ['Відновити з…', 'Повернути стан до відновлення', 'Файл із пристрою', 'Вибрати власну копію', 'Скасувати'].forEach(t => assert.ok(body.includes(t), t));
