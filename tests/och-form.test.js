@@ -91,7 +91,7 @@ test('«Далі» на клавіатурі: назва → сума → міс
 });
 test('форма (FORM-2): розмітка — поля з підписом усередині, згортні «Договір» і «Умови», без «×»; «Скасувати»/«Зберегти» в одному ряду, закріплені; «Видалити ОЧ» під кнопками; захисні атрибути', function(){
   const form = SRC.slice(SRC.indexOf('<div class="och-form">'), SRC.indexOf('</div>', SRC.indexOf('id="idd-delete"')) + 30);
-  ['Назва', 'Загальна сума', 'Місяців', 'Дата оформлення', 'Платіж/міс · авто', 'Перший платіж', 'Списання', "Залишок за банком до платежу цього місяця (необов'язково)"].forEach(l => assert.ok(form.includes(l), l));
+  ['Назва', 'Загальна сума', 'Місяців', 'Дата', 'Платіж/міс · авто', 'Перший платіж', 'Списання', "Залишок за банком до платежу"].forEach(l => assert.ok(form.includes(l), l));
   ['У день оформлення', 'Наступного місяця', 'Автоматично', 'Вношу вручну', 'Оплатити', 'Сплачено', 'Скасувати', 'Зберегти', 'Видалити ОЧ', 'Договір', 'Умови'].forEach(l => assert.ok(form.includes(l), l));
   assert.ok(!/idd-due-day|Дата платежу|t-bar|Разом/.test(form));
   const head = SRC.slice(SRC.indexOf('id="installment-drawer"'), SRC.indexOf('<div class="och-form">'));
@@ -230,4 +230,15 @@ test('стани: рядок «Умови» завжди показує знач
   assert.equal(mk(), 'Наступного місяця · Вручну');
   const d = g.ochDefaultSegments('ПУМБ Dyson'); assert.equal(g.ochCondSummary(d.firstPayment, d.payMode), 'Наступного місяця · Вручну');
   const m = g.ochDefaultSegments('Моно Ноутбук'); assert.equal(g.ochCondSummary(m.firstPayment, m.payMode), 'У день оформлення · Автоматично');
+});
+
+// Rev 2.32.473 (OCH-LABEL): заповнювач «—» малювався під першою літерою підпису порожнього поля; підписи вміщаються; проміжок тисяч у .mono такий, як у підсумках.
+test('OCH-LABEL: у полях .ff немає placeholder; підпис «Залишок за банком до платежу», «Дата» з aria-label; word-spacing у .ff input.mono; будь-який підпис ОЧ з «…»', () => {
+  const rows = SRC.match(/<div class="ff[^"]*">[\s\S]*?<\/div>/g) || [];
+  assert.ok(rows.length >= 9);
+  rows.forEach(r => assert.ok(!/placeholder=/.test(r), 'без placeholder: ' + r.slice(0, 60)));
+  assert.ok(/<label for="idd-balance">Залишок за банком до платежу<\/label>/.test(SRC));
+  assert.ok(/<label for="idd-start">Дата<\/label>[\s\S]{0,200}id="idd-start" aria-label="Дата оформлення"/.test(SRC));
+  assert.ok(/\.ff input\.mono\{ word-spacing:-\.32em; \}/.test(SRC));
+  assert.ok(/#installment-drawer \.ff label\{ right:var\(--sp-4\); overflow:hidden; text-overflow:ellipsis; \}/.test(SRC));
 });

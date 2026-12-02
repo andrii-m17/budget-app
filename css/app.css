@@ -476,6 +476,8 @@
   .ff label{ position:absolute; left:var(--sp-4); top:var(--sp-2); font-size:var(--fs-caption1); color:var(--text-2); white-space:nowrap; pointer-events:none; }
   .ff input{ position:absolute; left:var(--sp-4); right:var(--sp-4); bottom:var(--sp-2); width:auto; margin:0; padding:0; background:none; border:none; outline:none; box-shadow:none; color:var(--text); font:500 var(--fs-callout) 'Inter', sans-serif; text-align:left; }
   .ff input.mono{ font-family:'JetBrains Mono', ui-monospace, monospace; }
+  /* Rev 2.32.473 (OCH-LABEL): проміжок тисяч у числових полях. Intl (uk-UA) ставить нерозривний пробіл; у моноширинному JetBrains Mono він займає повну клітинку (0,6 em), а в підсумках (Inter) ≈ 0,28 em. word-spacing −0,32 em зводить його до того ж вигляду; лише відображення, значення поля не змінюється. */
+  .ff input.mono{ word-spacing:-.32em; }
   .ff.e label{ top:50%; transform:translateY(-50%); font-size:var(--fs-callout); color:var(--text-3); }
   .ff:focus-within{ box-shadow:inset 0 0 0 1.5px var(--accent); }
   .ff.err{ box-shadow:inset 0 0 0 1.5px var(--expense); }
@@ -522,7 +524,7 @@
   #installment-drawer .idd-pair > .ff{ flex:1 1 0; }
   #installment-drawer .idd-pair > .idd-term{ flex:0 0 112px; }
   #installment-drawer .idd-pair > .idd-start{ flex:0 0 152px; }
-  #installment-drawer .idd-bal label{ right:var(--sp-4); overflow:hidden; text-overflow:ellipsis; }
+  #installment-drawer .ff label{ right:var(--sp-4); overflow:hidden; text-overflow:ellipsis; } /* Rev 2.32.473 (OCH-LABEL): будь-який підпис, що не вмістився, закінчується «…» (раніше обрізався без нього; правило було лише для .idd-bal) */
   #installment-drawer .ff input[type="date"]{ -webkit-appearance:none; appearance:none; min-height:0; height:auto; text-align:left; }
   /* Rev 2.32.466 (FORM-2B): нативний формат дати залежить від регіону пристрою («12 / 15 / 2026»); підпис «15 гру 2026» малюємо самі, а прозоре поле лишається над ним і відкриває вибір дати */
   #installment-drawer .idd-start input[type="date"]{ opacity:0; inset:0; width:100%; height:100%; left:0; right:0; bottom:0; cursor:pointer; } /* Rev 2.32.467 (FOLD-JITTER): прозоре поле накриває всю рамку, а не лише рядок значення: тап по будь-якій частині рамки відкриває вибір дати (звіт MT-1202-1333: 8 тапів по рамці без реакції) */

@@ -292,3 +292,22 @@ test('FORM-2B-5. «Оплатити» у блоці місяця — зелен�
   expect(st.radius).toBeGreaterThanOrEqual(20);
   expect(st.h).toBeGreaterThanOrEqual(40);
 });
+
+// Rev 2.32.473 (OCH-LABEL, B): порожнє поле «Залишок» без риски під підписом; жоден підпис не обрізається; проміжок тисяч у числовому полі вужчий за повну клітинку моноширинного шрифту.
+test('OCH-LABEL-1. форма ОЧ 390×844: без заповнювачів, підписи вміщаються, проміжок тисяч у .mono вузький @smoke', async ({ page }) => {
+  test.setTimeout(90000);
+  await boot(page); await openNew(page); expect(await sheetOpen(page)).toBe(true);
+  await page.evaluate(() => { iddFoldSet('idd-contract-btn', true); iddFoldSet('idd-cond-btn', true); }); await page.waitForTimeout(700);
+  const m = await page.evaluate(() => {
+    const d = document.getElementById('installment-drawer');
+    const labels = [...d.querySelectorAll('.ff label')].filter(l => l.getBoundingClientRect().width > 0).map(l => [l.textContent, l.scrollWidth, l.clientWidth]);
+    const ph = [...d.querySelectorAll('.ff input')].filter(i => i.hasAttribute('placeholder')).map(i => i.id);
+    const ini = document.getElementById('idd-initial'); ini.value = '69 753'; const cs = getComputedStyle(ini);
+    const ctx = document.createElement('canvas').getContext('2d'); ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; const w1 = ctx.measureText('69 753').width, w0 = ctx.measureText('69753').width;
+    return { labels, ph, ws: cs.wordSpacing, fs: parseFloat(cs.fontSize), gap: w1 - w0 };
+  });
+  expect(m.labels.length, 'видимі підписи полів є').toBeGreaterThan(3);
+  expect(m.ph, 'поля .ff без placeholder').toEqual([]);
+  m.labels.forEach(([t, sw, cw]) => expect(sw, 'підпис «' + t + '» не обрізається').toBeLessThanOrEqual(cw + 1));
+  expect(parseFloat(m.ws), 'word-spacing у числовому полі від’ємний').toBeLessThan(0);
+});
