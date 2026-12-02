@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.466">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.466"><link rel="stylesheet" href="./css/app.css?v=2.32.466"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.467">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.467"><link rel="stylesheet" href="./css/app.css?v=2.32.467"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.466</div>
+  <div class="version-footer">Money Tree · Rev 2.32.467</div>
 </div>
   </div>
 </div>
@@ -1651,17 +1651,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.466"></script>
-<script src="./js/util-date.js?v=2.32.466"></script>
-<script src="./js/util-safe.js?v=2.32.466"></script>
-<script src="./js/util-misc.js?v=2.32.466"></script>
-<script src="./js/diag.js?v=2.32.466"></script>
-<script src="./js/shell.js?v=2.32.466"></script>
-<script src="./js/structure.js?v=2.32.466"></script>
-<script src="./js/analytics.js?v=2.32.466"></script>
-<script src="./js/payments.js?v=2.32.466"></script>
-<script src="./js/income.js?v=2.32.466"></script>
-<script src="./js/sheets.js?v=2.32.466"></script>
+<script src="./js/util-format.js?v=2.32.467"></script>
+<script src="./js/util-date.js?v=2.32.467"></script>
+<script src="./js/util-safe.js?v=2.32.467"></script>
+<script src="./js/util-misc.js?v=2.32.467"></script>
+<script src="./js/diag.js?v=2.32.467"></script>
+<script src="./js/shell.js?v=2.32.467"></script>
+<script src="./js/structure.js?v=2.32.467"></script>
+<script src="./js/analytics.js?v=2.32.467"></script>
+<script src="./js/payments.js?v=2.32.467"></script>
+<script src="./js/income.js?v=2.32.467"></script>
+<script src="./js/sheets.js?v=2.32.467"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6845,7 +6845,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.466';
+const APP_VERSION = '2.32.467';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -13056,6 +13056,17 @@ function cardSheetMonthLabel(entered, month){ const t = monthLabel(month); retur
 function cardSheetSaveEnabled(mode, name){ return mode !== 'new' || !!String(name || '').trim(); }
 function ffSync(ff){ const i = ff && ff.querySelector('input'); if(i) ff.classList.toggle('e', !i.value && document.activeElement !== i); }
 ['focusin', 'focusout', 'input'].forEach(function(t){ document.addEventListener(t, function(e){ const f = e.target && e.target.closest && e.target.closest('.ff'); if(f) setTimeout(function(){ ffSync(f); }, 0); }, true); });
+// Rev 2.32.467 (FOLD-JITTER, B): тап по рамці поля з підписом усередині (.ff) — не лише по рядку значення — ставить фокус у поле (звіт MT-1202-1333: 8 тапів по рамці «Дати оформлення» не дали фокуса). Поле дати відкриває вибір дати (showPicker, де є); тап по самому полю чи кнопці не чіпаємо
+document.addEventListener('click', function(e){
+  const t = e.target, f = t && t.closest ? t.closest('.ff') : null;
+  if(!f || (t.closest && t.closest('input, select, textarea, button'))) return;
+  const i = f.querySelector('input:not([type="hidden"]), textarea');
+  if(!i || i.disabled || i.readOnly) return;
+  try{
+    if(i.type === 'date' && typeof i.showPicker === 'function'){ i.focus({ preventScroll: true }); i.showPicker(); }
+    else i.focus({ preventScroll: true });
+  }catch(err){ try{ i.focus(); }catch(_){} }
+});
 function cddEl(id){ return document.getElementById(id); }
 function cddNum(id){ const raw = cddEl(id).value.trim(); if(!raw) return null; const n = parseAmount(raw); return isNaN(n) ? NaN : n; }
 function cddPaid(){ return cddEl('cdd-paid').getAttribute('aria-checked') === 'true'; }
@@ -13119,37 +13130,52 @@ function foldMotion(head, open, set){
   let anims = [], raf = 0, rows = [], t0 = 0, below = [];
   try{
     const H0 = drawer.getBoundingClientRect().height;
+    // Rev 2.32.467 (FOLD-JITTER, B): елементи під блоком (прямі наступні на кожному рівні до шторки) збираємо до зміни розмітки; їхні екранні верхи «до» й «після» міряємо, а не виводимо з висоти шторки (звіт MT-1202-1333: з клавіатурою шторка обмежена по висоті, висота блоку B більша за ріст шторки D, тож «Умови» й кнопки стрибали на B − D одним кадром)
+    for(let n = body; n && n !== drawer; n = n.parentElement){ for(let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s); }
+    const top = function(el){ return el.getBoundingClientRect().top; };
+    const oldTops = below.map(top), sc0 = drawer.scrollTop;
     set(open);
     // Rev 2.32.465 (KB-MAXH, C): з відкритою клавіатурою натуральна висота застаріла: при розгортанні оновлюємо її й --sheet-max-h до вимірювання (шторка росте до доступного місця); при згортанні лише міряємо, застосуємо після руху
     if(typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, open); }catch(e){} }
     const H1 = drawer.getBoundingClientRect().height;
     const D = Math.round(Math.abs(H1 - H0) * 10) / 10;
-    if(D < 2){ if(!open && typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, true); }catch(e){} } if(open) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(FOLD_MS * 0.6), easing: 'linear' }); return; }
-    if(!open) body.classList.add('fold-hold');
-    // елементи під блоком (прямі наступні брати на кожному рівні до шторки): стоять на місці
-    for(let n = body; n && n !== drawer; n = n.parentElement){ for(let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s); }
+    const newTops = below.map(top), scNew = drawer.scrollTop; // згортання схлопує розмітку й обмежує прокрутку одним кадром: scNew — куди вона мусить дійти
+    const Bh = Math.round(((body.firstElementChild || body).scrollHeight || 0) * 10) / 10; // повна висота вмісту блоку (і розгорнутого, і схлопнутого)
+    if(D < 2 && Bh < 2){ if(!open && typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, true); }catch(e){} } if(open) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(FOLD_MS * 0.6), easing: 'linear' }); return; }
+    if(!open){ body.classList.add('fold-hold'); if(scNew !== sc0) drawer.scrollTop = sc0; } // Rev 2.32.467 (FOLD-JITTER): прокрутка лишається, де була, і дійде до scNew в тому самому русі (див. tick)
     const R = parseFloat(getComputedStyle(drawer).borderBottomLeftRadius) || 0;
     const s0 = open ? D : 0, s1 = open ? 0 : D, ease = 'cubic-bezier(0.35, 0.45, 0.5, 0.95)';
     const clip = function(s){ return 'inset(0px 0px ' + s + 'px 0px round 0px 0px ' + R + 'px ' + R + 'px)'; };
     const opt = { duration: FOLD_MS, easing: ease, fill: 'both' };
     anims.push(drawer.animate([{ translate: '0px ' + s0 + 'px', clipPath: clip(s0) }, { translate: '0px ' + s1 + 'px', clipPath: clip(s1) }], opt));
-    below.forEach(function(el){ anims.push(el.animate([{ translate: '0px ' + (-s0) + 'px' }, { translate: '0px ' + (-s1) + 'px' }], opt)); });
-    anims.push(body.animate([{ clipPath: 'inset(0px 0px ' + s0 + 'px 0px)' }, { clipPath: 'inset(0px 0px ' + s1 + 'px 0px)' }], opt));
+    // Rev 2.32.467 (FOLD-JITTER): FLIP за виміряними положеннями: екранна позиція = розмітка + translate шторки + власний translate; на початку вона дорівнює старій (open) / наприкінці новій (close). Без клавіатури це рівно −D (як було); з клавіатурою — −B, а для sticky-ряду кнопок — його справжній зсув
+    below.forEach(function(el, i){
+      const ds = oldTops[i] - newTops[i];
+      const a = open ? ds - s0 : 0, b = open ? 0 : -ds - s1 - (sc0 - scNew);
+      anims.push(el.animate([{ translate: '0px ' + a + 'px' }, { translate: '0px ' + b + 'px' }], opt));
+    });
+    anims.push(body.animate([{ clipPath: 'inset(0px 0px ' + (open ? Bh : 0) + 'px 0px)' }, { clipPath: 'inset(0px 0px ' + (open ? 0 : Bh) + 'px 0px)' }], opt));
     anims.push(body.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: Math.round(FOLD_MS * 0.6), delay: open ? Math.round(FOLD_MS * 0.2) : 0, easing: 'linear', fill: 'both' }));
     t0 = performance.now();
-    const tick = function(){ const r = drawer.getBoundingClientRect(); rows.push([Math.round(performance.now() - t0), Math.round(r.top), Math.round(r.height)]); raf = requestAnimationFrame(tick); };
+    let finished = false, endIdx = 0;
+    // Rev 2.32.467 (FOLD-JITTER): у кожен кадр — ще верх першого елемента під блоком, «Видалити» й прокрутка вмісту (samplesBelow, scroll); після кінця руху кадри ще 150 мс (tail: останній стрибок)
+    const delEl = drawer.querySelector('.cdd-delete-link'), b0 = below[0] || null;
+    const tick = function(){ if(!open && scNew !== sc0 && !finished){ try{ const ty = parseFloat((getComputedStyle(drawer).translate || '').split(' ')[1]); const pr = D >= 2 && isFinite(ty) ? ty / D : anims[0].effect.getComputedTiming().progress; if(pr != null) drawer.scrollTop = sc0 + (scNew - sc0) * Math.min(1, Math.max(0, pr)); }catch(e){} /* прогрес береться з фактичного translate шторки цього кадру: так прокрутка не відстає від руху */ } const r = drawer.getBoundingClientRect(); rows.push([Math.round(performance.now() - t0), Math.round(r.top), Math.round(r.height), b0 ? Math.round(b0.getBoundingClientRect().top) : 0, delEl ? Math.round(delEl.getBoundingClientRect().top) : 0, Math.round(drawer.scrollTop)]); raf = requestAnimationFrame(tick); };
     tick();
-    let finished = false;
     const done = function(){
-      if(finished) return; finished = true; body.__foldDone = null; cancelAnimationFrame(raf);
+      if(finished) return; finished = true; body.__foldDone = null; endIdx = rows.length;
       if(!open) body.classList.remove('fold-hold'); // розмітка згортається й анімації знімаються в одному кадрі
       anims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
       if(!open && typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, true); }catch(e){} } // Rev 2.32.465 (KB-MAXH, C)
+      setTimeout(function(){ cancelAnimationFrame(raf); report(); }, 150);
+    };
+    const report = function(){
       try{
+        const tailRows = rows.slice(endIdx), fin = rows[Math.max(0, endIdx - 1)], shift = function(k){ return tailRows.length ? Math.max.apply(null, tailRows.map(function(r){ return Math.abs(r[k] - fin[k]); })) : 0; };
         const gaps = rows.slice(1).map(function(r, i){ return r[0] - rows[i][0]; });
         const step = Math.max(1, Math.ceil(rows.length / 24));
         const pick = rows.filter(function(r, i){ return i % step === 0 || i === rows.length - 1; });
-        if(typeof captureDebugGeometry === 'function') captureDebugGeometry('fold-anim', { id: head.id || '', dir: open ? 'open' : 'close', ms: FOLD_MS, frames: rows.length, maxGapMs: gaps.length ? Math.max.apply(null, gaps) : 0, samples: pick.map(function(r){ return [r[0], r[1]]; }), samplesH: pick.map(function(r){ return [r[0], r[2]]; }) });
+        if(typeof captureDebugGeometry === 'function') captureDebugGeometry('fold-anim', { id: head.id || '', dir: open ? 'open' : 'close', ms: FOLD_MS, frames: rows.length, maxGapMs: gaps.length ? Math.max.apply(null, gaps) : 0, samples: pick.map(function(r){ return [r[0], r[1]]; }), samplesH: pick.map(function(r){ return [r[0], r[2]]; }), samplesBelow: pick.map(function(r){ return [r[0], r[3], r[4]]; }), scroll: pick.map(function(r){ return [r[0], r[5]]; }), tail: { n: tailRows.length, top: shift(1), below: shift(3), del: shift(4) } });
       }catch(e){}
     };
     body.__foldDone = done;

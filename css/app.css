@@ -472,7 +472,7 @@
   #card-debt-drawer{ padding-bottom:var(--sp-4); }
   #card-debt-drawer .drawer-handle{ margin:-8px -20px var(--sp-1); padding:var(--sp-2) 0 var(--sp-1); }
   /* Rev 2.32.458 (FORM-1): шторка картки за макетом «Облік, форми, налаштування», розділ 2. Поле .ff: підпис усередині (порожнє — 16 pt по центру, заповнене/у фокусі — 12 pt угорі, значення знизу), висота 56; без «×»; кнопки «Скасувати»/«Зберегти» (при створенні «Додати картку»), основна зелена. Лише токени. */
-  .ff{ position:relative; flex:1 1 0; min-width:0; height:56px; box-sizing:border-box; border-radius:var(--r-m); background:var(--surface-2); }
+  .ff{ cursor:pointer; /* Rev 2.32.467: iOS віддає click лише «клікабельним» елементам; без цього тап по рамці не доходить до слухача, що ставить фокус у поле */ position:relative; flex:1 1 0; min-width:0; height:56px; box-sizing:border-box; border-radius:var(--r-m); background:var(--surface-2); }
   .ff label{ position:absolute; left:var(--sp-4); top:var(--sp-2); font-size:var(--fs-caption1); color:var(--text-2); white-space:nowrap; pointer-events:none; }
   .ff input{ position:absolute; left:var(--sp-4); right:var(--sp-4); bottom:var(--sp-2); width:auto; margin:0; padding:0; background:none; border:none; outline:none; box-shadow:none; color:var(--text); font:500 var(--fs-callout) 'Inter', sans-serif; text-align:left; }
   .ff input.mono{ font-family:'JetBrains Mono', ui-monospace, monospace; }
@@ -525,7 +525,7 @@
   #installment-drawer .idd-bal label{ right:var(--sp-4); overflow:hidden; text-overflow:ellipsis; }
   #installment-drawer .ff input[type="date"]{ -webkit-appearance:none; appearance:none; min-height:0; height:auto; text-align:left; }
   /* Rev 2.32.466 (FORM-2B): нативний формат дати залежить від регіону пристрою («12 / 15 / 2026»); підпис «15 гру 2026» малюємо самі, а прозоре поле лишається над ним і відкриває вибір дати */
-  #installment-drawer .idd-start input[type="date"]{ opacity:0; }
+  #installment-drawer .idd-start input[type="date"]{ opacity:0; inset:0; width:100%; height:100%; left:0; right:0; bottom:0; cursor:pointer; } /* Rev 2.32.467 (FOLD-JITTER): прозоре поле накриває всю рамку, а не лише рядок значення: тап по будь-якій частині рамки відкриває вибір дати (звіт MT-1202-1333: 8 тапів по рамці без реакції) */
   #installment-drawer .idd-date-txt{ position:absolute; left:var(--sp-4); right:var(--sp-4); bottom:var(--sp-2); font:500 var(--fs-callout) 'Inter', sans-serif; color:var(--text); white-space:nowrap; overflow:hidden; pointer-events:none; }
   #installment-drawer .idd-prog{ margin-top:var(--sp-3); padding:var(--sp-3) var(--sp-4); border-radius:var(--r-m); background:var(--surface-2); }
   #installment-drawer .idd-prog .och-ovals{ gap:var(--sp-1); }
