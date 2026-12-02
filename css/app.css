@@ -504,7 +504,7 @@
   #card-debt-drawer.cdd-mode-edit .cdd-cap{ display:none; }
   #card-debt-drawer.cdd-mode-edit:not(.cdd-cf-open) .cdd-cardfields{ display:none; }
   #card-debt-drawer.cdd-mode-edit.cdd-cf-open .cdd-cardrow{ display:none; }
-  #card-debt-drawer:has(input:focus) .cdd-delete-link{ display:none; } /* клавіатура відкрита — форма вміщається над нею без видалення */
+  /* Rev 2.32.460 (KB-OPEN-1): правило :has(input:focus) .cdd-delete-link{display:none} прибрано: посилання зникало окремим кадром при фокусі (верх листа стрибав 73→189 пт); тепер шторка з клавіатурою просто прокручується */
   html:root .cdd-actions > .save-gated[aria-disabled="true"]{ pointer-events:auto; } /* створення: тап по неактивній «Додати картку» ставить фокус у назву (cddInactiveTap), а не провалюється крізь кнопку */
   #card-debt-drawer .drawer-head-icon.cdd-icon-new{ display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:var(--r-m); background:var(--surface-2); color:var(--text-2); border:1px dashed var(--line-strong); }
   .cdd-amount-input{ text-align:right; }

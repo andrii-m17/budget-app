@@ -246,7 +246,9 @@ test('12. вміщається над цифровою клавіатурою б
     await setVal(page, 'cdd-balance', '12 400'); await setVal(page, 'cdd-minpay', '620'); await saveTap(page);
     await rowOpen(page, nm); await page.waitForTimeout(500);
     await tapField(page, 'cdd-balance'); await page.waitForTimeout(300);
-    expect(await H(), w + ' внесено, клавіатура').toBeLessThanOrEqual(limit); expect(await noScroll()).toBe(true);
+    // Rev 2.32.460 (KB-OPEN-1): «Видалити картку» при клавіатурі більше не ховається (це давало стрибок верху листа): шторка може прокручуватись, але поля й кнопки «Скасувати»/«Зберегти» мають лишатись над клавіатурою
+    const saveOff = await page.evaluate(() => Math.round(document.getElementById('cdd-save').getBoundingClientRect().bottom - document.getElementById('card-debt-drawer').getBoundingClientRect().top));
+    expect(saveOff, w + ' внесено, клавіатура: «Зберегти» у межах висоти, що вміщається над клавіатурою (посилання нижче може прокручуватись)').toBeLessThanOrEqual(limit);
     await page.evaluate(() => closeCardDebtEditor());
   }
 });

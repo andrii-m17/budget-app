@@ -459,10 +459,8 @@ for(const [name, openFn, sel, fld] of [
       const info = JSON.stringify({ rest, kb, after });
       expect(kb.kbs, 'умова тесту: клавіатурний режим увімкнено: ' + info).toBe(true);
       expect(kb.top, 'умова тесту: лист вміщується (верх не біля краю): ' + info).toBeGreaterThan(20);
-      // Rev 2.32.460: у шторці картки (FORM-1) «Видалити картку» ховається при відкритій клавіатурі (форма вміщається без нього): різниця висот = блок посилання (≤ 64 пт); решта як було
-      const tol = sel === '#card-debt-drawer' ? 64 : 1;
-      expect(sel === '#card-debt-drawer' ? rest.off - kb.off : Math.abs(kb.off - rest.off), 'висота з клавіатурою (offsetHeight) = висоті у спокої ±1: ' + info).toBeLessThanOrEqual(tol);
-      expect(sel === '#card-debt-drawer' ? rest.sh - kb.sh : Math.abs(kb.sh - rest.sh), 'scrollHeight з клавіатурою = у спокої ±1: ' + info).toBeLessThanOrEqual(tol);
+      expect(Math.abs(kb.off - rest.off), 'висота з клавіатурою (offsetHeight) = висоті у спокої ±1: ' + info).toBeLessThanOrEqual(1);
+      expect(Math.abs(kb.sh - rest.sh), 'scrollHeight з клавіатурою = у спокої ±1: ' + info).toBeLessThanOrEqual(1);
       expect(Math.abs(after.off - rest.off), 'після закриття висота повертається до значення до відкриття: ' + info).toBeLessThanOrEqual(1);
     } finally { await ctx.close(); }
   });
@@ -1336,7 +1334,7 @@ async function kbOpen1Run(browser, openJs, id, fieldId, noFocus){
     expect(plateau, 'без провалу швидкості до цілі: ' + info).toBe(0);
     expect(down, 'рух лише вгору: ' + info).toBeLessThanOrEqual(1);
     expect(r.active, 'фокус у полі після руху: ' + info).toBe(fieldId);
-    expect(r.legs.length >= 1 && r.legs.every(x => x === 1), 'одна нога підйому: ' + info).toBe(true);
+    expect(r.legs, 'рівно одна анімація підйому (sheet-anim open) з однією ногою; kbPipeKick не стартує удруге: ' + info).toEqual([1]);
   } finally { await ctx.close(); }
 }
 test('98b. KB-OPEN-1: вхід з автофокусом — підйом одним рухом, без плато (vv-resize +70 мс)', async ({ browser }) => {
