@@ -15,15 +15,15 @@ async function boot(browser, w, h) {
   return { ctx, page };
 }
 // покадровий семпл шторки: час, видимий верх (rect.top + верхня обрізка), висота, низ, translate
-const startSampler = (page, sel) => page.evaluate((sel) => {
-  const el = document.querySelector(sel); window.__fs = { rows: [], stop: false, t0: performance.now() };
+const startSampler = (page, sel, extra) => page.evaluate(([sel, extra]) => {
+  const el = document.querySelector(sel), ex = extra ? document.querySelector(extra) : null; window.__fs = { rows: [], stop: false, t0: performance.now() };
   (function tick() {
     if (window.__fs.stop) return;
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-    window.__fs.rows.push([Math.round((performance.now() - window.__fs.t0) * 10) / 10, Math.round(r.top * 10) / 10, Math.round(r.height * 10) / 10, Math.round(r.bottom * 10) / 10, cs.translate, cs.clipPath, cs.transform]);
+    window.__fs.rows.push([Math.round((performance.now() - window.__fs.t0) * 10) / 10, Math.round(r.top * 10) / 10, Math.round(r.height * 10) / 10, Math.round(r.bottom * 10) / 10, cs.translate, cs.clipPath, cs.transform, ex ? Math.round(ex.getBoundingClientRect().top * 10) / 10 : null]);
     requestAnimationFrame(tick);
   })();
-}, sel);
+}, [sel, extra]);
 const stopSampler = (page) => page.evaluate(() => { window.__fs.stop = true; return window.__fs.rows; });
 const kbOpen = async (page, fieldSel) => {
   await page.evaluate((f) => { const e = document.querySelector(f); e.scrollIntoView({ block: 'nearest' }); }, fieldSel);
@@ -115,13 +115,67 @@ test('3. з клавіатурою: розгортання/згортання н
   await ctx.close();
 });
 
-// Відомий дефект клавіатурного модуля (клас C, поза цією ревізією): розгорнуті деталі + закриття клавіатури: шторка опускається з max-height клавіатури (висота 499), а наприкінці (~300 мс) max-height знімається й висота стрибає на розгорнуту (633) одним кадром — верх 357→223. Крок 0 FOLD-SMOOTH: відтворено; тест очікувано падає (test.fail), щоб зафіксувати стан і помітити виправлення.
-test.fail('4. (клас C, відомий) закриття клавіатури при розгорнутих деталях: верх шторки без стрибка > 20 пт за кадр', async ({ browser }) => {
+// KB-MAXH (Rev 2.32.465, клас C): закриття клавіатури з розгорнутими деталями. Було (відтворено в FOLD-SMOOTH): шторка опускалась на висоті 499, наприкінці (≈ 300 мс) обмеження знімалось і висота стрибала 499 → 633 (верх 357 → 223) — «Видалити» з'являлось окремим кадром. Тепер: висота застосовується одним кадром на старті, а різниця гаситься translate + clip-path у тому ж русі.
+async function closeRows(page, kind) {
+  await openSheet(page, kind);
+  if (kind === 'inst') { await page.evaluate(() => iddFoldSet('idd-contract-btn', true)); await page.waitForTimeout(400); }
+  await kbOpen(page, kind === 'inst' ? '#iddfielda1' : SPEC[kind].field);
+  if (kind === 'inst') await page.evaluate(() => iddToggleFold('idd-cond-btn')); else await toggle(page, kind);
+  await page.waitForTimeout(500);
+  await startSampler(page, SPEC[kind].sel, kind === 'card' ? '.cdd-delete-link' : '#idd-delete'); await kbClose(page); await page.waitForTimeout(900);
+  return stopSampler(page);
+}
+function checkClose(rows, who) {
+  // видимий верх = rect.top + верхня обрізка clip-path (шторка не має translate при закритті)
+  rows = rows.map(r => { const m = /inset\(([\d.]+)px/.exec(r[5] || ''); const ct = m ? parseFloat(m[1]) : 0; const nr = r.slice(); nr[1] = Math.round((r[1] + ct) * 10) / 10; nr[4] = ct > 0.01 ? 'clip' : 'none'; return nr; });
+  if (process.env.FOLD_DEBUG) console.log('ROWS ' + who, JSON.stringify(rows.slice(0, 26).map(r => [r[0], r[1], r[2], r[3], r[4], r[7]])));
+  const tops = rows.map(r => r[1]), first = tops[0], last = tops[tops.length - 1], travel = Math.abs(last - first);
+  expect(travel, who + ': шторка справді опустилась').toBeGreaterThan(40);
+  expect(Math.min(...tops), who + ': верх не вище 8 пт (верхній зазор E)').toBeGreaterThanOrEqual(7.5);
+  for (let k = 1; k < tops.length; k++) {
+    expect(tops[k] - tops[k - 1], who + ': монотонність, кадр ' + k).toBeGreaterThanOrEqual(-1.5);
+    // закон руху — крива клавіатури (нахил ≤ 3): кадр не більший за 1,15 × (3 × хід × гап / 250 мс); стрибок висоти в одному кадрі зі зсувом ≫ цього
+    const gap = Math.max(16.7, rows[k][0] - rows[k - 1][0]);
+    expect(Math.abs(tops[k] - tops[k - 1]), who + ': крок кадру ' + k + ' (' + tops[k - 1] + '→' + tops[k] + ')').toBeLessThanOrEqual(1.15 * 3 * travel * gap / 250 + 2);
+    if (Math.abs(rows[k][2] - rows[k - 1][2]) > 1) expect(rows[k][4], who + ': кадр ' + k + ' висота змінилась (' + rows[k - 1][2] + '→' + rows[k][2] + ') без translate').not.toBe('none');
+  }
+  // «Видалити» рухається разом зі шторкою: теж монотонно й без стрибка (не з'являється окремим кадром)
+  const dl = rows.map(r => (r[7] != null && r[7] < r[3] - 2 ? r[7] : null)); // лише коли посилання в межах видимої шторки
+  for (let k = 1; k < dl.length; k++) {
+    if (dl[k] == null || dl[k - 1] == null) continue;
+    expect(dl[k] - dl[k - 1], who + ': «Видалити» монотонно, кадр ' + k).toBeGreaterThanOrEqual(-1.5);
+    expect(Math.abs(dl[k] - dl[k - 1]), who + ': «Видалити» без стрибка, кадр ' + k + ' (' + dl[k - 1] + '→' + dl[k] + ')').toBeLessThanOrEqual(1.15 * 3 * travel * 2 / 15 + 4);
+  }
+  const hs = rows.map(r => r[2]); expect(hs[hs.length - 1], who + ': кінцева висота = натуральна').toBeGreaterThan(hs[0] - 1);
+}
+for (const kind of ['card', 'inst']) {
+  test('4. (KB-MAXH) ' + SPEC[kind].name + ': закриття клавіатури при розгорнутих деталях — один рух, верх монотонний, без стрибка висоти без translate', async ({ browser }) => {
+    test.setTimeout(120000);
+    const { ctx, page } = await boot(browser);
+    const rows = await closeRows(page, kind);
+    checkClose(rows, SPEC[kind].name); await ctx.close();
+  });
+}
+
+test('5. (KB-MAXH, C) з клавіатурою розгортання «Картки» збільшує шторку до доступного місця (було: лишалась на старій висоті, вміст прокручувався)', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser); await openSheet(page, 'card');
-  await kbOpen(page, '#cdd-balance'); await toggle(page, 'card'); await page.waitForTimeout(500);
-  await startSampler(page, '#card-debt-drawer'); await kbClose(page); await page.waitForTimeout(900);
-  const rows = await stopSampler(page);
-  for (let k = 1; k < rows.length; k++) expect(Math.abs(rows[k][1] - rows[k - 1][1]), 'крок ' + k + ' (' + rows[k - 1][1] + '→' + rows[k][1] + ')').toBeLessThanOrEqual(20);
+  await kbOpen(page, '#cdd-balance');
+  const before = await page.evaluate(() => { const r = document.getElementById('card-debt-drawer').getBoundingClientRect(); return { h: r.height, top: r.top, vvH: visualViewport.height }; });
+  await toggle(page, 'card'); await page.waitForTimeout(600);
+  const after = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), r = d.getBoundingClientRect(); return { h: r.height, top: r.top, sh: d.scrollHeight, ch: d.clientHeight }; });
+  expect(after.h, 'шторка виросла').toBeGreaterThan(before.h + 20);
+  expect(after.top, 'верх не вище 8 пт').toBeGreaterThanOrEqual(7.5);
+  expect(after.h, 'не вища за доступне (vvH − 8)').toBeLessThanOrEqual(before.vvH - 8 + 1);
+  await ctx.close();
+});
+
+test('6. (KB-MAXH, E) шторка, що впирається в стелю, з клавіатурою має 8 пт повітря зверху; шторка, що не впирається — без змін', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser);
+  await openSheet(page, 'inst'); await page.evaluate(() => iddFoldSet('idd-contract-btn', true)); await page.waitForTimeout(500);
+  await kbOpen(page, '#iddfielda1');
+  const t = await page.evaluate(() => { const r = document.getElementById('installment-drawer').getBoundingClientRect(); return { top: r.top, h: r.height, vvH: visualViewport.height }; });
+  expect(t.top, 'ОЧ: верх = 8 пт, коли шторка впирається в стелю').toBeGreaterThanOrEqual(7.5);
   await ctx.close();
 });

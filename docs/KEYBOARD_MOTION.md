@@ -78,3 +78,9 @@
 - Не анімувати `scrollTop` чи `height`/`max-height` покадрово (це дає ривки й подвійну прокрутку з iOS).
 - Не боротися зі зсувом сторінки: записувати в самописець, одне повернення `scrollTo(0,0)`.
 - Не зберігати розміри між відкриттями.
+
+## Висота шторки з клавіатурою (KB-MAXH, Rev 2.32.465)
+- **Зазори.** Нижній (`kbSheetBottomGap`): 0 для `.drawer`, 8 для `.app-modal`. Верхній (`kbSheetTopGap`): 8 для всіх; безпечну зону віднімає CSS (`max-height: --sheet-max-h − env(safe-area-inset-top)`; у standalone з `status-bar default` вона 0).
+- **Натуральна висота.** `kbSheetNaturalHeight` оновлюється точково (`kbSheetNaturalRefresh`): після `foldMotion`, у `cddUi`/`iddUi`; `--sheet-max-h` = `computeSheetMaxHeight(vvH, верхній зазор, натуральна)`. Без `ResizeObserver`.
+- **Закриття.** Якщо шторка стиснута (hClamp < min(натуральна, стеля спокою `kbRestMaxHeight`)), висота N застосовується одним кадром, різниця D = N − hClamp гаситься в тому ж русі (`clip-path` зверху на шторці від старого верху до нового, діти — звичайний FLIP, липкий ряд кнопок стоїть; різниця < 12 пт — без руху, бо анімація на 2 кадри відтягує старт). Верх(t) = низ(t) − N + D·(1 − e(t)) (`closeTopTrajectory`). Виняток із «лише transform/opacity»: `clip-path` на час 250 мс. `translate` на самій шторці при закритті не використовувати: разом із CSS-переходом `transform` дає стрибок (Android-тест 40).
+- **Не робити:** анімувати `height`/`max-height`; знімати `kb-sheet` раніше кінця руху; міряти спокій перемиканням класу `kb-sheet` (запускає перехід `transform`).

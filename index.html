@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.464">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.464"><link rel="stylesheet" href="./css/app.css?v=2.32.464"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.465">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.465"><link rel="stylesheet" href="./css/app.css?v=2.32.465"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -875,7 +875,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.464</div>
+  <div class="version-footer">Money Tree · Rev 2.32.465</div>
 </div>
   </div>
 </div>
@@ -1651,17 +1651,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.464"></script>
-<script src="./js/util-date.js?v=2.32.464"></script>
-<script src="./js/util-safe.js?v=2.32.464"></script>
-<script src="./js/util-misc.js?v=2.32.464"></script>
-<script src="./js/diag.js?v=2.32.464"></script>
-<script src="./js/shell.js?v=2.32.464"></script>
-<script src="./js/structure.js?v=2.32.464"></script>
-<script src="./js/analytics.js?v=2.32.464"></script>
-<script src="./js/payments.js?v=2.32.464"></script>
-<script src="./js/income.js?v=2.32.464"></script>
-<script src="./js/sheets.js?v=2.32.464"></script>
+<script src="./js/util-format.js?v=2.32.465"></script>
+<script src="./js/util-date.js?v=2.32.465"></script>
+<script src="./js/util-safe.js?v=2.32.465"></script>
+<script src="./js/util-misc.js?v=2.32.465"></script>
+<script src="./js/diag.js?v=2.32.465"></script>
+<script src="./js/shell.js?v=2.32.465"></script>
+<script src="./js/structure.js?v=2.32.465"></script>
+<script src="./js/analytics.js?v=2.32.465"></script>
+<script src="./js/payments.js?v=2.32.465"></script>
+<script src="./js/income.js?v=2.32.465"></script>
+<script src="./js/sheets.js?v=2.32.465"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6845,7 +6845,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.464';
+const APP_VERSION = '2.32.465';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12364,6 +12364,7 @@ function iddEl(id){ return document.getElementById(id); }
 function iddRaw(id){ return iddEl(id).value.trim(); }
 // Живе оновлення підписів і підсумків за значеннями полів (також незбережених правок)
 function iddUi(){
+  if(typeof window.kbSheetNaturalSync === 'function'){ const kd = document.getElementById('installment-drawer'); if(kd) window.kbSheetNaturalSync(kd); } // Rev 2.32.465 (KB-MAXH, C): рядок з'явився/зник — свіжа натуральна висота
   const d = iddEl('installment-drawer'); if(!d) return;
   d.querySelectorAll('.ff').forEach(ffSync);
   const total = parseAmount(iddRaw('idd-initial')), term = parseInt(iddRaw('idd-term'), 10), payRaw = parseAmount(iddRaw('idd-pay'));
@@ -13060,6 +13061,7 @@ function cddFlash(id){ const f = cddEl(id).closest('.ff'); if(!f) return; f.clas
 const CDD_NEW_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>';
 // Оновлення видимості блоків і підписів за поточними значеннями полів
 function cddUi(fromInput){
+  if(typeof window.kbSheetNaturalSync === 'function'){ const kd = document.getElementById('card-debt-drawer'); if(kd) window.kbSheetNaturalSync(kd); } // Rev 2.32.465 (KB-MAXH, C): рядок з'явився/зник — свіжа натуральна висота
   const d = cddEl('card-debt-drawer'); if(!d) return;
   d.querySelectorAll('.ff').forEach(ffSync);
   const limit = cddNum('cdd-limit'), day = cddNum('cdd-payday'), name = cddEl('cddfielda1').value.trim();
@@ -13114,9 +13116,11 @@ function foldMotion(head, open, set){
   try{
     const H0 = drawer.getBoundingClientRect().height;
     set(open);
+    // Rev 2.32.465 (KB-MAXH, C): з відкритою клавіатурою натуральна висота застаріла: при розгортанні оновлюємо її й --sheet-max-h до вимірювання (шторка росте до доступного місця); при згортанні лише міряємо, застосуємо після руху
+    if(typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, open); }catch(e){} }
     const H1 = drawer.getBoundingClientRect().height;
     const D = Math.round(Math.abs(H1 - H0) * 10) / 10;
-    if(D < 2){ if(open) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(FOLD_MS * 0.6), easing: 'linear' }); return; }
+    if(D < 2){ if(!open && typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, true); }catch(e){} } if(open) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.round(FOLD_MS * 0.6), easing: 'linear' }); return; }
     if(!open) body.classList.add('fold-hold');
     // елементи під блоком (прямі наступні брати на кожному рівні до шторки): стоять на місці
     for(let n = body; n && n !== drawer; n = n.parentElement){ for(let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s); }
@@ -13136,6 +13140,7 @@ function foldMotion(head, open, set){
       if(finished) return; finished = true; body.__foldDone = null; cancelAnimationFrame(raf);
       if(!open) body.classList.remove('fold-hold'); // розмітка згортається й анімації знімаються в одному кадрі
       anims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
+      if(!open && typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, true); }catch(e){} } // Rev 2.32.465 (KB-MAXH, C)
       try{
         const gaps = rows.slice(1).map(function(r, i){ return r[0] - rows[i][0]; });
         const step = Math.max(1, Math.ceil(rows.length / 24));
@@ -22602,6 +22607,11 @@ function kbEffectiveRestBottom(vvH){
   if(!el || !el.classList || el.classList.contains('drawer')) return kbSheetRestBottom;
   return computeCenteredRestBottom(kbSheetRestBottom, kbSheetNaturalHeight, vvH, 8);
 }
+// Rev 2.32.465 (KB-MAXH, B): закон руху верху шторки при закритті клавіатури, коли висота змінюється з обмеженої hClamp на натуральну N. Низ їде від kbTop до restBottom за кривою e(t); різниця висот D = N − hClamp гаситься в тому ж русі: видимий верх(t) = низ(t) − N + D·(1 − e(t)). Старт = kbTop − hClamp (як було), кінець = restBottom − N. Вхід e — масив прогресів 0…1 (кадри); повертає верхи по кадрах.
+function closeTopTrajectory(kbTop, hClamp, restBottom, N, progress){
+  const D = N - hClamp;
+  return progress.map(function(e){ return (kbTop + (restBottom - kbTop) * e) - N + D * (1 - e); });
+}
 function computeSheetMaxHeight(vvH, topGap, naturalH){
   const available = vvH - topGap;
   return (typeof naturalH === 'number' && naturalH <= available) ? naturalH : available;
@@ -22707,7 +22717,9 @@ function kbRestBottomOf(el){
 // Rev 2.32.308 (KB-OCH, A): етапи синхронної частини обробника focusin (globalThis.__kbSt) — лише діагностика.
 // Rev 2.32.310 (KB-FINAL, A): pageTop — scrollTop головного вмісту (#main-col) під шторкою: має лишатись однаковим до й після відкриття клавіатури.
 // Rev 2.32.313 (SHEET-FOOTER, B): зазор між низом шторки й верхом клавіатури: нижні шторки (.drawer) прилягають до клавіатури без смуги сторінки (0 пт), центровані форми (.app-modal) — як раніше (8 пт).
-function kbSheetGapPt(){ return kbSheetSplit ? 0 : 8; }
+// Rev 2.32.465 (KB-MAXH, E): зазор розділено на два. Нижній (між низом шторки й клавіатурою): 0 для .drawer (SHEET-FOOTER, Rev 2.32.313), 8 для .app-modal; верхній (повітря над шторкою, що впирається в стелю): 8 для всіх. Раніше одне значення (0) йшло й у computeSheetLift, і в computeSheetMaxHeight як «topGap»: верх шторки з клавіатурою став 0 (впритул до рядка стану, звіт MT-1202-5128, standalone, status-bar default, env(safe-area-inset-top)=0). Безпечну зону віднімає CSS (max-height: --sheet-max-h − env(safe-area-inset-top)). Ризик: шторки з натуральною висотою в межах vvH−8…vvH дістають прокрутку ≤ 8 пт.
+function kbSheetBottomGap(){ return kbSheetSplit ? 0 : 8; }
+function kbSheetTopGap(){ return 8; }
 function kbPageTop(){ try{ const mc = document.getElementById('main-col'); return mc ? Math.round(mc.scrollTop) : null; }catch(e){ return null; } }
 function kbStMs(a, b){ const s = globalThis.__kbSt; return (s && typeof s[a] === 'number' && typeof s[b] === 'number') ? Math.round((s[a] - s[b]) * 10) / 10 : null; }
 function kbStSnapMs(s, a, b){ return (s && typeof s[a] === 'number' && typeof s[b] === 'number') ? Math.round((s[a] - s[b]) * 10) / 10 : null; }
@@ -22721,6 +22733,7 @@ function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
   let maxGapMs = 0;
   let gapNoLayoutMs = 0;
   let jumpMaxPx = 0;
+  let hJumpMax = 0, prevH = null; // Rev 2.32.465 (KB-MAXH): найбільший стрибок висоти шторки за кадр
   let prevBottom = null;
   const samples = [];
   const samplesLift = []; // Rev 2.32.308 (KB-OCH, A): положення підйому за годинником анімації (getAnimations()[0]): [мс, lift] поряд із getBoundingClientRect
@@ -22747,6 +22760,7 @@ function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
       frames: frames,
       maxGapMs: Math.round(maxGapMs),
       jumpMaxPx: Math.round(jumpMaxPx),
+      hJump: Math.round(hJumpMax),
       gapNoLayoutMs: Math.round(gapNoLayoutMs),
       durationMs: Math.round(performance.now() - startedAt),
       samples: downsampleSheetAnimPairs(samples, 30),
@@ -22813,6 +22827,7 @@ function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
       if(jump > jumpMaxPx) jumpMaxPx = jump;
     }
     prevBottom = bottom;
+    { const hh = drawerEl.getBoundingClientRect().height; if(prevH !== null && Math.abs(hh - prevH) > hJumpMax) hJumpMax = Math.abs(hh - prevH); prevH = hh; }
     samples.push([Math.round(now - startedAt), bottom]);
     if(isModalSheet){ try{ const mh = parseFloat(getComputedStyle(drawerEl).maxHeight); samplesH.push([Math.round(now - startedAt), drawerEl.offsetHeight, isFinite(mh) ? Math.round(mh) : 0]); }catch(e){} }
     if(phase === 'close'){
@@ -23178,6 +23193,7 @@ function enterKbSheet(drawerEl, fieldEl){
   // Rev 2.32.291 (KB-36, 1): звіт MT-1112-1038: фокус приходив, поки анімація закриття цієї форми ще йшла (семпли закриття 484 → 582 після sheet-open), і підйом стартував зі спокою або з хибного положення. Тепер закриття скасовується в цьому ж кадрі (kbSetLift нижче знімає CSS-перехід закриття), а підйом стартує з ФАКТИЧНОГО поточного положення (kbRealLift): рівно одна анімація, рух лише вгору.
   const wasClosing = !!(kbClosingEl && kbClosingEl === drawerEl && document.documentElement.classList.contains('kb-sheet-closing'));
   const reopenPos = wasClosing ? kbRealLift(drawerEl) : null;
+  if(wasClosing && kbFlipAnims.length){ kbFlipAnims.forEach(function(a){ try{ a.onfinish = a.oncancel = null; a.cancel(); }catch(e){} }); kbScrollDone(); } // Rev 2.32.465 (KB-MAXH, B): новий фокус під час закриття знімає translate/clip-path росту (інакше шторка до 250 мс лишалась би зсунутою й обрізаною після повернення --sheet-max-h)
   kbSessionBase = kbMeasureBase(); // Rev 2.32.272 (KB-18, A): база лише на час цього відкриття
   kbSheetGen++;
   kbSheetActive = true;
@@ -23247,7 +23263,7 @@ function enterKbSheet(drawerEl, fieldEl){
   kbSheetCurrentLift = lift;
   kbSheetLiftDirty = false;
   kbSheetLastVvTarget = vvEstimate;
-  const maxH = computeSheetMaxHeight(vvEstimate, kbSheetGapPt(), naturalHeight);
+  const maxH = computeSheetMaxHeight(vvEstimate, kbSheetTopGap(), naturalHeight);
   document.documentElement.style.setProperty('--kb-h', estimate + 'px');
   document.documentElement.style.setProperty('--vv-h', vvEstimate + 'px');
   kbLiftStop(); // Rev 2.32.265 (KB-12): новий лист — нового руху підйому ще немає
@@ -23457,17 +23473,27 @@ function kbScrollDone(){
   w.forEach(function(f){ try{ f(); }catch(e){} });
 }
 // Rev 2.32.272 (KB-18, D): рух вмісту при прокрутці до поля — FLIP замість покадрового scrollTop (rAF): справжній scrollTop ставиться ОДНИМ кроком, а діти контейнера (крім липкої панелі кнопок) їдуть transform-анімацією від візуального положення «до» до природного «після». Зміна цілі: поточне візуальне положення міряється до скасування старої анімації, тож нова починається з фактичного місця без стрибка. Ризик: багато дітей — анімацій багато, але лише transform (GPU), один раз на фокус.
-function kbFlipScroll(sc, setScroll, dur, easing){
+// Rev 2.32.465 (KB-MAXH, B): grow = { D, drawer } — висота шторки зростає на D у тому ж кадрі (закриття клавіатури: обмежена висота → натуральна). Видимий верх шторки веде clip-path зверху (від старого положення до нового), діти їдуть звичайним FLIP (вміст лишається на екрані там, де був), липкий ряд кнопок стоїть; усе в одній тривалості й кривій з опусканням.
+function kbFlipScroll(sc, setScroll, dur, easing, grow){
   const bar = kbStickyBarOf(sc);
   const kids = Array.prototype.filter.call(sc.children, function(k){ return k !== bar; });
   const first = kids.length ? kids[0].getBoundingClientRect().top : 0;
   kbFlipAnims.forEach(function(a){ try{ a.onfinish = null; a.cancel(); }catch(e){} }); kbFlipAnims = [];
   setScroll();
+  const GD = grow && grow.D > 0.5 && grow.drawer === sc ? grow.D : 0;
   if(!kids.length || typeof kids[0].animate !== 'function'){ kbScrollDone(); return; }
   const inv = first - kids[0].getBoundingClientRect().top;
-  if(Math.abs(inv) < 0.5){ kbScrollDone(); return; }
+  if(Math.abs(inv) < 0.5 && !GD){ kbScrollDone(); return; }
   kbScrollAnimActive = true;
   const anims = kids.map(function(k){ try{ return k.animate([{ transform: 'translate3d(0,' + inv + 'px,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: dur, easing: easing, fill: 'none' }); }catch(e){ return null; } }).filter(Boolean);
+  if(GD){
+    // Rev 2.32.465 (KB-MAXH, B): лише clip-path зверху (видимий верх шторки від старого положення до нового), БЕЗ translate на самій шторці: translate разом із CSS-переходом transform закриття давав стрибок (Android-тест 40: низ 503 → 266 за кадр); діти їдуть звичайним FLIP (inv), липкий ряд кнопок стоїть
+    try{
+      const R = parseFloat(getComputedStyle(sc).borderTopLeftRadius) || 0;
+      const clip = function(s){ return 'inset(' + s + 'px 0px 0px 0px round ' + R + 'px ' + R + 'px 0px 0px)'; };
+      anims.push(sc.animate([{ clipPath: clip(GD) }, { clipPath: clip(0) }], { duration: dur, easing: easing, fill: 'none' }));
+    }catch(e){}
+  }
   kbFlipAnims = anims;
   if(!anims.length){ kbScrollDone(); return; }
   let left = anims.length;
@@ -23526,13 +23552,46 @@ function kbMotionPan(shift, preTop, preSy){
   try{
     const vv = window.visualViewport;
     if(vv && !kbSheetSplit && isKeyboardOpen(getBaseViewportHeight(), vv.height) && !(document.activeElement && document.activeElement === document.body)){
-      kbSheetCurrentLift = computeSheetLift({ innerH: window.innerHeight, vvH: vv.height, vvTop: 0, restBottom: kbEffectiveRestBottom(vv.height), gap: kbSheetGapPt() });
+      kbSheetCurrentLift = computeSheetLift({ innerH: window.innerHeight, vvH: vv.height, vvTop: 0, restBottom: kbEffectiveRestBottom(vv.height), gap: kbSheetBottomGap() });
     }
   }catch(e){}
   kbSetLift(kbSheetCurrentLift, shift);
   captureDebugGeometry('pan-comp', { drawerId: kbSheetLabel(kbSheetDrawerEl), panShift: Math.round(shift), during: kbLiftActive, vvTopBefore: preTop, scrollYBefore: preSy }); // Rev 2.32.288 (KB-33, D): during — зсув прийшов, поки триває рух
 }
 function kbMotionVar(name, value){ document.documentElement.style.setProperty(name, value); } // єдина точка запису змінних руху для коду поза модулем
+// Rev 2.32.465 (KB-MAXH, C): свіжа натуральна висота шторки з відкритою клавіатурою. Знімок kbSheetNaturalHeight брався лише при відкритті: після розгортання блоку чи появи рядка він застарівав, --sheet-max-h тримав стару висоту, шторка не росла (вміст прокручувався), а при закритті стрибала. Міряємо без обмеження (inline max-height:none на одну синхронну мить, без малювання), scrollTop зберігаємо (вимір може його обрізати). Викликають точково: foldMotion і cddUi/iddUi (через rAF), без ResizeObserver.
+function kbMeasureNatural(el){
+  try{
+    const prev = el.style.maxHeight, st = el.scrollTop;
+    el.style.maxHeight = 'none';
+    const hgt = el.offsetHeight;
+    el.style.maxHeight = prev;
+    if(el.scrollTop !== st) el.scrollTop = st;
+    return hgt;
+  }catch(e){ return 0; }
+}
+// Rev 2.32.465 (KB-MAXH, B): стеля висоти шторки в спокої (без клавіатури): обчислений max-height невідкритого .drawer-зонда в <html> (поза body.kb-open, тож --drawer-bottom-base спокійний; правило .drawer: 74vh або calc для ландшафту). Висота шторки після закриття = min(натуральна, стеля).
+function kbRestMaxHeight(){
+  try{
+    const p = document.createElement('div'); p.className = 'drawer'; p.setAttribute('aria-hidden', 'true'); p.style.cssText = 'visibility:hidden;pointer-events:none;';
+    document.documentElement.appendChild(p);
+    const v = parseFloat(getComputedStyle(p).maxHeight); p.remove();
+    return isFinite(v) && v > 0 ? v : 0;
+  }catch(e){ return 0; }
+}
+function kbSheetNaturalRefresh(el, apply){
+  if(!kbSheetActive || !el || kbSheetDrawerEl !== el || !kbSheetSplit || kbKeep || !window.visualViewport) return null;
+  const N = kbMeasureNatural(el); if(!(N > 0)) return null;
+  const maxH = computeSheetMaxHeight(window.visualViewport.height, kbSheetTopGap(), N);
+  if(apply !== false){ kbSheetNaturalHeight = N; kbMotionVar('--sheet-max-h', maxH + 'px'); }
+  return { natural: N, maxH: maxH };
+}
+window.kbSheetNaturalRefresh = kbSheetNaturalRefresh;
+let kbNatSyncRaf = 0;
+window.kbSheetNaturalSync = function(el){ // Rev 2.32.465 (KB-MAXH, C): після зміни розмітки (рядок помилки, «Боргу немає» тощо); один кадр, один крок висоти (KB-18)
+  if(kbNatSyncRaf || !kbSheetActive || !el || kbSheetDrawerEl !== el) return;
+  kbNatSyncRaf = requestAnimationFrame(function(){ kbNatSyncRaf = 0; try{ kbSheetNaturalRefresh(el, true); }catch(e){} });
+};
 window.kbMotionReveal = function(el){ if(kbSheetActive && kbSheetDrawerEl && el) kbStartFieldScroll(kbSheetDrawerEl, el); }; // для глобального коду: показати поле, не чіпаючи scrollTop самому
 // KB-MOTION-END
 function kbEnsureFieldVisible(drawerEl, field){
@@ -23564,7 +23623,7 @@ function kbPipeAnimate(){
   if(KB_PIPE.timer){ clearTimeout(KB_PIPE.timer); KB_PIPE.timer = null; }
   KB_PIPE.state = 'animating';
   KB_LIVE.stableH = vv.height; // Rev 2.32.288 (KB-33)
-  const L = computeSheetLift({ innerH: window.innerHeight, vvH: vv.height, vvTop: kbSheetSplit ? 0 : vv.offsetTop, restBottom: kbEffectiveRestBottom(vv.height), gap: kbSheetGapPt() });
+  const L = computeSheetLift({ innerH: window.innerHeight, vvH: vv.height, vvTop: kbSheetSplit ? 0 : vv.offsetTop, restBottom: kbEffectiveRestBottom(vv.height), gap: kbSheetBottomGap() });
   kbSheetCurrentLift = L;
   globalThis.__kbLegs = 0; // Rev 2.32.460 (KB-OPEN-1)
   kbSetLift(L);
@@ -23694,7 +23753,7 @@ function updateKbSheetGeometry(){
   document.documentElement.style.setProperty('--kb-h', kbH + 'px');
   kbNoteKbH(kbH);
   document.documentElement.style.setProperty('--vv-h', vvH + 'px');
-  kbMotionVar('--sheet-max-h', computeSheetMaxHeight(vvH, kbSheetGapPt(), kbSheetNaturalHeight) + 'px');
+  kbMotionVar('--sheet-max-h', computeSheetMaxHeight(vvH, kbSheetTopGap(), kbSheetNaturalHeight) + 'px');
   if(isKeyboardOpen(baseVh, vvH) && kbSheetFieldKind){
     const orientKey = viewportOrientationKey(window.innerWidth, window.innerHeight);
     if(!keyboardHeightCache[orientKey]) keyboardHeightCache[orientKey] = {};
@@ -23735,7 +23794,7 @@ function applyLiveSheetLift(){
   KB_LIVE.stableH = vv.height; // Rev 2.32.288 (KB-33): це значення прийнято як стабільне
   // Rev 2.32.270 (KB-16, A): після втрати фокуса (activeElement = body) клавіатура зникає й iOS шле проміжні кадри visualViewport; рухом «при зміні висоти» (KB-15) на них відповідати не можна: за мить стартує закриття, і виходило два рухи (close + resize, звіт MT-1108-9004). Закриття веде exitKbSheet.
   if(document.activeElement && document.activeElement === document.body) return;
-  const live = computeSheetLift({ innerH: window.innerHeight, vvH: vv.height, vvTop: kbSheetSplit ? 0 : vv.offsetTop, restBottom: kbEffectiveRestBottom(vv.height), gap: kbSheetGapPt() });
+  const live = computeSheetLift({ innerH: window.innerHeight, vvH: vv.height, vvTop: kbSheetSplit ? 0 : vv.offsetTop, restBottom: kbEffectiveRestBottom(vv.height), gap: kbSheetBottomGap() });
   if(performance.now() < kbNoTouchUntil && Math.abs(live - kbSheetCurrentLift) <= 12) return; // Rev 2.32.291 (KB-36, 3): серія focusin без дотику (можливе автозаповнення): дрібний зсув (≈5 пт) не запускає resize-рух перед закриттям
   if(Math.abs(live - kbSheetCurrentLift) > 1){
     // Rev 2.32.269 (KB-15, A): звіт MT-1108-1788 (Face ID): коли лист уже відкритий і спокійний, а висота клавіатури міняється пізніше (через ~3 с, 99 пт руху), лист їхав без sheet-anim і без caret-hidden: курсор було видно під час руху. Тепер такий рух (> 4 пт, поки іншого руху нема) іде тим самим механізмом, що й відкриття: анімація з поточного положення, курсор прихований до кінця всього руху (beginSheetMoving чекає kbLiftActive), подія sheet-anim (phase resize) записується. Зміна цілі посеред руху лишається ретаргетом.
@@ -23829,7 +23888,7 @@ function exitKbSheet(removeKbOpen){
   // тими, що виставлені нижче (--sheet-lift:0), аж до фактичного зняття
   // kb-sheet.
   kbNavUnlockAll(); // Rev 2.32.287 (KB-32): клавіатура закрита — tabindex полів відновлено
-  const naturalHeightAtClose = kbSheetNaturalHeight;
+  let naturalHeightAtClose = kbSheetNaturalHeight;
   const lastFieldAtClose = kbLastFocusedField;
   const genAtExit = kbSheetGen;
   kbSheetActive = false;
@@ -23868,8 +23927,20 @@ function exitKbSheet(removeKbOpen){
   kbLiftCommit(drawerEl); // Rev 2.32.266 (KB-12): якщо закриття посеред підйому — положення фіксується, перехід закриття стартує звідти
   kbLiftStop();
   kbMotionVar('--sheet-lift', '0');
-  kbCloseScroll(drawerEl, lastFieldAtClose); // Rev 2.32.267 (KB-13, C)
-  if(typeof naturalHeightAtClose === 'number' && naturalHeightAtClose > 0) kbMotionVar('--sheet-max-h', naturalHeightAtClose + 'px'); // Rev 2.32.262 (KB-9): висота листа повертається до природної РАЗОМ з опусканням (max-height у переході), а не стрибком після зняття kb-sheet
+  // Rev 2.32.465 (KB-MAXH, B): якщо шторка стиснута клавіатурою (hClamp < натуральної N), N застосовується одним кадром на старті закриття, а різниця гаситься в тому ж русі (kbFlipScroll grow: translate + clip-path, діти й липкий ряд). Раніше max-height знімався лише з класом kb-sheet через ≈300 мс, і висота стрибала (499 → 633, верх 357 → 223). Інакше — як було (KB-13).
+  let grewAtClose = false;
+  if(drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer')){
+    try{
+      const capRest = kbRestMaxHeight(), N = Math.min(kbMeasureNatural(drawerEl), capRest > 0 ? capRest : Infinity), hClamp = drawerEl.getBoundingClientRect().height; // N: висота в спокої = min(натуральна, стеля без клавіатури)
+      if(N > 0) naturalHeightAtClose = N; // свіжа натуральна замість знімка з відкриття (і для малих різниць нижче)
+      if(N > 0 && N - hClamp >= 12 && typeof drawerEl.animate === 'function'){ // менше 12 пт — крок невидимий, звичайний шлях (анімація clip-path на 2 кадри відтягує старт руху закриття, тест 54)
+        kbFlipScroll(drawerEl, function(){ kbMotionVar('--sheet-max-h', N + 'px'); drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, { D: N - hClamp, drawer: drawerEl });
+        grewAtClose = true;
+      }
+    }catch(e){ kbScrollDone(); }
+  }
+  if(!grewAtClose) kbCloseScroll(drawerEl, lastFieldAtClose); // Rev 2.32.267 (KB-13, C)
+  if(!grewAtClose && typeof naturalHeightAtClose === 'number' && naturalHeightAtClose > 0) kbMotionVar('--sheet-max-h', naturalHeightAtClose + 'px'); // Rev 2.32.262 (KB-9): висота листа повертається до природної РАЗОМ з опусканням (max-height у переході), а не стрибком після зняття kb-sheet
   // Rev 2.32.241 (KB-PIPE-CLOSE): на Android/Chromium при закритті .drawer із ненульовим зсувом видимої області його не скидаємо одразу (різкий стрибок листа), а ведемо кожен кадр за visualViewport.offsetTop, поки він не дійде до нуля (або лист не сховано).
   const vvtopAtExit = KB_PIPE.vvtop || 0;
   if(kbSheetSplit && !IS_IOS_RUNTIME && vvtopAtExit > 0) kbVvTopCloseFollow(genAtExit);
@@ -24095,7 +24166,7 @@ function handleKeyboardFieldFocusIn(target){
           const vvKnown = Math.max(0, baseVh - known);
           document.documentElement.style.setProperty('--kb-h', known + 'px');
           document.documentElement.style.setProperty('--vv-h', vvKnown + 'px');
-          kbMotionVar('--sheet-max-h', computeSheetMaxHeight(vvKnown, kbSheetGapPt(), kbSheetNaturalHeight) + 'px');
+          kbMotionVar('--sheet-max-h', computeSheetMaxHeight(vvKnown, kbSheetTopGap(), kbSheetNaturalHeight) + 'px');
         }
         kbSheetCacheKind = kbCacheKindForField(target); // Rev 2.32.240: підйом доведе живий visualViewport
         kbSheetLiftDirty = true;
