@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.474">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.474"><link rel="stylesheet" href="./css/app.css?v=2.32.474"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.475">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.475"><link rel="stylesheet" href="./css/app.css?v=2.32.475"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.474</div>
+  <div class="version-footer">Money Tree · Rev 2.32.475</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.474"></script>
-<script src="./js/util-date.js?v=2.32.474"></script>
-<script src="./js/util-safe.js?v=2.32.474"></script>
-<script src="./js/util-misc.js?v=2.32.474"></script>
-<script src="./js/diag.js?v=2.32.474"></script>
-<script src="./js/shell.js?v=2.32.474"></script>
-<script src="./js/structure.js?v=2.32.474"></script>
-<script src="./js/analytics.js?v=2.32.474"></script>
-<script src="./js/payments.js?v=2.32.474"></script>
-<script src="./js/income.js?v=2.32.474"></script>
-<script src="./js/sheets.js?v=2.32.474"></script>
+<script src="./js/util-format.js?v=2.32.475"></script>
+<script src="./js/util-date.js?v=2.32.475"></script>
+<script src="./js/util-safe.js?v=2.32.475"></script>
+<script src="./js/util-misc.js?v=2.32.475"></script>
+<script src="./js/diag.js?v=2.32.475"></script>
+<script src="./js/shell.js?v=2.32.475"></script>
+<script src="./js/structure.js?v=2.32.475"></script>
+<script src="./js/analytics.js?v=2.32.475"></script>
+<script src="./js/payments.js?v=2.32.475"></script>
+<script src="./js/income.js?v=2.32.475"></script>
+<script src="./js/sheets.js?v=2.32.475"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.474';
+const APP_VERSION = '2.32.475';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12976,6 +12976,7 @@ function foldMotion(head, open, set){
       if(!open) body.classList.remove('fold-hold'); // розмітка згортається й анімації знімаються в одному кадрі
       anims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
       if(!open && typeof window.kbSheetNaturalRefresh === 'function'){ try{ window.kbSheetNaturalRefresh(drawer, true); }catch(e){} } // Rev 2.32.465 (KB-MAXH, C)
+      if(open && typeof window.kbMotionReveal === 'function'){ try{ const af = document.activeElement; if(af && af !== document.body && drawer.contains(af) && /^(INPUT|TEXTAREA)$/.test(af.tagName)) window.kbMotionReveal(af); }catch(e){} } // Rev 2.32.475 (SHEET-FIT рев. 2, C): після розгортання блоку з клавіатурою поле з фокусом лишається повністю видно (той самий механізм, що тап і стрілки; якщо видно — нічого не прокручується)
       setTimeout(function(){ cancelAnimationFrame(raf); report(); }, 150);
     };
     const report = function(){
@@ -23441,6 +23442,7 @@ function kbCloseScroll(drawerEl, field){
 }
 // Rev 2.32.281 (KB-25, B): одна прокрутка до поля на одне перемикання: повторний виклик для того самого поля в межах 60 мс (kbSetLift + конвеєр + перемикання викликали її по два рази: дві field-scroll у звіті MT-1111-6091) нічого не робить. Повертає true, коли прокрутка справді відбулась (|ціль − поточне| ≥ 1): за цим вирішується, чи ховати курсор.
 let kbLastFieldScroll = { field: null, at: 0 };
+function kbFieldBoxOf(field, sc){ try{ const b = field.closest && field.closest('.ff'); return b && sc.contains(b) ? b : field; }catch(e){ return field; } }
 function kbStartFieldScroll(drawerEl, field){
   try{
     if(!drawerEl || !field || document.activeElement !== field) return false;
@@ -23457,7 +23459,7 @@ function kbStartFieldScroll(drawerEl, field){
     let from = 0, to = 0, moved = false;
     kbFlipScroll(sc, function(){
       // стара FLIP-анімація вже скасована: міряємо природне положення
-      const fr = field.getBoundingClientRect(), sr = sc.getBoundingClientRect(); from = sc.scrollTop;
+      const fr = kbFieldBoxOf(field, sc).getBoundingClientRect(), sr = sc.getBoundingClientRect(); from = sc.scrollTop; // Rev 2.32.475 (SHEET-FIT рев. 2, C): міряємо видиму рамку поля (.ff), а не голий input (рамка вища на ≈ 35 пт: звіт MT-1202-9767, низ рамки «Платіж/міс» ховався під кнопками)
       to = computeFieldScrollTarget({ fieldTop: fr.top - sr.top + from, fieldBottom: fr.bottom - sr.top + from, scrollTop: from, scrollH: sc.scrollHeight, finalClientH: finalH, barH: barH });
       if(bar) sc.style.scrollPaddingBottom = Math.round(barH) + 'px';
       moved = Math.abs(to - from) >= 1;

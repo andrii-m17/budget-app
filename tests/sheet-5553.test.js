@@ -61,3 +61,16 @@ test('SHEET-FIT: поведінка sheetFitScroll на моку (поріг 16/
   const p = mk(['open']); p.id = 'profile-drawer'; p.scrollHeight = 501; p.clientHeight = 500; ctx.fit(p); assert.ok(!p.classList._s.has('sheet-noscroll'), 'вхід не чіпаємо');
   root.delete('kb-sheet'); ctx.fit(d); assert.ok(!d.classList._s.has('sheet-noscroll'), 'без kb-sheet клас знімається');
 });
+
+// Rev 2.32.475 (SHEET-FIT рев. 2, C): прокрутка до поля міряє рамку .ff і після розгортання блоку показує поле з фокусом.
+test('SHEET-FIT рев. 2: kbFieldBoxOf (рамка .ff), kbStartFieldScroll її використовує, foldMotion показує поле після розгортання', () => {
+  const H = require('./extract').readIndexWithCss();
+  assert.match(H, /function kbFieldBoxOf\(field, sc\)/);
+  assert.match(H, /kbFieldBoxOf\(field, sc\)\.getBoundingClientRect\(\)/);
+  assert.match(H, /if\(open && typeof window\.kbMotionReveal === 'function'\)/);
+  const vm = require('node:vm'), a = H.indexOf('function kbFieldBoxOf'), b = H.indexOf('\n', a);
+  const ctx = vm.createContext({}); vm.runInContext(H.slice(a, b) + ';this.f = kbFieldBoxOf;', ctx);
+  const box = {}, inp = { closest: () => box }, sc = { contains: x => x === box };
+  assert.equal(ctx.f(inp, sc), box, 'рамка .ff усередині контейнера прокрутки');
+  assert.equal(ctx.f({ closest: () => box }, { contains: () => false }) !== box, true, 'рамка поза контейнером — сам input');
+});

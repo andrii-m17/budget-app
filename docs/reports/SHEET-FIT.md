@@ -36,3 +36,6 @@ S1 — `test.fail` у `e2e/sheet-5553.spec.js`, стане звичайним п
 
 ## Ревізія 1 (2.32.474): що зроблено
 C: `sheetFitScroll` (index.html біля `kbMotionVar`): надлишок `scrollHeight − clientHeight ≤ 16` → клас `sheet-noscroll` → `overflow-y:hidden` під `html.kb-sheet`. A: `.drawer:has(.ff, .sf-body):not(#profile-drawer){ overscroll-behavior-y:none }`. Перерахунок: після запису `--sheet-max-h` (rAF) і на `touchstart` шторки. S1 зелений, S3 (розгорнута «Картка») підтверджує, що справжня прокрутка лишається. Не робилось: B, верхній зазор 0.
+
+## Ревізія 2 (2.32.475)
+Причина: `kbStartFieldScroll` брав `getBoundingClientRect()` самого `input`, а видима рамка `.ff` на ≈ 35 пт вища (підпис). Межа від закріпленого ряду кнопок була правильна. Виправлення: міряти `.ff`. Нового механізму немає. Розгортання блоку: після кінця руху `kbMotionReveal(activeElement)`. Тести: S4 (червоний до виправлення), S5, S6.

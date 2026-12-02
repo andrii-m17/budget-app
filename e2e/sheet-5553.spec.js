@@ -58,3 +58,57 @@ test('S3. картка з розгорнутою «Карткою» і клав�
   expect(m.pob, 'вхід: лишається contain').toBe('contain');
   await ctx.close();
 });
+
+// Rev 2.32.475 (SHEET-FIT рев. 2, C): поле з фокусом повністю видно над закріпленими кнопками з запасом 8 пт. ОЧ, фокус у «Платіж/міс» (звіт MT-1202-9767).
+async function bootOch(browser, vvFrac) {
+  const { ctx, page } = await boot(browser);
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); requestCloseSheet('card-debt-drawer', 'close'); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900);
+  await page.evaluate(() => { iddFoldSet('idd-contract-btn', true); iddFoldSet('idd-cond-btn', true); }); await page.waitForTimeout(800);
+  return { ctx, page };
+}
+const geo = (page, id) => page.evaluate((id) => {
+  const el = document.getElementById(id), f = (el.closest('.ff') || el).getBoundingClientRect(), bar = document.querySelector('#installment-drawer .och-actions').getBoundingClientRect(), d = document.getElementById('installment-drawer').getBoundingClientRect();
+  return { fieldTop: f.top, fieldBottom: f.bottom, barTop: bar.top, drawerTop: d.top, vvH: window.visualViewport.height, off: window.visualViewport.offsetTop, cls: document.documentElement.className };
+}, id);
+test('S4. ОЧ, тап у «Платіж/міс»: низ поля ≤ верх закріплених кнопок − 8', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  const bb = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1000);
+  const g = await geo(page, 'idd-pay'); console.log('S4', JSON.stringify(g));
+  expect(g.cls).toContain('kb-sheet');
+  expect(g.fieldBottom, 'низ поля ' + g.fieldBottom + ' vs верх кнопок ' + g.barTop).toBeLessThanOrEqual(g.barTop - 8);
+  expect(g.fieldTop, 'поле не вилізло зверху').toBeGreaterThanOrEqual(g.drawerTop);
+  await ctx.close();
+});
+
+// S5: ОЧ, послідовні тапи по всіх видимих полях з відкритою клавіатурою: рамка кожного видна повністю (над кнопками з запасом 8 пт, не вище шторки).
+test('S5. ОЧ: тап по кожному полю з клавіатурою — рамка поля повністю видна над кнопками', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await bootOch(browser);
+  const ids = await page.evaluate(() => [...document.querySelectorAll('#installment-drawer .ff input')].filter(i => { const f = i.closest('.ff'); return f && f.getBoundingClientRect().height > 20 && f.getBoundingClientRect().top < window.innerHeight && !i.readOnly && i.id !== 'idd-start' && i.id !== 'iddfielda1'; }) /* текстове поле назви: клавіатура інша, у моку висота vv не змінюється — перемикання тип клавіатури перевіряє keyboard.spec */.map(i => i.id));
+  expect(ids.length).toBeGreaterThan(2);
+  const bb0 = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb0.x + bb0.width / 2, bb0.y + bb0.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1000);
+  for (const id of ids.concat(ids.slice().reverse())) {
+    await page.evaluate((id) => { const e = document.getElementById(id); e.focus({ preventScroll: true }); }, id); await page.waitForTimeout(1000);
+    const g = await geo(page, id); g.sc = await page.evaluate(() => { const d = document.getElementById('installment-drawer'); return [d.scrollTop, d.scrollHeight, d.clientHeight, document.activeElement.id]; });
+    expect(g.fieldBottom, id + ': низ ' + g.fieldBottom + ' vs кнопки ' + g.barTop).toBeLessThanOrEqual(g.barTop - 8 + 0.5);
+    expect(g.fieldTop, id + ': верх не вище шторки').toBeGreaterThanOrEqual(g.drawerTop - 0.5);
+  }
+  await ctx.close();
+});
+
+// S6: картка, курсор у «Борзі», розгортаємо «Картку»: поле з фокусом лишається повністю видно, а вже видиме поле не прокручується.
+test('S6. картка: розгортання блоку з клавіатурою — поле з фокусом лишається видно, без зайвої прокрутки', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await boot(browser); await kbOpen(page);
+  const s0 = await page.evaluate(() => document.getElementById('card-debt-drawer').scrollTop);
+  await page.evaluate(() => cddToggleCard()); await page.waitForTimeout(1200);
+  const m = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), f = document.activeElement.closest('.ff').getBoundingClientRect(), r = d.getBoundingClientRect(), vv = window.visualViewport; return { id: document.activeElement.id, top: f.top, bottom: f.bottom, dTop: r.top, kbTop: vv.height + vv.offsetTop, sc: d.scrollTop }; });
+  expect(m.id).toBe('cdd-balance');
+  expect(m.bottom).toBeLessThanOrEqual(m.kbTop - 8); expect(m.top).toBeGreaterThanOrEqual(m.dTop);
+  expect(m.sc, 'поле було видно — прокрутка не змінилась').toBe(s0);
+  await ctx.close();
+});
