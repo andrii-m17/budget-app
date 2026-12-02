@@ -10,7 +10,7 @@ const list = (name, endRe) => { const i = DIAG.indexOf('const ' + name + ' = [')
 const KEYS_REC = list('REC_ALLOWED_KEYS', '];');
 const KEYS_DBG = list('DEBUG_EVENT_ALLOWLIST', '\n];');
 const TYPES = list('REC_ALLOWED_TYPES', '];');
-const NEW_KEYS = ['drawerVisTop', 'bodyScrollTop', 'bodyScrollMax', 'deleteTop', 'samplesScroll', 'samplesVisTop', 'scrollEvents', 'scrollFrom', 'scrollTo', 'scrollMin', 'scrollPeak'];
+const NEW_KEYS = ['drawerVisTop', 'bodyScrollTop', 'bodyScrollMax', 'deleteTop', 'samplesScroll', 'samplesVisTop', 'scrollEvents', 'scrollFrom', 'scrollTo', 'scrollMin', 'scrollPeak', 'samplesBtn'];
 
 test('SHEET-DIAG: нові ключі є в обох білих списках (бортовий самописець і ручний запис)', () => {
   for (const k of NEW_KEYS) { assert.ok(KEYS_REC.includes(k), 'REC_ALLOWED_KEYS: ' + k); assert.ok(KEYS_DBG.includes(k), 'DEBUG_EVENT_ALLOWLIST: ' + k); }
@@ -23,7 +23,7 @@ test('SHEET-DIAG: тип sheet-scroll дозволений, подію пише 
 test('SHEET-DIAG: sheet-open/close/anim отримують видимий верх і прокрутку; kb-geometry теж; sheet-anim (close) — пари [мс, scrollTop] і [мс, видимий верх]', () => {
   assert.ok(/\/\^sheet-\(open\|close\|anim\)\$\/\.test\(type\) \? sheetScrollDiag\(openDrawer\)/.test(DIAG));
   assert.ok(/drawerVisTop: sheetVisTop\(d\), bodyScrollTop/.test(DIAG));
-  assert.ok(/samplesScroll\.push\(\[/.test(INDEX) && /samplesVisTop\.push\(\[/.test(INDEX) && /samplesScroll: phase === 'close'/.test(INDEX));
+  assert.ok(/samplesScroll\.push\(\[/.test(INDEX) && /samplesVisTop\.push\(\[/.test(INDEX) && /samplesBtn\.push\(\[/.test(INDEX) && /samplesBtn: phase === 'close'/.test(INDEX) && /samplesScroll: phase === 'close'/.test(INDEX));
 });
 test('SHEET-DIAG: видимий верх додає верхній inset clip-path до top розмітки (чиста логіка хелпера)', () => {
   const vm = require('node:vm');
