@@ -100,6 +100,8 @@ _Виміряно Claude Code в Chrome (CDP), синтетичні дані, б
 | Кнопка «×» | `#testing-drawer .drawer-close` | 32×32 | 1px 6px 1px 6px | min(18px, 50%) | 13.3333px/normal 400 | --color-text-primary (+2) | --color-glass-bg (+1) | --color-active-overlay (+3) | rgba(255, 255, 255, 0.08) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 2px 8px 0px | background, color 0.12s, 0.12s cubic-bezier(0.4, 0, 0.2, 1), cu |
 | Підпис розділу | `#testing-drawer .section-label` | 390: 314×14; 440: 364×14; 820: 744×14; 1280: 316×14 | — | 0px | 11px/normal 700 ls 0.6px | --color-text-secondary (+2) | прозорий | — | — | — |
 
+**Видалення в шторці форми (Rev 2.32.459, FORM-GAP):** «Видалити …» — червоний текст під рядком кнопок «Скасувати»/«Зберегти» (не над ними), відступ від кнопок не менше 16 пт (`--sp-4`), зона дотику 44 пт, обов'язкове підтвердження перед видаленням. Причина: при відкритій клавіатурі посилання ховається, і якщо воно стоїть над кнопками, то після закриття клавіатури з'являється й зсуває «Зберегти» просто під пальцем. Еталон: `#card-debt-drawer .cdd-delete-link`.
+
 ## Діалог підтвердження
 `showConfirmModal(текст, onConfirm, підпис, варіант)`; варіант `danger` для руйнівних дій. Скріншоти: `docs/ui/dialog-390-dark.png`, `docs/ui/dialog-390-light.png`; `docs/ui/dialog-440-dark.png`, `docs/ui/dialog-440-light.png`.
 

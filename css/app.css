@@ -494,7 +494,7 @@
   #card-debt-drawer .cdd-cardrow-l{ display:block; font-size:var(--fs-caption1); color:var(--text-2); }
   #card-debt-drawer .cdd-cardrow-v{ display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #card-debt-drawer .cdd-cap{ margin:var(--sp-3) var(--sp-1) 0; font-size:var(--fs-caption1); line-height:1.45; color:var(--text-2); }
-  #card-debt-drawer .cdd-delete-link{ border-top:0; height:44px; margin-top:var(--sp-3); padding:0; font-size:var(--fs-subhead); color:var(--expense); }
+  #card-debt-drawer .cdd-delete-link{ border-top:0; height:44px; margin-top:var(--sp-4); /* Rev 2.32.459 (FORM-GAP): 12→16 пт між рядком кнопок і «Видалити картку» (правило стандарту форм) */ padding:0; font-size:var(--fs-subhead); color:var(--expense); }
   #card-debt-drawer .cdd-actions{ display:flex; gap:var(--sp-3); margin-top:var(--sp-4); }
   #card-debt-drawer .cdd-actions > button{ flex:1 1 0; min-width:0; height:50px; margin:0; border-radius:var(--r-m); font:600 var(--fs-subhead) 'Inter', sans-serif; }
   #card-debt-drawer .cdd-cancel{ background:transparent; border:1px solid var(--line-strong); color:var(--text); cursor:pointer; }
