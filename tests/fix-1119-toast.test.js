@@ -8,7 +8,7 @@ test('елементів *-saved-hint у розмітці й посилань н
 });
 test('дохід, картка й ОЧ показують showToast({ kind:\'success\', title:\'Збережено\' })', function(){
   const n = (SRC.match(/showToast\(\{ kind: 'success', title: 'Збережено'/g) || []).length;
-  assert.equal(n, 3);
+  assert.equal(n, 4); // Rev 2.32.458 (FORM-1): + створення картки (cddCreate)
   assert.match(SRC, /closeIncomeEditor\(\);\n  renderAll\(\);\n  showToast\(\{ kind: 'success', title: 'Збережено' \}\);/);
   assert.match(SRC, /closeCardDebtEditor\(\);\n  renderAll\(\);\n  showToast\(\{ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji\(newName\) \}\);/);
   assert.match(SRC, /offerHidePaidOffInstallment\(newName\); \}, 350\);[^\n]*\n  showToast\(\{ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji\(newName\) \}\);/);

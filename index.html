@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.457">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.457"><link rel="stylesheet" href="./css/app.css?v=2.32.457"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.458">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.458"><link rel="stylesheet" href="./css/app.css?v=2.32.458"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -876,7 +876,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.457</div>
+  <div class="version-footer">Money Tree · Rev 2.32.458</div>
 </div>
   </div>
 </div>
@@ -1476,52 +1476,45 @@
      полів; Зберегти тут одразу й підтверджує зміни за цей місяць (немає
      окремого глобального "Зберегти борги"). -->
 <div class="drawer-backdrop" id="card-debt-backdrop" onclick="requestCloseSheet('card-debt-drawer','backdrop')" inert></div>
-<div class="drawer" id="card-debt-drawer" role="dialog" aria-label="Картка" aria-modal="true" inert>
+<div class="drawer cdd-mode-edit" id="card-debt-drawer" role="dialog" aria-label="Картка" aria-modal="true" inert>
+  <!-- Rev 2.32.458 (FORM-1): одна шторка картки для створення й внесення/редагування; без «×» (закриття — «Скасувати» або свайп); поля з підписом усередині (.ff); id полів не змінені (cddfielda1, cdd-limit, cdd-payday, cdd-balance, cdd-minpay) — вони вже абстрактні/без слів-тригерів "Автозаповнити контакт", нових полів немає. -->
   <div class="drawer-handle" aria-hidden="true"></div>
   <div class="drawer-head">
     <div class="drawer-head-main">
       <span class="drawer-head-icon" id="cdd-icon"></span>
       <div class="drawer-head-text">
         <h2 id="cdd-heading">Картка</h2>
-        <div class="drawer-head-sub">Кредитна картка</div>
+        <div class="drawer-head-sub" id="cdd-sub">Кредитна картка</div>
       </div>
     </div>
-    <button class="drawer-close" onclick="requestCloseSheet('card-debt-drawer','close')" aria-label="Закрити"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
   </div>
-  <div class="field">
-    <!-- Rev 2.23.1 (6D.171) — id БЕЗ підрядка "name" (було cdd-name): єдина
-         причина iOS QuickType-підказки "Автозаповнити контакт", доведено й
-         виправлено так само для поля витрати в 6D.136-141 (CLAUDE.md) —
-         той самий, уже перевірений прийом, тепер і тут. -->
-    <label for="cddfielda1">Назва</label>
-    <input type="text" id="cddfielda1" autocomplete="off" spellcheck="false">
+  <div class="cdd-usage hidden" id="cdd-usage">
+    <div class="cdd-usage-top"><span>Використано</span><span class="mono" id="cdd-usage-text"></span></div>
+    <div class="cdd-usage-bar" role="img" id="cdd-usage-bar" aria-label="Використання ліміту"><i id="cdd-usage-fill"></i></div>
   </div>
-  <!-- Rev 2.32.66 (P1c): «День платежу» — числове поле (як «Дата платежу» в ОЧ) поруч із кредитним лімітом в одному ряду; необов'язково: порожнє = не задано, 1…31. -->
-  <div class="row-2">
-    <div class="field">
-      <label for="cdd-limit">Кредитний ліміт</label>
-      <input type="text" inputmode="numeric" class="cdd-amount-input" id="cdd-limit" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false">
+  <div class="cdd-month" id="cdd-month">
+    <div class="cdd-month-lbl" id="cdd-month-lbl">Місяць</div>
+    <div class="cdd-pair">
+      <div class="ff e"><label for="cdd-balance">Борг по картці</label><input type="text" inputmode="numeric" class="mono" id="cdd-balance" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" oninput="cddUi(true)" autocomplete="off" spellcheck="false"></div>
+      <div class="ff e"><label for="cdd-minpay">Мін. платіж</label><input type="text" inputmode="numeric" class="mono" id="cdd-minpay" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
     </div>
-    <div class="field">
-      <label for="cdd-payday">День платежу</label>
-      <input type="text" inputmode="numeric" class="cdd-amount-input" id="cdd-payday" placeholder="—" maxlength="2" aria-label="День платежу: день місяця, до якого сплачується мінімальний платіж (необов'язково)" autocomplete="off" spellcheck="false">
-    </div>
+    <button type="button" class="cdd-chip hidden" id="cdd-nodebt" onclick="cddNoDebt()">Боргу немає</button>
+    <div class="cdd-paid-row hidden" id="cdd-paid-row"><span>Мін. платіж внесено</span><button type="button" class="mono-switch" id="cdd-paid" role="switch" aria-checked="false" aria-label="Мінімальний платіж внесено" onclick="cddTogglePaid()"><span></span></button></div>
   </div>
-  <div class="row-2">
-    <div class="field">
-      <label for="cdd-balance">Борг по карті</label>
-      <input type="text" inputmode="numeric" class="cdd-amount-input" id="cdd-balance" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false">
-    </div>
-    <div class="field">
-      <label for="cdd-minpay">Мін. платіж</label>
-      <input type="text" inputmode="numeric" class="cdd-amount-input" id="cdd-minpay" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false">
+  <button type="button" class="cdd-cardrow" id="cdd-cardrow" aria-expanded="false" onclick="cddExpandCard()"><span class="cdd-cardrow-t"><span class="cdd-cardrow-l">Картка: назва, ліміт, день платежу</span><span class="cdd-cardrow-v" id="cdd-cardrow-v"></span></span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+  <div class="cdd-cardfields" id="cdd-cardfields">
+    <div class="ff e"><label for="cddfielda1">Назва картки</label><input type="text" id="cddfielda1" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
+    <div class="cdd-pair">
+      <div class="ff e"><label for="cdd-limit">Кредитний ліміт</label><input type="text" inputmode="numeric" class="mono" id="cdd-limit" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
+      <div class="ff e cdd-day"><label for="cdd-payday">День платежу</label><input type="text" inputmode="numeric" class="mono" id="cdd-payday" maxlength="2" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
     </div>
   </div>
-  <label class="bdr-minpay-check">
-    <input type="checkbox" id="cdd-paid">
-    Мінімальний платіж внесено
-  </label>
-  <button type="button" class="submit-btn debt pill" onclick="saveCardDebtDrawer()">Зберегти</button>
+  <p class="cdd-cap" id="cdd-cap">Борг і мінімальний платіж вносяться щомісяця у списку «Борги».</p>
+  <div class="cdd-actions">
+    <button type="button" class="cdd-cancel" onclick="requestCloseSheet('card-debt-drawer','cancel')">Скасувати</button>
+    <button type="button" class="submit-btn debt pill" id="cdd-save" onclick="saveCardDebtDrawer()">Зберегти</button>
+  </div>
+  <!-- Рішення Rev 2.32.458: «Видалити картку» під кнопками (у макеті над ними): ховається, поки поле у фокусі, а при зніманні фокуса не зсуває «Зберегти» (інакше тап по «Зберегти» при відкритій клавіатурі влучав би в зсунуту розкладку) -->
   <button type="button" class="cdd-delete-link" onclick="deleteCardDebtFromDrawer()">Видалити картку</button>
 </div>
 
@@ -1674,17 +1667,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.457"></script>
-<script src="./js/util-date.js?v=2.32.457"></script>
-<script src="./js/util-safe.js?v=2.32.457"></script>
-<script src="./js/util-misc.js?v=2.32.457"></script>
-<script src="./js/diag.js?v=2.32.457"></script>
-<script src="./js/shell.js?v=2.32.457"></script>
-<script src="./js/structure.js?v=2.32.457"></script>
-<script src="./js/analytics.js?v=2.32.457"></script>
-<script src="./js/payments.js?v=2.32.457"></script>
-<script src="./js/income.js?v=2.32.457"></script>
-<script src="./js/sheets.js?v=2.32.457"></script>
+<script src="./js/util-format.js?v=2.32.458"></script>
+<script src="./js/util-date.js?v=2.32.458"></script>
+<script src="./js/util-safe.js?v=2.32.458"></script>
+<script src="./js/util-misc.js?v=2.32.458"></script>
+<script src="./js/diag.js?v=2.32.458"></script>
+<script src="./js/shell.js?v=2.32.458"></script>
+<script src="./js/structure.js?v=2.32.458"></script>
+<script src="./js/analytics.js?v=2.32.458"></script>
+<script src="./js/payments.js?v=2.32.458"></script>
+<script src="./js/income.js?v=2.32.458"></script>
+<script src="./js/sheets.js?v=2.32.458"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6868,7 +6861,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.457';
+const APP_VERSION = '2.32.458';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12822,6 +12815,111 @@ let editingBankIdx = -1;
 // одразу заповненими (карт-форвард з минулого місяця так само, як раніше в
 // інлайн-полях, лише без "dashed = ще не підтверджено": сам факт тапу
 // "Зберегти" в шторці — і є підтвердження, окремий dirty-стан не потрібен).
+// Rev 2.32.458 (FORM-1): чисті функції стану шторки картки (юніт-тести tests/form-1.test.js). Ліміт необов'язковий (рішення чату): без ліміту картка — «Кредитна картка» і без смуги.
+function cardSheetSub(entered, limit, day){
+  const d = Number(day) > 0 ? ' · платіж до ' + Number(day) + ' числа' : '';
+  if(entered) return 'Кредитна картка' + d;
+  return (Number(limit) > 0 ? 'Ліміт ' + formatThousands(Number(limit)) + ' ₴' : 'Кредитна картка') + d;
+}
+// Смуга «Використано X з Y ₴»: лише коли борг за місяць внесено (savedBalance — збережений, не набраний) і є ліміт, і борг > 0.
+function cardSheetUsage(entered, balance, limit){
+  const b = Number(balance) || 0, l = Number(limit) || 0;
+  if(!entered || !(l > 0) || !(b > 0)) return { show: false, pct: 0, fill: 0, over: false, text: '' };
+  return { show: true, pct: Math.round(b / l * 100), fill: Math.max(0, Math.min(1, b / l)), over: b > l, text: formatThousands(b) + ' з ' + formatThousands(l) + ' ₴' };
+}
+function cardSheetPaidVisible(balance){ return Number(balance) > 0; }
+function cardSheetNoDebtVisible(entered, balRaw, minRaw){ return !entered && !String(balRaw || '').trim() && !String(minRaw || '').trim(); }
+function cardSheetSummary(limit, day){
+  const l = Number(limit) > 0 ? formatThousands(Number(limit)) + ' ₴' : 'Без ліміту';
+  return Number(day) > 0 ? l + ' · ' + Number(day) + ' число' : l;
+}
+function cardSheetMonthLabel(entered, month){ const t = monthLabel(month); return t.charAt(0).toUpperCase() + t.slice(1) + (entered ? '' : ' · не внесено'); }
+function cardSheetSaveEnabled(mode, name){ return mode !== 'new' || !!String(name || '').trim(); }
+function ffSync(ff){ const i = ff && ff.querySelector('input'); if(i) ff.classList.toggle('e', !i.value && document.activeElement !== i); }
+['focusin', 'focusout', 'input'].forEach(function(t){ document.addEventListener(t, function(e){ const f = e.target && e.target.closest && e.target.closest('.ff'); if(f) setTimeout(function(){ ffSync(f); }, 0); }, true); });
+function cddEl(id){ return document.getElementById(id); }
+function cddNum(id){ const raw = cddEl(id).value.trim(); if(!raw) return null; const n = parseAmount(raw); return isNaN(n) ? NaN : n; }
+function cddPaid(){ return cddEl('cdd-paid').getAttribute('aria-checked') === 'true'; }
+function cddSetPaid(v){ cddEl('cdd-paid').setAttribute('aria-checked', v ? 'true' : 'false'); }
+function cddTogglePaid(){ cddSetPaid(!cddPaid()); refreshSaveGates(); }
+function cddFlash(id){ const f = cddEl(id).closest('.ff'); if(!f) return; f.classList.add('err'); setTimeout(function(){ f.classList.remove('err'); }, 900); }
+const CDD_NEW_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>';
+// Оновлення видимості блоків і підписів за поточними значеннями полів
+function cddUi(fromInput){
+  const d = cddEl('card-debt-drawer'); if(!d) return;
+  d.querySelectorAll('.ff').forEach(ffSync);
+  const limit = cddNum('cdd-limit'), day = cddNum('cdd-payday'), name = cddEl('cddfielda1').value.trim();
+  const lim = limit > 0 ? limit : null, dd = (day >= 1 && day <= 31) ? day : null;
+  const isNew = cdd.mode === 'new';
+  const bal = cddNum('cdd-balance');
+  const paidVis = !isNew && cardSheetPaidVisible(bal);
+  cddEl('cdd-paid-row').classList.toggle('hidden', !paidVis);
+  if(fromInput === true && !paidVis && !isNew && cddPaid()) cddSetPaid(false); // скидання лише після правки користувача (старі дані з «внесено» при боргу 0 не міняємо мовчки)
+  cddEl('cdd-nodebt').classList.toggle('hidden', isNew || !cardSheetNoDebtVisible(cdd.entered, cddEl('cdd-balance').value, cddEl('cdd-minpay').value));
+  cddEl('cdd-icon').innerHTML = name ? bankIcon(name, 34, true, 'card') : CDD_NEW_ICON;
+  cddEl('cdd-icon').classList.toggle('cdd-icon-new', !name);
+  if(isNew) cddEl('cdd-heading').textContent = name || 'Нова кредитна картка';
+  else{
+    cddEl('cdd-sub').textContent = cardSheetSub(cdd.entered, lim, dd);
+    cddEl('cdd-cardrow-v').textContent = cardSheetSummary(lim, dd);
+  }
+  const u = cardSheetUsage(cdd.entered, cdd.savedBalance, cdd.savedLimit);
+  cddEl('cdd-usage').classList.toggle('hidden', !u.show);
+  if(u.show){
+    cddEl('cdd-usage-text').textContent = u.text;
+    cddEl('cdd-usage-fill').style.transform = 'scaleX(' + u.fill + ')';
+    cddEl('cdd-usage-bar').setAttribute('aria-label', 'Використано ' + u.pct + ' % ліміту');
+    cddEl('cdd-usage-bar').classList.toggle('over', u.over);
+  }
+}
+function cddNoDebt(){
+  cddEl('cdd-balance').value = '0'; cddEl('cdd-minpay').value = '0';
+  cddSetPaid(false);
+  cddUi(); refreshSaveGates();
+}
+function cddExpandCard(){
+  const d = cddEl('card-debt-drawer'); d.classList.add('cdd-cf-open');
+  cddEl('cdd-cardrow').setAttribute('aria-expanded', 'true');
+}
+// Тап по неактивній «Додати картку»: фокус у назву й підсвітка (глобальний capture-слухач SAVE-DIRTY викликає це перед гасінням кліку)
+function cddInactiveTap(){
+  if(cdd.mode !== 'new') return;
+  cddFlash('cddfielda1');
+  try{ cddEl('cddfielda1').focus({ preventScroll: true }); }catch(e){}
+}
+function cddFocus(id){
+  const drawer = cddEl('card-debt-drawer'), el = cddEl(id);
+  try{ if(typeof window.kbAutofocusOpen === 'function' && window.kbAutofocusOpen(drawer, el)) return; }catch(e){}
+  try{ el.focus({ preventScroll: true }); }catch(e){ el.focus(); }
+}
+function cddShow(){
+  cddEl('card-debt-backdrop').removeAttribute('inert');
+  cddEl('card-debt-drawer').removeAttribute('inert');
+  cddEl('card-debt-backdrop').classList.add('open');
+  cddEl('card-debt-drawer').classList.add('open');
+}
+function cddSetMode(mode){
+  const d = cddEl('card-debt-drawer');
+  d.classList.toggle('cdd-mode-new', mode === 'new'); d.classList.toggle('cdd-mode-edit', mode !== 'new');
+  d.classList.toggle('cdd-cf-open', mode === 'new');
+  cddEl('cdd-cardrow').setAttribute('aria-expanded', mode === 'new' ? 'true' : 'false');
+  cdd.mode = mode;
+  cddEl('cdd-save').textContent = mode === 'new' ? 'Додати картку' : 'Зберегти';
+}
+// Створення картки — шторка замість діалогу «Новий банк/картка:» (FORM-1). Дублі — entityNameCheck (DUP-GUARD), як і раніше.
+function openAddBankModal(){
+  lastFocusedBeforeDialog = document.activeElement;
+  cdd.idx = -1; cdd.entered = false; cdd.savedBalance = null; cdd.savedLimit = null;
+  cddSetMode('new');
+  ['cddfielda1', 'cdd-limit', 'cdd-payday', 'cdd-balance', 'cdd-minpay'].forEach(function(id){ cddEl(id).value = ''; });
+  cddSetPaid(false);
+  cddEl('cdd-heading').textContent = 'Нова кредитна картка';
+  beginSaveGate('card', false);
+  cddUi();
+  cddShow();
+  cddFocus('cddfielda1');
+  lockBackgroundScroll();
+}
 function openCardDebtEditor(i){
   const acc = bankAccounts[i];
   if(!acc) return;
@@ -12829,38 +12927,27 @@ function openCardDebtEditor(i){
   lastFocusedBeforeDialog = document.activeElement;
   const name = acc.name;
   // Rev #30 (6D.44) — activeDebts(): tombstoned факт має відкриватись порожнім (0), не своїм старим значенням.
-  // Rev #30 (6D.126) BugFix — "порожнім" тут означає null (поле пусте), НЕ
-  // число 0: явний збережений факт "0 ₴" (погашено цього місяця) і
-  // "запису за цей місяць взагалі нема" — два різні стани, і мають
-  // відрізнятись у полі (0 показує "0", відсутність — порожнє поле).
-  // Раніше обидва зводились до літерального 0, тому їх неможливо було
-  // розрізнити нижче навіть через `!= null`.
+  // Rev #30 (6D.126) BugFix — «порожнім» означає null (поле пусте), НЕ число 0: явний збережений факт «0 ₴» (погашено) і «запису за місяць нема» — різні стани.
   const existing = findAccountMonthDebt(activeDebts(), acc, selectedMonth, 'card'); // Rev 2.32.237 (CARD-BY-ID)
   const balance = existing ? existing.balance : null;
   const minPayment = existing ? existing.minPayment : null;
-  document.getElementById('cdd-icon').innerHTML = bankIcon(name, 34, true, 'card');
-  document.getElementById('cdd-heading').textContent = stripLeadingEmoji(name);
-  document.getElementById('cddfielda1').value = stripLeadingEmoji(name);
-  document.getElementById('cdd-limit').value = acc.creditLimit ? formatThousands(acc.creditLimit) : '';
-  // Rev #30 (6D.126) BugFix — falsy-zero: 0 ₴ ("погашено цього місяця") —
-  // осмислений, збережений факт (докоментар над populateBankDebtTable()
-  // вище: картки НЕ переносять борг з минулого місяця, на відміну від ОЧ),
-  // а не "ще не введено". Truthy-перевірка (`balance ? ... : ''`) ховала
-  // явний 0 як порожнє поле — повторне "Зберегти" без передруку "0" тоді
-  // бачило порожній рядок і tombstone'ило запис (saveCardDebtDrawer()
-  // нижче, гілка `!balRaw`), тихо видаляючи факт "погашено". Той самий
-  // `!= null`-патерн, що вже правильно в openInstallmentEditor() (idd-
-  // balance/idd-pay вище) — тут його просто забули застосувати.
-  document.getElementById('cdd-balance').value = balance != null ? formatThousands(balance) : '';
-  document.getElementById('cdd-minpay').value = minPayment != null ? formatThousands(minPayment) : '';
-  document.getElementById('cdd-paid').checked = !!(existing && existing.minPaymentDone);
-  document.getElementById('cdd-payday').value = acc.paymentDay || ''; // Rev 2.32.63 (P1); числове поле (2.32.66)
+  // Rev 2.32.458 (FORM-1): одна шторка для внесення й редагування; місяць не внесено — поля порожні, фокус у «Борг по картці», є «Боргу немає».
+  cdd.idx = i; cdd.entered = !!existing; cdd.savedBalance = balance; cdd.savedLimit = acc.creditLimit || null;
+  cddSetMode('edit');
+  cddEl('cdd-heading').textContent = stripLeadingEmoji(name);
+  cddEl('cddfielda1').value = stripLeadingEmoji(name);
+  cddEl('cdd-limit').value = acc.creditLimit ? formatThousands(acc.creditLimit) : '';
+  cddEl('cdd-balance').value = balance != null ? formatThousands(balance) : '';
+  cddEl('cdd-minpay').value = minPayment != null ? formatThousands(minPayment) : '';
+  cddSetPaid(!!(existing && existing.minPaymentDone));
+  cddEl('cdd-payday').value = acc.paymentDay || ''; // Rev 2.32.63 (P1); числове поле (2.32.66)
+  cddEl('cdd-month-lbl').textContent = cardSheetMonthLabel(cdd.entered, selectedMonth);
+  cddUi();
   beginSaveGate('card', !existing); // Rev 2.32.144 (SAVE-DIRTY): відсутній запис за місяць = зміна (явний «0» можна зберегти)
-  document.getElementById('card-debt-backdrop').removeAttribute('inert');
-  document.getElementById('card-debt-drawer').removeAttribute('inert');
-  document.getElementById('card-debt-backdrop').classList.add('open');
-  document.getElementById('card-debt-drawer').classList.add('open');
-  focusFirstIn(document.getElementById('card-debt-drawer'));
+  cddShow();
+  // Місяць не внесено → фокус у «Борг по картці» через наявний kbAutofocusOpen (KB-39); внесено → перегляд без клавіатури (фокус на контейнері, поля не фокусуємо)
+  if(!existing) cddFocus('cdd-balance');
+  else{ const dr = cddEl('card-debt-drawer'); dr.setAttribute('tabindex', '-1'); try{ dr.focus({ preventScroll: true }); }catch(e){ dr.focus(); } }
   lockBackgroundScroll();
 }
 function closeCardDebtEditor(){
@@ -12879,16 +12966,20 @@ function closeCardDebtEditor(){
 // рішення, що addBankAccount) — решта полів можуть бути порожні (картка без
 // боргу цього місяця).
 async function saveCardDebtDrawer(confirmedDup){
+  if(cdd.mode === 'new') return cddCreate();
   const acc = bankAccounts[editingBankIdx];
   if(!acc || !selectedMonth) return;
   const rawName = document.getElementById('cddfielda1').value.trim();
-  const newLimit = parseAmount(document.getElementById('cdd-limit').value);
-  if(!rawName){ flashField('cddfielda1'); return; }
-  if(!newLimit || isNaN(newLimit) || newLimit<=0){ flashField('cdd-limit'); return; }
+  // Rev 2.32.458 (FORM-1): ліміт необов'язковий (порожній = не задано → null); вказаний має бути > 0
+  const limitRaw = document.getElementById('cdd-limit').value.trim();
+  const parsedLimit = limitRaw ? parseAmount(limitRaw) : null;
+  const newLimit = parsedLimit;
+  if(!rawName){ cddEl('card-debt-drawer').classList.add('cdd-cf-open'); cddFlash('cddfielda1'); return; }
+  if(limitRaw && (isNaN(parsedLimit) || parsedLimit <= 0)){ cddEl('card-debt-drawer').classList.add('cdd-cf-open'); cddFlash('cdd-limit'); return; }
   // Rev 2.32.66 (P1c): день платежу — порожнє (не задано) або 1…31; інше блокує збереження з підсвіткою поля (як «Дата платежу» в ОЧ)
   const rawPayday = document.getElementById('cdd-payday').value.trim();
   const paydayFromInput = rawPayday ? normalizePaymentDay(rawPayday) : null;
-  if(rawPayday && paydayFromInput === null){ flashField('cdd-payday'); return; }
+  if(rawPayday && paydayFromInput === null){ cddEl('card-debt-drawer').classList.add('cdd-cf-open'); cddFlash('cdd-payday'); return; }
   const oldName = acc.name;
   // Rev #30 (6D.31) — простий прямий присвоєння: emoji-відновлення (6D.24
   // BugFix) стало зайвим після повного прибирання emoji з name (6D.31) —
@@ -12896,7 +12987,7 @@ async function saveCardDebtDrawer(confirmedDup){
   const newName = rawName;
   if(newName !== oldName){ // Rev 2.32.450 (DUP-GUARD)
     const chk = entityNameCheck('card', newName, { except: acc });
-    if(!chk.ok){ nameCheckWarn(chk, 'cddfielda1'); return; }
+    if(!chk.ok){ cddEl('card-debt-drawer').classList.add('cdd-cf-open'); nameCheckWarn(chk, 'cddfielda1'); return; }
     delete acc.nameTaken;
   }
   if(newName !== oldName){
@@ -12909,10 +13000,10 @@ async function saveCardDebtDrawer(confirmedDup){
     if(cardRename.ignored) await saveIgnoredDivergences();
   }
   // Rev 2.32.220 (NO-OP-SAVE): картка пишеться лише за справжньої зміни полів (інакше updatedAt/localRev не рухаються й запиту нема)
-  const accChanged = acc.name !== newName || acc.creditLimit !== newLimit || (acc.paymentDay || null) !== (paydayFromInput || null);
+  const accChanged = acc.name !== newName || (acc.creditLimit || null) !== (newLimit || null) || (acc.paymentDay || null) !== (paydayFromInput || null);
   if(acc.name !== newName) acc.nameDirty = true; // Rev 2.32.244 (ID-ALL): назва шлеться в update без серверного зліпка лише після справжнього перейменування
   acc.name = newName;
-  acc.creditLimit = newLimit;
+  acc.creditLimit = newLimit || null;
   acc.paymentDay = paydayFromInput; // Rev 2.32.63 (P1): порожнє = null
   // Rev #30 (6D, bank_accounts Варіант А) — updatedAt оновлюється й при
   // редагуванні (назва/ліміт), createdAt лишається як був.
@@ -12942,7 +13033,7 @@ async function saveCardDebtDrawer(confirmedDup){
     const minPayRaw = document.getElementById('cdd-minpay').value.trim();
     const minPayAmount = parseAmount(minPayRaw);
     const minPayment = (minPayRaw && !isNaN(minPayAmount) && minPayAmount>=0) ? minPayAmount : null;
-    const minPaymentDone = !!document.getElementById('cdd-paid').checked;
+    const minPaymentDone = cddPaid();
     if(existingIdx>=0 && !debts[existingIdx].deletedAt && debts[existingIdx].balance === balAmount && (debts[existingIdx].minPayment == null ? null : debts[existingIdx].minPayment) === minPayment && !!debts[existingIdx].minPaymentDone === minPaymentDone){
       // Rev 2.32.220 (NO-OP-SAVE): борг місяця без змін — нічого не пишемо й не шлемо
     }else if(existingIdx>=0){
@@ -12978,13 +13069,15 @@ function deleteCardDebtFromDrawer(){
 // самий showInstallmentModal, що для ОЧ, з іншим підписом суми) — користувач
 // явно попросив вводити ліміт одразу при створенні картки, а не окремим
 // кроком. addBankAccount() приймає обидва значення параметрами.
-async function addBankAccount(name, creditLimit){
+async function addBankAccount(name, creditLimit, paymentDay){
   if(!name) return;
   if(!entityNameCheck('card', name).ok) return; // Rev 2.32.450 (DUP-GUARD)
   // Rev #30 (6D, bank_accounts Варіант А) — createdAt/updatedAt при
   // створенні, той самий принцип, що categories/incomes/debts.
   const nowISO = new Date().toISOString();
-  bankAccounts.push({ name, creditLimit: creditLimit || null, createdAt: newCardCreatedAt(selectedMonth, nowISO), updatedAt: nowISO, clientId: generateUUID() }); // Rev 2.32.244 (ID-ALL)
+  const rec = { name, creditLimit: creditLimit || null, createdAt: newCardCreatedAt(selectedMonth, nowISO), updatedAt: nowISO, clientId: generateUUID() }; // Rev 2.32.244 (ID-ALL)
+  if(paymentDay) rec.paymentDay = paymentDay; // Rev 2.32.458 (FORM-1): день платежу з шторки створення
+  bankAccounts.push(rec);
   reportSaveResult(await saveBankAccounts());
   populateBankDebtTable();
 }
@@ -12995,11 +13088,21 @@ function newCardCreatedAt(viewMonth, nowISO){
   if(viewMonth && /^\d{4}-\d{2}$/.test(viewMonth) && viewMonth < cur) return monthStartISO(viewMonth);
   return nowISO;
 }
-function openAddBankModal(){
-  showInstallmentModal('Новий банк/картка:', '', '', async function(name, creditLimit){
-    if(!entityNameCheck('card', name).ok) return false; // Rev 2.32.450 (DUP-GUARD)
-    await addBankAccount(name, creditLimit, false);
-  }, 'Кредитний ліміт', { check: function(n){ return entityNameCheck('card', n); } });
+async function cddCreate(){
+  const name = cddEl('cddfielda1').value.trim();
+  if(!name){ cddInactiveTap(); return; }
+  const limitRaw = cddEl('cdd-limit').value.trim();
+  const limit = limitRaw ? parseAmount(limitRaw) : null;
+  if(limitRaw && (isNaN(limit) || limit <= 0)){ cddFlash('cdd-limit'); return; }
+  const dayRaw = cddEl('cdd-payday').value.trim();
+  const day = dayRaw ? normalizePaymentDay(dayRaw) : null;
+  if(dayRaw && day === null){ cddFlash('cdd-payday'); return; }
+  const chk = entityNameCheck('card', name);
+  if(!chk.ok){ nameCheckWarn(chk, 'cddfielda1'); return; } // Rev 2.32.450 (DUP-GUARD)
+  await addBankAccount(name, limit, day);
+  closeCardDebtEditor();
+  renderAll();
+  showToast({ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji(name) });
 }
 function removeBankAccount(i, onDone){
   const name = bankAccounts[i].name;
@@ -14472,6 +14575,7 @@ const SAVE_GATE_FIELDS = {
 };
 const SAVE_GATE_BTN = { income: '#income-drawer .submit-btn.income', card: '#card-debt-drawer .submit-btn.debt', inst: '#installment-drawer .submit-btn.debt' };
 const saveGateSnaps = {};
+const cdd = { mode: 'edit', idx: -1, entered: false, savedBalance: null, savedLimit: null }; // Rev 2.32.458 (FORM-1): стан шторки картки (створення/редагування)
 function saveGateNorm(v, type){
   if(type === 'chk') return !!v;
   const t = String(v == null ? '' : v);
@@ -14481,7 +14585,7 @@ function readSaveGateFields(kind){
   const out = {};
   (SAVE_GATE_FIELDS[kind] || []).forEach(function(f){
     const el = document.getElementById(f[1]);
-    out[f[0]] = saveGateNorm(el ? (f[2] === 'chk' ? el.checked : f[2] === 'seg' ? el.getAttribute('data-value') : el.value) : '', f[2]);
+    out[f[0]] = saveGateNorm(el ? (f[2] === 'chk' ? (typeof el.checked === 'boolean' ? el.checked : el.getAttribute('aria-checked') === 'true') : f[2] === 'seg' ? el.getAttribute('data-value') : el.value) : '', f[2]);
   });
   return out;
 }
@@ -14506,7 +14610,8 @@ function refreshSaveGates(){
     const snap = saveGateSnaps[kind];
     const btn = document.querySelector(SAVE_GATE_BTN[kind]);
     if(!btn || !snap) return;
-    setSaveGate(btn, saveFormChanged(snap.fields, readSaveGateFields(kind), snap.force));
+    const on = (kind === 'card' && cdd.mode === 'new') ? cardSheetSaveEnabled('new', document.getElementById('cddfielda1') && document.getElementById('cddfielda1').value) : saveFormChanged(snap.fields, readSaveGateFields(kind), snap.force); // Rev 2.32.458 (FORM-1): створення — активна, коли є назва
+    setSaveGate(btn, on);
   });
   const eb = document.querySelector('.record-edit-panel .rce-save');
   if(eb) setSaveGate(eb, activeEditDirty());
@@ -14521,7 +14626,7 @@ function refreshSaveGates(){
   // Неактивна «Зберегти»: гасимо клік (Enter/Space на кнопці, програмний click) до inline-обробника.
   document.addEventListener('click', function(e){
     const b = e.target.closest && e.target.closest('.save-gated[aria-disabled="true"]');
-    if(b){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
+    if(b){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); if(b.id === 'cdd-save') cddInactiveTap(); }
   }, true);
   // Перемальовування списків (renderRecords/Журнал) перестворює панель редагування: оновлюємо стан кнопки.
   ['records-list', 'journal-list'].forEach(function(id){

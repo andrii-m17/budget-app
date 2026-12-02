@@ -73,9 +73,9 @@ test('картка: текст «Така назва вже є…»; видал�
   assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').message, 'Така назва вже є. Оберіть іншу.');
   assert.equal(h2.entityNameCheck('card', 'стара').ok, true, 'видалена не рахується');
   assert.match(SRC, /check: function\(n\)\{ return entityNameCheck\('installment', n\); \}/);
-  assert.match(SRC, /check: function\(n\)\{ return entityNameCheck\('card', n\); \}/);
+  assert.match(SRC, /async function cddCreate\(\)\{[\s\S]*?entityNameCheck\('card', name\)/); // Rev 2.32.458 (FORM-1): створення картки — шторка, перевірка в cddCreate
   assert.match(SRC, /async function addInstallmentAccount\(name, amount\)\{[\s\S]*?entityNameCheck\('installment'/);
-  assert.match(SRC, /async function addBankAccount\(name, creditLimit\)\{[\s\S]*?entityNameCheck\('card'/);
+  assert.match(SRC, /async function addBankAccount\(name, creditLimit, paymentDay\)\{[\s\S]*?entityNameCheck\('card'/);
 });
 test('перейменування: збіг із іншим записом → заборона до будь-яких змін даних (ОЧ і картка)', function(){
   const inst = SRC.slice(SRC.indexOf('async function saveInstallmentDrawer('), SRC.indexOf('async function saveInstallmentDrawer(') + 3600);

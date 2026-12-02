@@ -13,7 +13,8 @@ test('затемнення шести форм і «Закрити» ідуть 
     assert.ok(HTML.indexOf('id="' + k + '-backdrop" onclick="requestCloseSheet(\'' + FORMS[k] + '\',\'backdrop\')"') !== -1, k + ': затемнення');
   });
   assert.ok(/id="profile-backdrop" onclick="closeProfileLoginDrawer\(\)"/.test(HTML), 'вхід без діалогу');
-  ['card-debt', 'installment', 'income', 'mono-detail', 'debug-record'].forEach(function(k){
+  assert.ok(/onclick="requestCloseSheet\('card-debt-drawer','cancel'\)">Скасувати<\/button>/.test(HTML), 'card-debt: «Скасувати» замість «×» (FORM-1)');
+  ['installment', 'income', 'mono-detail', 'debug-record'].forEach(function(k){
     const i = HTML.indexOf('id="' + FORMS[k] + '"'); const x = HTML.indexOf('class="drawer-close"', i);
     assert.ok(HTML.slice(x, x + 90).indexOf("requestCloseSheet('" + FORMS[k] + "','close')") !== -1, k + ': «×»');
   });

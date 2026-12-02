@@ -27,16 +27,16 @@ test('синхронізація: payment_day у двох місцях push (о�
 });
 test('форма картки: «День платежу» — числове поле поруч із кредитним лімітом (як у ОЧ); порожнє = null; 0/32 блокують збереження; перейменування/ліміт не стирають значення', function(){
   assert.match(SRC, /<label for="cdd-payday">День платежу<\/label>/);
-  assert.match(SRC, /<input type="text" inputmode="numeric" class="cdd-amount-input" id="cdd-payday" placeholder="—" maxlength="2"/);
+  assert.match(SRC, /<input type="text" inputmode="numeric" class="mono" id="cdd-payday" maxlength="2"/);
   assert.ok(!/<select id="cdd-payday"|pick-box|fillPaydaySelect|updatePaydayVal/.test(SRC), 'випадаючого списку більше немає');
   const rowHtml = SRC.slice(SRC.indexOf('<label for="cdd-limit">') - 80, SRC.indexOf('id="cdd-payday"') + 400);
-  assert.match(rowHtml, /<div class="row-2">/); assert.ok(rowHtml.indexOf('cdd-limit') < rowHtml.indexOf('cdd-payday'));
+  assert.match(rowHtml, /<div class="cdd-pair">/); assert.ok(rowHtml.indexOf('cdd-limit') < rowHtml.indexOf('cdd-payday'));
   const save = SRC.slice(SRC.indexOf('async function saveCardDebtDrawer'), SRC.indexOf('async function saveCardDebtDrawer') + 3200);
   assert.match(save, /const paydayFromInput = rawPayday \? normalizePaymentDay\(rawPayday\) : null;/);
-  assert.match(save, /if\(rawPayday && paydayFromInput === null\)\{ flashField\('cdd-payday'\); return; \}/);
+  assert.match(save, /if\(rawPayday && paydayFromInput === null\)\{ cddEl\('card-debt-drawer'\)\.classList\.add\('cdd-cf-open'\); cddFlash\('cdd-payday'\); return; \}/);
   assert.ok(save.indexOf('paydayFromInput === null') < save.indexOf('acc.name = newName'), 'перевірка до будь-яких змін');
   assert.ok(save.indexOf('acc.paymentDay = paydayFromInput;') < save.indexOf('acc.updatedAt = new Date().toISOString();'), 'день платежу входить у той самий штамп оновлення');
-  assert.match(SRC, /document\.getElementById\('cdd-payday'\)\.value = acc\.paymentDay \|\| '';/);
+  assert.match(SRC, /cddEl\('cdd-payday'\)\.value = acc\.paymentDay \|\| '';/);
 });
 test('резервна копія: поле переноситься (paymentDay входить у відстежувані поля рахунку, відновлення як правка), клавіатурні файли не чіпались', function(){
   assert.match(SRC, /key: 'bankAccounts'[^\n]*fields: \['creditLimit', 'paymentDay'/);

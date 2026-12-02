@@ -25,6 +25,7 @@ test('107. 390 пт: у кожної з 13 шторок «×» візуальн�
   await boot(page, 390);
   const fails = [];
   for (const id of IDS){
+    if(id === 'card-debt-drawer') continue; // Rev 2.32.458 (FORM-1): шторка картки без «×» (закриття — «Скасувати» або свайп)
     await page.evaluate((id) => __open(id), id); await page.waitForTimeout(250);
     const m = await measure(page, id), b = BASE['390'][id];
     if(!m.close) { fails.push(id + ': «×» зникла з розмітки'); await page.evaluate((id) => __shut(id), id); continue; }
@@ -44,6 +45,7 @@ test('108. 1280 пт (бічна панель без смужки): «×» ли�
   await boot(page, 1280);
   const fails = [];
   for (const id of IDS){
+    if(id === 'card-debt-drawer') continue; // Rev 2.32.458 (FORM-1): без «×»
     await page.evaluate((id) => __open(id), id); await page.waitForTimeout(250);
     const m = await measure(page, id), b = BASE['1280'][id];
     if(!m.close || m.close[2] < 20 || m.close[3] < 20) fails.push(id + ': «×» не видима ' + (m.close || 'немає'));
@@ -72,7 +74,7 @@ test('110. картка й ОЧ відкриваються без фокуса �
   await boot(page, 390);
   for (const [open, id] of [[() => openCardDebtEditor(0), 'card-debt-drawer'], [() => openInstallmentEditor(0), 'installment-drawer']]){
     await page.evaluate(open); await page.waitForTimeout(800);
-    const st = await page.evaluate((id) => { const a = document.activeElement, x = document.querySelector('#' + id + ' .drawer-close'); return { inField: !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)), fv: x.matches(':focus-visible'), w: x.getBoundingClientRect().width, kb: document.documentElement.classList.contains('kb-sheet') }; }, id);
+    const st = await page.evaluate((id) => { const a = document.activeElement, x = document.querySelector('#' + id + ' .drawer-close'); return { inField: !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)), fv: x ? x.matches(':focus-visible') : false, w: x ? x.getBoundingClientRect().width : 0, kb: document.documentElement.classList.contains('kb-sheet') }; }, id);
     expect(st.inField, id + ': фокус не на полі').toBe(false); expect(st.fv, id).toBe(false); expect(st.w, id + ': «×» прихована').toBeLessThanOrEqual(2); expect(st.kb).toBe(false);
     await page.keyboard.press('Escape'); await page.waitForTimeout(500); expect(await page.evaluate((id) => __isOpen(id), id), id + ': Esc').toBe(false);
     await page.evaluate(open); await page.waitForTimeout(800);
