@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.459">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.459"><link rel="stylesheet" href="./css/app.css?v=2.32.459"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.460">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.460"><link rel="stylesheet" href="./css/app.css?v=2.32.460"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -876,7 +876,7 @@
     </span>
   </button>
 
-  <div class="version-footer">Money Tree · Rev 2.32.459</div>
+  <div class="version-footer">Money Tree · Rev 2.32.460</div>
 </div>
   </div>
 </div>
@@ -1667,17 +1667,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.459"></script>
-<script src="./js/util-date.js?v=2.32.459"></script>
-<script src="./js/util-safe.js?v=2.32.459"></script>
-<script src="./js/util-misc.js?v=2.32.459"></script>
-<script src="./js/diag.js?v=2.32.459"></script>
-<script src="./js/shell.js?v=2.32.459"></script>
-<script src="./js/structure.js?v=2.32.459"></script>
-<script src="./js/analytics.js?v=2.32.459"></script>
-<script src="./js/payments.js?v=2.32.459"></script>
-<script src="./js/income.js?v=2.32.459"></script>
-<script src="./js/sheets.js?v=2.32.459"></script>
+<script src="./js/util-format.js?v=2.32.460"></script>
+<script src="./js/util-date.js?v=2.32.460"></script>
+<script src="./js/util-safe.js?v=2.32.460"></script>
+<script src="./js/util-misc.js?v=2.32.460"></script>
+<script src="./js/diag.js?v=2.32.460"></script>
+<script src="./js/shell.js?v=2.32.460"></script>
+<script src="./js/structure.js?v=2.32.460"></script>
+<script src="./js/analytics.js?v=2.32.460"></script>
+<script src="./js/payments.js?v=2.32.460"></script>
+<script src="./js/income.js?v=2.32.460"></script>
+<script src="./js/sheets.js?v=2.32.460"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6861,7 +6861,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.459';
+const APP_VERSION = '2.32.460';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -22272,6 +22272,8 @@ function observeNativeSwitch(fromField, toField){
   requestAnimationFrame(tick);
 }
 let kbProxyActive = false;
+let kbProxyAuto = false; // Rev 2.32.460 (KB-OPEN-1): активне допоміжне поле створене автофокусним відкриттям (beginKbFocusProxy з auto)
+// Rev 2.32.460 (KB-OPEN-1): кількість ніг підйому з початку відкриття — globalThis.__kbLegs (kbPipeAnimate обнуляє, kbSetLift збільшує; пишеться в sheet-anim як legs); глобальна властивість, як __kbSt: модуль руху виділяється в тести без окремих оголошень
 let kbFocusFlowMode = 'direct'; // 'proxy' (iOS-перехоплення, проміжне поле) або 'direct' (нативний фокус) — читає й скидає enterKbSheet() для intercept-miss
 let kbSheetGen = 0;
 let kbSheetLastLift = 0;
@@ -22469,6 +22471,7 @@ function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
       samplesH: isModalSheet ? downsampleSheetAnimPairs(samplesH, 40) : undefined,
       drawerHeightRest: typeof drawerHeightRest === 'number' ? Math.round(drawerHeightRest) : null,
       drawerHeightKb: Math.round(drawerEl.getBoundingClientRect().height),
+      legs: (phase || 'open') === 'open' ? (globalThis.__kbLegs || 0) : undefined, // Rev 2.32.460 (KB-OPEN-1): скільки ніг підйому було в цьому відкритті
     }, extra || {})); };
     if(isCard && debugRecordingActive){
       const lastY = samples.length ? samples[samples.length - 1][1] : null;
@@ -22587,6 +22590,7 @@ function beginKbFocusProxy(target, drawerEl, onTransferred, opts){
     proxy.style.cssText = proxyCaretStyle() + 'position:fixed; left:8px; top:8px;';
     proxyDist = 0;
     kbAutoOpenAt = Date.now();
+    kbProxyAuto = true; // Rev 2.32.460 (KB-OPEN-1)
   }else proxyDist = placeKbProxyAtField(proxy, target); // Rev 2.32.440 (KB-RESUME-8): гілку nativeProxy (proxy-tap) прибрано разом з експериментом
   kbProxyActive = true;
   kbFocusFlowMode = 'proxy';
@@ -22605,7 +22609,7 @@ function beginKbFocusProxy(target, drawerEl, onTransferred, opts){
     if(window.visualViewport) window.visualViewport.removeEventListener('resize', onVvResize);
     let proxyRect = null; // Rev 2.32.267 (KB-13, D): положення проміжного поля на екрані в момент передачі фокуса (для розбору курсора з Face ID)
     try{ const pe = document.getElementById('kb-focus-proxy'); if(pe){ const pb = pe.getBoundingClientRect(); proxyRect = { top: Math.round(pb.top), bottom: Math.round(pb.bottom) }; } }catch(e){}
-    kbProxyActive = false;
+    kbProxyActive = false; kbProxyAuto = false; // Rev 2.32.460 (KB-OPEN-1)
     const ms = Date.now() - startedAt;
     kbSwitchKind = 'flow';
     kbLastInterceptAt = Date.now();
@@ -23030,9 +23034,15 @@ function kbPipeEnter(drawerEl, fieldEl, naturalHeight, forceMeasure){
   if(r.animate) kbPipeTryAnimate();
 }
 let kbAutoOpenAt = 0;
+// Rev 2.32.460 (KB-OPEN-1, C): звіт MT-1202-2344: шторка з автофокусом (дохід, нова картка, вхід) піднімалась у два кроки — виїзд сповільнювався до плато над таббаром (+120…133 мс), далі другий підйом 240 мс. Причина: підйом чекав завершення передачі фокуса (kbProxyActive), а передача в автофокусі чекала «поле над межею клавіатури» (недосяжне без підйому) або кінця виїзду. Рішення (б′): для автофокусного відкриття з уже з'явившою клавіатурою підйом стартує одразу на першому vv-resize з поточного положення виїзду (kbSetLift/kbRetargetLeg), тож умова «above» стає досяжною. Звичайний проксі-потік (діалоги, «Структура», focusCardFieldSafe) — як було (defer). Не повертає ранній підйом за кешем висоти (KB-35…39); kbH зі сховища для цілі не використовується. Ризик: перші ≈70 мс шторка ще їде за звичайним виїздом, далі плавний вигин угору (швидкість міняється, зупинки нема).
+function kbPipeStartDecision(o){
+  const a = o || {};
+  if(!a.proxyActive) return 'animate';
+  return (a.autoOpen && a.kbShown) ? 'animate' : 'defer';
+}
 function kbPipeTryAnimate(){
   if(!kbSheetActive || !kbSheetNewF) return;
-  if(kbProxyActive){ KB_PIPE.pending = true; return; } // чекаємо завершення передачі фокуса
+  if(kbPipeStartDecision({ proxyActive: kbProxyActive, autoOpen: kbProxyAuto, kbShown: kbPipeOpenNow() }) === 'defer'){ KB_PIPE.pending = true; return; } // чекаємо завершення передачі фокуса
   kbPipeAnimate();
 }
 function kbPipeKick(){ if(KB_PIPE.pending && kbSheetActive && kbSheetNewF && kbPipeOpenNow()){ KB_PIPE.pending = false; kbPipeAnimate(); } }
@@ -23137,7 +23147,7 @@ function kbSetLift(target, boost, fromAbs){ // fromAbs (KB-36): початков
   root.style.setProperty('--sheet-lift', String(Math.round(target * 10) / 10)); // кінцева ціль: по завершенні анімації елемент стоїть у ній
   root.style.setProperty('--sheet-lift-target', String(Math.round(target * 10) / 10));
   if(el && typeof el.animate === 'function'){
-    kbLiftActive = true;
+    kbLiftActive = true; globalThis.__kbLegs = (globalThis.__kbLegs || 0) + 1;
     root.classList.add('kb-lift-js');
     const prev = kbLiftObj;
     if(prev){ prev.onfinish = null; try{ prev.cancel(); }catch(e){} }
@@ -23270,6 +23280,7 @@ function kbPipeAnimate(){
   KB_LIVE.stableH = vv.height; // Rev 2.32.288 (KB-33)
   const L = computeSheetLift({ innerH: window.innerHeight, vvH: vv.height, vvTop: kbSheetSplit ? 0 : vv.offsetTop, restBottom: kbEffectiveRestBottom(vv.height), gap: kbSheetGapPt() });
   kbSheetCurrentLift = L;
+  globalThis.__kbLegs = 0; // Rev 2.32.460 (KB-OPEN-1)
   kbSetLift(L);
   if(kbSheetSplit){ KB_PIPE.vvtop = Math.round(vv.offsetTop * 10) / 10; document.documentElement.style.setProperty('--sheet-vvtop', String(KB_PIPE.vvtop)); }
   startSheetAnimSampler(kbSheetDrawerEl, 'open', kbPipeNatural);

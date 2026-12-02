@@ -459,8 +459,10 @@ for(const [name, openFn, sel, fld] of [
       const info = JSON.stringify({ rest, kb, after });
       expect(kb.kbs, 'умова тесту: клавіатурний режим увімкнено: ' + info).toBe(true);
       expect(kb.top, 'умова тесту: лист вміщується (верх не біля краю): ' + info).toBeGreaterThan(20);
-      expect(Math.abs(kb.off - rest.off), 'висота з клавіатурою (offsetHeight) = висоті у спокої ±1: ' + info).toBeLessThanOrEqual(1);
-      expect(Math.abs(kb.sh - rest.sh), 'scrollHeight з клавіатурою = у спокої ±1: ' + info).toBeLessThanOrEqual(1);
+      // Rev 2.32.460: у шторці картки (FORM-1) «Видалити картку» ховається при відкритій клавіатурі (форма вміщається без нього): різниця висот = блок посилання (≤ 64 пт); решта як було
+      const tol = sel === '#card-debt-drawer' ? 64 : 1;
+      expect(sel === '#card-debt-drawer' ? rest.off - kb.off : Math.abs(kb.off - rest.off), 'висота з клавіатурою (offsetHeight) = висоті у спокої ±1: ' + info).toBeLessThanOrEqual(tol);
+      expect(sel === '#card-debt-drawer' ? rest.sh - kb.sh : Math.abs(kb.sh - rest.sh), 'scrollHeight з клавіатурою = у спокої ±1: ' + info).toBeLessThanOrEqual(tol);
       expect(Math.abs(after.off - rest.off), 'після закриття висота повертається до значення до відкриття: ' + info).toBeLessThanOrEqual(1);
     } finally { await ctx.close(); }
   });
@@ -1291,6 +1293,64 @@ test('98. KB-39/A: відкриття входу з автофокусом — 0
     // Rev 2.32.310 (KB-FINAL): раннього підйому більше нема — фокус переходить на прибутті клавіатури (kb-vv-resize), коли лист лише починає рух; геометрична умова «поле над межею в момент переходу» знята (риск iOS-зсуву — у звіті з пристрою)
     expect(r.xfer, 'передача фокуса відбулась: ' + info).toBeTruthy();
   } finally { await ctx.close(); }
+});
+
+// KB-OPEN-1 (Rev 2.32.459), C: звіт MT-1202-2344 (iPhone): шторка з автофокусом піднімалась у два кроки (плато на +120…133 мс над таббаром, далі підйом ще 240 мс). Емуляція: vv-resize через ≈70 мс після відкриття. Очікується: рух вгору без ділянки з нульовою швидкістю до цілі, кінець = ціль ±1, одна анімація підйому (legs), 0 зсувів iOS.
+async function kbOpen1Run(browser, openJs, id, fieldId, noFocus){
+  const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
+  try{
+    await page.evaluate(() => {
+      window.__kbNoAuto = false; window.__vv.h = null; window.__vv.top = 0;
+      const root = document.documentElement; window.__pans = 0;
+      window.scrollTo = function(x, y){ if(y) return; root.style.transform = ''; window.__vv.top = 0; };
+      window.__kbShow = function(k){
+        window.__vv.h = window.__H0 - k; const a = document.activeElement, lim = window.__H0 - k;
+        if(a && a !== document.body){ const r = a.getBoundingClientRect(); if(r.bottom > lim){ const sh = Math.round(r.bottom - lim + 8); window.__pans++; root.style.transform = 'translateY(' + (-sh) + 'px)'; window.__vv.top = sh; window.visualViewport.dispatchEvent(new Event('scroll')); } }
+        window.visualViewport.dispatchEvent(new Event('resize'));
+      };
+    });
+    const sampler = page.evaluate(([openJs, id, fieldId, noFocus]) => new Promise(resolve => {
+      const d = document.getElementById(id), s = [], t0 = performance.now(); window.__n0 = recBuf.length;
+      const tick = () => { const t = Math.round(performance.now() - t0); s.push([t, Math.round(d.getBoundingClientRect().bottom * 10) / 10]); if(t < 1700) requestAnimationFrame(tick); else resolve(s); };
+      requestAnimationFrame(tick);
+      new Function(openJs)(); const f = document.getElementById(fieldId); if(f && !noFocus) f.focus({ preventScroll: true });
+    }), [openJs, id, fieldId, noFocus]);
+    await page.waitForTimeout(70);
+    await page.evaluate(() => window.__kbShow(Math.round(window.__H0 * 0.465)));
+    const s = await sampler;
+    const r = await page.evaluate(() => ({ pans: window.__pans, panComp: recBuf.slice(window.__n0).filter(e => e.type === 'pan-comp').length, legs: recBuf.slice(window.__n0).filter(e => e.type === 'sheet-anim' && (e.phase || 'open') === 'open').map(e => e.legs), active: document.activeElement && document.activeElement.id }));
+    const fin = s[s.length - 1][1];
+    // «злам» швидкості (MT-1202-2344: виїзд сповільнюється до плато, потім другий підйом): профіль швидкості за вікна ≥ 30 мс має бути без провалу (v_j ≤ 0,6·v_i, потім v_k ≥ 1,5·v_j), поки до цілі ще > 20 пт
+    const vs = [];
+    { let i0 = 0; for(let i = 1; i < s.length; i++){ if(s[i][0] - s[i0][0] >= 30){ vs.push({ t: s[i][0], v: (s[i0][1] - s[i][1]) / (s[i][0] - s[i0][0]), rem: s[i][1] - fin }); i0 = i; } } }
+    let plateau = 0;
+    for(let j = 1; j < vs.length - 1; j++){
+      const before = Math.max.apply(null, vs.slice(0, j).map(x => x.v)), after = Math.max.apply(null, vs.slice(j + 1).filter(x => x.rem > 20).map(x => x.v).concat([0]));
+      if(vs[j].rem > 20 && vs[j].v <= 0.6 * before && after >= 1.5 * Math.max(vs[j].v, 0.05)) plateau++;
+    }
+    let down = 0; for(let i = 1; i < s.length; i++) if(s[i][1] > s[i - 1][1] + 0.5 && s[i - 1][1] < s[0][1]) down += s[i][1] - s[i - 1][1];
+    const info = JSON.stringify({ r, plateau, vs: vs.map(x => [x.t, Math.round(x.v * 100) / 100]), down: Math.round(down * 10) / 10, fin, sample: s.filter(x => x[0] < 520).map(x => [x[0], Math.round(x[1])]) });
+    if(process.env.KBO1_DEBUG) throw new Error('DBG ' + info);
+    expect(r.pans, 'жодного зсуву iOS: ' + info).toBe(0);
+    expect(r.panComp, 'pan-comp 0: ' + info).toBe(0);
+    expect(plateau, 'без провалу швидкості до цілі: ' + info).toBe(0);
+    expect(down, 'рух лише вгору: ' + info).toBeLessThanOrEqual(1);
+    expect(r.active, 'фокус у полі після руху: ' + info).toBe(fieldId);
+    expect(r.legs.length >= 1 && r.legs.every(x => x === 1), 'одна нога підйому: ' + info).toBe(true);
+  } finally { await ctx.close(); }
+}
+test('98b. KB-OPEN-1: вхід з автофокусом — підйом одним рухом, без плато (vv-resize +70 мс)', async ({ browser }) => {
+  await kbOpen1Run(browser, 'showProfileLoginForm();', 'profile-drawer', 'cldfielda1');
+});
+
+test('98c. KB-OPEN-1: шторка доходу з порожнім місяцем — підйом одним рухом', async ({ browser }) => {
+  await kbOpen1Run(browser, "switchTab('accounting'); switchAccountingTab('income'); const i = INCOME_SOURCES.findIndex(s => !incomeAmountOf(s.id, selectedMonth)); openIncomeEditor(i < 0 ? 0 : i);", 'income-drawer', 'ind-amount', true);
+});
+test('98d. KB-OPEN-1: «Нова картка» — підйом одним рухом', async ({ browser }) => {
+  await kbOpen1Run(browser, "switchTab('accounting'); switchAccountingTab('debts'); openAddBankModal();", 'card-debt-drawer', 'cddfielda1', true);
+});
+test('98e. KB-OPEN-1: картка без боргу («місяць не внесено») — підйом одним рухом', async ({ browser }) => {
+  await kbOpen1Run(browser, "switchTab('accounting'); switchAccountingTab('debts'); addBankAccount('Тест Банк', 50000); openCardDebtEditor(bankAccounts.findIndex(a => a.name === 'Тест Банк'));", 'card-debt-drawer', 'cdd-balance', true);
 });
 
 // KB-39 (B, переробка, Rev 2.32.295): поле з кількома висотами {311, 415} (norm 415, min 311): одна траєкторія до цілі norm з кривою, підібраною під геометрію (+100 мс: поле над межею norm із запасом ≥ 4 пт; +130 мс: шлях ≤ шляху до цілі min). Якщо геометрія не дозволяє (поля входу: поле стоїть надто низько в листі) — ціль min зі швидким профілем і подія kb-early-fallback. Тести B1/B2 — на полі «Додати ОЧ» (назва), де геометрія дозволяє.
