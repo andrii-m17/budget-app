@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.476">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.476"><link rel="stylesheet" href="./css/app.css?v=2.32.476"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.477">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.477"><link rel="stylesheet" href="./css/app.css?v=2.32.477"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.476</div>
+  <div class="version-footer">Money Tree · Rev 2.32.477</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.476"></script>
-<script src="./js/util-date.js?v=2.32.476"></script>
-<script src="./js/util-safe.js?v=2.32.476"></script>
-<script src="./js/util-misc.js?v=2.32.476"></script>
-<script src="./js/diag.js?v=2.32.476"></script>
-<script src="./js/shell.js?v=2.32.476"></script>
-<script src="./js/structure.js?v=2.32.476"></script>
-<script src="./js/analytics.js?v=2.32.476"></script>
-<script src="./js/payments.js?v=2.32.476"></script>
-<script src="./js/income.js?v=2.32.476"></script>
-<script src="./js/sheets.js?v=2.32.476"></script>
+<script src="./js/util-format.js?v=2.32.477"></script>
+<script src="./js/util-date.js?v=2.32.477"></script>
+<script src="./js/util-safe.js?v=2.32.477"></script>
+<script src="./js/util-misc.js?v=2.32.477"></script>
+<script src="./js/diag.js?v=2.32.477"></script>
+<script src="./js/shell.js?v=2.32.477"></script>
+<script src="./js/structure.js?v=2.32.477"></script>
+<script src="./js/analytics.js?v=2.32.477"></script>
+<script src="./js/payments.js?v=2.32.477"></script>
+<script src="./js/income.js?v=2.32.477"></script>
+<script src="./js/sheets.js?v=2.32.477"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.476';
+const APP_VERSION = '2.32.477';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -22641,6 +22641,7 @@ function kbStMs(a, b){ const s = globalThis.__kbSt; return (s && typeof s[a] ===
 function kbStSnapMs(s, a, b){ return (s && typeof s[a] === 'number' && typeof s[b] === 'number') ? Math.round((s[a] - s[b]) * 10) / 10 : null; }
 let sheetAnimSeen = {};
 let cardLayerReleaseTimer = null;
+let kbLastFocusoutPerf = -1e9; // Rev 2.32.477 (SHEET-MOTION-2, A)
 function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
   const startedAt = performance.now();
   let lastT = startedAt;
@@ -22657,6 +22658,9 @@ function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
   const pageTopStart = kbPageTop(); // Rev 2.32.310 (KB-FINAL, A)
   const samplesH = []; // Rev 2.32.269 (KB-15, C): для центрованих форм (.app-modal): [мс, висота форми, поточний max-height] покадрово до кінця ВСІХ переходів (факти для доскоку з KB-14 A)
   const isModalSheet = !!(drawerEl.classList && drawerEl.classList.contains('app-modal'));
+  const samplesGap = []; // Rev 2.32.477 (SHEET-MOTION-2, A): [мс, що намальовано на 4 пт під низом шторки (0 шторка, 1 таб-бар, 2 підложка, 3 інше — список), відстань до верху клавіатури]; лише запис
+  let firstTickMs = null, payOp = null, payBg = null;
+  const foPerf = (typeof kbLastFocusoutPerf === 'number') ? kbLastFocusoutPerf : -1e9, sinceFocusoutMs = (phase === 'close' && startedAt - foPerf < 2000) ? Math.round(startedAt - foPerf) : undefined;
   const samplesBtn = []; // Rev 2.32.472 (OCH-BTN, A): для закриття: [мс, верх ряду кнопок, верх «Видалити …»] щокадру; лише запис
   const samplesScroll = [], samplesVisTop = []; // Rev 2.32.470 (SHEET-DIAG, A): для закриття: пари [мс, scrollTop листа] і [мс, видимий верх з clip-path]; лише запис
   const samplesExt = []; // Rev 2.32.265 (KB-12): для закриття: [мс, scrollTop листа, верх таб-бару, верх підложки, прозорість підложки ×100] щокадру — для розбору смикання при закритті
@@ -22686,7 +22690,8 @@ function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
       firstFrameMs: firstFrameMs, firstAnimMs: firstAnimMs, pageTopStart: pageTopStart, pageTopEnd: kbPageTop(),
       stCapMs: kbStSnapMs(stSnap, 'tCap1', 'tCap0'), stPipeMs: kbStSnapMs(stSnap, 'tPipe1', 'tCap1'), stRestMs: kbStSnapMs(stSnap, 'tEnd', 'tPipe1'), stTotalMs: kbStSnapMs(stSnap, 'tEnd', 't0'),
       samplesExt: phase === 'close' ? downsampleSheetAnimPairs(samplesExt, 30) : undefined,
-      samplesBtn: phase === 'close' && samplesBtn.length ? downsampleSheetAnimPairs(samplesBtn, 30) : undefined, // Rev 2.32.472 (OCH-BTN, A)
+      samplesBtn: samplesBtn.length ? downsampleSheetAnimPairs(samplesBtn, 30) : undefined, // Rev 2.32.472 (OCH-BTN, A); з 2.32.477 і для відкриття
+      samplesGap: samplesGap.length ? downsampleSheetAnimPairs(samplesGap, 30) : undefined, firstTickMs: firstTickMs, sinceFocusoutMs: sinceFocusoutMs, payOp: payOp, payBg: payBg, // Rev 2.32.477 (SHEET-MOTION-2, A)
       samplesScroll: phase === 'close' && samplesScroll.length ? downsampleSheetAnimPairs(samplesScroll, 30) : undefined, samplesVisTop: phase === 'close' && samplesVisTop.length ? downsampleSheetAnimPairs(samplesVisTop, 30) : undefined, // Rev 2.32.470 (SHEET-DIAG, A)
       samplesH: isModalSheet ? downsampleSheetAnimPairs(samplesH, 40) : undefined,
       drawerHeightRest: typeof drawerHeightRest === 'number' ? Math.round(drawerHeightRest) : null,
@@ -22750,6 +22755,13 @@ function startSheetAnimSampler(drawerEl, phase, drawerHeightRest, onDone){
     { const hh = drawerEl.getBoundingClientRect().height; if(prevH !== null && Math.abs(hh - prevH) > hJumpMax) hJumpMax = Math.abs(hh - prevH); prevH = hh; }
     samples.push([Math.round(now - startedAt), bottom]);
     if(isModalSheet){ try{ const mh = parseFloat(getComputedStyle(drawerEl).maxHeight); samplesH.push([Math.round(now - startedAt), drawerEl.offsetHeight, isFinite(mh) ? Math.round(mh) : 0]); }catch(e){} }
+    if(firstTickMs === null) firstTickMs = Math.round(now - startedAt); // Rev 2.32.477 (SHEET-MOTION-2, A): затримка першого кадру після старту семплера
+    try{ // Rev 2.32.477 (SHEET-MOTION-2, A): що намальовано під низом шторки (elementFromPoint) і відстань до верху клавіатури; для відкриття ще й кнопки
+      const vv = window.visualViewport, kbTop = vv ? Math.round(vv.height + vv.offsetTop) : null, py = bottom + 4;
+      if(py > 0 && py < window.innerHeight){ const el = document.elementFromPoint(Math.round(window.innerWidth / 2), py), code = !el ? 3 : (drawerEl.contains(el) ? 0 : (el.closest && el.closest('nav.tabbar') ? 1 : (el.closest && el.closest('.drawer-backdrop') ? 2 : 3))); samplesGap.push([Math.round(now - startedAt), code, kbTop === null ? null : kbTop - bottom]); }
+      if(phase !== 'close'){ const ab = drawerEl.querySelector('.och-actions, .mono-detail-actions, .sf-actions, .cdd-actions'), db = drawerEl.querySelector('.cdd-delete-link, #idd-delete'); samplesBtn.push([Math.round(now - startedAt), ab ? Math.round(ab.getBoundingClientRect().top) : null, db && db.offsetParent !== null ? Math.round(db.getBoundingClientRect().top) : null]); }
+      if(payOp === null){ const pb = drawerEl.querySelector('.och-actions button:last-of-type, .och-actions .btn-primary'); if(pb){ const cs = getComputedStyle(pb); payOp = Math.round(Number(cs.opacity) * 100); payBg = String(cs.backgroundColor || '').slice(0, 30); } }
+    }catch(e){}
     if(phase === 'close'){
       try{
         const tb = document.querySelector('nav.tabbar'), bd = document.querySelector('.drawer-backdrop.open') || (drawerEl.id ? document.getElementById(drawerEl.id.replace(/-drawer$/, '-backdrop')) : null);
@@ -24215,7 +24227,7 @@ document.addEventListener('focusout', function(e){
   // Tab/Enter між полями (нова real-focus подія приходить у ТОМУ Ж тіку,
   // що й focusout — скасовує цей таймаут нижче, до того як він встигне
   // спрацювати).
-  kbLastFocusoutAt = Date.now();
+  kbLastFocusoutAt = Date.now(); kbLastFocusoutPerf = performance.now(); // Rev 2.32.477 (SHEET-MOTION-2, A): мітка для sinceFocusoutMs
   // Rev 2.23.15 (6D.184): вікно повторного фокусу 60мс (було 40) — перемикання
   // між полями (focusout→focusin) у межах 60мс не знімає/повертає kb-open/kb-sheet;
   // таббар усе одно ≤100мс (T1).

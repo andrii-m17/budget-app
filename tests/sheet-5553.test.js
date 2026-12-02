@@ -23,7 +23,7 @@ test('SHEET-DIAG: тип sheet-scroll дозволений, подію пише 
 test('SHEET-DIAG: sheet-open/close/anim отримують видимий верх і прокрутку; kb-geometry теж; sheet-anim (close) — пари [мс, scrollTop] і [мс, видимий верх]', () => {
   assert.ok(/\/\^sheet-\(open\|close\|anim\)\$\/\.test\(type\) \? sheetScrollDiag\(openDrawer\)/.test(DIAG));
   assert.ok(/drawerVisTop: sheetVisTop\(d\), bodyScrollTop/.test(DIAG));
-  assert.ok(/samplesScroll\.push\(\[/.test(INDEX) && /samplesVisTop\.push\(\[/.test(INDEX) && /samplesBtn\.push\(\[/.test(INDEX) && /samplesBtn: phase === 'close'/.test(INDEX) && /samplesScroll: phase === 'close'/.test(INDEX));
+  assert.ok(/samplesScroll\.push\(\[/.test(INDEX) && /samplesVisTop\.push\(\[/.test(INDEX) && /samplesBtn\.push\(\[/.test(INDEX) && /samplesBtn: samplesBtn\.length/.test(INDEX) && /samplesScroll: phase === 'close'/.test(INDEX));
 });
 test('SHEET-DIAG: видимий верх додає верхній inset clip-path до top розмітки (чиста логіка хелпера)', () => {
   const vm = require('node:vm');
@@ -82,4 +82,17 @@ test('OCH-BTN: kbFlipScroll гасить зсув закріпленого ря�
   assert.match(H, /const exOwn = exEls\.map\(/);
   assert.match(H, /let exSnap = \[\], exSnapTop = \[\];/);
   assert.match(H, /duration: 160, easing: 'ease-out'/);
+});
+
+// Rev 2.32.477 (SHEET-MOTION-2, A): діагностика намальованого кадру: що під низом шторки, затримки, «Оплатити»; ключі в обох білих списках.
+test('SHEET-MOTION-2 A: samplesGap (elementFromPoint), firstTickMs, sinceFocusoutMs, payOp/payBg; ключі дозволені, samplesBtn і для відкриття', () => {
+  const D = fs.readFileSync(path.join(__dirname, '..', 'js', 'diag.js'), 'utf8');
+  assert.match(INDEX, /samplesGap\.push\(\[/);
+  assert.match(INDEX, /document\.elementFromPoint\(/);
+  assert.match(INDEX, /kbLastFocusoutPerf = performance\.now\(\)/);
+  assert.match(INDEX, /if\(phase !== 'close'\)\{ const ab = /);
+  for (const k of ['samplesGap', 'firstTickMs', 'sinceFocusoutMs', 'payOp', 'payBg']) {
+    assert.ok(D.indexOf("'" + k + "'") !== D.lastIndexOf("'" + k + "'"), k + ' у DEBUG_EVENT_ALLOWLIST і REC_ALLOWED_KEYS');
+    assert.ok(new RegExp(k + ':').test(INDEX), k + ' пишеться у sheet-anim');
+  }
 });
