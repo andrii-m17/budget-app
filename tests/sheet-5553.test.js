@@ -96,3 +96,13 @@ test('SHEET-MOTION-2 A: samplesGap (elementFromPoint), firstTickMs, sinceFocusou
     assert.ok(new RegExp(k + ':').test(INDEX), k + ' пишеться у sheet-anim');
   }
 });
+
+// Rev 2.32.479 (SHEET-MOTION-2 D, C): охорона змін D — кадровий рівень перевіряє e2e S8
+test('D: kbMeasureNatural міряє без fold-hold і повертає його (finally); анімація шторки в foldMotion лише при D >= 2', () => {
+  const m = INDEX.match(/function kbMeasureNatural\(el\)\{[\s\S]*?\n\}/);
+  assert.ok(m, 'kbMeasureNatural є');
+  const b = m[0];
+  assert.ok(b.indexOf("querySelectorAll('.fold-hold')") > -1 && b.indexOf("classList.remove('fold-hold')") > -1, 'fold-hold знімається на час виміру');
+  assert.ok(/finally\s*\{[^}]*classList\.add\('fold-hold'\)/.test(b), 'fold-hold повертається у finally');
+  assert.ok(/if\(D >= 2\) anims\.push\(drawer\.animate\(/.test(INDEX), 'анімація шторки лише при D >= 2');
+});

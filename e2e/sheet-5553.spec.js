@@ -140,3 +140,35 @@ test('S7. ОЧ, закриття клавіатури: стрибок кнопо
   expect(soft(stD), '«Видалити»: доїзд після зупинки шторки не одним кроком: ' + stD.map(Math.round)).toBe(true);
   await ctx.close();
 });
+
+// Rev 2.32.479 (SHEET-MOTION-2 D, C): згортання блоку («Договір») і закриття клавіатури майже одночасно (запис MT-1202-5219, ≈ 46 с): висота «до» бралась із розкладкою, що ще тримає згортання (fold-hold), тож шторка росла до 625, а наприкінці згортання стрибала на висоту блоку (видимий верх 119 → 242 за кадр).
+test('S8. ОЧ: згортання «Договору» + закриття клавіатури через 100 мс: видимий верх без стрибка за кадр і лише вниз', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  await page.evaluate(() => iddFoldSet('idd-cond-btn', false)); await page.waitForTimeout(600);
+  const bb = await page.locator('#idd-initial').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1000);
+  await page.evaluate(() => { const d = document.getElementById('installment-drawer'); window.__r = { rows: [], stop: false };
+    (function loop() { if (window.__r.stop) return; requestAnimationFrame(() => { const r = d.getBoundingClientRect(), m = /inset\(\s*([\d.]+)px/.exec(getComputedStyle(d).clipPath || ''); window.__r.rows.push(r.top + (m ? +m[1] : 0)); loop(); }); })(); });
+  await page.evaluate(() => { iddToggleFold('idd-contract-btn'); setTimeout(() => { document.activeElement && document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 100); });
+  await page.waitForTimeout(1000);
+  const vis = await page.evaluate(() => { window.__r.stop = true; return window.__r.rows; });
+  let maxStep = 0, maxUp = 0;
+  for (let i = 1; i < vis.length; i++) { maxStep = Math.max(maxStep, Math.abs(vis[i] - vis[i - 1])); maxUp = Math.max(maxUp, vis[i - 1] - vis[i]); }
+  expect(maxStep, 'найбільший крок видимого верху за кадр (до виправлення +123 наприкінці)').toBeLessThanOrEqual(45);
+  expect(maxUp, 'видимий верх не їде вгору (перший кадр дає ≤ 4 пт — зростання висоти шторки до кінцевої)').toBeLessThanOrEqual(5);
+  await ctx.close();
+});
+
+// S9 (F): тап по заголовку блоку не знімає фокус із поля й не ховає клавіатуру.
+test('S9. тап по заголовку сусіднього блоку («Умови») з курсором у полі «Договору»: фокус лишається в полі', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(300);
+  expect(await page.evaluate(() => document.activeElement && document.activeElement.id)).toBe('iddfielda1');
+  await page.evaluate(() => document.getElementById('idd-cond-btn').scrollIntoView({ block: 'center' })); await page.waitForTimeout(300);
+  const hb = await page.locator('#idd-cond-btn').boundingBox();
+  expect(await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest('#idd-cond-btn')); }, [hb.x + hb.width / 2, hb.y + hb.height / 2]), 'тап потрапляє в заголовок «Умови»').toBe(true); await page.touchscreen.tap(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => document.activeElement && document.activeElement.id), 'фокус лишився в полі «Назва»').toBe('iddfielda1');
+  await ctx.close();
+});

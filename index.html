@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.478">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.478"><link rel="stylesheet" href="./css/app.css?v=2.32.478"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.479">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.479"><link rel="stylesheet" href="./css/app.css?v=2.32.479"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.478"></script>
-<script src="./js/util-date.js?v=2.32.478"></script>
-<script src="./js/util-safe.js?v=2.32.478"></script>
-<script src="./js/util-misc.js?v=2.32.478"></script>
-<script src="./js/diag.js?v=2.32.478"></script>
-<script src="./js/shell.js?v=2.32.478"></script>
-<script src="./js/structure.js?v=2.32.478"></script>
-<script src="./js/analytics.js?v=2.32.478"></script>
-<script src="./js/payments.js?v=2.32.478"></script>
-<script src="./js/income.js?v=2.32.478"></script>
-<script src="./js/sheets.js?v=2.32.478"></script>
+<script src="./js/util-format.js?v=2.32.479"></script>
+<script src="./js/util-date.js?v=2.32.479"></script>
+<script src="./js/util-safe.js?v=2.32.479"></script>
+<script src="./js/util-misc.js?v=2.32.479"></script>
+<script src="./js/diag.js?v=2.32.479"></script>
+<script src="./js/shell.js?v=2.32.479"></script>
+<script src="./js/structure.js?v=2.32.479"></script>
+<script src="./js/analytics.js?v=2.32.479"></script>
+<script src="./js/payments.js?v=2.32.479"></script>
+<script src="./js/income.js?v=2.32.479"></script>
+<script src="./js/sheets.js?v=2.32.479"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.478';
+const APP_VERSION = '2.32.479';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -12956,7 +12956,7 @@ function foldMotion(head, open, set){
     const s0 = open ? D : 0, s1 = open ? 0 : D, ease = 'cubic-bezier(0.35, 0.45, 0.5, 0.95)';
     const clip = function(s){ return 'inset(0px 0px ' + s + 'px 0px round 0px 0px ' + R + 'px ' + R + 'px)'; };
     const opt = { duration: FOLD_MS, easing: ease, fill: 'both' };
-    anims.push(drawer.animate([{ translate: '0px ' + s0 + 'px', clipPath: clip(s0) }, { translate: '0px ' + s1 + 'px', clipPath: clip(s1) }], opt));
+    if(D >= 2) anims.push(drawer.animate([{ translate: '0px ' + s0 + 'px', clipPath: clip(s0) }, { translate: '0px ' + s1 + 'px', clipPath: clip(s1) }], opt)); // Rev 2.32.479 (SHEET-MOTION-2 D, C): при D < 2 (шторка стиснута клавіатурою: висота не змінюється) анімація шторки порожня, але перекривала clip-path росту при закритті клавіатури (дві анімації однієї властивості не складаються)
     // Rev 2.32.467 (FOLD-JITTER): FLIP за виміряними положеннями: екранна позиція = розмітка + translate шторки + власний translate; на початку вона дорівнює старій (open) / наприкінці новій (close). Без клавіатури це рівно −D (як було); з клавіатурою — −B, а для sticky-ряду кнопок — його справжній зсув
     below.forEach(function(el, i){
       const ds = oldTops[i] - newTops[i];
@@ -23527,8 +23527,11 @@ function kbMotionVar(name, value){ document.documentElement.style.setProperty(na
 function kbMeasureNatural(el){
   try{
     const prev = el.style.maxHeight, st = el.scrollTop;
+    const held = el.querySelectorAll ? Array.prototype.slice.call(el.querySelectorAll('.fold-hold')) : []; // Rev 2.32.479 (SHEET-MOTION-2 D, C): блок, що ще згортається (fold-hold тримає розкладку розгорнутою до кінця руху), міряємо вже згорнутим: інакше шторка росла до висоти з блоком і наприкінці згортання стрибала на його висоту
+    held.forEach(function(h){ h.classList.remove('fold-hold'); });
     el.style.maxHeight = 'none';
-    const hgt = el.offsetHeight;
+    let hgt;
+    try{ hgt = el.offsetHeight; } finally { held.forEach(function(h){ h.classList.add('fold-hold'); }); }
     el.style.maxHeight = prev;
     if(el.scrollTop !== st) el.scrollTop = st;
     return hgt;
