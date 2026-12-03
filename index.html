@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.494">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.494"><link rel="stylesheet" href="./css/app.css?v=2.32.494"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.495">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.495"><link rel="stylesheet" href="./css/app.css?v=2.32.495"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.494</div>
+  <div class="version-footer">Money Tree · Rev 2.32.495</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.494"></script>
-<script src="./js/util-date.js?v=2.32.494"></script>
-<script src="./js/util-safe.js?v=2.32.494"></script>
-<script src="./js/util-misc.js?v=2.32.494"></script>
-<script src="./js/diag.js?v=2.32.494"></script>
-<script src="./js/shell.js?v=2.32.494"></script>
-<script src="./js/structure.js?v=2.32.494"></script>
-<script src="./js/analytics.js?v=2.32.494"></script>
-<script src="./js/payments.js?v=2.32.494"></script>
-<script src="./js/income.js?v=2.32.494"></script>
-<script src="./js/sheets.js?v=2.32.494"></script>
+<script src="./js/util-format.js?v=2.32.495"></script>
+<script src="./js/util-date.js?v=2.32.495"></script>
+<script src="./js/util-safe.js?v=2.32.495"></script>
+<script src="./js/util-misc.js?v=2.32.495"></script>
+<script src="./js/diag.js?v=2.32.495"></script>
+<script src="./js/shell.js?v=2.32.495"></script>
+<script src="./js/structure.js?v=2.32.495"></script>
+<script src="./js/analytics.js?v=2.32.495"></script>
+<script src="./js/payments.js?v=2.32.495"></script>
+<script src="./js/income.js?v=2.32.495"></script>
+<script src="./js/sheets.js?v=2.32.495"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.494';
+const APP_VERSION = '2.32.495';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23318,7 +23318,8 @@ const KB_MOTION_EASING = 'cubic-bezier(' + KB_MOTION_CURVE.join(', ') + ')';
 const KB_CLOSE_CURVE = [0.25, 0.1, 0.25, 1];
 const KB_CLOSE_EASING = 'cubic-bezier(' + KB_CLOSE_CURVE.join(', ') + ')';
 // Rev 2.32.494 (KB-CLOSE-PHASE2, C): відео iPhone 2.32.493: крива клавіатури збігається, але відлік шторки випереджає клавіатуру на ≈ 1 кадр (перший кадр руху клавіатури шторка ще стоїть, у другому одразу 34 % шляху = 43 пт; кроки 0 → 43 → 18 → 17 → 13). Усі анімації закриття (підйом, ряд кнопок, FLIP вмісту; старий шлях і v2) стартують із затримкою KB_CLOSE_DELAY мс і тримають початкове положення (fill both/backwards) на її час; відкриття не змінено. Кінець руху = 250 + 17 мс, стеля finishExit 320 мс більша.
-const KB_CLOSE_DELAY = 17;
+// Rev 2.32.495 (KB-CLOSE-PHASE3, C): відео 2.32.494 (3 закриття): фаза шторки збігається з клавіатурою, але сторінка отримує втрату фокусу й малює перший кадр на 2-му або 3-му кадрі руху клавіатури (щоразу випадково, платформа); коли на 3-му, шторка надолужувала 24–32 % шляху одним кроком (кнопки до 54 %). Затримка 17 → 33 мс (≈ 2 кадри): без надолужування, у найгіршому разі перший крок ≈ 16 %. Кінець руху 250 + 33 = 283 мс < стелі finishExit 320 мс.
+const KB_CLOSE_DELAY = 33;
 let kbLiftAnim = null;
 let kbLiftObj = null;
 let kbLiftActive = false;
