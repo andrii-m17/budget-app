@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.484">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.484"><link rel="stylesheet" href="./css/app.css?v=2.32.484"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.485">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.485"><link rel="stylesheet" href="./css/app.css?v=2.32.485"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.484</div>
+  <div class="version-footer">Money Tree · Rev 2.32.485</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.484"></script>
-<script src="./js/util-date.js?v=2.32.484"></script>
-<script src="./js/util-safe.js?v=2.32.484"></script>
-<script src="./js/util-misc.js?v=2.32.484"></script>
-<script src="./js/diag.js?v=2.32.484"></script>
-<script src="./js/shell.js?v=2.32.484"></script>
-<script src="./js/structure.js?v=2.32.484"></script>
-<script src="./js/analytics.js?v=2.32.484"></script>
-<script src="./js/payments.js?v=2.32.484"></script>
-<script src="./js/income.js?v=2.32.484"></script>
-<script src="./js/sheets.js?v=2.32.484"></script>
+<script src="./js/util-format.js?v=2.32.485"></script>
+<script src="./js/util-date.js?v=2.32.485"></script>
+<script src="./js/util-safe.js?v=2.32.485"></script>
+<script src="./js/util-misc.js?v=2.32.485"></script>
+<script src="./js/diag.js?v=2.32.485"></script>
+<script src="./js/shell.js?v=2.32.485"></script>
+<script src="./js/structure.js?v=2.32.485"></script>
+<script src="./js/analytics.js?v=2.32.485"></script>
+<script src="./js/payments.js?v=2.32.485"></script>
+<script src="./js/income.js?v=2.32.485"></script>
+<script src="./js/sheets.js?v=2.32.485"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.484';
+const APP_VERSION = '2.32.485';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23538,6 +23538,30 @@ function kbMeasureNatural(el){
     return hgt;
   }catch(e){ return 0; }
 }
+// Rev 2.32.485 (KB-CLOSE-END, C): звіт MT-1203-1500 (9 закриттів довгої ОЧ): анімація закриття вела верх шторки до 127, а в спокої шторка стоїть на 137: ціль (653) бралася з kbMeasureNatural під html.kb-sheet і з обчисленого max-height зонда, а справжня висота в спокої 643, тож у кожному закритті рух закінчувався ривком на 10 пт. Тепер «Last» міряється зі справжнього кінцевого стану: на мить знімаємо kb-sheet (і kb-sheet-closing), читаємо offsetHeight самої шторки (вона сама дає min(натуральна, її справжня стеля); fold-hold знято, як у kbMeasureNatural), повертаємо класи. Усе в одному завданні без малювання; сама шторка на час вимірювання без переходу (style.transition = 'none'). Глобальне вимкнення переходів (службовий елемент стилю на всі елементи) пробували: воно скасовувало переходи, що вже йдуть, і давало кадр без ефекту анімацій на старті (S2 падав у ≈ 40 % прогонів), тому лише шторка. Ризик: два примусові перерахунки на закритті (≈ 1–3 мс); інші елементи з переходами від kb-sheet (таббар) в обох станах мають однакові значення; пункт «спільний startTime» (pause + startTime у rAF) свідомо не зроблено: у WebKit перший кадр після startTime показує кінцевий стан без ефекту (виміряно), без паузи анімація, що вже стартувала, відкочується назад.
+function kbMeasureRest(el){
+  const root = document.documentElement, had = ['kb-sheet', 'kb-sheet-closing'].filter(function(c){ return root.classList.contains(c); });
+  const held = el.querySelectorAll ? Array.prototype.slice.call(el.querySelectorAll('.fold-hold')) : [];
+  const st = el.scrollTop, prevMax = el.style.maxHeight, killer = document.createElement('style');
+  killer.textContent = '*,*::before,*::after{transition:none !important}';
+  let hgt = 0;
+  try{
+    el.style.transition = 'none';
+    held.forEach(function(h){ h.classList.remove('fold-hold'); });
+    el.style.maxHeight = '';
+    had.forEach(function(c){ root.classList.remove(c); });
+    hgt = el.offsetHeight;
+  }catch(e){ hgt = 0; }
+  finally{
+    had.forEach(function(c){ root.classList.add(c); });
+    held.forEach(function(h){ h.classList.add('fold-hold'); });
+    el.style.maxHeight = prevMax;
+    try{ void el.offsetHeight; }catch(e){}
+    el.style.transition = '';
+    if(el.scrollTop !== st) el.scrollTop = st;
+  }
+  return hgt;
+}
 // Rev 2.32.465 (KB-MAXH, B): стеля висоти шторки в спокої (без клавіатури): обчислений max-height невідкритого .drawer-зонда в <html> (поза body.kb-open, тож --drawer-bottom-base спокійний; правило .drawer: 74vh або calc для ландшафту). Висота шторки після закриття = min(натуральна, стеля).
 function kbRestMaxHeight(){
   try{
@@ -23906,7 +23930,7 @@ function exitKbSheet(removeKbOpen){
   let grewAtClose = false;
   if(drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer')){
     try{
-      const capRest = kbRestMaxHeight(), N = Math.min(kbMeasureNatural(drawerEl), capRest > 0 ? capRest : Infinity), hClamp = drawerEl.getBoundingClientRect().height; // N: висота в спокої = min(натуральна, стеля без клавіатури)
+      const capRest = kbRestMaxHeight(), restH = kbMeasureRest(drawerEl), N = restH > 0 ? restH : Math.min(kbMeasureNatural(drawerEl), capRest > 0 ? capRest : Infinity), hClamp = drawerEl.getBoundingClientRect().height; // N: висота в спокої = min(натуральна, стеля без клавіатури)
       if(N > 0) naturalHeightAtClose = N; // свіжа натуральна замість знімка з відкриття (і для малих різниць нижче)
       if(N > 0 && N - hClamp >= 12 && typeof drawerEl.animate === 'function'){ // менше 12 пт — крок невидимий, звичайний шлях (анімація clip-path на 2 кадри відтягує старт руху закриття, тест 54)
         kbFlipScroll(drawerEl, function(){ kbMotionVar('--sheet-max-h', N + 'px'); drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, { D: N - hClamp, drawer: drawerEl, extras: true });

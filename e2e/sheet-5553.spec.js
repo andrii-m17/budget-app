@@ -211,3 +211,21 @@ test('S13. закриття клавіатури в ОЧ: усі анімаці�
   expect(Math.abs(c.bottom0 - c.before), 'стан одразу після виходу (перший намальований кадр): низ шторки = низ до закриття').toBeLessThanOrEqual(1);
   await ctx.close();
 });
+
+// Rev 2.32.485 (KB-CLOSE-END, C): MT-1203-1500: ціль анімації закриття (653) була на 10 пт вищою за справжню висоту в спокої (643): ривок униз наприкінці кожного закриття. У моку: стеля в спокої нижча на 10 пт, ніж бачить зонд kbRestMaxHeight (`.drawer` без id): стара ціль (з зонда й kb-розкладки) розходиться зі спокоєм.
+test('S14. закриття клавіатури: кінець анімації = положення спокою (ціль міряється зі справжнього кінцевого стану)', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  await page.addStyleTag({ content: 'html:not(.kb-sheet) #installment-drawer.open{ max-height:614px !important; }' });
+  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { const d = document.getElementById('installment-drawer'), h = document.documentElement; window.__e = { rows: [], stop: false };
+    (function loop() { if (window.__e.stop) return; requestAnimationFrame(() => { const r = d.getBoundingClientRect(); window.__e.rows.push({ top: r.top, bottom: r.bottom, kb: h.classList.contains('kb-sheet') }); loop(); }); })(); });
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(1200);
+  const rows = await page.evaluate(() => { window.__e.stop = true; return window.__e.rows; });
+  const last = rows[rows.length - 1], lastKb = [...rows].reverse().find(r => r.kb);
+  expect(last.top - lastKb.top, 'останній кадр руху (kb-sheet ще є) = положення спокою: ' + JSON.stringify({ lastKb, last })).toBeGreaterThanOrEqual(-1);
+  expect(Math.abs(last.top - lastKb.top), 'без ривка наприкінці').toBeLessThanOrEqual(1);
+  await ctx.close();
+});
