@@ -70,22 +70,26 @@ test('3. v2: закриття з навантаженням головного �
   await ctx.close();
 });
 
-// KB-V2-REST (Rev 2.32.496): кінець закриття = справжній спокій: поля, ряд кнопок і «Видалити» не зсуваються в кадрі finishExit
-test('4. v2: у кадрі finishExit вміст, ряд кнопок і «Видалити ОЧ» не зсуваються (≤ 0,5 px)', async ({ browser }) => {
-  test.setTimeout(90000);
-  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
-  await page.evaluate(() => {
-    const all = Array.from(document.querySelectorAll('#installment-drawer *')).filter(e => e.getBoundingClientRect().height > 0); window.__all = all; const snap = () => all.map(e => e.getBoundingClientRect().top);
-    const sels = ['#idd-initial', '#idd-term', '#installment-drawer .och-actions', '#idd-delete'];
-    window.__rest = { rows: [], stop: false };
-    (function tick() { if (window.__rest.stop) return; const root = document.documentElement; window.__rest.rows.push({ snap: snap(), ks: root.classList.contains('kb-sheet'), y: sels.map(s => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top : null; }) }); requestAnimationFrame(tick); })();
+// KB-V2-REST (Rev 2.32.496) + KB-V2-BAR (Rev 2.32.497): кінець закриття = справжній спокій: прямокутники (left, top, width, height) полів, ряду кнопок, обох кнопок і «Видалити» не змінюються після зупинки шторки
+const KINDS = {
+  inst: { name: 'ОЧ', open: openInst, field: '#idd-pay', sels: ['#idd-initial', '#idd-term', '#installment-drawer .och-actions', '#installment-drawer .och-actions > button:nth-of-type(1)', '#installment-drawer .och-actions > button:nth-of-type(2)', '#idd-delete'] },
+  card: { name: 'картка', open: async (page) => { await page.evaluate(() => { switchTab('accounting'); switchAccountingTab('debts'); openCardDebtEditor(0); }); await page.waitForTimeout(900); }, field: '#cdd-balance', sels: ['#cdd-balance', '#card-debt-drawer .cdd-actions', '#card-debt-drawer .cdd-actions > button:nth-of-type(1)', '#card-debt-drawer .cdd-actions > button:nth-of-type(2)'] },
+};
+for (const kind of ['inst', 'card']) {
+  test('4. v2 (' + KINDS[kind].name + '): після зупинки закриття прямокутники полів, ряду кнопок і «Видалити» не змінюються (≤ 0,5 px)', async ({ browser }) => {
+    test.setTimeout(90000);
+    const K = KINDS[kind];
+    const { ctx, page } = await boot(browser, true); await K.open(page); await kbOpen(page, K.field);
+    await page.evaluate((sels) => {
+      window.__rest = { rows: [], stop: false };
+      (function tick() { if (window.__rest.stop) return; window.__rest.rows.push({ ks: document.documentElement.classList.contains('kb-sheet'), r: sels.map(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return b.height > 0 ? [b.left, b.top, b.width, b.height] : null; }) }); requestAnimationFrame(tick); })();
+    }, K.sels);
+    await kbClose(page); await page.waitForTimeout(1200);
+    const rows = await page.evaluate(() => { window.__rest.stop = true; return window.__rest.rows; });
+    let last = -1; rows.forEach((r, i) => { if (r.ks) last = i; });
+    expect(last).toBeGreaterThan(2);
+    const base = rows[last].r;
+    for (let f = last + 1; f < rows.length; f++) rows[f].r.forEach((v, i) => { if (base[i] && v) v.forEach((n, k) => expect(Math.abs(n - base[i][k]), K.sels[i] + ' кадр +' + (f - last) + ' [left,top,width,height][' + k + ']: ' + base[i][k] + ' → ' + n).toBeLessThanOrEqual(0.5)); });
+    await ctx.close();
   });
-  await kbClose(page); await page.waitForTimeout(1200);
-  const rows = await page.evaluate(() => { window.__rest.stop = true; return window.__rest.rows; });
-  let last = -1; rows.forEach((r, i) => { if (r.ks) last = i; });
-  expect(last).toBeGreaterThan(2);
-  if (process.env.SM3_DBG) { const names = await page.evaluate(() => window.__all.map(e => (e.id ? '#' + e.id : '') + '.' + (e.className && e.className.baseVal === undefined ? String(e.className).split(' ').join('.') : '') + ' <' + e.tagName.toLowerCase() + '>')); const a = rows[last].snap, b = rows[Math.min(rows.length - 1, last + 3)].snap; const out = []; a.forEach((v, i) => { if (Math.abs(b[i] - v) > 0.5) out.push(names[i].slice(0, 60) + ' ' + v.toFixed(1) + '→' + b[i].toFixed(1)); }); console.log('DBG', out.slice(0, 14).join(' | ')); }
-  const before = rows[last].y, after = rows[Math.min(rows.length - 1, last + 3)].y;
-  before.forEach((v, i) => { if (v != null && after[i] != null) expect(Math.abs(after[i] - v), 'елемент ' + i + ': ' + v + ' → ' + after[i]).toBeLessThanOrEqual(0.5); });
-  await ctx.close();
-});
+}
