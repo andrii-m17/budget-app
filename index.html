@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.488">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.488"><link rel="stylesheet" href="./css/app.css?v=2.32.488"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.489">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.489"><link rel="stylesheet" href="./css/app.css?v=2.32.489"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.488</div>
+  <div class="version-footer">Money Tree · Rev 2.32.489</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.488"></script>
-<script src="./js/util-date.js?v=2.32.488"></script>
-<script src="./js/util-safe.js?v=2.32.488"></script>
-<script src="./js/util-misc.js?v=2.32.488"></script>
-<script src="./js/diag.js?v=2.32.488"></script>
-<script src="./js/shell.js?v=2.32.488"></script>
-<script src="./js/structure.js?v=2.32.488"></script>
-<script src="./js/analytics.js?v=2.32.488"></script>
-<script src="./js/payments.js?v=2.32.488"></script>
-<script src="./js/income.js?v=2.32.488"></script>
-<script src="./js/sheets.js?v=2.32.488"></script>
+<script src="./js/util-format.js?v=2.32.489"></script>
+<script src="./js/util-date.js?v=2.32.489"></script>
+<script src="./js/util-safe.js?v=2.32.489"></script>
+<script src="./js/util-misc.js?v=2.32.489"></script>
+<script src="./js/diag.js?v=2.32.489"></script>
+<script src="./js/shell.js?v=2.32.489"></script>
+<script src="./js/structure.js?v=2.32.489"></script>
+<script src="./js/analytics.js?v=2.32.489"></script>
+<script src="./js/payments.js?v=2.32.489"></script>
+<script src="./js/income.js?v=2.32.489"></script>
+<script src="./js/sheets.js?v=2.32.489"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.488';
+const APP_VERSION = '2.32.489';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23323,11 +23323,16 @@ function kbLiftFinish(){
   document.documentElement.classList.remove('kb-lift-js');
   if(!kbScrollAnimActive){ const w = kbScrollWaiters; kbScrollWaiters = []; w.forEach(function(f){ try{ f(); }catch(e){} }); }
 }
-function kbLiftStop(){
+// Rev 2.32.489 (KB-CLOSE-PHASE, C): звіт MT-1203-3581 (2.32.488): від focusout до першого кадру 40–48 мс, з них ≈ 18 мс — запуск анімацій: зміни на корені (--sheet-lift, --sheet-lift-target, --sheet-max-h, класи kb-lift-js / kb-sheet-moving / kb-sheet-closing, body.kb-open) разом перераховують стиль усього документа. На старті закриття корінь не чіпаємо: ці записи складаються в kbCloseRootQ і виконуються одним пакетом ПІСЛЯ першого кадру (kbCloseRootFlush); kbPhaseT0 — момент focusout: усі анімації закриття стартують у фазі з клавіатурою (startTime), а не на момент створення.
+let kbCloseRootQ = [], kbCloseTabQ = [], kbPhaseT0 = null;
+// Рання черга (таббар: kb-sheet-closing, body.kb-open) — після першого кадру; пізня (kbCloseRootQ: змінні й класи кореня, що чіпають анімації) — лише наприкінці руху: будь-яка зміна кореня посеред польоту WebKit розсинхронізує clip-path (головний потік) і transform (композитор) на 5–15 пт (S2: 123 → 108 у моку).
+function kbCloseTabFlush(){ const q = kbCloseTabQ; kbCloseTabQ = []; q.forEach(function(f){ try{ f(); }catch(e){} }); }
+function kbCloseRootFlush(){ const q = kbCloseRootQ; kbCloseRootQ = []; q.forEach(function(f){ try{ f(); }catch(e){} }); }
+function kbLiftStop(deferRoot){
   if(kbLiftObj){ try{ kbLiftObj.onfinish = null; kbLiftObj.cancel(); }catch(e){} kbLiftObj = null; }
   kbLiftAnim = null; kbLiftActive = false;
-  document.documentElement.classList.remove('kb-lift-js');
-  document.documentElement.style.setProperty('--sheet-lift-target', '0');
+  const wr = function(){ document.documentElement.classList.remove('kb-lift-js'); document.documentElement.style.setProperty('--sheet-lift-target', '0'); };
+  if(deferRoot) kbCloseRootQ.push(wr); else wr();
 }
 // Закриття посеред підйому: фіксуємо ПОТОЧНЕ положення в --sheet-lift й знімаємо анімацію (з примусовим перерахунком стилю), тож CSS-перехід закриття стартує з того місця, де лист зараз.
 function kbLiftCommit(el){
@@ -23384,18 +23389,23 @@ function kbSetLift(target, boost, fromAbs, elOverride){ // fromAbs (KB-36): по
   }
   if(boost > 0) from += boost;
   kbLiftAnim = { from: from, to: target, t0: now, dur: dur, c: c };
-  root.style.setProperty('--sheet-lift', String(Math.round(target * 10) / 10)); // кінцева ціль: по завершенні анімації елемент стоїть у ній
-  root.style.setProperty('--sheet-lift-target', String(Math.round(target * 10) / 10));
+  const liftStr = String(Math.round(target * 10) / 10);
+  if(elOverride){ kbCloseRootQ.push(function(){ root.style.setProperty('--sheet-lift', liftStr); root.style.setProperty('--sheet-lift-target', liftStr); }); } // Rev 2.32.489: закриття — корінь після першого кадру (кінцеву ціль тримає fill анімації)
+  else{
+  root.style.setProperty('--sheet-lift', liftStr); // кінцева ціль: по завершенні анімації елемент стоїть у ній
+  root.style.setProperty('--sheet-lift-target', liftStr);
+  }
   if(el && typeof el.animate === 'function'){
     kbLiftActive = true; globalThis.__kbLegs = (globalThis.__kbLegs || 0) + 1;
-    root.classList.add('kb-lift-js');
+    if(elOverride){ try{ el.style.willChange = 'transform'; }catch(e){} kbCloseRootQ.push(function(){ root.classList.add('kb-lift-js'); }); } else root.classList.add('kb-lift-js'); // Rev 2.32.489: will-change на самій шторці одразу (клас кореня з тим самим will-change прийде пізніше): інакше зміна шару посеред анімації дає хитання видимого верху
     const prev = kbLiftObj;
     if(prev){ prev.onfinish = null; try{ prev.cancel(); }catch(e){} }
     try{ if(el.getAnimations && !elOverride) el.getAnimations().forEach(function(x){ if(x !== prev && x.transitionProperty === 'transform') x.cancel(); }); }catch(e){} // Rev 2.32.488 (KB-CLOSE-ZERO): на закритті CSS-перехід вимкнено класом kb-lift-js // CSS-перехід закриття, що ще триває (швидке відкриття посеред закриття), знімається в цьому ж завданні: на формі рівно одна анімація
     const a = el.animate([{ transform: kbLiftTransform(el, Math.round(from * 10) / 10) }, { transform: kbLiftTransform(el, Math.round(target * 10) / 10) }], { duration: dur, easing: 'cubic-bezier(' + c[0] + ', ' + (Math.round(c[1] * 1000) / 1000) + ', ' + c[2] + ', ' + c[3] + ')', fill: 'forwards' });
     kbLiftObj = a;
+    if(kbPhaseT0 !== null && elOverride){ try{ a.startTime = kbPhaseT0; }catch(e){} } // Rev 2.32.489: фаза = focusout (лише закриття)
     if(inFlight || boost > 0){ try{ const tl = document.timeline; if(tl && typeof tl.currentTime === 'number') a.startTime = tl.currentTime; }catch(e){} } // без «очікування старту»: WebKit інакше показує перший кадр нової ноги двічі (виміряно: кадр без руху)
-    a.onfinish = function(){ if(kbLiftObj === a){ kbLiftFinish(); try{ a.cancel(); }catch(e){} } };
+    a.onfinish = function(){ if(kbLiftObj === a){ if(elOverride){ kbCloseTabFlush(); kbCloseRootFlush(); } /* Rev 2.32.489: змінні кореня закриття (--sheet-lift: 0 тощо) — ДО скасування анімації, інакше шторка на кадр повернеться до старого CSS-положення */ kbLiftFinish(); try{ a.cancel(); }catch(e){} } };
   }else{
     kbLiftActive = false; // без WAAPI рух лишається за CSS-переходом
   }
@@ -23531,6 +23541,7 @@ function kbFlipScroll(sc, setScroll, dur, easing, grow, opts){
   if(Math.abs(inv) < 0.5 && !GD && !exNeed){ kbScrollDone(); return; }
   kbScrollAnimActive = true;
   const anims = kids.map(function(k){ try{ return k.animate([{ transform: 'translate3d(0,' + inv + 'px,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: dur, easing: easing, fill: 'none' }); }catch(e){ return null; } }).filter(Boolean);
+  const kbPhaseApply = function(){ if(kbPhaseT0 !== null) anims.forEach(function(a){ try{ a.startTime = kbPhaseT0; }catch(e){} }); }; // Rev 2.32.489: фаза = focusout (застосовується нижче, коли всі анімації створено)
   exEls.forEach(function(e, i){ if(Math.abs(exOwn[i]) < 0.5) return; try{ anims.push(e.animate([{ translate: '0px ' + exOwn[i] + 'px' }, { translate: '0px 0px' }], { duration: dur, easing: easing, fill: 'none' })); }catch(err){} });
   if(GD){
     // Rev 2.32.465 (KB-MAXH, B): лише clip-path зверху (видимий верх шторки від старого положення до нового), БЕЗ translate на самій шторці: translate разом із CSS-переходом transform закриття давав стрибок (Android-тест 40: низ 503 → 266 за кадр); діти їдуть звичайним FLIP (inv), липкий ряд кнопок стоїть
@@ -23540,6 +23551,7 @@ function kbFlipScroll(sc, setScroll, dur, easing, grow, opts){
       anims.push(sc.animate([{ clipPath: clip(GD) }, { clipPath: clip(0) }], { duration: dur, easing: easing, fill: 'none' }));
     }catch(e){}
   }
+  kbPhaseApply();
   kbFlipAnims = anims;
   if(!anims.length){ kbScrollDone(); return; }
   let left = anims.length;
@@ -23621,6 +23633,11 @@ function sheetFitSchedule(){
   sheetFitSchedule.raf = requestAnimationFrame(function(){ requestAnimationFrame(function(){ sheetFitSchedule.raf = 0; document.querySelectorAll('.drawer.open').forEach(sheetFitScroll); }); }); // два кадри: max-height встигає застосуватись (рев'ю: проміжний clientHeight)
 }
 document.addEventListener('touchstart', function(e){ const d = e.target && e.target.closest && e.target.closest('.drawer.open'); if(d) sheetFitScroll(d); }, { capture: true, passive: true });
+// Rev 2.32.489 (KB-CLOSE-PHASE): висота спокою на закритті — одразу на самій шторці (перекриття змінної в піддереві), на корені після першого кадру (kbCloseRootQ); перекриття знімає finishExit.
+function kbCloseMaxH(drawerEl, px){
+  if(drawerEl && drawerEl.style && typeof drawerEl.style.setProperty === 'function'){ drawerEl.style.setProperty('--sheet-max-h', px + 'px'); kbCloseRootQ.push(function(){ kbMotionVar('--sheet-max-h', px + 'px'); }); }
+  else kbMotionVar('--sheet-max-h', px + 'px');
+}
 function kbMotionVar(name, value){ document.documentElement.style.setProperty(name, value); if(name === '--sheet-max-h' && typeof sheetFitSchedule === 'function') sheetFitSchedule(); } // єдина точка запису змінних руху для коду поза модулем
 // Rev 2.32.465 (KB-MAXH, C): свіжа натуральна висота шторки з відкритою клавіатурою. Знімок kbSheetNaturalHeight брався лише при відкритті: після розгортання блоку чи появи рядка він застарівав, --sheet-max-h тримав стару висоту, шторка не росла (вміст прокручувався), а при закритті стрибала. Міряємо без обмеження (inline max-height:none на одну синхронну мить, без малювання), scrollTop зберігаємо (вимір може його обрізати). Викликають точково: foldMotion і cddUi/iddUi (через rAF), без ResizeObserver.
 function kbMeasureNatural(el){
@@ -23991,11 +24008,17 @@ function exitKbSheet(removeKbOpen){
   kbLastFocusedField = null;
   KB_LIVE.stableH = null; if(KB_LIVE.dbTimer){ clearTimeout(KB_LIVE.dbTimer); KB_LIVE.dbTimer = null; }
   kbClosingEl = drawerEl;
+  let finishWait = 0;
+  const trRelease = function(){ try{ if(drawerEl && drawerEl.style && drawerEl.style.transition === 'none') requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(drawerEl.style.transition === 'none') drawerEl.style.transition = ''; }); }); }catch(e){} }; // Rev 2.32.489: inline transition:none (kbSetLift, закриття) знімаємо через два кадри після зняття класів
   const finishExit = function(){
     // Rev 2.23.14 (6D.183) — гард: якщо за ці ≤320мс уже відкрилась НОВА
     // шторка (швидкий повторний тап), цей "хвіст" закриття не повинен
     // зняти її класи/--kb-h (раніше finishExit знімав їх безумовно).
-    if(kbSheetActive || kbSheetGen !== genAtExit) return;
+    // Rev 2.32.489 (KB-CLOSE-PHASE): рух закриття тепер у фазі з клавіатурою й завершується раніше (focusout + 250 мс, а не exit + 250 мс); якщо блок ще згортається (fold-hold тримає розкладку розгорнутою), зняття kb-sheet стрибнуло б на повну висоту (S8: верх 252 → 119 на 2 кадри). Чекаємо кінця згортання (до ≈ 0,8 с), як і було завдяки пізнішому завершенню.
+    try{ if(finishWait++ < 20 && drawerEl && drawerEl.querySelector && drawerEl.querySelector('.fold-hold') && !(kbSheetActive || kbSheetGen !== genAtExit)){ setTimeout(finishExit, 40); return; } }catch(e){}
+    try{ if(drawerEl && drawerEl.style) drawerEl.style.removeProperty('--sheet-max-h'); }catch(e){} // Rev 2.32.489: перекриття змінної на шторці знімаємо завжди (інакше воно пережило б нове відкриття)
+    if(kbSheetActive || kbSheetGen !== genAtExit){ kbCloseRootQ = []; kbCloseTabQ = []; trRelease(); return; }
+    kbCloseTabFlush(); kbCloseRootFlush(); // Rev 2.32.489: якщо пакет ще не виконано — тут, до зняття класів
     kbSessionBase = 0; // Rev 2.32.272 (KB-18, A)
     if(kbClosingEl === drawerEl) kbClosingEl = null;
     // Rev 2.32.476 (OCH-BTN, C): зняття kb-sheet змінює розкладку закріпленого ряду й «Видалити» (±6–10 пт одним кадром); міряємо до й після й гасимо різницю коротким FLIP (translate).
@@ -24004,6 +24027,8 @@ function exitKbSheet(removeKbOpen){
     document.documentElement.classList.remove('kb-sheet');
     document.documentElement.classList.remove('kb-sheet-closing');
     document.documentElement.classList.remove('kb-pipe'); // Rev 2.32.240
+    trRelease();
+    try{ if(drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer') && drawerEl.style) drawerEl.style.willChange = ''; }catch(e){} // Rev 2.32.489: inline will-change із kbSetLift
     document.documentElement.style.setProperty('--kb-h', '0px');
     try{ exSnap.forEach(function(e, i){ const d = exSnapTop[i] - e.getBoundingClientRect().top; if(Math.abs(d) >= 0.5 && typeof e.animate === 'function') kbExitAnims.push(e.animate([{ translate: '0px ' + d + 'px' }, { translate: '0px 0px' }], { duration: 160, easing: 'ease-out', fill: 'none' })); }); }catch(e){}
     if(drawerEl && drawerEl.classList && drawerEl.classList.contains('app-modal')){ // Rev 2.32.11: шар знімається ~400 мс після завершення закриття (не лишається назавжди)
@@ -24020,8 +24045,9 @@ function exitKbSheet(removeKbOpen){
   // одразу скасувало б саму можливість анімувати повернення. Режим B не
   // анімує через це правило (CSS transition:none) — звичайне миттєве
   // зняття, як і раніше.
+  kbPhaseT0 = (tmFo > 0 && performance.now() - tmFo < 3000) ? Math.max(tmFo, performance.now() - 80) : null; // Rev 2.32.489 (KB-CLOSE-PHASE): фаза руху = момент focusout, зсув не більше 80 мс (запізніле закриття не стрибає)
   kbLiftCommit(drawerEl); // Rev 2.32.266 (KB-12): якщо закриття посеред підйому — положення фіксується, закриття стартує звідти
-  kbLiftStop();
+  kbLiftStop(true);
   // Rev 2.32.484 (KB-CLOSE-FRAME, C): звіт MT-1203-0693 (6 закриттів ОЧ): низ шторки ще до руху стрибав 505 → 588 (+83). Шторку опускав CSS-перехід transform, а clip-path і кнопки — WAAPI (kbFlipScroll): у них різні годинники. CSS-перехід, створений після простою (≈ 40 мс без кадрів), бере за початок час останнього кадру, тож перший кадр уже мав ≈ 43 мс кривої. Пауза з перезапуском переходу (спроба) розсинхронізувала його з WAAPI (S8). Тепер закриття веде той самий kbSetLift(0) (element.animate, клас kb-lift-js вимикає CSS-перехід): усі анімації закриття — WAAPI, стартують із одного кадру. Як було для відкриття.
   let closeLiftAnim = null;
   if((parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0) >= 0.5 && drawerEl && typeof drawerEl.animate === 'function'){ kbSetLift(0, 0, undefined, drawerEl); closeLiftAnim = kbLiftObj; }
@@ -24037,7 +24063,7 @@ function exitKbSheet(removeKbOpen){
       usedPlan = true;
       if(planHit.N > 0) naturalHeightAtClose = planHit.N;
       if(planHit.mode === 'grow'){
-        kbFlipScroll(drawerEl, function(){ kbMotionVar('--sheet-max-h', planHit.N + 'px'); if(planHit.st > 0.5) drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, planHit.grow, { extras: true, pre: planHit.flip });
+        kbFlipScroll(drawerEl, function(){ kbCloseMaxH(drawerEl, planHit.N); if(planHit.st > 0.5) drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, planHit.grow, { extras: true, pre: planHit.flip });
         grewAtClose = true;
       }else if(planHit.mode === 'scroll'){
         kbFlipScroll(planHit.sc, function(){ planHit.sc.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, null, { extras: true, pre: planHit.flip });
@@ -24049,7 +24075,7 @@ function exitKbSheet(removeKbOpen){
       tm.tMeasure = tmNow();
       if(N > 0) naturalHeightAtClose = N; // свіжа натуральна замість знімка з відкриття (і для малих різниць нижче)
       if(N > 0 && N - hClamp >= 12 && typeof drawerEl.animate === 'function'){ // менше 12 пт — крок невидимий, звичайний шлях (анімація clip-path на 2 кадри відтягує старт руху закриття, тест 54)
-        kbFlipScroll(drawerEl, function(){ kbMotionVar('--sheet-max-h', N + 'px'); drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, { D: N - hClamp, drawer: drawerEl, extras: true });
+        kbFlipScroll(drawerEl, function(){ kbCloseMaxH(drawerEl, N); drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, { D: N - hClamp, drawer: drawerEl, extras: true });
         grewAtClose = true;
       }
     }catch(e){ kbScrollDone(); }
@@ -24057,16 +24083,18 @@ function exitKbSheet(removeKbOpen){
   if(!grewAtClose && !usedPlan) kbCloseScroll(drawerEl, lastFieldAtClose); // Rev 2.32.267 (KB-13, C)
   if(typeof kbPlanStop === 'function') kbPlanStop(); // Rev 2.32.488 (KB-CLOSE-ZERO): шторка закривається — спостерігачі й план знімаємо
   tm.tFlip = tmNow();
-  if(!grewAtClose && typeof naturalHeightAtClose === 'number' && naturalHeightAtClose > 0) kbMotionVar('--sheet-max-h', naturalHeightAtClose + 'px'); // Rev 2.32.262 (KB-9): висота листа повертається до природної РАЗОМ з опусканням (max-height у переході), а не стрибком після зняття kb-sheet
+  try{ if(drawerEl && drawerEl.style) drawerEl.style.transition = 'none'; }catch(e){} // Rev 2.32.489: CSS-перехід вимкнено на самій шторці до кінця руху (kbMeasureRest повертає старе значення, тому — після виміру): незаанімований стиль з --sheet-lift до пакета кореня інакше дав би перехід при знятті kb-sheet; знімає finishExit (trRelease)
+  if(!grewAtClose && typeof naturalHeightAtClose === 'number' && naturalHeightAtClose > 0){ kbCloseMaxH(drawerEl, naturalHeightAtClose); } // Rev 2.32.489: на шторці одразу, на корені після першого кадру; // Rev 2.32.262 (KB-9): висота листа повертається до природної РАЗОМ з опусканням (max-height у переході), а не стрибком після зняття kb-sheet
   // Rev 2.32.241 (KB-PIPE-CLOSE): на Android/Chromium при закритті .drawer із ненульовим зсувом видимої області його не скидаємо одразу (різкий стрибок листа), а ведемо кожен кадр за visualViewport.offsetTop, поки він не дійде до нуля (або лист не сховано).
   const vvtopAtExit = KB_PIPE.vvtop || 0;
   if(kbSheetSplit && !IS_IOS_RUNTIME && vvtopAtExit > 0) kbVvTopCloseFollow(genAtExit);
   else{ KB_PIPE.vvtop = 0; document.documentElement.style.setProperty('--sheet-vvtop', '0'); }
   if(KB_PIPE.timer){ clearTimeout(KB_PIPE.timer); KB_PIPE.timer = null; } if(KB_PIPE.doneTimer){ clearTimeout(KB_PIPE.doneTimer); KB_PIPE.doneTimer = null; } KB_PIPE.state = 'idle'; KB_PIPE.pending = false; kbSheetNewF = false; // Rev 2.32.240
   if(drawerEl){
-    document.documentElement.classList.add('kb-sheet-closing');
+    // Rev 2.32.489 (KB-CLOSE-PHASE): клас на корені й kb-sheet-moving — після першого кадру (разом зі змінними кореня); на старті лише анімації
+    kbCloseTabQ.push(function(){ if(kbSheetActive || kbSheetGen !== genAtExit) return; document.documentElement.classList.add('kb-sheet-closing'); });
     startSheetAnimSampler(drawerEl, 'close', naturalHeightAtClose);
-    beginSheetMoving(drawerEl, 'close', lastFieldAtClose, null);
+    kbCloseTabQ.push(function(){ if(kbSheetActive || kbSheetGen !== genAtExit) return; beginSheetMoving(drawerEl, 'close', lastFieldAtClose, null); });
     let done = false;
     function onEnd(e){
       if(e.target !== drawerEl || e.propertyName !== 'transform') return;
@@ -24094,10 +24122,14 @@ function exitKbSheet(removeKbOpen){
   // зі зняттям kb-open дає плавне opacity 0→1 (CSS), БЕЗ зміни розмітки.
   // Rev 2.32.487 (KB-CLOSE-LITE, C): знімки геометрії для самописця (tabbar-restore, sheet-close) читають розкладку (getBoundingClientRect, getComputedStyle), тобто примусовий перерахунок після всіх записів закриття (≈ 10 мс на пристрої); рухові вони не потрібні, тож іду їх після першого кадру (rAF). Мітка t і msAfterFocusout беруться зі старту закриття; поля подій ті самі (геометрія в них — стан першого кадру, а не старту).
   const tmCapT = Math.round(performance.now() - (typeof debugRecordingStartedAt === 'number' ? debugRecordingStartedAt : 0)), msAfterFo = Math.max(0, Date.now() - kbLastFocusoutAt);
-  if(removeKbOpen) document.body.classList.remove('kb-open');
+  if(removeKbOpen && !drawerEl) document.body.classList.remove('kb-open'); // без шторки — одразу, як було
+  else if(removeKbOpen) kbCloseTabQ.push(function(){ if(kbSheetActive || kbSheetGen !== genAtExit) return; document.body.classList.remove('kb-open'); }); // Rev 2.32.489: таббар повертається після першого кадру
   kbLastSheetCloseAt = Date.now();
   tm.tEnd = tmNow();
+  kbPhaseT0 = null;
+  const rootGuard = function(){ if(kbSheetActive || kbSheetGen !== genAtExit){ kbCloseRootQ = []; kbCloseTabQ = []; return false; } return true; };
   try{ requestAnimationFrame(function(){
+    try{ const wait = 90 - (tmFo > 0 ? performance.now() - tmFo : 90), run = function(){ if(rootGuard()) kbCloseTabFlush(); }; if(wait > 0) setTimeout(run, wait); else requestAnimationFrame(function(){ requestAnimationFrame(run); }); }catch(e){ kbCloseTabFlush(); } // Rev 2.32.489: пакет змін кореня — після першого кадру й не раніше focusout + 90 мс: крива ease-out до того часу пройшла ≈ 90 %, і затримка кадру від перерахунку стилю майже не видна (у другому кадрі вона давала крок +63 пт у моку)
     tm.tFrame = tmNow();
     try{
       if(removeKbOpen) captureDebugGeometry('tabbar-restore', { t: tmCapT, drawerId: drawerId, msAfterFocusout: msAfterFo });
@@ -24384,7 +24416,7 @@ document.addEventListener('focusout', function(e){
   // Tab/Enter між полями (нова real-focus подія приходить у ТОМУ Ж тіку,
   // що й focusout — скасовує цей таймаут нижче, до того як він встигне
   // спрацювати).
-  kbLastFocusoutAt = Date.now(); kbLastFocusoutPerf = performance.now(); // Rev 2.32.477 (SHEET-MOTION-2, A): мітка для sinceFocusoutMs
+  kbLastFocusoutAt = Date.now(); kbLastFocusoutPerf = (typeof e.timeStamp === 'number' && e.timeStamp > 0 && e.timeStamp <= performance.now() + 1) ? e.timeStamp : performance.now(); /* Rev 2.32.489 (KB-CLOSE-PHASE): фаза руху закриття = час події focusout (event.timeStamp), а не час обробника */ // Rev 2.32.477 (SHEET-MOTION-2, A): мітка для sinceFocusoutMs
   // Rev 2.23.15 (6D.184): вікно повторного фокусу 60мс (було 40) — перемикання
   // між полями (focusout→focusin) у межах 60мс не знімає/повертає kb-open/kb-sheet;
   // таббар усе одно ≤100мс (T1).

@@ -5364,7 +5364,7 @@ function kbSheetSandbox(opts){
     keyboardHeightCache: { portrait: {}, landscape: {} },
     kbSheetActive: false, kbSheetDrawerEl: null, kbSheetFieldKind: null,
     drawerKeyboardLockActive: false, openOverlayCount: 0, kbProxyActive: false, kbProxyAuto: false,
-    kbScrollAnimActive: false, kbScrollWaiters: [], kbScrollRaf: 0, kbLiftAnim: null, kbLiftObj: null, kbLiftActive: false, kbCloseScrollRaf: 0,
+    kbScrollAnimActive: false, kbScrollWaiters: [], kbScrollRaf: 0, kbLiftAnim: null, kbLiftObj: null, kbLiftActive: false, kbCloseRootQ: [], kbCloseTabQ: [], kbPhaseT0: null, kbCloseScrollRaf: 0,
     kbSheetCurrentLift: 0, kbSwitchKind: null, kbLastSwitchAt: 0, kbLastSwitchKind: null, kbSheetRestBottom: 0, kbSheetLiftDirty: false,
     kbFocusFlowMode: 'direct', kbSheetGen: 0, sheetAnimSeen: {}, cardLayerReleaseTimer: null, kbSheetLastLift: 0, kbSheetLastVvTarget: 0, kbLastFocusoutAt: Date.now() - 50, kbSheetNaturalHeight: null,
     captureDebugGeometry: function(type, extra){ debugEvents.push(Object.assign({ type: type }, extra || {})); },
@@ -5393,7 +5393,7 @@ function kbSheetSandbox(opts){
     'computeKeyboardHeight', 'isKeyboardOpen', 'estimateKeyboardHeight',
     'viewportOrientationKey', 'kbMeasureBase', 'getBaseViewportHeight',
     'lockBackgroundScroll', 'unlockBackgroundScroll', 'setDrawerKeyboardBackgroundLock',
-    'enterKbSheet', 'kbStMs', 'kbStSnapMs', 'kbLoginLockOn', 'KB_PAN_SETTLE_MS', 'kbIsPlatformField', 'kbNavUnlockAll', 'kbSheetBottomGap', 'kbSheetTopGap', 'kbMeasureNatural', 'kbRestMaxHeight', 'kbSheetNaturalRefresh', 'closeTopTrajectory', 'kbPageTop', 'kbEnsureFieldVisible', 'kbSetLift', 'kbLiftState', 'kbLiftCommit', 'kbLiftTransform', 'kbLiftFinish', 'kbLiftStop', 'KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'kbMotionVar', 'kbNoteKbH', 'kbStartFieldScroll', 'kbScrollParentOf', 'kbCloseScroll', 'kbScrollDone', 'kbBezier', 'computeFieldScrollTarget', 'kbStickyBarOf', 'debugSafeAreaInsets', 'kbRestBottomLayout', 'kbPipeStep', 'KB_PIPE', 'KB_PIPE_WAIT_MS', 'kbCacheKindForField', 'kbHeightKey', 'kbHeightsLoad', 'kbHeightsSave', 'kbHeightFromStore', 'KB_HEIGHTS_KEY', 'kbPipeOpenNow', 'kbPipeEnter', 'kbPipeTryAnimate', 'kbPipeStartDecision', 'kbPipeKick', 'kbPipeAnimate', 'kbPipeFollow', 'kbVvTopCloseFollow', 'KB_CLOSE_FOLLOW', 'kbIsIphone', 'kbgDeviceClass', 'applyLiveSheetLift', 'scheduleLiveSheetLift', 'KB_LIVE', 'KB_LIFT_SETTLE_MS', 'updateKbSheetGeometry', 'correctPanIfNeeded', 'exitKbSheet',
+    'enterKbSheet', 'kbCloseRootFlush', 'kbCloseTabFlush', 'kbCloseMaxH', 'kbStMs', 'kbStSnapMs', 'kbLoginLockOn', 'KB_PAN_SETTLE_MS', 'kbIsPlatformField', 'kbNavUnlockAll', 'kbSheetBottomGap', 'kbSheetTopGap', 'kbMeasureNatural', 'kbRestMaxHeight', 'kbSheetNaturalRefresh', 'closeTopTrajectory', 'kbPageTop', 'kbEnsureFieldVisible', 'kbSetLift', 'kbLiftState', 'kbLiftCommit', 'kbLiftTransform', 'kbLiftFinish', 'kbLiftStop', 'KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'kbMotionVar', 'kbNoteKbH', 'kbStartFieldScroll', 'kbScrollParentOf', 'kbCloseScroll', 'kbScrollDone', 'kbBezier', 'computeFieldScrollTarget', 'kbStickyBarOf', 'debugSafeAreaInsets', 'kbRestBottomLayout', 'kbPipeStep', 'KB_PIPE', 'KB_PIPE_WAIT_MS', 'kbCacheKindForField', 'kbHeightKey', 'kbHeightsLoad', 'kbHeightsSave', 'kbHeightFromStore', 'KB_HEIGHTS_KEY', 'kbPipeOpenNow', 'kbPipeEnter', 'kbPipeTryAnimate', 'kbPipeStartDecision', 'kbPipeKick', 'kbPipeAnimate', 'kbPipeFollow', 'kbVvTopCloseFollow', 'KB_CLOSE_FOLLOW', 'kbIsIphone', 'kbgDeviceClass', 'applyLiveSheetLift', 'scheduleLiveSheetLift', 'KB_LIVE', 'KB_LIFT_SETTLE_MS', 'updateKbSheetGeometry', 'correctPanIfNeeded', 'exitKbSheet',
     'handleKeyboardFieldFocusIn', 'handleKeyboardFieldFocusSettle', 'shouldReleaseKbOpen', // Rev 2.23.30 (6D.199)
     'isIosRuntime', 'isTapTargetField', 'shouldInterceptTap', 'KB_PROXY_COPIED_ATTRS', 'proxyAttrsFor',
     'computeSheetLift', 'computeCenteredRestBottom', 'kbEffectiveRestBottom', 'downsampleSheetAnimPairs', 'startSheetAnimSampler',
@@ -5475,10 +5475,12 @@ test('updateKbSheetGeometry: кешує виміряну висоту для (о
   assert.equal(ctx.keyboardHeightCache.portrait.numeric, 389);
 });
 test('exitKbSheet: знімає html.kb-sheet, --kb-h, kb-open і лок, коли фокус повністю зникає', () => {
-  const { ctx, mainCol, body, docElClasses, docElStyle, state } = kbSheetSandbox();
+  const { ctx, mainCol, body, docElClasses, docElStyle, state, rafQueue } = kbSheetSandbox({ captureRaf: true });
+  const drain = function(){ for(let i = 0; i < 3; i++) rafQueue.splice(0).forEach(function(f){ try{ f(1); }catch(e){} }); }; // Rev 2.32.489: зміни кореня після першого кадру (два rAF)
   ctx.handleKeyboardFieldFocusIn(makeDrawerField({ inDrawer: true }));
   state.activeElement = { tagName: 'BODY' };
   ctx.handleKeyboardFieldFocusSettle();
+  drain();
   assert.equal(body.classList.contains('kb-open'), false);
   assert.equal(mainCol._inert, false);
   assert.equal(docElClasses.has('kb-sheet'), false);
@@ -5548,13 +5550,17 @@ test('exitKbSheet(true): body.kb-open (таббар) знімається ОДР
   ctx.handleKeyboardFieldFocusIn(makeDrawerField({ inDrawer: true, drawerEl: drawerEl }));
   state.activeElement = { tagName: 'BODY' };
   ctx.handleKeyboardFieldFocusSettle();
-  assert.equal(body.classList.contains('kb-open'), false, 'таббар повертається одразу, не чекаючи переходу');
+  // Rev 2.32.489 (KB-CLOSE-PHASE): на старті закриття корінь і body не чіпаємо — kb-open і kb-sheet-closing змінюються після першого кадру (у наступному rAF)
+  assert.equal(body.classList.contains('kb-open'), true, 'на старті body не чіпаємо');
+  assert.equal(docElClasses.has('kb-sheet-closing'), false, 'на старті клас кореня не чіпаємо');
   assert.equal(docElClasses.has('kb-sheet'), true, 'шторка ще їде — kb-sheet тримається до кінця переходу');
-  assert.equal(docElClasses.has('kb-sheet-closing'), true);
   assert.equal(debugEvents.filter(function(e){ return e.type === 'tabbar-restore'; }).length, 0, 'Rev 2.32.487: знімок геометрії не на старті закриття (примусовий перерахунок)');
   rafQueue.splice(0).forEach(function(f){ try{ f(1); }catch(e){} }); // перший кадр (один прохід: тік sampler сам ставить наступний rAF): знімки йдуть після нього, мітка t і msAfterFocusout зі старту
   const evt = debugEvents.find(function(e){ return e.type === 'tabbar-restore'; });
   assert.ok(evt, 'tabbar-restore записано після першого кадру');
+  for(let i = 0; i < 3; i++) rafQueue.splice(0).forEach(function(f){ try{ f(1); }catch(e){} }); // наступний кадр: пакет змін кореня
+  assert.equal(body.classList.contains('kb-open'), false, 'таббар повертається після першого кадру');
+  assert.equal(docElClasses.has('kb-sheet-closing'), true);
   assert.ok(evt.msAfterFocusout >= 0 && evt.msAfterFocusout <= 100, 'T1: ≤100мс');
   runTimers();
   assert.equal(docElClasses.has('kb-sheet'), false);
@@ -5913,7 +5919,7 @@ test('hide (типово): відкриття шторки ставить html.k
   assert.ok(ev); assert.equal(ev.phase, 'open'); assert.equal(typeof ev.ms, 'number');
 });
 test('hide: зміна типу клавіатури й закриття теж ховають курсор; новіший рух не обривається старим (один caret-hidden)', () => {
-  const { ctx, docElClasses, debugEvents, state, runTimers } = kbSheetSandbox({ deferTimers: true });
+  const { ctx, docElClasses, debugEvents, state, runTimers, rafQueue } = kbSheetSandbox({ deferTimers: true, captureRaf: true });
   const drawerEl = makeFakeDrawerEl('card-debt-drawer', 780);
   ctx.handleKeyboardFieldFocusIn(makeDrawerField({ inDrawer: true, type: 'text', inputmode: 'numeric', drawerEl: drawerEl }));
   ctx.handleKeyboardFieldFocusIn(makeDrawerField({ inDrawer: true, type: 'text', drawerEl: drawerEl })); // числова→текстова
@@ -5924,6 +5930,7 @@ test('hide: зміна типу клавіатури й закриття теж 
   assert.equal(docElClasses.has('kb-sheet-moving'), false);
   state.activeElement = { tagName: 'BODY' };
   ctx.handleKeyboardFieldFocusSettle();
+  for(let i = 0; i < 3; i++) rafQueue.splice(0).forEach(function(f){ try{ f(1); }catch(e){} }); // Rev 2.32.489: рух позначається після першого кадру
   assert.equal(docElClasses.has('kb-sheet-moving'), true, 'закриття теж рух');
   runTimers();
   assert.equal(docElClasses.has('kb-sheet-moving'), false);

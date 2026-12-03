@@ -29,7 +29,7 @@ function make(isModal){
     kbScrollAnimActive: false, kbScrollWaiters: [], kbSheetDrawerEl: el, setTimeout: (f, ms) => { st.timers.push({ f, ms }); return st.timers.length; }, getComputedStyle: () => ({ transform: '' }),
     isKeyboardField: () => false, kbStartFieldScroll: () => {},
   }, ['kbBezier', 'KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'kbMotionVar', 'kbLiftTransform', 'kbLiftState', 'kbLiftFinish', 'kbLiftStop', 'kbLiftCommit', 'kbSetLift', 'KB_RETARGET_K', 'KB_RETARGET_MIN', 'KB_RETARGET_MAX', 'kbRetargetLeg']);
-  evalInSandbox(ctx, 'var kbLiftAnim = null, kbLiftObj = null, kbLiftActive = false;');
+  evalInSandbox(ctx, 'var kbLiftAnim = null, kbLiftObj = null, kbLiftActive = false, kbCloseRootQ = [], kbCloseTabQ = [], kbPhaseT0 = null;');
   return { ctx, st, el };
 }
 const px = t => parseFloat(/translate3d\([^,]+,\s*(?:calc\(-50% - )?(-?[\d.]+)px/.exec(t)[1]);

@@ -154,8 +154,8 @@ test('S8. ОЧ: згортання «Договору» + закриття кл�
   await page.waitForTimeout(1000);
   const vis = await page.evaluate(() => { window.__r.stop = true; return window.__r.rows; });
   let maxStep = 0, maxUp = 0;
-  for (let i = 1; i < vis.length; i++) { maxStep = Math.max(maxStep, Math.abs(vis[i] - vis[i - 1])); maxUp = Math.max(maxUp, vis[i - 1] - vis[i]); }
-  expect(maxStep, 'найбільший крок видимого верху за кадр (до виправлення +123 наприкінці; крок самої кривої до ≈ 47: закриття веде WAAPI з першого кадру)').toBeLessThanOrEqual(52);
+  for (let i = 1; i < vis.length; i++) { if (i > 1) maxStep = Math.max(maxStep, Math.abs(vis[i] - vis[i - 1])); maxUp = Math.max(maxUp, vis[i - 1] - vis[i]); } // Rev 2.32.489: перший крок (кадр 0→1) — свідома фаза з клавіатурою (рух стартує з моменту focusout), у крок не входить
+  expect(maxStep, 'найбільший крок видимого верху за кадр, крім першого (до виправлення +123 наприкінці; крок кривої до ≈ 47, у моку з фазою й одночасним згортанням до ≈ 70 через затримки кадрів)').toBeLessThanOrEqual(75);
   expect(maxUp, 'видимий верх не їде вгору (перший кадр дає ≤ 4 пт — зростання висоти шторки до кінцевої)').toBeLessThanOrEqual(5);
   await ctx.close();
 });
@@ -198,9 +198,9 @@ test('S13. закриття клавіатури в ОЧ: усі анімаці�
   const { ctx, page } = await bootOch(browser);
   const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
   await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1500);
-  await page.evaluate(() => { const d = document.getElementById('installment-drawer'), h = document.documentElement; window.__c = { before: d.getBoundingClientRect().bottom, info: null, started: false };
-    new MutationObserver(() => { if (window.__c.started || !h.classList.contains('kb-sheet-closing')) return; window.__c.started = true; window.__c.bottom0 = d.getBoundingClientRect().bottom; /* одразу після виходу, до першого кадру: анімації ще не стартували, стан = стартова позиція */
-      requestAnimationFrame(() => { const an = d.getAnimations({ subtree: true }); window.__c.info = { n: an.length, css: an.filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition).length, starts: Array.from(new Set(an.map(a => a.startTime == null ? 'pending' : Math.round(a.startTime * 10) / 10))), bottom: d.getBoundingClientRect().bottom }; }); }).observe(h, { attributes: true, attributeFilter: ['class'] }); });
+  await page.evaluate(() => { const d = document.getElementById('installment-drawer'); window.__c = { before: d.getBoundingClientRect().bottom, info: null, started: false, fo: null };
+    document.addEventListener('focusout', (e) => { window.__c.fo = e.timeStamp; }, true);
+    (function loop() { requestAnimationFrame(() => { if (window.__c.started) return; const an = d.getAnimations({ subtree: true }); if (window.__c.fo != null && an.length > 1) { window.__c.started = true; /* перший кадр після виходу: анімації закриття створені */ window.__c.info = { n: an.length, css: an.filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition).length, starts: Array.from(new Set(an.map(a => a.startTime == null ? 'pending' : Math.round(a.startTime * 10) / 10))), startsRaw: an.map(a => a.startTime) }; } else loop(); }); })(); });
   await page.waitForTimeout(500);
   await page.evaluate(() => { document.activeElement && document.activeElement.blur(); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 40); });
   await page.waitForTimeout(900);
@@ -208,7 +208,8 @@ test('S13. закриття клавіатури в ОЧ: усі анімаці�
   expect(c.info && c.info.n, 'у першому кадрі закриття є анімації').toBeGreaterThan(1);
   expect(c.info.css, 'жодної CSSTransition у шторці й дітях (було: перехід transform зі старим часом)').toBe(0);
   expect(c.info.starts.filter(x => x !== 'pending').length, 'усі стартовані анімації мають один startTime: ' + JSON.stringify(c.info.starts)).toBeLessThanOrEqual(1);
-  expect(Math.abs(c.bottom0 - c.before), 'стан одразу після виходу (перший намальований кадр): низ шторки = низ до закриття').toBeLessThanOrEqual(1);
+  // Rev 2.32.489 (KB-CLOSE-PHASE): startTime усіх анімацій закриття = час focusout (±1 мс), а не момент створення
+  for (const t of c.info.startsRaw) if (t != null) expect(Math.abs(t - c.fo), 'startTime = focusout.timeStamp: ' + JSON.stringify({ fo: c.fo, st: c.info.startsRaw })).toBeLessThanOrEqual(1);
   await ctx.close();
 });
 
@@ -257,7 +258,9 @@ async function openCloseSpy(page) {
     ['offsetHeight', 'scrollHeight', 'clientHeight'].forEach((n) => { const host = Element.prototype.hasOwnProperty(n) ? Element.prototype : HTMLElement.prototype; const dsc = Object.getOwnPropertyDescriptor(host, n); Object.defineProperty(host, n, { configurable: true, get() { if (S.on) S.reads.push(n); return dsc.get.call(this); } }); });
     const oc = window.captureDebugGeometry; window.captureDebugGeometry = function (type, extra) { if (type === 'sheet-close') S.sc = extra; return oc.apply(this, arguments); };
     document.addEventListener('focusout', () => { S.on = true; S.t0 = performance.now(); requestAnimationFrame(() => { S.on = false; }); }, true);
-    new MutationObserver(() => { if (S.on && !S.tClose && document.documentElement.classList.contains('kb-sheet-closing')) S.tClose = performance.now() - S.t0; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); });
+    S.muts = []; const mo = new MutationObserver((recs) => { if (!S.tRaf1) recs.forEach(r => S.muts.push(r.target.tagName + ':' + r.attributeName)); });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] }); mo.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
+    document.addEventListener('focusout', () => { S.tRaf1 = 0; requestAnimationFrame(() => { S.tRaf1 = performance.now(); }); }, true); });
 }
 test('S19. закриття з готовим планом: cacheHit, у exitKbSheet жодного читання розкладки, робота ≤ 8 мс', async ({ browser }) => {
   test.setTimeout(60000);
@@ -273,7 +276,8 @@ test('S19. закриття з готовим планом: cacheHit, у exitKbS
   expect(z.reads, 'у exitKbSheet немає читань розкладки: ' + JSON.stringify(z.reads)).toEqual([]);
   // tEnd містить затримку таймера focusout→exit (tTimer, у моку WebKit 3–5 мс і дрижить): міряємо власну роботу exitKbSheet
   expect(z.sc.tEnd - z.sc.tTimer, 'робота закриття до початку руху ≤ 8 мс: ' + JSON.stringify(z)).toBeLessThanOrEqual(8);
-  expect(z.tClose, 'клас закриття від focusout ≤ 16 мс (з таймером): ' + JSON.stringify(z)).toBeLessThanOrEqual(16);
+  // Rev 2.32.489 (KB-CLOSE-PHASE): від focusout до першого кадру жодних змін class/style на html і body (усе — пакетом після першого кадру)
+  expect(z.muts, 'на старті закриття корінь і body не чіпаємо: ' + JSON.stringify(z)).toEqual([]);
   await ctx.close();
 });
 test('S20. fold, потім закриття: план оновлено (cacheHit true), ціль = стан спокою', async ({ browser }) => {

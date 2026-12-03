@@ -89,7 +89,7 @@ test('SHEET-MOTION-2 A: samplesGap (elementFromPoint), firstTickMs, sinceFocusou
   const D = fs.readFileSync(path.join(__dirname, '..', 'js', 'diag.js'), 'utf8');
   assert.match(INDEX, /samplesGap\.push\(\[/);
   assert.match(INDEX, /document\.elementFromPoint\(/);
-  assert.match(INDEX, /kbLastFocusoutPerf = performance\.now\(\)/);
+  assert.match(INDEX, /kbLastFocusoutPerf = \(typeof e\.timeStamp === 'number'[^;]*: performance\.now\(\);/); // Rev 2.32.489: фаза = event.timeStamp focusout, запасний варіант — performance.now()
   assert.match(INDEX, /if\(phase !== 'close'\)\{ const ab = /);
   for (const k of ['samplesGap', 'firstTickMs', 'sinceFocusoutMs', 'payOp', 'payBg']) {
     assert.ok(D.indexOf("'" + k + "'") !== D.lastIndexOf("'" + k + "'"), k + ' у DEBUG_EVENT_ALLOWLIST і REC_ALLOWED_KEYS');
