@@ -209,7 +209,8 @@ test('S13. закриття клавіатури в ОЧ: усі анімаці�
   expect(c.info.css, 'жодної CSSTransition у шторці й дітях (було: перехід transform зі старим часом)').toBe(0);
   expect(c.info.starts.filter(x => x !== 'pending').length, 'усі стартовані анімації мають один startTime: ' + JSON.stringify(c.info.starts)).toBeLessThanOrEqual(1);
   // Rev 2.32.489 (KB-CLOSE-PHASE): startTime усіх анімацій закриття = час focusout (±1 мс), а не момент створення
-  for (const t of c.info.startsRaw) if (t != null) expect(Math.abs(t - c.fo), 'startTime = focusout.timeStamp: ' + JSON.stringify({ fo: c.fo, st: c.info.startsRaw })).toBeLessThanOrEqual(1);
+  // Rev 2.32.490 (KB-CLOSE-MONO): прив'язки до focusout нема — startTime звичайний, спільний для всіх анімацій
+  expect(new Set(c.info.startsRaw.filter(t => t != null).map(t => Math.round(t * 10))).size, 'один спільний startTime: ' + JSON.stringify(c.info.startsRaw)).toBeLessThanOrEqual(1);
   await ctx.close();
 });
 
@@ -295,5 +296,23 @@ test('S20. fold, потім закриття: план оновлено (cacheHi
   expect(z.z.sc && z.z.sc.cacheHit, 'після fold cacheHit true: ' + JSON.stringify(z.z)).toBe(true);
   const last = z.rows[z.rows.length - 1], lastKb = [...z.rows].reverse().find(r => r.kb);
   expect(Math.abs(last.top - lastKb.top), 'кінець руху = спокій (без ривка)').toBeLessThanOrEqual(1.5);
+  await ctx.close();
+});
+
+// Rev 2.32.490 (KB-CLOSE-MONO, C): MT-1203-7227: видимий верх у перших кадрах закриття їхав вниз, потім угору (27 → 76 → 59): анімації стартували «в минулому» (startTime = focusout), transform на композиторі перестрибував уперед, clip-path на головному потоці наздоганяв. Покадровий верх у моку шумить і без фази (≈ 1 з 3 прогонів на 488), тому перевіряємо причину детерміновано: у першому кадрі закриття жодна анімація шторки й дітей не в середині кривої (currentTime ≤ 40 мс, тобто старт не з минулого), і всі мають один startTime.
+test('S21. ОЧ, закриття клавіатури: анімації стартують з початку кривої (не з минулого), один спільний старт', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { const d = document.getElementById('installment-drawer'); window.__m = { got: null, armed: false };
+    document.addEventListener('focusout', () => { window.__m.armed = true; }, true);
+    (function loop() { requestAnimationFrame(() => { if (window.__m.got) return; const an = d.getAnimations({ subtree: true }); if (window.__m.armed && an.length > 1) window.__m.got = { n: an.length, cur: an.map(a => a.currentTime == null ? null : Math.round(a.currentTime)), st: Array.from(new Set(an.map(a => a.startTime == null ? null : Math.round(a.startTime * 10)))) }; else loop(); }); })(); });
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 40); });
+  await page.waitForTimeout(900);
+  const g = await page.evaluate(() => window.__m.got);
+  expect(g && g.n, 'анімації закриття є: ' + JSON.stringify(g)).toBeGreaterThan(1);
+  for (const c of g.cur) if (c != null) expect(c, 'анімація не з минулого (currentTime ≤ 40 мс): ' + JSON.stringify(g)).toBeLessThanOrEqual(40);
+  expect(g.st.filter(x => x != null).length, 'один спільний startTime: ' + JSON.stringify(g)).toBeLessThanOrEqual(1);
   await ctx.close();
 });

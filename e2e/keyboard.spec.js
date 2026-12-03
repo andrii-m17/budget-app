@@ -928,7 +928,7 @@ test('68. KB-24/B: закриття посеред resize (vvH 479 → 506 → 8
     let maxStep = 0, maxRun = 0; for(let i = 1; i < s.length; i++){ if(s[i][0] > 100){ maxStep = Math.max(maxStep, Math.abs(s[i][1] - s[i - 1][1])); maxRun = Math.max(maxRun, s[i][2]); } }
     const info = JSON.stringify({ travel: Math.round(travel), maxStep: Math.round(maxStep), maxRun, seq: s.slice(5, 22).map(r => [r[0], Math.round(r[1]), r[2]]) });
     expect(maxRun, 'рівно одна анімація на формі після закриття: ' + info).toBeLessThanOrEqual(1);
-    expect(maxStep, 'жодного стрибка понад 55 % шляху за кадр (Rev 2.32.489: перший кадр закриття — фаза з focusout, у моку ≈ 48 %; було 45 %): ' + info).toBeLessThanOrEqual(0.55 * travel);
+    expect(maxStep, 'жодного стрибка понад 45 % шляху за кадр (поріг повернуто в Rev 2.32.490): ' + info).toBeLessThanOrEqual(0.45 * travel);
   } finally { await ctx.close(); }
 });
 test('69. KB-24/C: зсув сторінки iOS (361) посеред відкриття, повернутий correctPanIfNeeded — видиме положення не стрибає (FLIP), швидкість руху не більше 8× середньої', async ({ browser }) => {
@@ -1218,7 +1218,7 @@ test('89. KB-36/1: дотик у поле під час закриття кла�
     let down = 0, minAfter = 1e9; for(let i = 1; i < after.length; i++){ down = Math.max(down, after[i - 1][1] - after[i][1]); minAfter = Math.min(minAfter, after[i][1]); }
     const startLift = after[0][1], first = after[Math.min(3, after.length - 1)][1];
     const info = JSON.stringify({ tapAt: r.tapAt, maxAnims: r.maxAnims, maxStepDown: Math.round(down * 10) / 10, startLift: Math.round(startLift * 10) / 10, firstAfter: Math.round(first * 10) / 10, end: Math.round(after[after.length - 1][1] * 10) / 10, sample: after.slice(0, 22).map(x => [x[0], Math.round(x[1] * 10) / 10]), all: r.s.filter((x, i) => i % 6 === 0).map(x => [x[0], Math.round(x[1])]) });
-    expect(startLift, 'закриття йшло (Rev 2.32.489: рух із фазою focusout, хід цієї форми ≈ 4 пт, за 20–60 мс від focusout уже майже завершений — умова ослаблена з > 5): ' + info).toBeGreaterThan(-1);
+    expect(startLift, 'закриття йшло (Rev 2.32.489: умова ослаблена з > 5, хід цієї форми ≈ 4 пт; після 2.32.490 без фази так само не відновлено — на 488 очікування йшло за класом kb-sheet-closing): ' + info).toBeGreaterThan(-1);
     expect(down, 'жодного кроку вниз більше 1,5 пт після дотику (рух лише вгору): ' + info).toBeLessThanOrEqual(1.5);
     expect(r.maxAnims, 'рівно одна анімація положення: ' + info).toBeLessThanOrEqual(1);
   } finally { await ctx.close(); }
