@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.487">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.487"><link rel="stylesheet" href="./css/app.css?v=2.32.487"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.488">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.488"><link rel="stylesheet" href="./css/app.css?v=2.32.488"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.487</div>
+  <div class="version-footer">Money Tree · Rev 2.32.488</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.487"></script>
-<script src="./js/util-date.js?v=2.32.487"></script>
-<script src="./js/util-safe.js?v=2.32.487"></script>
-<script src="./js/util-misc.js?v=2.32.487"></script>
-<script src="./js/diag.js?v=2.32.487"></script>
-<script src="./js/shell.js?v=2.32.487"></script>
-<script src="./js/structure.js?v=2.32.487"></script>
-<script src="./js/analytics.js?v=2.32.487"></script>
-<script src="./js/payments.js?v=2.32.487"></script>
-<script src="./js/income.js?v=2.32.487"></script>
-<script src="./js/sheets.js?v=2.32.487"></script>
+<script src="./js/util-format.js?v=2.32.488"></script>
+<script src="./js/util-date.js?v=2.32.488"></script>
+<script src="./js/util-safe.js?v=2.32.488"></script>
+<script src="./js/util-misc.js?v=2.32.488"></script>
+<script src="./js/diag.js?v=2.32.488"></script>
+<script src="./js/shell.js?v=2.32.488"></script>
+<script src="./js/structure.js?v=2.32.488"></script>
+<script src="./js/analytics.js?v=2.32.488"></script>
+<script src="./js/payments.js?v=2.32.488"></script>
+<script src="./js/income.js?v=2.32.488"></script>
+<script src="./js/sheets.js?v=2.32.488"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.487';
+const APP_VERSION = '2.32.488';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23319,6 +23319,7 @@ function kbLiftState(now, lead){
 }
 function kbLiftFinish(){
   kbLiftActive = false; kbLiftObj = null;
+  if(typeof kbPlanSchedule === 'function') kbPlanSchedule(); // Rev 2.32.488 (KB-CLOSE-ZERO): підйом закінчився — план закриття перерахувати в спокої
   document.documentElement.classList.remove('kb-lift-js');
   if(!kbScrollAnimActive){ const w = kbScrollWaiters; kbScrollWaiters = []; w.forEach(function(f){ try{ f(); }catch(e){} }); }
 }
@@ -23349,13 +23350,7 @@ function kbLiftCommit(el){
   }catch(e){}
 }
 // Rev 2.32.273 (KB-19): одна нова нога замінює стару в тому самому кадрі (скасування й animate в одному завданні, без перекриття, без LEAD/таймера скасування). Початок нової ноги — положення наступного кадру старої (не за ціллю), тривалість і крива єдині (KB_MOTION_*). Замінює гілки KB-12/KB-16 (швидкість, нахил, immediate). Ризик: різка зміна швидкості на розвороті (Face ID); альтернатива — зберігати нахил, але це давало проліт цілі на 6–15 пт (KB-16).
-// Rev 2.32.487 (KB-CLOSE-LITE, C): kbSetLift раніше викликав el.getAnimations() на кожному закритті, а це примусовий перерахунок стилю всього документа (≈ 19 мс у моку, перший у ланцюжку; MT-1203-6914: tLift 32–39 мс). Бракувало лише знання, чи на шторці зараз іде CSS-перехід transform (виїзд відкриття, KB-20). Тепер його лічильник ведуть події transitionrun / transitionend / transitioncancel (без читання розкладки й без порога за часом); getAnimations лишається, коли лічильник > 0. Подія, що не прийшла, лише залишає повільний, але правильний шлях.
-function kbTransformTransitionActive(el){ const m = kbTransformTransitionActive.m; return !!el && !!m && (m.get(el) || 0) > 0; } // лічильник — у властивості функції (тестова пісочниця виймає лише функції)
-kbTransformTransitionActive.m = new WeakMap();
-function kbTrBump(e, d){ try{ const m = kbTransformTransitionActive.m; if(e && e.propertyName === 'transform' && e.target && typeof e.target === 'object'){ const n = Math.max(0, (m.get(e.target) || 0) + d); if(n) m.set(e.target, n); else m.delete(e.target); } }catch(err){} }
-document.addEventListener('transitionrun', function(e){ kbTrBump(e, 1); }, true);
-document.addEventListener('transitionend', function(e){ kbTrBump(e, -1); }, true);
-document.addEventListener('transitioncancel', function(e){ kbTrBump(e, -1); }, true);
+// Rev 2.32.488 (KB-CLOSE-ZERO, C): лічильник CSS-переходів з 2.32.487 прибрано (MT-1203-5198: у перших 5 закриттях він не обнулявся, і getAnimations спрацьовував знову). На закритті (elOverride) kbSetLift не читає розкладку взагалі: шторку веде лише WAAPI, а CSS-перехід transform вимкнено класом kb-lift-js (css/app.css, KB-CLOSE-FRAME); перевірки KB-20 (виїзд відкриття посеред руху) лишаються для всіх інших викликів.
 function kbSetLift(target, boost, fromAbs, elOverride){ // fromAbs (KB-36): початкове положення (утримання при повторному фокусі під час закриття); boost — компенсація зсуву сторінки (kbMotionPan): додається до початкового положення
   const root = document.documentElement, el = elOverride || kbSheetDrawerEl, now = performance.now(); // Rev 2.32.484 (KB-CLOSE-FRAME): elOverride — закриття (kbSheetDrawerEl уже скинуто)
   const inFlight = !!(kbLiftAnim && kbLiftActive && (now - kbLiftAnim.t0 < kbLiftAnim.dur));
@@ -23363,7 +23358,7 @@ function kbSetLift(target, boost, fromAbs, elOverride){ // fromAbs (KB-36): по
   let from = (typeof fromAbs === 'number') ? fromAbs : (parseFloat(root.style.getPropertyValue('--sheet-lift')) || 0); // kbSheetCurrentLift тут уже дорівнює цілі (його виставляє викликач до kbSetLift)
   let dur = KB_MOTION_DUR, c = KB_MOTION_CURVE;
   // Rev 2.32.274 (KB-20, B): звіт MT-1110-2783: клавіатура з'явилась, поки лист ще виїжджав (CSS-перехід відкриття): перехід скасовувався, лист стрибав з 1115 → 564 за кадр. Тепер поточне положення виїзду (до скасування переходу) стає початком підйому (lift від'ємний, нижче спокою): один неперервний рух до кінцевої цілі. Лише .drawer; центровані форми мають власну появу.
-  if(!inFlight && el && el.classList && el.classList.contains('drawer') && typeof el.getAnimations === 'function' && kbTransformTransitionActive(el)){ // Rev 2.32.487 (KB-CLOSE-LITE): без активного переходу transform getAnimations не викликаємо
+  if(!inFlight && el && el.classList && el.classList.contains('drawer') && typeof el.getAnimations === 'function' && !elOverride){ // Rev 2.32.488 (KB-CLOSE-ZERO): на закритті не читаємо
     try{
       const slide = el.getAnimations().filter(function(x){ return x.transitionProperty === 'transform' && x.playState === 'running'; });
       if(slide.length){
@@ -23396,7 +23391,7 @@ function kbSetLift(target, boost, fromAbs, elOverride){ // fromAbs (KB-36): по
     root.classList.add('kb-lift-js');
     const prev = kbLiftObj;
     if(prev){ prev.onfinish = null; try{ prev.cancel(); }catch(e){} }
-    try{ if(el.getAnimations && kbTransformTransitionActive(el)) el.getAnimations().forEach(function(x){ if(x !== prev && x.transitionProperty === 'transform') x.cancel(); }); }catch(e){} // Rev 2.32.487 (KB-CLOSE-LITE): лише коли перехід transform іде // CSS-перехід закриття, що ще триває (швидке відкриття посеред закриття), знімається в цьому ж завданні: на формі рівно одна анімація
+    try{ if(el.getAnimations && !elOverride) el.getAnimations().forEach(function(x){ if(x !== prev && x.transitionProperty === 'transform') x.cancel(); }); }catch(e){} // Rev 2.32.488 (KB-CLOSE-ZERO): на закритті CSS-перехід вимкнено класом kb-lift-js // CSS-перехід закриття, що ще триває (швидке відкриття посеред закриття), знімається в цьому ж завданні: на формі рівно одна анімація
     const a = el.animate([{ transform: kbLiftTransform(el, Math.round(from * 10) / 10) }, { transform: kbLiftTransform(el, Math.round(target * 10) / 10) }], { duration: dur, easing: 'cubic-bezier(' + c[0] + ', ' + (Math.round(c[1] * 1000) / 1000) + ', ' + c[2] + ', ' + c[3] + ')', fill: 'forwards' });
     kbLiftObj = a;
     if(inFlight || boost > 0){ try{ const tl = document.timeline; if(tl && typeof tl.currentTime === 'number') a.startTime = tl.currentTime; }catch(e){} } // без «очікування старту»: WebKit інакше показує перший кадр нової ноги двічі (виміряно: кадр без руху)
@@ -23411,6 +23406,7 @@ let kbScrollWaiters = [];
 let kbFlipAnims = [];
 function kbScrollDone(){
   kbScrollAnimActive = false; kbFlipAnims = [];
+  if(typeof kbPlanSchedule === 'function') kbPlanSchedule(); // Rev 2.32.488 (KB-CLOSE-ZERO)
   if(kbLiftActive) return; // курсор (waiters) після кінця й підйому: його завершення покличе kbLiftFinish
   const w = kbScrollWaiters; kbScrollWaiters = [];
   w.forEach(function(f){ try{ f(); }catch(e){} });
@@ -23424,19 +23420,113 @@ function kbBtnExtras(sc){
   try{ const del = sc.querySelector('#idd-delete'); if(del && del.offsetParent !== null) arr.push(del); }catch(e){}
   return arr;
 }
-function kbFlipScroll(sc, setScroll, dur, easing, grow, opts){
+// Rev 2.32.488 (KB-CLOSE-ZERO, C): звіт MT-1203-5198 (2.32.487): у момент закриття вимір спокою й FLIP займали ≈ 35 мс (tMeasure 24–27, tEnd 36–42, tFrame 51–53): перший кадр руху виходив на 2–4 кадри пізніше за клавіатуру, і шторка доганяла її стрибком (низ 505 → 632). Усе потрібне для руху тепер рахується заздалегідь, поки клавіатура відкрита й нерухома (kbPlanBuild: ті самі kbMeasureRest/kbRestMaxHeight/hClamp і kbFlipRead, що були в exitKbSheet, у «сухому» проході з поверненням розкладки в тому ж завданні, без малювання). Лише зміна розкладки скидає план: ResizeObserver на шторці й її дітях, scroll шторки (зсув scrollTop від збереженого), кінець підйому/прокрутки до поля (kbLiftFinish, kbScrollDone), kbSheetNaturalRefresh (кінець fold, рядок помилки); план перебудовується після 180 мс тиші, лише коли нічого не рухається. Ключ збігу при закритті БЕЗ читання розкладки: та сама шторка, те саме поле, та сама висота visualViewport, діти на місці, немає fold-hold; інакше запасний шлях: вимір, як раніше (cacheHit=false у sheet-close). Ризик: пропущена подія зміни розкладки дасть застарілу ціль (ривок як 10 пт у 2.32.485); альтернатива без кешу (вимір на закритті) дає запізнення старту.
+let kbPlan = null, kbPlanTimer = 0, kbPlanRO = null, kbPlanWatched = null;
+function kbPlanStop(){
+  if(kbPlanTimer){ clearTimeout(kbPlanTimer); kbPlanTimer = 0; }
+  if(kbPlanRO){ try{ kbPlanRO.disconnect(); }catch(e){} kbPlanRO = null; }
+  if(kbPlanWatched){ try{ kbPlanWatched.removeEventListener('scroll', kbPlanOnScroll, true); }catch(e){} kbPlanWatched = null; }
+  kbPlan = null;
+}
+function kbPlanOnScroll(){
+  const p = kbPlan; if(!p) return;
+  try{ if(Math.abs((p.sc || p.drawer).scrollTop - p.st) > 0.5) kbPlanInvalidate(); }catch(e){}
+}
+function kbPlanWatch(d){
+  if(kbPlanWatched === d) return;
+  kbPlanStopWatch();
+  kbPlanWatched = d;
+  try{ if(typeof ResizeObserver === 'function'){ kbPlanRO = new ResizeObserver(function(){ kbPlanInvalidate(); }); kbPlanRO.observe(d); Array.prototype.forEach.call(d.children, function(c){ kbPlanRO.observe(c); }); } }catch(e){}
+  try{ d.addEventListener('scroll', kbPlanOnScroll, { capture: true, passive: true }); }catch(e){}
+}
+function kbPlanStopWatch(){
+  if(kbPlanRO){ try{ kbPlanRO.disconnect(); }catch(e){} kbPlanRO = null; }
+  if(kbPlanWatched){ try{ kbPlanWatched.removeEventListener('scroll', kbPlanOnScroll, true); }catch(e){} kbPlanWatched = null; }
+}
+function kbPlanSchedule(){
+  if(!kbSheetActive || !kbSheetDrawerEl || !kbSheetDrawerEl.classList || !kbSheetDrawerEl.classList.contains('drawer')) return;
+  kbPlanWatch(kbSheetDrawerEl);
+  if(kbPlanTimer) clearTimeout(kbPlanTimer);
+  kbPlanTimer = setTimeout(kbPlanBuild, 180);
+}
+function kbPlanInvalidate(){ kbPlan = null; kbPlanSchedule(); }
+function kbPlanBuild(){
+  kbPlanTimer = 0;
+  const d = kbSheetDrawerEl;
+  if(!kbSheetActive || !d || !d.classList || !d.classList.contains('drawer') || kbKeep || !window.visualViewport) return;
+  let busy = false;
+  try{ busy = kbLiftActive || kbScrollAnimActive || kbExitAnims.some(function(a){ return a.playState === 'running'; }) || !!d.querySelector('.fold-hold') || d.getAnimations().some(function(a){ return a.playState === 'running'; }); }catch(e){ busy = true; }
+  if(busy){ kbPlanSchedule(); return; }
+  // Rev 2.32.488: вимір спокою тимчасово знімає kb-sheet з кореня, розкладка під шторкою міняється й main-col обрізає scrollTop (тест 119: 1892 → 1780); зберігаємо й повертаємо в тому ж завданні (кадр між ними не малюється).
+  const pgEl = document.getElementById('main-col'), pgSt = pgEl ? pgEl.scrollTop : 0;
+  try{
+    if(kbPlanRO) Array.prototype.forEach.call(d.children, function(c){ kbPlanRO.observe(c); });
+    const root = document.documentElement, field = kbLastFocusedField, vvH = window.visualViewport.height;
+    const capRest = kbRestMaxHeight(), restH = kbMeasureRest(d), N = restH > 0 ? restH : Math.min(kbMeasureNatural(d), capRest > 0 ? capRest : Infinity);
+    const hClamp = d.getBoundingClientRect().height, st = d.scrollTop;
+    let mode = 'none', sc = null, grow = null, flip = null;
+    if(N > 0 && N - hClamp >= 12 && typeof d.animate === 'function'){
+      mode = 'grow'; sc = d; grow = { D: N - hClamp, drawer: d };
+      const prevMax = root.style.getPropertyValue('--sheet-max-h');
+      flip = kbFlipRead(d, function(){ root.style.setProperty('--sheet-max-h', N + 'px'); d.scrollTop = 0; }, grow, { extras: true }, false);
+      if(prevMax) root.style.setProperty('--sheet-max-h', prevMax); else root.style.removeProperty('--sheet-max-h');
+      if(d.scrollTop !== st) d.scrollTop = st;
+      if(!flip){ if(pgEl && pgEl.scrollTop !== pgSt) pgEl.scrollTop = pgSt; return; }
+    }else{
+      const oy = getComputedStyle(d).overflowY;
+      sc = (oy === 'auto' || oy === 'scroll') ? d : (field ? kbScrollParentOf(field, d) : null);
+      if(sc && sc.scrollTop > 0.5){
+        mode = 'scroll';
+        const sst = sc.scrollTop;
+        flip = kbFlipRead(sc, function(){ sc.scrollTop = 0; }, null, { extras: true }, false);
+        if(sc.scrollTop !== sst) sc.scrollTop = sst;
+        if(!flip){ if(pgEl && pgEl.scrollTop !== pgSt) pgEl.scrollTop = pgSt; return; }
+      }
+    }
+    kbPlan = { drawer: d, field: field, vvH: vvH, N: N, hClamp: hClamp, st: (sc || d).scrollTop, mode: mode, sc: sc, grow: grow, flip: flip, gen: kbSheetGen };
+  }catch(e){ kbPlan = null; }
+  if(pgEl && pgEl.scrollTop !== pgSt) pgEl.scrollTop = pgSt;
+}
+// Збіг плану при закритті: лише властивості без розкладки (isConnected, parentNode, visualViewport.height, querySelector за класом).
+function kbPlanTake(drawerEl, lastField){
+  const p = kbPlan;
+  try{
+    if(!p || p.drawer !== drawerEl || p.field !== lastField) return null;
+    if(!window.visualViewport || window.visualViewport.height !== p.vvH) return null;
+    if(drawerEl.querySelector('.fold-hold')) return null;
+    if(p.flip && !p.flip.kids.every(function(k){ return k.isConnected && k.parentNode === (p.sc || drawerEl); })) return null;
+    return p;
+  }catch(e){ return null; }
+}
+// Rev 2.32.488 (KB-CLOSE-ZERO, C): вимір FLIP (kbFlipRead) відокремлено від запуску: на закритті з готовим планом (kbPlanTake) kbFlipScroll отримує opts.pre і розкладку не читає. R (радіус) теж береться з плану.
+function kbFlipRead(sc, setScroll, grow, opts, doCancel){
   const bar = kbStickyBarOf(sc);
   const kids = Array.prototype.filter.call(sc.children, function(k){ return k !== bar; });
   const first = kids.length ? kids[0].getBoundingClientRect().top : 0;
-  kbExitAnims.forEach(function(a){ try{ a.cancel(); }catch(e){} }); kbExitAnims = [];
+  if(doCancel){ kbExitAnims.forEach(function(a){ try{ a.cancel(); }catch(e){} }); kbExitAnims = []; }
   const exEls = (grow || (opts && opts.extras)) ? kbBtnExtras(sc) : [], exFirst = exEls.map(function(e){ return e.getBoundingClientRect().top; });
-  kbFlipAnims.forEach(function(a){ try{ a.onfinish = null; a.cancel(); }catch(e){} }); kbFlipAnims = [];
+  if(doCancel){ kbFlipAnims.forEach(function(a){ try{ a.onfinish = null; a.cancel(); }catch(e){} }); kbFlipAnims = []; }
   setScroll();
   const GD = grow && grow.D > 0.5 && grow.drawer === sc ? grow.D : 0;
   const exLast = exEls.map(function(e){ return e.getBoundingClientRect().top; });
-  if(!kids.length || typeof kids[0].animate !== 'function'){ kbScrollDone(); return; }
+  if(!kids.length || typeof kids[0].animate !== 'function') return null;
   const inv = first - kids[0].getBoundingClientRect().top;
   const exOwn = exEls.map(function(e, i){ return exFirst[i] - exLast[i] - (kids.some(function(k){ return k.contains(e); }) ? inv : 0); });
+  let R = 0; if(GD){ try{ R = parseFloat(getComputedStyle(sc).borderTopLeftRadius) || 0; }catch(e){} }
+  return { kids: kids, exEls: exEls, inv: inv, exOwn: exOwn, GD: GD, R: R };
+}
+function kbFlipScroll(sc, setScroll, dur, easing, grow, opts){
+  let m;
+  if(opts && opts.pre){
+    kbExitAnims.forEach(function(a){ try{ a.cancel(); }catch(e){} }); kbExitAnims = [];
+    kbFlipAnims.forEach(function(a){ try{ a.onfinish = null; a.cancel(); }catch(e){} }); kbFlipAnims = [];
+    setScroll();
+    m = opts.pre;
+  }else{
+    m = kbFlipRead(sc, setScroll, grow, opts, true);
+  }
+  if(!m){ kbScrollDone(); return; }
+  const kids = m.kids, exEls = m.exEls, inv = m.inv, exOwn = m.exOwn, GD = m.GD;
   const exNeed = exOwn.some(function(v){ return Math.abs(v) >= 0.5; });
   if(Math.abs(inv) < 0.5 && !GD && !exNeed){ kbScrollDone(); return; }
   kbScrollAnimActive = true;
@@ -23445,7 +23535,7 @@ function kbFlipScroll(sc, setScroll, dur, easing, grow, opts){
   if(GD){
     // Rev 2.32.465 (KB-MAXH, B): лише clip-path зверху (видимий верх шторки від старого положення до нового), БЕЗ translate на самій шторці: translate разом із CSS-переходом transform закриття давав стрибок (Android-тест 40: низ 503 → 266 за кадр); діти їдуть звичайним FLIP (inv), липкий ряд кнопок стоїть
     try{
-      const R = parseFloat(getComputedStyle(sc).borderTopLeftRadius) || 0;
+      const R = m.R;
       const clip = function(s){ return 'inset(' + s + 'px 0px 0px 0px round ' + R + 'px ' + R + 'px 0px 0px)'; };
       anims.push(sc.animate([{ clipPath: clip(GD) }, { clipPath: clip(0) }], { duration: dur, easing: easing, fill: 'none' }));
     }catch(e){}
@@ -23583,7 +23673,7 @@ function kbSheetNaturalRefresh(el, apply){
   if(!kbSheetActive || !el || kbSheetDrawerEl !== el || !kbSheetSplit || kbKeep || !window.visualViewport) return null;
   const N = kbMeasureNatural(el); if(!(N > 0)) return null;
   const maxH = computeSheetMaxHeight(window.visualViewport.height, kbSheetTopGap(), N);
-  if(apply !== false){ kbSheetNaturalHeight = N; kbMotionVar('--sheet-max-h', maxH + 'px'); }
+  if(apply !== false){ kbSheetNaturalHeight = N; kbMotionVar('--sheet-max-h', maxH + 'px'); if(typeof kbPlanInvalidate === 'function') kbPlanInvalidate(); } // Rev 2.32.488 (KB-CLOSE-ZERO): кінець fold, рядок помилки — план застарів
   return { natural: N, maxH: maxH };
 }
 window.kbSheetNaturalRefresh = kbSheetNaturalRefresh;
@@ -23938,8 +24028,22 @@ function exitKbSheet(removeKbOpen){
   else kbMotionVar('--sheet-lift', '0');
   // Rev 2.32.465 (KB-MAXH, B): якщо шторка стиснута клавіатурою (hClamp < натуральної N), N застосовується одним кадром на старті закриття, а різниця гаситься в тому ж русі (kbFlipScroll grow: translate + clip-path, діти й липкий ряд). Раніше max-height знімався лише з класом kb-sheet через ≈300 мс, і висота стрибала (499 → 633, верх 357 → 223). Інакше — як було (KB-13).
   tm.tLift = tmNow();
-  let grewAtClose = false;
-  if(drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer')){
+  let grewAtClose = false, usedPlan = false;
+  // Rev 2.32.488 (KB-CLOSE-ZERO, C): готовий план (kbPlanBuild) — на закритті жодного читання розкладки: ті самі N, D і FLIP-зсуви, що раніше рахувались тут.
+  const planHit = (typeof kbPlanTake === 'function' && drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer')) ? kbPlanTake(drawerEl, lastFieldAtClose) : null;
+  tm.cacheHit = !!planHit;
+  if(planHit){
+    try{
+      usedPlan = true;
+      if(planHit.N > 0) naturalHeightAtClose = planHit.N;
+      if(planHit.mode === 'grow'){
+        kbFlipScroll(drawerEl, function(){ kbMotionVar('--sheet-max-h', planHit.N + 'px'); if(planHit.st > 0.5) drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, planHit.grow, { extras: true, pre: planHit.flip });
+        grewAtClose = true;
+      }else if(planHit.mode === 'scroll'){
+        kbFlipScroll(planHit.sc, function(){ planHit.sc.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, null, { extras: true, pre: planHit.flip });
+      }
+    }catch(e){ kbScrollDone(); }
+  }else if(drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer')){
     try{
       const capRest = kbRestMaxHeight(), restH = kbMeasureRest(drawerEl), N = restH > 0 ? restH : Math.min(kbMeasureNatural(drawerEl), capRest > 0 ? capRest : Infinity), hClamp = drawerEl.getBoundingClientRect().height; // N: висота в спокої = min(натуральна, стеля без клавіатури)
       tm.tMeasure = tmNow();
@@ -23950,7 +24054,8 @@ function exitKbSheet(removeKbOpen){
       }
     }catch(e){ kbScrollDone(); }
   }
-  if(!grewAtClose) kbCloseScroll(drawerEl, lastFieldAtClose); // Rev 2.32.267 (KB-13, C)
+  if(!grewAtClose && !usedPlan) kbCloseScroll(drawerEl, lastFieldAtClose); // Rev 2.32.267 (KB-13, C)
+  if(typeof kbPlanStop === 'function') kbPlanStop(); // Rev 2.32.488 (KB-CLOSE-ZERO): шторка закривається — спостерігачі й план знімаємо
   tm.tFlip = tmNow();
   if(!grewAtClose && typeof naturalHeightAtClose === 'number' && naturalHeightAtClose > 0) kbMotionVar('--sheet-max-h', naturalHeightAtClose + 'px'); // Rev 2.32.262 (KB-9): висота листа повертається до природної РАЗОМ з опусканням (max-height у переході), а не стрибком після зняття kb-sheet
   // Rev 2.32.241 (KB-PIPE-CLOSE): на Android/Chromium при закритті .drawer із ненульовим зсувом видимої області його не скидаємо одразу (різкий стрибок листа), а ведемо кожен кадр за visualViewport.offsetTop, поки він не дійде до нуля (або лист не сховано).

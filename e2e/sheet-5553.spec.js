@@ -248,3 +248,48 @@ test('S18. закриття клавіатури: у exitKbSheet немає getA
   expect(s.capAfter.includes('sheet-close'), 'sheet-close усе ж записано (після кадру): ' + JSON.stringify(s)).toBe(true);
   await ctx.close();
 });
+
+// Rev 2.32.488 (KB-CLOSE-ZERO, C): MT-1203-5198: на закритті вимір спокою й FLIP займали ≈ 35 мс, перший кадр на 51–53 мс після focusout. Тепер усе рахується заздалегідь (план), на закритті з планом (cacheHit) розкладка не читається. Шпигун: від focusout до першого rAF жодного getBoundingClientRect / offsetHeight / scrollHeight / clientHeight / getComputedStyle / getAnimations.
+async function openCloseSpy(page) {
+  await page.evaluate(() => { const S = window.__z = { on: false, reads: [], sc: null }; const log = (n) => () => { if (S.on) S.reads.push(n); };
+    const wrap = (obj, name, tag) => { const o = obj[name]; obj[name] = function () { if (S.on) S.reads.push(tag || name); return o.apply(this, arguments); }; };
+    wrap(Element.prototype, 'getBoundingClientRect'); wrap(Element.prototype, 'getAnimations'); wrap(window, 'getComputedStyle');
+    ['offsetHeight', 'scrollHeight', 'clientHeight'].forEach((n) => { const host = Element.prototype.hasOwnProperty(n) ? Element.prototype : HTMLElement.prototype; const dsc = Object.getOwnPropertyDescriptor(host, n); Object.defineProperty(host, n, { configurable: true, get() { if (S.on) S.reads.push(n); return dsc.get.call(this); } }); });
+    const oc = window.captureDebugGeometry; window.captureDebugGeometry = function (type, extra) { if (type === 'sheet-close') S.sc = extra; return oc.apply(this, arguments); };
+    document.addEventListener('focusout', () => { S.on = true; S.t0 = performance.now(); requestAnimationFrame(() => { S.on = false; }); }, true);
+    new MutationObserver(() => { if (S.on && !S.tClose && document.documentElement.classList.contains('kb-sheet-closing')) S.tClose = performance.now() - S.t0; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); });
+}
+test('S19. закриття з готовим планом: cacheHit, у exitKbSheet жодного читання розкладки, робота ≤ 8 мс', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  await page.addStyleTag({ content: 'html:not(.kb-sheet) #installment-drawer.open{ max-height:614px !important; }' });
+  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1800);
+  await openCloseSpy(page);
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 40); });
+  await page.waitForTimeout(900);
+  const z = await page.evaluate(() => window.__z);
+  expect(z.sc && z.sc.cacheHit, 'cacheHit у sheet-close: ' + JSON.stringify(z)).toBe(true);
+  expect(z.reads, 'у exitKbSheet немає читань розкладки: ' + JSON.stringify(z.reads)).toEqual([]);
+  // tEnd містить затримку таймера focusout→exit (tTimer, у моку WebKit 3–5 мс і дрижить): міряємо власну роботу exitKbSheet
+  expect(z.sc.tEnd - z.sc.tTimer, 'робота закриття до початку руху ≤ 8 мс: ' + JSON.stringify(z)).toBeLessThanOrEqual(8);
+  expect(z.tClose, 'клас закриття від focusout ≤ 16 мс (з таймером): ' + JSON.stringify(z)).toBeLessThanOrEqual(16);
+  await ctx.close();
+});
+test('S20. fold, потім закриття: план оновлено (cacheHit true), ціль = стан спокою', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  await page.addStyleTag({ content: 'html:not(.kb-sheet) #installment-drawer.open{ max-height:614px !important; }' });
+  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1800);
+  await page.evaluate(() => iddToggleFold('idd-cond-btn')); await page.waitForTimeout(1600);
+  await openCloseSpy(page);
+  await page.evaluate(() => { const d = document.getElementById('installment-drawer'); window.__e = { rows: [], stop: false }; (function loop() { if (window.__e.stop) return; requestAnimationFrame(() => { const r = d.getBoundingClientRect(); window.__e.rows.push({ top: r.top, kb: document.documentElement.classList.contains('kb-sheet') }); loop(); }); })(); });
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 40); });
+  await page.waitForTimeout(1200);
+  const z = await page.evaluate(() => { window.__e.stop = true; return { z: window.__z, rows: window.__e.rows }; });
+  expect(z.z.sc && z.z.sc.cacheHit, 'після fold cacheHit true: ' + JSON.stringify(z.z)).toBe(true);
+  const last = z.rows[z.rows.length - 1], lastKb = [...z.rows].reverse().find(r => r.kb);
+  expect(Math.abs(last.top - lastKb.top), 'кінець руху = спокій (без ривка)').toBeLessThanOrEqual(1.5);
+  await ctx.close();
+});
