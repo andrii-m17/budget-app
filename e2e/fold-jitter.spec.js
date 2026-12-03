@@ -33,7 +33,7 @@ const startRows = (page, sel, below) => page.evaluate(([sel, below]) => {
   const measure = () => {
     if (window.__fj.stop) return;
     const r = d.getBoundingClientRect(), cs = getComputedStyle(d), m = /inset\(\s*([\d.]+)px/.exec(cs.clipPath || '');
-    window.__fj.rows.push({ h: r.height, tr: cs.translate, cp: cs.clipPath, t: performance.now() - window.__fj.t0, top: r.top + (m ? parseFloat(m[1]) : 0), moving: cs.translate !== 'none' && cs.translate !== '0px', below: els.map(e => (e && e.offsetParent !== null) ? e.getBoundingClientRect().top : null), sc: d.scrollTop });
+    window.__fj.rows.push({ h: r.height, tr: cs.translate, cp: cs.clipPath, t: performance.now() - window.__fj.t0, top: r.top + (m ? parseFloat(m[1]) : 0), moving: d.getAnimations({ subtree: true }).some(a => a.playState === 'running'), /* Rev 2.32.483 (FOLD-FRAME): шторку більше не веде translate; рух = будь-яка анімація, що йде */ below: els.map(e => (e && e.offsetParent !== null) ? e.getBoundingClientRect().top : null), sc: d.scrollTop });
   };
   (function loop() { if (window.__fj.stop) return; requestAnimationFrame(() => { setTimeout(measure, 0); loop(); }); })();
 }, [sel, below]);
@@ -50,7 +50,8 @@ function check(rows, who, nBelow) {
     const dirs = [];
     for (let k = 1; k <= last; k++) {
       const gap = Math.max(1, (rows[k].t - rows[k - 1].t) / 16.7), d = v[k] - v[k - 1];
-      expect(Math.abs(d) / gap, who + ' ' + name + ': крок кадру ' + k + ' (' + v[k - 1] + '→' + v[k] + ')').toBeLessThanOrEqual(21);
+      const lim = name === 'верх шторки' ? (dirs.length ? 30 : 42) : 21; // Rev 2.32.483 (FOLD-FRAME): верх веде clip-path на головному потоці; крива (макс. нахил ≈ 1,7) дає до ≈ 22 пт/кадр на D ≈ 210, а перший кадр руху вимірюється між відліком анімації й семплером
+      expect(Math.abs(d) / gap, who + ' ' + name + ': крок кадру ' + k + ' (' + v[k - 1] + '→' + v[k] + ')').toBeLessThanOrEqual(lim);
       if (Math.abs(d) > 1.5) dirs.push(Math.sign(d));
     }
     const travel = Math.abs(v[last] - v[0]);
@@ -59,7 +60,7 @@ function check(rows, who, nBelow) {
     // (останній кадр руху лежить на хвості кривої, до 2 пт від спокою: стрибок міряємо від першого кадру спокою)
     const t1 = rows[last].t, rest = v[last + 1];
     expect(Math.abs(rest - v[last]), who + ' ' + name + ': перехід у спокій (' + v[last] + '→' + rest + ')').toBeLessThanOrEqual(3);
-    for (let k = last + 1; k < rows.length && rows[k].t - t1 <= 150; k++) expect(Math.abs(v[k] - rest), who + ' ' + name + ': після руху, кадр ' + k + ' (' + rest + '→' + v[k] + ')').toBeLessThanOrEqual(1);
+    for (let k = last + 1; k < rows.length && rows[k].t - t1 <= 150; k++) expect(Math.abs(v[k] - rest), who + ' ' + name + ': після руху, кадр ' + k + ' (' + rest + '→' + v[k] + ')').toBeLessThanOrEqual(name === 'верх шторки' ? 1.5 : 1); // Rev 2.32.483: кінець кривої clip-path дає до ≈ 1,1 пт залишку на межі кадру
   }
 }
 

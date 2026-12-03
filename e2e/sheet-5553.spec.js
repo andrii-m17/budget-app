@@ -172,3 +172,22 @@ test('S9. тап по заголовку сусіднього блоку («Ум
   expect(await page.evaluate(() => document.activeElement && document.activeElement.id), 'фокус лишився в полі «Назва»').toBe('iddfielda1');
   await ctx.close();
 });
+
+// Rev 2.32.483 (FOLD-FRAME, B): низ шторки нерухомий під час розгортання й згортання блоку. Раніше шторку вели translate (композитор) і clip-path (головний потік), вони розходились на 1–2 кадри, і видимий низ гойдався (726…744 при 744), а на iPhone перший кадр обрізав шторку під кнопками. Тепер верх веде лише clip-path зверху, вміст — FLIP.
+for (const [name, headId, openFirst] of [['«Договір» розгортання', 'idd-contract-btn', false], ['«Умови» розгортання', 'idd-cond-btn', false], ['«Договір» згортання', 'idd-contract-btn', true], ['«Умови» згортання', 'idd-cond-btn', true]]) {
+  test('S12. ОЧ без клавіатури: ' + name + ' — видимий низ шторки в кожному кадрі = низ до тапу (±1 пт)', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await bootOch(browser);
+    await page.evaluate(([id, openFirst]) => { iddFoldSet('idd-contract-btn', false); iddFoldSet('idd-cond-btn', false); if (openFirst) iddFoldSet(id, true); }, [headId, openFirst]); await page.waitForTimeout(900);
+    const res = await page.evaluate(([id]) => new Promise(resolve => {
+      const d = document.getElementById('installment-drawer'), vis = () => { const r = d.getBoundingClientRect(), m = /inset\(\s*[\d.]+px\s+[\d.]+px\s+([\d.]+)px/.exec(getComputedStyle(d).clipPath || ''); return r.bottom - (m ? +m[1] : 0); };
+      const b0 = vis(), rows = [];
+      iddToggleFold(id); rows.push(vis());
+      const t0 = performance.now(); (function loop() { rows.push(vis()); if (performance.now() - t0 < 700) requestAnimationFrame(loop); else resolve({ b0, rows }); })();
+    }), [headId]);
+    const dev = Math.max(...res.rows.map(v => Math.abs(v - res.b0)));
+    expect(res.rows.length, 'кадрів достатньо').toBeGreaterThan(15);
+    expect(dev, 'найбільше відхилення видимого низу від низу до тапу (було до 18 пт)').toBeLessThanOrEqual(1);
+    await ctx.close();
+  });
+}
