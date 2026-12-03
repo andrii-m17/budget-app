@@ -45,7 +45,7 @@ test('C: натуральна оновлюється після foldMotion і в
   assert.match(SRC, /window\.kbSheetNaturalRefresh\(drawer, open\)/);
   assert.match(SRC, /window\.kbSheetNaturalSync\(kd\)/g);
   assert.match(SRC, /function kbMeasureNatural\(el\)\{[\s\S]{0,700}style\.maxHeight = 'none'[\s\S]{0,200}scrollTop/);
-  assert.match(SRC, /kbFlipScroll\(drawerEl, function\(\)\{ kbCloseMaxH\(drawerEl, N\); drawerEl\.scrollTop = 0; \}, KB_MOTION_DUR, KB_MOTION_EASING, \{ D: N - hClamp, drawer: drawerEl, extras: true \}\)/);
+  assert.match(SRC, /kbFlipScroll\(drawerEl, function\(\)\{ kbCloseMaxH\(drawerEl, N\); drawerEl\.scrollTop = 0; \}, KB_MOTION_DUR, KB_CLOSE_EASING, \{ D: N - hClamp, drawer: drawerEl, extras: true \}\)/);
   assert.match(SRC, /hJump: Math\.round\(hJumpMax\)/);
 });
 test('B: рух без анімації height/max-height (лише translate, clip-path, transform)', function(){

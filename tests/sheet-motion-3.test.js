@@ -95,7 +95,7 @@ test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жо
   const ctx = buildSandbox({
     document: { documentElement: { style: { setProperty(){ calls.push('set'); }, removeProperty(){ calls.push('set'); } }, classList: { add(){ calls.push('cls'); }, remove(){ calls.push('cls'); } } } },
     kbSheetActive: true, kbV2: null, kbLiftObj: null,
-  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2Close']);
+  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2Close']);
   evalInSandbox(ctx, 'kbV2 = null;');
   ctx.__el = el; evalInSandbox(ctx, 'kbV2 = { el: __el, hid: 120, m: 120, anim: null };');
   const t0 = Date.now(); ctx.kbV2Close(el, { startTime: 5 });
@@ -106,4 +106,15 @@ test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жо
   assert.equal(anims[0].o.fill, 'forwards');
   assert.equal(anims[0].startTime, 5);
   assert.ok(Date.now() - t0 < 50);
+});
+
+test('KB-CLOSE-CURVE: крива закриття = ease клавіатури iOS (виміряно з відео), відкриття не змінено, закриття її використовує', () => {
+  const ctx = buildSandbox({}, ['KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING']);
+  assert.equal(JSON.stringify(evalInSandbox(ctx, 'KB_CLOSE_CURVE')), '[0.25,0.1,0.25,1]');
+  assert.equal(evalInSandbox(ctx, 'KB_CLOSE_EASING'), 'cubic-bezier(0.25, 0.1, 0.25, 1)');
+  assert.equal(JSON.stringify(evalInSandbox(ctx, 'KB_MOTION_CURVE')), '[0.38,0.7,0.125,1]', 'відкриття без змін');
+  assert.match(SRC, /c = elOverride \? KB_CLOSE_CURVE : KB_MOTION_CURVE/, 'підйом на закритті (kbSetLift)');
+  assert.equal((SRC.match(/KB_MOTION_DUR, KB_CLOSE_EASING/g) || []).length, 4, 'FLIP вмісту на закритті (kbCloseScroll + 3 у exitKbSheet)');
+  assert.match(body('kbV2Close'), /easing: KB_CLOSE_EASING/);
+  assert.match(body('kbV2MoveBar'), /closing \? KB_CLOSE_EASING : KB_MOTION_EASING/);
 });
