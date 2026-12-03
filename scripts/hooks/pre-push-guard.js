@@ -58,6 +58,12 @@ if (!appVersion) {
       if (l.indexOf('?v=' + appVersion + '"') === -1) fail('Push заблоковано: у посиланні на стилі ' + l + ' мітка ?v= не дорівнює APP_VERSION (' + appVersion + '). Онови мітку в index.html (навичка rev-release).');
     });
   } catch (_) {}
+  // 2б-2) Rev 2.32.481 (GUARD-FOOTER, A): футер «Money Tree · Rev X» = APP_VERSION (у 2.32.479 футер лишився на 478, бо гачок його не перевіряв)
+  try {
+    const idx2 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const fm = idx2.match(/class="version-footer">Money Tree · Rev ([^<\s]+)</);
+    if (fm && fm[1] !== appVersion) fail('Push заблоковано: футер «Money Tree · Rev ' + fm[1] + '» не дорівнює APP_VERSION (' + appVersion + '). Онови футер в index.html (навичка rev-release).');
+  } catch (_) {}
   // 2в) Rev 2.32.346 (STRUCT-3a): порядок завантаження скриптів, унікальність глобальних імен, APP_SHELL і мітки ?v= (scripts/struct3-check-load.js)
   try {
     const r = require('../struct3-check-load.js').checkRepo(ROOT);
