@@ -95,16 +95,17 @@ test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жо
   const ctx = buildSandbox({
     document: { documentElement: { style: { setProperty(){ calls.push('set'); }, removeProperty(){ calls.push('set'); } }, classList: { add(){ calls.push('cls'); }, remove(){ calls.push('cls'); } } } },
     kbSheetActive: true, kbV2: null, kbLiftObj: null,
-  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING', 'KB_CLOSE_DELAY', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2Close']);
+  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING', 'KB_CLOSE_DELAY', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2BgAnim', 'kbV2Close']);
   evalInSandbox(ctx, 'kbV2 = null;');
   ctx.__el = el; evalInSandbox(ctx, 'kbV2 = { el: __el, hid: 120, m: 120, anim: null };');
   const t0 = Date.now(); ctx.kbV2Close(el, { startTime: 5 });
   assert.equal(calls.length, 0, 'жодних записів/читань на старті закриття');
-  assert.equal(anims.length, 1);
-  assert.equal(anims[0].kf.map(k => Object.keys(k).join()).join('|'), 'transform|transform');
-  assert.equal(anims[0].kf[1].transform, 'translateY(120px)');
-  assert.equal(anims[0].o.fill, 'both'); assert.equal(anims[0].o.delay, 33);
-  assert.equal(anims[0].startTime, 5);
+  assert.equal(anims.filter(a => !a.o.pseudoElement).length, 1); assert.equal(anims.filter(a => a.o.pseudoElement === '::before').length, 1, 'підкладка: opacity на ::before');
+  const main = anims.find(a => !a.o.pseudoElement);
+  assert.equal(main.kf.map(k => Object.keys(k).join()).join('|'), 'transform|transform');
+  assert.equal(main.kf[1].transform, 'translateY(120px)');
+  assert.equal(main.o.fill, 'both'); assert.equal(main.o.delay, 33);
+  assert.equal(main.startTime, 5);
   assert.ok(Date.now() - t0 < 50);
 });
 

@@ -93,3 +93,20 @@ for (const kind of ['inst', 'card']) {
     await ctx.close();
   });
 }
+
+// KB-V2-BARBG (Rev 2.32.498): підкладка ряду кнопок на ширину шторки; після finishExit її нема; розмір і положення ряду не залежать від неї
+for (const kind of ['inst', 'card']) {
+  test('5. v2 (' + KINDS[kind].name + '): підкладка ряду кнопок = ширина шторки з клавіатурою, після закриття її нема', async ({ browser }) => {
+    test.setTimeout(90000);
+    const K = KINDS[kind], drawerSel = kind === 'inst' ? '#installment-drawer' : '#card-debt-drawer', barSel = drawerSel + (kind === 'inst' ? ' .och-actions' : ' .cdd-actions');
+    const { ctx, page } = await boot(browser, true); await K.open(page); await kbOpen(page, K.field);
+    const open = await page.evaluate(([d, b]) => { const dr = document.querySelector(d), bar = document.querySelector(b), cs = getComputedStyle(bar, '::before'), pos = getComputedStyle(bar).position; return { content: cs.content, pos: cs.position, w: parseFloat(cs.width), dw: dr.getBoundingClientRect().width, barPos: pos, barW: bar.getBoundingClientRect().width }; }, [drawerSel, barSel]);
+    expect(open.pos).toBe('absolute');
+    expect(Math.abs(open.w - open.dw)).toBeLessThanOrEqual(1.5);
+    expect(open.w).toBeGreaterThan(open.barW);
+    await kbClose(page); await page.waitForTimeout(1000);
+    const after = await page.evaluate((b) => getComputedStyle(document.querySelector(b), '::before').content, barSel);
+    expect(['none', 'normal']).toContain(after);
+    await ctx.close();
+  });
+}
