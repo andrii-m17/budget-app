@@ -57,13 +57,13 @@ function body(name){
 }
 const noComments = s => s.replace(/\/\/[^\n]*/g, '');
 test('v2: функції руху анімують лише transform (немає clipPath/height/maxHeight/translate)', () => {
-  ['kbV2Sync', 'kbV2Close', 'kbV2Enter', 'kbV2Cap', 'kbV2Leave', 'kbV2MoveBar'].forEach(n => {
+  ['kbV2Sync', 'kbV2Close', 'kbV2Enter', 'kbV2Cap', 'kbV2Leave', 'kbV2MoveBar', 'kbV2Probe'].forEach(n => {
     const b = noComments(body(n));
     assert.ok(!/clipPath|clip-path|maxHeight|'height'|\bheight:/.test(b.replace(/offsetHeight|scrollHeight|contentH|getComputedStyle\(drawerEl\)\.maxHeight/g, '')), n + ': без обрізання й зміни висоти');
   });
-  const anim = noComments(body('kbV2MoveBar'));
+  const anim = noComments(body('kbV2MoveBar')) + noComments(body('kbV2Close'));
   const kfs = anim.match(/animate\(\[[^\]]*\]/g) || [];
-  assert.equal(kfs.length, 1);
+  assert.equal(kfs.length, 2);
   kfs.forEach(k => assert.ok(/transform:/.test(k) && !/(clipPath|height|opacity:|translate:)/.test(k), k));
 });
 test('v2: CSS kb-v2 не містить clip-path/height-анімацій і не змінює max-height інакше, ніж значенням спокою', () => {
@@ -86,4 +86,24 @@ test('v2: хуки в конвеєрі — підйом обмежено, ряд
 test('v2: прапор вимкнено за замовчуванням, перемикач у «Для розробника»', () => {
   assert.match(SRC, /id="kbv2-btn"[^>]*aria-checked="false"[^>]*onclick="toggleKbV2\(\)"/);
   assert.match(SRC, /function kbMotionV2On\(\)\{ try\{ return localStorage\.getItem\(KB_V2_KEY\) === '1'/);
+});
+
+test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жодних записів змінних, читань розкладки й класів; лише WAAPI transform', () => {
+  const calls = [], anims = [];
+  const bar = { getBoundingClientRect(){ calls.push('rect'); return { top: 0 }; }, animate(kf, o){ const a = { kf, o, startTime: null }; anims.push(a); return a; } };
+  const el = { querySelector: () => bar, classList: { add(){ calls.push('cls'); }, remove(){ calls.push('cls'); } }, style: {} };
+  const ctx = buildSandbox({
+    document: { documentElement: { style: { setProperty(){ calls.push('set'); }, removeProperty(){ calls.push('set'); } }, classList: { add(){ calls.push('cls'); }, remove(){ calls.push('cls'); } } } },
+    kbSheetActive: true, kbV2: null, kbLiftObj: null,
+  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2Close']);
+  evalInSandbox(ctx, 'kbV2 = null;');
+  ctx.__el = el; evalInSandbox(ctx, 'kbV2 = { el: __el, hid: 120, m: 120, anim: null };');
+  const t0 = Date.now(); ctx.kbV2Close(el, { startTime: 5 });
+  assert.equal(calls.length, 0, 'жодних записів/читань на старті закриття');
+  assert.equal(anims.length, 1);
+  assert.equal(anims[0].kf.map(k => Object.keys(k).join()).join('|'), 'transform|transform');
+  assert.equal(anims[0].kf[1].transform, 'translateY(120px)');
+  assert.equal(anims[0].o.fill, 'forwards');
+  assert.equal(anims[0].startTime, 5);
+  assert.ok(Date.now() - t0 < 50);
 });
