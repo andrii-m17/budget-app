@@ -1,0 +1,71 @@
+// SHEET-MOTION-3 (Rev 2.32.491, C): рух шторки з клавіатурою лише зсувами (kbMotionV2). Клавіатура емулюється через __vv (як fold-smooth.spec).
+const { test, expect, devices } = require('@playwright/test');
+const { installClock } = require('./clock');
+test.use({ hasTouch: true });
+const PORT = process.env.E2E_PORT || '8935';
+const UA = devices['iPhone 14'].userAgent;
+
+async function boot(browser, flag) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
+  const page = await ctx.newPage(); await installClock(page);
+  await page.addInitScript((f) => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; if (f) { try { localStorage.setItem('budget-kb-motion-v2', '1'); } catch (e) {} } }, flag);
+  await page.goto('/index.html?fixture=typical');
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { const vv = window.visualViewport, H0 = window.innerHeight; window.__H0 = H0; Object.defineProperty(vv, 'height', { configurable: true, get() { return window.__vv.h == null ? H0 : window.__vv.h; } }); Object.defineProperty(vv, 'offsetTop', { configurable: true, get() { return window.__vv.top; } }); });
+  // UA підміняється ПІСЛЯ завантаження: IS_IOS_RUNTIME лишається не-iOS (конвеєр без проксі-передачі фокуса, як у fold-smooth), а kbV2Eligible читає navigator у момент входу й бачить iPhone
+  await page.evaluate((ua) => { Object.defineProperty(navigator, 'userAgent', { configurable: true, get() { return ua; } }); Object.defineProperty(navigator, 'platform', { configurable: true, get() { return 'iPhone'; } }); }, UA);
+  return { ctx, page };
+}
+const sampler = (page, sel) => page.evaluate((sel) => {
+  const el = document.querySelector(sel); window.__sm = { rows: [], stop: false, t0: performance.now() };
+  (function tick() { if (window.__sm.stop) return; const r = el.getBoundingClientRect(), cs = getComputedStyle(el); window.__sm.rows.push([performance.now() - window.__sm.t0, r.top, r.height, cs.clipPath, cs.maxHeight]); requestAnimationFrame(tick); })();
+}, sel);
+const stop = (page) => page.evaluate(() => { window.__sm.stop = true; return window.__sm.rows; });
+const stall = (page) => page.evaluate(() => { window.__stall = setInterval(() => { const t = performance.now(); while (performance.now() - t < 30); }, 70); });
+const unstall = (page) => page.evaluate(() => clearInterval(window.__stall));
+async function openInst(page) { await page.evaluate(() => { switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900); await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700); } // поля — у блоці «Договір»
+async function kbOpen(page, fieldSel) {
+  await page.evaluate((f) => { document.querySelector(f).scrollIntoView({ block: 'nearest' }); }, fieldSel);
+  const bb = await page.locator(fieldSel).boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.waitForTimeout(150);
+  const K = await page.evaluate(() => Math.round(window.__H0 * 0.4));
+  await page.evaluate((k) => { window.__vv.h = window.__H0 - k; window.visualViewport.dispatchEvent(new Event('resize')); }, K);
+  await page.waitForTimeout(900); return K;
+}
+const kbClose = (page) => page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__vv.h = null; window.__vv.top = 0; window.visualViewport.dispatchEvent(new Event('resize')); });
+
+test('1. v2 вимкнено (за замовчуванням): клас kb-v2 не ставиться', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await boot(browser, false); await openInst(page); await kbOpen(page, '#idd-pay');
+  expect(await page.evaluate(() => document.documentElement.classList.contains('kb-v2'))).toBe(false);
+  await ctx.close();
+});
+test('2. v2 увімкнено: відкриття — висота не змінюється, без clip-path, низ шторки не вище клавіатури, ряд кнопок над нею', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  const h0 = await page.evaluate(() => document.getElementById('installment-drawer').getBoundingClientRect().height);
+  await sampler(page, '#installment-drawer'); const K = await kbOpen(page, '#idd-pay'); const rows = await stop(page);
+  expect(await page.evaluate(() => document.documentElement.classList.contains('kb-v2'))).toBe(true);
+  rows.forEach(r => { expect(Math.abs(r[2] - h0)).toBeLessThan(1); expect(r[3]).toBe('none'); });
+  const kbTop = await page.evaluate(() => visualViewport.height);
+  if (process.env.SM3_DBG) console.log('DBG', JSON.stringify(await page.evaluate(() => { const d = document.getElementById('installment-drawer'), b = d.querySelector('.och-actions'), rs = document.documentElement.style, br = b.getBoundingClientRect(), dr = d.getBoundingClientRect(); return { bar: rs.getPropertyValue('--kb-v2-bar'), end: rs.getPropertyValue('--kb-v2-end'), lift: rs.getPropertyValue('--sheet-lift'), mh: rs.getPropertyValue('--kb-v2-mh'), barTop: br.top, barBottom: br.bottom, dTop: dr.top, dBottom: dr.bottom, sT: d.scrollTop, sH: d.scrollHeight, cH: d.clientHeight, vv: visualViewport.height, barPos: getComputedStyle(b).position, barTr: getComputedStyle(b).transform }; }))); 
+  if (process.env.SM3_SHOT) await page.screenshot({ path: process.env.SM3_SHOT });
+  const g = await page.evaluate(() => { const d = document.getElementById('installment-drawer'), b = d.querySelector('.och-actions').getBoundingClientRect(), r = d.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, barBottom: b.bottom }; });
+  expect(g.top).toBeGreaterThanOrEqual(7);
+  expect(g.barBottom).toBeLessThanOrEqual(kbTop + 1);
+  await ctx.close();
+});
+test('3. v2: закриття з навантаженням головного потоку 30 мс — верх монотонний, висота стала, обрізання немає', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
+  const h0 = await page.evaluate(() => document.getElementById('installment-drawer').getBoundingClientRect().height);
+  await sampler(page, '#installment-drawer'); await stall(page); await kbClose(page); await page.waitForTimeout(900); await unstall(page);
+  const rows = await stop(page);
+  const mov = rows.filter(r => Math.abs(r[2] - h0) < 1);
+  expect(mov.length).toBeGreaterThan(3);
+  rows.forEach(r => expect(r[3]).toBe('none'));
+  for (let i = 1; i < mov.length; i++) expect(mov[i][1]).toBeGreaterThanOrEqual(mov[i - 1][1] - 0.5);
+  expect(await page.evaluate(() => document.documentElement.classList.contains('kb-v2'))).toBe(false);
+  await ctx.close();
+});

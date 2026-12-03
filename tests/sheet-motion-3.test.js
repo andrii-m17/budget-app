@@ -1,0 +1,89 @@
+// SHEET-MOTION-3 (Rev 2.32.491, клас C): рух шторки з клавіатурою лише зсувами (kbMotionV2).
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { buildSandbox, evalInSandbox, readIndexWithCss } = require('./extract');
+const SRC = readIndexWithCss();
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+const IPAD = 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
+function mk(opts){
+  opts = opts || {};
+  const store = { 'budget-kb-motion-v2': opts.flag === false ? null : '1' };
+  const ctx = buildSandbox({
+    localStorage: { getItem: k => store[k] == null ? null : store[k], setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
+    navigator: { userAgent: opts.ua || IPHONE, platform: 'iPhone', maxTouchPoints: 5 },
+    window: { innerWidth: opts.w || 390, innerHeight: opts.h || 844 },
+  }, ['kbMotionV2On', 'KB_V2_KEY', 'kbgDeviceClass', 'kbV2Eligible', 'KB_V2_IDS', 'kbV2Plan']);
+  return ctx;
+}
+const drawer = id => ({ id, classList: { contains: c => c === 'drawer' } });
+
+test('kbV2Plan: шторка влазить — підйом повний, під клавіатурою нічого', () => {
+  const ctx = mk();
+  assert.deepEqual({ ...ctx.kbV2Plan({ Lfull: 300, restTop: 500, topMin: 67 }) }, { L: 300, hid: 0 });
+});
+test('kbV2Plan: висока шторка — підйом обмежено верхом, різниця ховається під клавіатуру', () => {
+  const ctx = mk();
+  assert.deepEqual({ ...ctx.kbV2Plan({ Lfull: 300, restTop: 200, topMin: 67 }) }, { L: 133, hid: 167 });
+});
+test('kbV2Plan: від’ємний або нульовий підйом не чіпається', () => {
+  const ctx = mk();
+  assert.deepEqual({ ...ctx.kbV2Plan({ Lfull: 0, restTop: 200, topMin: 67 }) }, { L: 0, hid: 0 });
+  assert.equal(ctx.kbV2Plan({ Lfull: -12, restTop: 200, topMin: 67 }).L, -12);
+});
+test('kbV2Plan: шторка вище дозволеного верху (restTop < topMin) — не рухається, усе під клавіатурою', () => {
+  const ctx = mk();
+  assert.deepEqual({ ...ctx.kbV2Plan({ Lfull: 300, restTop: 40, topMin: 67 }) }, { L: 0, hid: 300 });
+});
+test('kbV2Eligible: прапор вимкнено — ні; вмикається лише ОЧ і картка на iPhone у портреті', () => {
+  assert.equal(mk({ flag: false }).kbV2Eligible(drawer('installment-drawer')), false);
+  const ctx = mk();
+  assert.equal(ctx.kbV2Eligible(drawer('installment-drawer')), true);
+  assert.equal(ctx.kbV2Eligible(drawer('card-debt-drawer')), true);
+  assert.equal(ctx.kbV2Eligible(drawer('income-drawer')), false, 'інші шторки на старому шляху');
+});
+test('kbV2Eligible: iPad і ландшафт — старий шлях навіть з прапором', () => {
+  assert.equal(mk({ ua: IPAD }).kbV2Eligible(drawer('installment-drawer')), false);
+  assert.equal(mk({ w: 844, h: 390 }).kbV2Eligible(drawer('installment-drawer')), false);
+});
+
+// Структурні гарантії: у v2 жодних анімацій інших властивостей, крім transform, і жодної зміни висоти/обрізання
+function body(name){
+  const i = SRC.indexOf('function ' + name + '(');
+  assert.ok(i >= 0, name);
+  let d = 0, j = SRC.indexOf('{', i);
+  for(let k = j; k < SRC.length; k++){ if(SRC[k] === '{') d++; else if(SRC[k] === '}'){ d--; if(d === 0) return SRC.slice(i, k + 1); } }
+  throw new Error('no end');
+}
+const noComments = s => s.replace(/\/\/[^\n]*/g, '');
+test('v2: функції руху анімують лише transform (немає clipPath/height/maxHeight/translate)', () => {
+  ['kbV2Sync', 'kbV2Close', 'kbV2Enter', 'kbV2Cap', 'kbV2Leave', 'kbV2MoveBar'].forEach(n => {
+    const b = noComments(body(n));
+    assert.ok(!/clipPath|clip-path|maxHeight|'height'|\bheight:/.test(b.replace(/offsetHeight|scrollHeight|contentH|getComputedStyle\(drawerEl\)\.maxHeight/g, '')), n + ': без обрізання й зміни висоти');
+  });
+  const anim = noComments(body('kbV2MoveBar'));
+  const kfs = anim.match(/animate\(\[[^\]]*\]/g) || [];
+  assert.equal(kfs.length, 1);
+  kfs.forEach(k => assert.ok(/transform:/.test(k) && !/(clipPath|height|opacity:|translate:)/.test(k), k));
+});
+test('v2: CSS kb-v2 не містить clip-path/height-анімацій і не змінює max-height інакше, ніж значенням спокою', () => {
+  const rules = SRC.split('\n').filter(l => /html\.kb-sheet\.kb-v2/.test(l));
+  assert.ok(rules.length >= 4);
+  rules.forEach(r => { assert.ok(!/clip-path|transition|animation/.test(r), r.slice(0, 80)); });
+  assert.ok(rules.some(r => /max-height:var\(--kb-v2-mh/.test(r)));
+});
+test('v2: foldMotion передає керування kbV2Fold до будь-яких clip-path анімацій', () => {
+  const b = body('foldMotion');
+  assert.ok(b.indexOf('kbV2Fold') > 0 && b.indexOf('kbV2Fold') < b.indexOf('clipPath'));
+});
+test('v2: хуки в конвеєрі — підйом обмежено, ряд синхронізується, закриття й вихід чистять стан', () => {
+  assert.match(body('kbPipeAnimate'), /kbV2Cap\(computeSheetLift/);
+  assert.match(body('kbPipeAnimate'), /kbSetLift\(L\);\s*kbV2Sync\(\)/);
+  assert.match(body('exitKbSheet'), /kbV2Close\(drawerEl, closeLiftAnim\)/);
+  assert.match(body('exitKbSheet'), /kbV2Leave\(\)/);
+  assert.match(body('enterKbSheet'), /kbV2Enter\(drawerEl, restBottom, naturalHeight\)/);
+});
+test('v2: прапор вимкнено за замовчуванням, перемикач у «Для розробника»', () => {
+  assert.match(SRC, /id="kbv2-btn"[^>]*aria-checked="false"[^>]*onclick="toggleKbV2\(\)"/);
+  assert.match(SRC, /function kbMotionV2On\(\)\{ try\{ return localStorage\.getItem\(KB_V2_KEY\) === '1'/);
+});
