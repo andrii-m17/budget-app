@@ -172,35 +172,3 @@ test('S9. тап по заголовку сусіднього блоку («Ум
   expect(await page.evaluate(() => document.activeElement && document.activeElement.id), 'фокус лишився в полі «Назва»').toBe('iddfielda1');
   await ctx.close();
 });
-
-// Rev 2.32.480 (SHEET-MOTION-2 B, C): поверхня шторки продовжена донизу на час руху (kb-lift-js | kb-sheet-closing): у кожному кадрі відкриття й закриття під низом шторки фон шторки (копії box-shadow), а не список; у спокої (без клавіатури, з клавіатурою) копій нема; шторка входу не чіпається.
-test('S10. поверхня шторки під клавіатурою: копії фону лише на час руху (відкриття й закриття), у спокої нема', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page } = await bootOch(browser);
-  const ext = () => page.evaluate(() => /\b450px\b/.test(getComputedStyle(document.getElementById('installment-drawer')).boxShadow));
-  expect(await ext(), 'до клавіатури копій нема').toBe(false);
-  const startRec = () => page.evaluate(() => { const d = document.getElementById('installment-drawer'), h = document.documentElement; window.__e = { moving: 0, bad: 0, rows: [], stop: false };
-    (function loop() { if (window.__e.stop) return; requestAnimationFrame(() => { const moving = h.classList.contains('kb-lift-js') || h.classList.contains('kb-sheet-closing'); const has = /\b450px\b/.test(getComputedStyle(d).boxShadow); if (moving) { window.__e.moving++; if (!has) window.__e.bad++; } else if (has) window.__e.rows.push('копії поза рухом'); loop(); }); })(); });
-  const stopRec = () => page.evaluate(() => { window.__e.stop = true; return window.__e; });
-  // відкриття
-  await startRec();
-  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
-  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1000);
-  const o = await stopRec();
-  expect(o.moving, 'у русі відкриття були кадри').toBeGreaterThan(3);
-  expect(o.bad, 'кадрів руху без копій фону (відкриття)').toBe(0);
-  expect(o.rows, 'поза рухом копій нема').toEqual([]);
-  expect(await ext(), 'у спокої з клавіатурою копій нема').toBe(false);
-  // закриття
-  await startRec();
-  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1000);
-  const c = await stopRec();
-  expect(c.moving, 'у русі закриття були кадри').toBeGreaterThan(3);
-  expect(c.bad, 'кадрів руху без копій фону (закриття)').toBe(0);
-  expect(c.rows, 'поза рухом копій нема').toEqual([]);
-  expect(await ext(), 'після закриття копій нема').toBe(false);
-  // шторка входу не чіпається: правило виключає #profile-drawer
-  const css = await page.evaluate(() => Array.from(document.styleSheets).flatMap(s => { try { return Array.from(s.cssRules); } catch (e) { return []; } }).map(r => r.cssText).filter(t => /450px/.test(t)).join('\n'));
-  expect(css, 'правило виключає шторку входу').toContain(':not(#profile-drawer)');
-  await ctx.close();
-});

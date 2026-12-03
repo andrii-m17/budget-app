@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.481">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.481"><link rel="stylesheet" href="./css/app.css?v=2.32.481"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.482">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.482"><link rel="stylesheet" href="./css/app.css?v=2.32.482"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.481</div>
+  <div class="version-footer">Money Tree · Rev 2.32.482</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.481"></script>
-<script src="./js/util-date.js?v=2.32.481"></script>
-<script src="./js/util-safe.js?v=2.32.481"></script>
-<script src="./js/util-misc.js?v=2.32.481"></script>
-<script src="./js/diag.js?v=2.32.481"></script>
-<script src="./js/shell.js?v=2.32.481"></script>
-<script src="./js/structure.js?v=2.32.481"></script>
-<script src="./js/analytics.js?v=2.32.481"></script>
-<script src="./js/payments.js?v=2.32.481"></script>
-<script src="./js/income.js?v=2.32.481"></script>
-<script src="./js/sheets.js?v=2.32.481"></script>
+<script src="./js/util-format.js?v=2.32.482"></script>
+<script src="./js/util-date.js?v=2.32.482"></script>
+<script src="./js/util-safe.js?v=2.32.482"></script>
+<script src="./js/util-misc.js?v=2.32.482"></script>
+<script src="./js/diag.js?v=2.32.482"></script>
+<script src="./js/shell.js?v=2.32.482"></script>
+<script src="./js/structure.js?v=2.32.482"></script>
+<script src="./js/analytics.js?v=2.32.482"></script>
+<script src="./js/payments.js?v=2.32.482"></script>
+<script src="./js/income.js?v=2.32.482"></script>
+<script src="./js/sheets.js?v=2.32.482"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.481';
+const APP_VERSION = '2.32.482';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23437,7 +23437,7 @@ function kbFlipScroll(sc, setScroll, dur, easing, grow, opts){
     // Rev 2.32.465 (KB-MAXH, B): лише clip-path зверху (видимий верх шторки від старого положення до нового), БЕЗ translate на самій шторці: translate разом із CSS-переходом transform закриття давав стрибок (Android-тест 40: низ 503 → 266 за кадр); діти їдуть звичайним FLIP (inv), липкий ряд кнопок стоїть
     try{
       const R = parseFloat(getComputedStyle(sc).borderTopLeftRadius) || 0;
-      const clip = function(s){ return 'inset(' + s + 'px 0px -1000px 0px round ' + R + 'px ' + R + 'px 0px 0px)'; }; // Rev 2.32.480 (SHEET-MOTION-2 B): низ -1000px — продовження поверхні шторки (box-shadow донизу) не обрізається на час росту
+      const clip = function(s){ return 'inset(' + s + 'px 0px 0px 0px round ' + R + 'px ' + R + 'px 0px 0px)'; };
       anims.push(sc.animate([{ clipPath: clip(GD) }, { clipPath: clip(0) }], { duration: dur, easing: easing, fill: 'none' }));
     }catch(e){}
   }

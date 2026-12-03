@@ -106,14 +106,3 @@ test('D: kbMeasureNatural міряє без fold-hold і повертає йог
   assert.ok(/finally\s*\{[^}]*classList\.add\('fold-hold'\)/.test(b), 'fold-hold повертається у finally');
   assert.ok(/if\(D >= 2\) anims\.push\(drawer\.animate\(/.test(INDEX), 'анімація шторки лише при D >= 2');
 });
-
-// Rev 2.32.480 (SHEET-MOTION-2 B, C): охорона продовження поверхні шторки (кадровий рівень — e2e S10)
-test('B: копії фону шторки лише на час руху, без шторки входу й keep-lift; clip-path росту не обрізає низ', () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', 'css', 'app.css'), 'utf8');
-  const m = css.match(/html\.kb-sheet:is\(\.kb-lift-js, \.kb-sheet-closing\):not\(\.kb-keep\) \.drawer\.open:not\(#profile-drawer\)\{ box-shadow:([^}]*)\}/);
-  assert.ok(m, 'правило є й виключає #profile-drawer та kb-keep');
-  const offs = (m[1].match(/0 (\d+)px 0 0 var\(--surface\)/g) || []).map(x => +/(\d+)px/.exec(x)[1]);
-  assert.deepEqual(offs, [90, 180, 270, 360, 450], 'п’ять копій з кроком 90');
-  assert.ok(/var\(--shadow-lg\);?\s*$/.test(m[1].trim()), 'тінь шторки лишається під копіями');
-  assert.ok(INDEX.indexOf("'inset(' + s + 'px 0px -1000px 0px round '") > -1, 'clip-path росту не обрізає низ');
-});
