@@ -110,3 +110,27 @@ for (const kind of ['inst', 'card']) {
     await ctx.close();
   });
 }
+
+// KB-KEEP-FIELD (Rev 2.32.499): після закриття клавіатури останнє поле лишається повністю видимим над рядом кнопок із проміжком 16 pt (мінімальна прокрутка спокою), а коротка форма — ціль 0
+test('6. v2 (ОЧ): закриття з фокусом у «Залишок за банком» — поле повністю над рядом кнопок із проміжком ≥ 16 pt', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  await page.evaluate(() => { iddToggleFold('idd-cond-btn'); }); await page.waitForTimeout(600);
+  await kbOpen(page, '#idd-balance');
+  const info = await page.evaluate(() => ({ st: document.getElementById('installment-drawer').scrollTop, kb: document.documentElement.classList.contains('kb-v2') }));
+  expect(info.kb).toBe(true);
+  await kbClose(page); await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => { const f = document.getElementById('idd-balance').getBoundingClientRect(), bar = document.querySelector('#installment-drawer .och-actions').getBoundingClientRect(), dr = document.getElementById('installment-drawer'); return { fb: f.bottom, ft: f.top, barTop: bar.top, drTop: dr.getBoundingClientRect().top, st: dr.scrollTop, sh: dr.scrollHeight, ch: dr.clientHeight }; });
+  console.log('KEEP', JSON.stringify(r));
+  expect(r.fb, 'низ поля ' + r.fb + ' має бути ≤ верх ряду ' + r.barTop + ' − 16').toBeLessThanOrEqual(r.barTop - 16 + 0.5);
+  expect(r.ft).toBeGreaterThanOrEqual(r.drTop);
+  await ctx.close();
+});
+test('7. v2 (картка): коротка форма — після закриття прокрутка 0, поле на місці', async ({ browser }) => {
+  test.setTimeout(90000);
+  const K = KINDS.card; const { ctx, page } = await boot(browser, true); await K.open(page); await kbOpen(page, K.field);
+  await kbClose(page); await page.waitForTimeout(1200);
+  const st = await page.evaluate(() => document.getElementById('card-debt-drawer').scrollTop);
+  expect(st).toBe(0);
+  await ctx.close();
+});

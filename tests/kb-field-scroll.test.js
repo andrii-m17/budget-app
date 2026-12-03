@@ -57,7 +57,7 @@ test('KB-11: прокрутка стартує в kbPipeAnimate до beginSheetM
 test('KB-13/C → KB-18/D: закриття веде kbCloseScroll — scrollTop у 0 одним кроком + FLIP тією ж кривою; без rAF-прокрутки', () => {
   assert.match(HTML, /function kbCloseScroll\(drawerEl, field\)/);
   assert.match(HTML, /kbCloseScroll\(drawerEl, lastFieldAtClose\);/);
-  assert.match(HTML, /kbFlipScroll\(sc, function\(\)\{ sc\.scrollTop = 0; \}, KB_MOTION_DUR, KB_CLOSE_EASING, null, \{ extras: true \}\);/); // Rev 2.32.476 (OCH-BTN): кнопки ОЧ їдуть із шторкою
+  assert.match(HTML, /kbFlipScroll\(sc, function\(\)\{ sc\.scrollTop = tg; \}, KB_MOTION_DUR, KB_CLOSE_EASING, null, \{ extras: true \}\);/); // Rev 2.32.476 (OCH-BTN): кнопки ОЧ їдуть із шторкою; Rev 2.32.499: ціль tg = kbV2ScrollTarget (0 поза v2)
   assert.doesNotMatch(HTML, /kbScrollRaf|kbCloseScrollRaf/, 'покадрової (rAF) прокрутки більше немає');
 });
 
