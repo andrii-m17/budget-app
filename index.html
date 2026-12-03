@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.485">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.485"><link rel="stylesheet" href="./css/app.css?v=2.32.485"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.486">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.486"><link rel="stylesheet" href="./css/app.css?v=2.32.486"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.485</div>
+  <div class="version-footer">Money Tree · Rev 2.32.486</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.485"></script>
-<script src="./js/util-date.js?v=2.32.485"></script>
-<script src="./js/util-safe.js?v=2.32.485"></script>
-<script src="./js/util-misc.js?v=2.32.485"></script>
-<script src="./js/diag.js?v=2.32.485"></script>
-<script src="./js/shell.js?v=2.32.485"></script>
-<script src="./js/structure.js?v=2.32.485"></script>
-<script src="./js/analytics.js?v=2.32.485"></script>
-<script src="./js/payments.js?v=2.32.485"></script>
-<script src="./js/income.js?v=2.32.485"></script>
-<script src="./js/sheets.js?v=2.32.485"></script>
+<script src="./js/util-format.js?v=2.32.486"></script>
+<script src="./js/util-date.js?v=2.32.486"></script>
+<script src="./js/util-safe.js?v=2.32.486"></script>
+<script src="./js/util-misc.js?v=2.32.486"></script>
+<script src="./js/diag.js?v=2.32.486"></script>
+<script src="./js/shell.js?v=2.32.486"></script>
+<script src="./js/structure.js?v=2.32.486"></script>
+<script src="./js/analytics.js?v=2.32.486"></script>
+<script src="./js/payments.js?v=2.32.486"></script>
+<script src="./js/income.js?v=2.32.486"></script>
+<script src="./js/sheets.js?v=2.32.486"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.485';
+const APP_VERSION = '2.32.486';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23868,6 +23868,8 @@ function exitKbSheet(removeKbOpen){
   kbKeepGrowClear(); // Rev 2.32.437 (KB-RESUME-6): і без активної шторки збільшену висоту не лишаємо
   if(!kbSheetActive) return;
   if(kbKeep) kbKeepRelease('close', true); // Rev 2.32.435 (KB-RESUME-4): будь-яке опускання шторки (закриття) знімає стан «піднята без клавіатури»
+  // Rev 2.32.486 (KB-CLOSE-TIME, A): лише запис, рух не змінюється. Мітки часу закриття в мс від focusout (kbLastFocusoutPerf): tTimer — початок exitKbSheet (після таймера focusout), tLift — після kbSetLift, tMeasure — після kbRestMaxHeight + kbMeasureRest, tFlip — після kbFlipScroll/kbCloseScroll, tEnd — кінець, tFrame — перший rAF після цього (окрема подія sheet-close-frame, щоб не додавати примусових перерахунків у кадр). Навіщо: у записі MT-1203-9080 від focusout до sheet-close 58–62 мс; у моку таймер сам дає ≈ 61 мс, а на iPhone невідомо, що з'їдає ці 60 мс: таймер чи робота. -1 = focusout не було за останні 3 с.
+  const tmFo = (typeof kbLastFocusoutPerf === 'number') ? kbLastFocusoutPerf : 0, tmNow = function(){ const d = performance.now() - tmFo; return (tmFo > 0 && d >= 0 && d < 3000) ? Math.round(d) : -1; }, tm = { tTimer: tmNow() };
   kbKeepGrowClear(); // Rev 2.32.437 (KB-RESUME-6): закриття шторки повертає звичайну висоту
   if(KB_LIVE.timer){ clearTimeout(KB_LIVE.timer); KB_LIVE.timer = null; } KB_LIVE.lastTop = null; // Rev 2.32.239: відкладений живий підйом не переживає закриття
   const drawerId = kbSheetDrawerEl ? kbSheetLabel(kbSheetDrawerEl) : null;
@@ -23927,10 +23929,12 @@ function exitKbSheet(removeKbOpen){
   if((parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0) >= 0.5 && drawerEl && typeof drawerEl.animate === 'function'){ kbSetLift(0, 0, undefined, drawerEl); closeLiftAnim = kbLiftObj; }
   else kbMotionVar('--sheet-lift', '0');
   // Rev 2.32.465 (KB-MAXH, B): якщо шторка стиснута клавіатурою (hClamp < натуральної N), N застосовується одним кадром на старті закриття, а різниця гаситься в тому ж русі (kbFlipScroll grow: translate + clip-path, діти й липкий ряд). Раніше max-height знімався лише з класом kb-sheet через ≈300 мс, і висота стрибала (499 → 633, верх 357 → 223). Інакше — як було (KB-13).
+  tm.tLift = tmNow();
   let grewAtClose = false;
   if(drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer')){
     try{
       const capRest = kbRestMaxHeight(), restH = kbMeasureRest(drawerEl), N = restH > 0 ? restH : Math.min(kbMeasureNatural(drawerEl), capRest > 0 ? capRest : Infinity), hClamp = drawerEl.getBoundingClientRect().height; // N: висота в спокої = min(натуральна, стеля без клавіатури)
+      tm.tMeasure = tmNow();
       if(N > 0) naturalHeightAtClose = N; // свіжа натуральна замість знімка з відкриття (і для малих різниць нижче)
       if(N > 0 && N - hClamp >= 12 && typeof drawerEl.animate === 'function'){ // менше 12 пт — крок невидимий, звичайний шлях (анімація clip-path на 2 кадри відтягує старт руху закриття, тест 54)
         kbFlipScroll(drawerEl, function(){ kbMotionVar('--sheet-max-h', N + 'px'); drawerEl.scrollTop = 0; }, KB_MOTION_DUR, KB_MOTION_EASING, { D: N - hClamp, drawer: drawerEl, extras: true });
@@ -23939,6 +23943,7 @@ function exitKbSheet(removeKbOpen){
     }catch(e){ kbScrollDone(); }
   }
   if(!grewAtClose) kbCloseScroll(drawerEl, lastFieldAtClose); // Rev 2.32.267 (KB-13, C)
+  tm.tFlip = tmNow();
   if(!grewAtClose && typeof naturalHeightAtClose === 'number' && naturalHeightAtClose > 0) kbMotionVar('--sheet-max-h', naturalHeightAtClose + 'px'); // Rev 2.32.262 (KB-9): висота листа повертається до природної РАЗОМ з опусканням (max-height у переході), а не стрибком після зняття kb-sheet
   // Rev 2.32.241 (KB-PIPE-CLOSE): на Android/Chromium при закритті .drawer із ненульовим зсувом видимої області його не скидаємо одразу (різкий стрибок листа), а ведемо кожен кадр за visualViewport.offsetTop, поки він не дійде до нуля (або лист не сховано).
   const vvtopAtExit = KB_PIPE.vvtop || 0;
@@ -23979,7 +23984,9 @@ function exitKbSheet(removeKbOpen){
     captureDebugGeometry('tabbar-restore', { drawerId: drawerId, msAfterFocusout: Math.max(0, Date.now() - kbLastFocusoutAt) });
   }
   kbLastSheetCloseAt = Date.now();
-  captureDebugGeometry('sheet-close', { drawerId: drawerId });
+  tm.tEnd = tmNow();
+  captureDebugGeometry('sheet-close', Object.assign({ drawerId: drawerId }, tm));
+  try{ requestAnimationFrame(function(){ if(typeof pushDebugEvent === 'function') pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'sheet-close-frame', tFrame: tmNow() }); }); }catch(e){}
 }
 // Rev 2.32.279 (KB-24, D): звіт MT-1110-8421: перемикання стрілками клавіатури iOS (без дотику) — користувач бачить скачок, а в записі нічого нема. На кожен focusin без дотику: vvOffsetTop, scrollY, scrollTop листа й положення листа одразу і через 100, 250, 400 мс (подія switch-trace).
 // Rev 2.32.289 (KB-35, A): звіт MT-1111-6902: автозаповнення паролів iOS заповнює поля по черзі без дотику й Enter (focusin без дотику ×2, далі focusout і закриття клавіатури) — це не стрілки. Серія focusin без дотику й без нашого Enter, що супроводжується input з inputType insertReplacementText (або без inputType) чи станом :-webkit-autofill (вікно ~400 мс), позначається як автозаповнення: подія autofill (кількість полів, тривалість; без значень), без arrow-direct; форма не рухається й курсор не ховається (перемикання однотипне; зміна типу тут не очікується), закриття клавіатури — звичайна анімація.
