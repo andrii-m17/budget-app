@@ -95,7 +95,7 @@ test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жо
   const ctx = buildSandbox({
     document: { documentElement: { style: { setProperty(){ calls.push('set'); }, removeProperty(){ calls.push('set'); } }, classList: { add(){ calls.push('cls'); }, remove(){ calls.push('cls'); } } } },
     kbSheetActive: true, kbV2: null, kbLiftObj: null,
-  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2Close']);
+  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING', 'KB_CLOSE_DELAY', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2Close']);
   evalInSandbox(ctx, 'kbV2 = null;');
   ctx.__el = el; evalInSandbox(ctx, 'kbV2 = { el: __el, hid: 120, m: 120, anim: null };');
   const t0 = Date.now(); ctx.kbV2Close(el, { startTime: 5 });
@@ -103,7 +103,7 @@ test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жо
   assert.equal(anims.length, 1);
   assert.equal(anims[0].kf.map(k => Object.keys(k).join()).join('|'), 'transform|transform');
   assert.equal(anims[0].kf[1].transform, 'translateY(120px)');
-  assert.equal(anims[0].o.fill, 'forwards');
+  assert.equal(anims[0].o.fill, 'both'); assert.equal(anims[0].o.delay, 17);
   assert.equal(anims[0].startTime, 5);
   assert.ok(Date.now() - t0 < 50);
 });
@@ -117,4 +117,17 @@ test('KB-CLOSE-CURVE: крива закриття = ease клавіатури iO
   assert.equal((SRC.match(/KB_MOTION_DUR, KB_CLOSE_EASING/g) || []).length, 4, 'FLIP вмісту на закритті (kbCloseScroll + 3 у exitKbSheet)');
   assert.match(body('kbV2Close'), /easing: KB_CLOSE_EASING/);
   assert.match(body('kbV2MoveBar'), /closing \? KB_CLOSE_EASING : KB_MOTION_EASING/);
+});
+
+test('KB-CLOSE-PHASE2: усі анімації закриття мають delay KB_CLOSE_DELAY і утримують початок; відкриття без затримки; стеля finishExit більша за рух', () => {
+  const ctx = buildSandbox({}, ['KB_CLOSE_DELAY']);
+  assert.equal(evalInSandbox(ctx, 'KB_CLOSE_DELAY'), 17);
+  assert.match(body('kbSetLift'), /fill: elOverride \? 'both' : 'forwards', delay: elOverride \? KB_CLOSE_DELAY : 0/);
+  const fs = body('kbFlipScroll');
+  assert.match(fs, /easing === KB_CLOSE_EASING\) \? \{ duration: dur, easing: easing, fill: 'both', delay: KB_CLOSE_DELAY \} : \{ duration: dur, easing: easing, fill: 'none' \}/);
+  assert.equal((fs.match(/fOpt\)/g) || []).length, 3, 'діти, ряд extras і clip — усі з fOpt');
+  assert.match(body('kbV2Close'), /fill: 'both', delay: KB_CLOSE_DELAY/);
+  assert.match(body('kbV2MoveBar'), /fill: closing \? 'both' : 'none', delay: closing \? KB_CLOSE_DELAY : 0/);
+  assert.match(SRC, /\}, 320\);\n  \}else\{\n    finishExit\(\);/, 'стеля 320 мс > 250 + 17');
+  assert.ok(320 > 250 + evalInSandbox(ctx, 'KB_CLOSE_DELAY'));
 });

@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.493">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.493"><link rel="stylesheet" href="./css/app.css?v=2.32.493"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.494">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.494"><link rel="stylesheet" href="./css/app.css?v=2.32.494"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.493</div>
+  <div class="version-footer">Money Tree · Rev 2.32.494</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.493"></script>
-<script src="./js/util-date.js?v=2.32.493"></script>
-<script src="./js/util-safe.js?v=2.32.493"></script>
-<script src="./js/util-misc.js?v=2.32.493"></script>
-<script src="./js/diag.js?v=2.32.493"></script>
-<script src="./js/shell.js?v=2.32.493"></script>
-<script src="./js/structure.js?v=2.32.493"></script>
-<script src="./js/analytics.js?v=2.32.493"></script>
-<script src="./js/payments.js?v=2.32.493"></script>
-<script src="./js/income.js?v=2.32.493"></script>
-<script src="./js/sheets.js?v=2.32.493"></script>
+<script src="./js/util-format.js?v=2.32.494"></script>
+<script src="./js/util-date.js?v=2.32.494"></script>
+<script src="./js/util-safe.js?v=2.32.494"></script>
+<script src="./js/util-misc.js?v=2.32.494"></script>
+<script src="./js/diag.js?v=2.32.494"></script>
+<script src="./js/shell.js?v=2.32.494"></script>
+<script src="./js/structure.js?v=2.32.494"></script>
+<script src="./js/analytics.js?v=2.32.494"></script>
+<script src="./js/payments.js?v=2.32.494"></script>
+<script src="./js/income.js?v=2.32.494"></script>
+<script src="./js/sheets.js?v=2.32.494"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.493';
+const APP_VERSION = '2.32.494';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23317,6 +23317,8 @@ const KB_MOTION_EASING = 'cubic-bezier(' + KB_MOTION_CURVE.join(', ') + ')';
 // Rev 2.32.493 (KB-CLOSE-CURVE, C): крива ЗАКРИТТЯ клавіатури iOS, виміряна з відео iPhone (60 к/с, 2.32.492): 1,5 / 11 / 24 / 39 / 51 / 63 / 71 % шляху по кадрах = стандартна ease cubic-bezier(0.25, 0.1, 0.25, 1) на 250 мс (2 / 9 / 22 / 37 / 51 / 63 / 73 %). Крива відкриття (KB_MOTION_CURVE) на старті різка (47 % за 50 мс); для закриття вона хибна: iPhone показує перший кадр WAAPI із запізненням 2–3 кадри, різка крива «проскакувала» 70 % шляху (шторка 91 пт, кнопки 151 пт), а клавіатура за цей час лише ~22 %. Закриття (шторка, ряд кнопок, FLIP вмісту) — ця крива; відкриття не змінено.
 const KB_CLOSE_CURVE = [0.25, 0.1, 0.25, 1];
 const KB_CLOSE_EASING = 'cubic-bezier(' + KB_CLOSE_CURVE.join(', ') + ')';
+// Rev 2.32.494 (KB-CLOSE-PHASE2, C): відео iPhone 2.32.493: крива клавіатури збігається, але відлік шторки випереджає клавіатуру на ≈ 1 кадр (перший кадр руху клавіатури шторка ще стоїть, у другому одразу 34 % шляху = 43 пт; кроки 0 → 43 → 18 → 17 → 13). Усі анімації закриття (підйом, ряд кнопок, FLIP вмісту; старий шлях і v2) стартують із затримкою KB_CLOSE_DELAY мс і тримають початкове положення (fill both/backwards) на її час; відкриття не змінено. Кінець руху = 250 + 17 мс, стеля finishExit 320 мс більша.
+const KB_CLOSE_DELAY = 17;
 let kbLiftAnim = null;
 let kbLiftObj = null;
 let kbLiftActive = false;
@@ -23416,7 +23418,7 @@ function kbSetLift(target, boost, fromAbs, elOverride){ // fromAbs (KB-36): по
     const prev = kbLiftObj;
     if(prev){ prev.onfinish = null; try{ prev.cancel(); }catch(e){} }
     try{ if(el.getAnimations && !elOverride) el.getAnimations().forEach(function(x){ if(x !== prev && x.transitionProperty === 'transform') x.cancel(); }); }catch(e){} // Rev 2.32.488 (KB-CLOSE-ZERO): на закритті CSS-перехід вимкнено класом kb-lift-js // CSS-перехід закриття, що ще триває (швидке відкриття посеред закриття), знімається в цьому ж завданні: на формі рівно одна анімація
-    const a = el.animate([{ transform: kbLiftTransform(el, Math.round(from * 10) / 10) }, { transform: kbLiftTransform(el, Math.round(target * 10) / 10) }], { duration: dur, easing: 'cubic-bezier(' + c[0] + ', ' + (Math.round(c[1] * 1000) / 1000) + ', ' + c[2] + ', ' + c[3] + ')', fill: 'forwards' });
+    const a = el.animate([{ transform: kbLiftTransform(el, Math.round(from * 10) / 10) }, { transform: kbLiftTransform(el, Math.round(target * 10) / 10) }], { duration: dur, easing: 'cubic-bezier(' + c[0] + ', ' + (Math.round(c[1] * 1000) / 1000) + ', ' + c[2] + ', ' + c[3] + ')', fill: elOverride ? 'both' : 'forwards', delay: elOverride ? KB_CLOSE_DELAY : 0 }); // Rev 2.32.494: закриття — старт на KB_CLOSE_DELAY мс пізніше, початок утримується
     kbLiftObj = a;
     if(kbPhaseT0 !== null && elOverride){ try{ a.startTime = kbPhaseT0; }catch(e){} } // Rev 2.32.489: фаза = focusout (лише закриття)
     if(inFlight || boost > 0){ try{ const tl = document.timeline; if(tl && typeof tl.currentTime === 'number') a.startTime = tl.currentTime; }catch(e){} } // без «очікування старту»: WebKit інакше показує перший кадр нової ноги двічі (виміряно: кадр без руху)
@@ -23556,15 +23558,16 @@ function kbFlipScroll(sc, setScroll, dur, easing, grow, opts){
   const exNeed = exOwn.some(function(v){ return Math.abs(v) >= 0.5; });
   if(Math.abs(inv) < 0.5 && !GD && !exNeed){ kbScrollDone(); return; }
   kbScrollAnimActive = true;
-  const anims = kids.map(function(k){ try{ return k.animate([{ transform: 'translate3d(0,' + inv + 'px,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: dur, easing: easing, fill: 'none' }); }catch(e){ return null; } }).filter(Boolean);
+  const fOpt = (easing === KB_CLOSE_EASING) ? { duration: dur, easing: easing, fill: 'both', delay: KB_CLOSE_DELAY } : { duration: dur, easing: easing, fill: 'none' }; // Rev 2.32.494 (KB-CLOSE-PHASE2): закриття (крива закриття) — із затримкою й утриманням початку
+  const anims = kids.map(function(k){ try{ return k.animate([{ transform: 'translate3d(0,' + inv + 'px,0)' }, { transform: 'translate3d(0,0,0)' }], fOpt); }catch(e){ return null; } }).filter(Boolean);
   const kbPhaseApply = function(){ if(kbPhaseT0 !== null) anims.forEach(function(a){ try{ a.startTime = kbPhaseT0; }catch(e){} }); }; // Rev 2.32.489: фаза = focusout (застосовується нижче, коли всі анімації створено)
-  exEls.forEach(function(e, i){ if(Math.abs(exOwn[i]) < 0.5) return; try{ anims.push(e.animate([{ translate: '0px ' + exOwn[i] + 'px' }, { translate: '0px 0px' }], { duration: dur, easing: easing, fill: 'none' })); }catch(err){} });
+  exEls.forEach(function(e, i){ if(Math.abs(exOwn[i]) < 0.5) return; try{ anims.push(e.animate([{ translate: '0px ' + exOwn[i] + 'px' }, { translate: '0px 0px' }], fOpt)); }catch(err){} });
   if(GD){
     // Rev 2.32.465 (KB-MAXH, B): лише clip-path зверху (видимий верх шторки від старого положення до нового), БЕЗ translate на самій шторці: translate разом із CSS-переходом transform закриття давав стрибок (Android-тест 40: низ 503 → 266 за кадр); діти їдуть звичайним FLIP (inv), липкий ряд кнопок стоїть
     try{
       const R = m.R;
       const clip = function(s){ return 'inset(' + s + 'px 0px 0px 0px round ' + R + 'px ' + R + 'px 0px 0px)'; };
-      anims.push(sc.animate([{ clipPath: clip(GD) }, { clipPath: clip(0) }], { duration: dur, easing: easing, fill: 'none' }));
+      anims.push(sc.animate([{ clipPath: clip(GD) }, { clipPath: clip(0) }], fOpt));
     }catch(e){}
   }
   kbPhaseApply();
@@ -23720,7 +23723,7 @@ function kbV2MoveBar(el, value, liftAnim, closing){
   if(!bar || typeof bar.animate !== 'function') return null;
   const d = t0 - bar.getBoundingClientRect().top;
   if(Math.abs(d) < 0.5) return null;
-  const a = bar.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'translateY(0px)' }], { duration: KB_MOTION_DUR, easing: closing ? KB_CLOSE_EASING : KB_MOTION_EASING, fill: 'none' });
+  const a = bar.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'translateY(0px)' }], { duration: KB_MOTION_DUR, easing: closing ? KB_CLOSE_EASING : KB_MOTION_EASING, fill: closing ? 'both' : 'none', delay: closing ? KB_CLOSE_DELAY : 0 });
   try{ const lo = liftAnim || kbLiftObj; if(lo && lo.startTime != null) a.startTime = lo.startTime; }catch(e){}
   return a;
 }
@@ -23759,7 +23762,7 @@ function kbV2Close(drawerEl, liftAnim){
     if(typeof s.m === 'number'){
       const bar = kbV2BarOf(drawerEl);
       if(bar && Math.abs(s.m) >= 0.5 && typeof bar.animate === 'function'){
-        const a = bar.animate([{ transform: 'translateY(0px)' }, { transform: 'translateY(' + s.m + 'px)' }], { duration: KB_MOTION_DUR, easing: KB_CLOSE_EASING, fill: 'forwards' });
+        const a = bar.animate([{ transform: 'translateY(0px)' }, { transform: 'translateY(' + s.m + 'px)' }], { duration: KB_MOTION_DUR, easing: KB_CLOSE_EASING, fill: 'both', delay: KB_CLOSE_DELAY });
         try{ if(liftAnim && liftAnim.startTime != null) a.startTime = liftAnim.startTime; }catch(e){}
         s.anim = a;
       }
