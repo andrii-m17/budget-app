@@ -155,7 +155,7 @@ test('S8. ОЧ: згортання «Договору» + закриття кл�
   const vis = await page.evaluate(() => { window.__r.stop = true; return window.__r.rows; });
   let maxStep = 0, maxUp = 0;
   for (let i = 1; i < vis.length; i++) { maxStep = Math.max(maxStep, Math.abs(vis[i] - vis[i - 1])); maxUp = Math.max(maxUp, vis[i - 1] - vis[i]); }
-  expect(maxStep, 'найбільший крок видимого верху за кадр (до виправлення +123 наприкінці)').toBeLessThanOrEqual(45);
+  expect(maxStep, 'найбільший крок видимого верху за кадр (до виправлення +123 наприкінці; крок самої кривої до ≈ 47: закриття веде WAAPI з першого кадру)').toBeLessThanOrEqual(52);
   expect(maxUp, 'видимий верх не їде вгору (перший кадр дає ≤ 4 пт — зростання висоти шторки до кінцевої)').toBeLessThanOrEqual(5);
   await ctx.close();
 });
@@ -191,3 +191,23 @@ for (const [name, headId, openFirst] of [['«Договір» розгортан
     await ctx.close();
   });
 }
+
+// Rev 2.32.484 (KB-CLOSE-FRAME, C): закриття клавіатури веде одна система анімації. Раніше шторку опускав CSS-перехід (час останнього кадру → перший кадр з ≈ 43 мс кривої, +83 пт), а clip-path і кнопки — WAAPI (kbFlipScroll) з іншим годинником. Тест детермінований, без таймінгів: у першому кадрі закриття жодної CSSTransition у шторці й дітях, усі анімації мають спільний startTime (або ще не стартували), а низ шторки дорівнює положенню до закриття.
+test('S13. закриття клавіатури в ОЧ: усі анімації шторки та дітей — WAAPI (без CSSTransition), спільний startTime, перший кадр = стартова позиція', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { const d = document.getElementById('installment-drawer'), h = document.documentElement; window.__c = { before: d.getBoundingClientRect().bottom, info: null, started: false };
+    new MutationObserver(() => { if (window.__c.started || !h.classList.contains('kb-sheet-closing')) return; window.__c.started = true; window.__c.bottom0 = d.getBoundingClientRect().bottom; /* одразу після виходу, до першого кадру: анімації ще не стартували, стан = стартова позиція */
+      requestAnimationFrame(() => { const an = d.getAnimations({ subtree: true }); window.__c.info = { n: an.length, css: an.filter(a => typeof CSSTransition !== 'undefined' && a instanceof CSSTransition).length, starts: Array.from(new Set(an.map(a => a.startTime == null ? 'pending' : Math.round(a.startTime * 10) / 10))), bottom: d.getBoundingClientRect().bottom }; }); }).observe(h, { attributes: true, attributeFilter: ['class'] }); });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 40); });
+  await page.waitForTimeout(900);
+  const c = await page.evaluate(() => window.__c);
+  expect(c.info && c.info.n, 'у першому кадрі закриття є анімації').toBeGreaterThan(1);
+  expect(c.info.css, 'жодної CSSTransition у шторці й дітях (було: перехід transform зі старим часом)').toBe(0);
+  expect(c.info.starts.filter(x => x !== 'pending').length, 'усі стартовані анімації мають один startTime: ' + JSON.stringify(c.info.starts)).toBeLessThanOrEqual(1);
+  expect(Math.abs(c.bottom0 - c.before), 'стан одразу після виходу (перший намальований кадр): низ шторки = низ до закриття').toBeLessThanOrEqual(1);
+  await ctx.close();
+});

@@ -99,7 +99,7 @@ test('KB-FINAL: коду раннього підйому й історії ви�
   for (const n of ['kbPipeEarlyStart', 'kbEarlyStateNow', 'kbEarlyReset', 'kbEarlyCurveFor', 'kbFieldHeightGet', 'kbFieldHeightSave', 'kbSaveStableFieldHeight', 'kbEarlyUncertainFor', 'KB_EARLY_FACTOR', 'KB_EARLY_DEADLINE_MS', 'KB_REOPEN_QUIET_MS', 'KB_FIELD_HEIGHTS_KEY', 'kbFieldSession', 'kbEarlyLast'])
     assert.ok(!new RegExp('\\b' + n + '\\b').test(HTML.replace(/\/\/[^\n]*/g, '')), n + ' має бути прибрано');
   assert.match(HTML, /earlyState: 'off:removed'/);
-  assert.match(HTML, /function kbSetLift\(target, boost, fromAbs\)\{/);
+  assert.match(HTML, /function kbSetLift\(target, boost, fromAbs, elOverride\)\{/);
   assert.match(HTML, /kbPipeEnter\(drawerEl, fieldEl, naturalHeight, forceMeasure\);/);
 });
 test('KB-FINAL: перший фокус на touchstart при закритій клавіатурі (≤ 12 пт, не кнопки), start.first обходить межу тривалості; kb-sheet-pre; pageTop у білому списку', () => {

@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.483">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.483"><link rel="stylesheet" href="./css/app.css?v=2.32.483"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.484">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.484"><link rel="stylesheet" href="./css/app.css?v=2.32.484"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.483</div>
+  <div class="version-footer">Money Tree · Rev 2.32.484</div>
 </div>
   </div>
 </div>
@@ -1460,17 +1460,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.483"></script>
-<script src="./js/util-date.js?v=2.32.483"></script>
-<script src="./js/util-safe.js?v=2.32.483"></script>
-<script src="./js/util-misc.js?v=2.32.483"></script>
-<script src="./js/diag.js?v=2.32.483"></script>
-<script src="./js/shell.js?v=2.32.483"></script>
-<script src="./js/structure.js?v=2.32.483"></script>
-<script src="./js/analytics.js?v=2.32.483"></script>
-<script src="./js/payments.js?v=2.32.483"></script>
-<script src="./js/income.js?v=2.32.483"></script>
-<script src="./js/sheets.js?v=2.32.483"></script>
+<script src="./js/util-format.js?v=2.32.484"></script>
+<script src="./js/util-date.js?v=2.32.484"></script>
+<script src="./js/util-safe.js?v=2.32.484"></script>
+<script src="./js/util-misc.js?v=2.32.484"></script>
+<script src="./js/diag.js?v=2.32.484"></script>
+<script src="./js/shell.js?v=2.32.484"></script>
+<script src="./js/structure.js?v=2.32.484"></script>
+<script src="./js/analytics.js?v=2.32.484"></script>
+<script src="./js/payments.js?v=2.32.484"></script>
+<script src="./js/income.js?v=2.32.484"></script>
+<script src="./js/sheets.js?v=2.32.484"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6654,7 +6654,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.483';
+const APP_VERSION = '2.32.484';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23348,8 +23348,8 @@ function kbLiftCommit(el){
   }catch(e){}
 }
 // Rev 2.32.273 (KB-19): одна нова нога замінює стару в тому самому кадрі (скасування й animate в одному завданні, без перекриття, без LEAD/таймера скасування). Початок нової ноги — положення наступного кадру старої (не за ціллю), тривалість і крива єдині (KB_MOTION_*). Замінює гілки KB-12/KB-16 (швидкість, нахил, immediate). Ризик: різка зміна швидкості на розвороті (Face ID); альтернатива — зберігати нахил, але це давало проліт цілі на 6–15 пт (KB-16).
-function kbSetLift(target, boost, fromAbs){ // fromAbs (KB-36): початкове положення (утримання при повторному фокусі під час закриття); boost — компенсація зсуву сторінки (kbMotionPan): додається до початкового положення
-  const root = document.documentElement, el = kbSheetDrawerEl, now = performance.now();
+function kbSetLift(target, boost, fromAbs, elOverride){ // fromAbs (KB-36): початкове положення (утримання при повторному фокусі під час закриття); boost — компенсація зсуву сторінки (kbMotionPan): додається до початкового положення
+  const root = document.documentElement, el = elOverride || kbSheetDrawerEl, now = performance.now(); // Rev 2.32.484 (KB-CLOSE-FRAME): elOverride — закриття (kbSheetDrawerEl уже скинуто)
   const inFlight = !!(kbLiftAnim && kbLiftActive && (now - kbLiftAnim.t0 < kbLiftAnim.dur));
   if(fromAbs === undefined) kbHoldOn = false;
   let from = (typeof fromAbs === 'number') ? fromAbs : (parseFloat(root.style.getPropertyValue('--sheet-lift')) || 0); // kbSheetCurrentLift тут уже дорівнює цілі (його виставляє викликач до kbSetLift)
@@ -23896,9 +23896,12 @@ function exitKbSheet(removeKbOpen){
   // одразу скасувало б саму можливість анімувати повернення. Режим B не
   // анімує через це правило (CSS transition:none) — звичайне миттєве
   // зняття, як і раніше.
-  kbLiftCommit(drawerEl); // Rev 2.32.266 (KB-12): якщо закриття посеред підйому — положення фіксується, перехід закриття стартує звідти
+  kbLiftCommit(drawerEl); // Rev 2.32.266 (KB-12): якщо закриття посеред підйому — положення фіксується, закриття стартує звідти
   kbLiftStop();
-  kbMotionVar('--sheet-lift', '0');
+  // Rev 2.32.484 (KB-CLOSE-FRAME, C): звіт MT-1203-0693 (6 закриттів ОЧ): низ шторки ще до руху стрибав 505 → 588 (+83). Шторку опускав CSS-перехід transform, а clip-path і кнопки — WAAPI (kbFlipScroll): у них різні годинники. CSS-перехід, створений після простою (≈ 40 мс без кадрів), бере за початок час останнього кадру, тож перший кадр уже мав ≈ 43 мс кривої. Пауза з перезапуском переходу (спроба) розсинхронізувала його з WAAPI (S8). Тепер закриття веде той самий kbSetLift(0) (element.animate, клас kb-lift-js вимикає CSS-перехід): усі анімації закриття — WAAPI, стартують із одного кадру. Як було для відкриття.
+  let closeLiftAnim = null;
+  if((parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0) >= 0.5 && drawerEl && typeof drawerEl.animate === 'function'){ kbSetLift(0, 0, undefined, drawerEl); closeLiftAnim = kbLiftObj; }
+  else kbMotionVar('--sheet-lift', '0');
   // Rev 2.32.465 (KB-MAXH, B): якщо шторка стиснута клавіатурою (hClamp < натуральної N), N застосовується одним кадром на старті закриття, а різниця гаситься в тому ж русі (kbFlipScroll grow: translate + clip-path, діти й липкий ряд). Раніше max-height знімався лише з класом kb-sheet через ≈300 мс, і висота стрибала (499 → 633, верх 357 → 223). Інакше — як було (KB-13).
   let grewAtClose = false;
   if(drawerEl && drawerEl.classList && drawerEl.classList.contains('drawer')){
@@ -23931,6 +23934,7 @@ function exitKbSheet(removeKbOpen){
       finishExit();
     }
     drawerEl.addEventListener('transitionend', onEnd);
+    if(closeLiftAnim){ try{ closeLiftAnim.addEventListener('finish', function(){ onEnd({ target: drawerEl, propertyName: 'transform' }); }); }catch(e){} } // Rev 2.32.484: CSS-переходу нема — кінець закриття за завершенням WAAPI (стеля 320 мс лишається)
     setTimeout(function(){
       if(done) return;
       done = true;
