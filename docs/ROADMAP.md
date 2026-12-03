@@ -15234,3 +15234,9 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Що: подія `sheet-close` отримала мітки в мс від `focusout`: `tTimer` (початок `exitKbSheet`), `tLift` (після `kbSetLift`), `tMeasure` (після `kbRestMaxHeight` + `kbMeasureRest`), `tFlip` (після `kbFlipScroll`/`kbCloseScroll`), `tEnd`; `tFrame` (перший rAF) йде окремою подією `sheet-close-frame`, щоб не додавати читань розкладки в кадр. Ключі й тип у білих списках; рух не змінено.
 - Чому: у моку таймер `setTimeout(0)` сам дає ≈ 61 мс, а на iPhone невідомо, що з'їдає 58–62 мс від `focusout` до `sheet-close`: таймер чи робота.
 - Тести: `node --test` 2625/0. Перевірити на iPhone: зробити 5 закриттів клавіатури на ОЧ, надіслати запис (за потреби — звичайне «Записати діагностику»).
+
+## 32.555. Rev 2.32.487 — KB-CLOSE-LITE: без зайвої роботи на старті закриття (C)
+- Що: (1) `captureDebugGeometry('tabbar-restore'/'sheet-close')` і `sheet-close-frame` йдуть після першого кадру (rAF), `t` і `msAfterFocusout` зі старту; (2) `kbSetLift` не викликає `el.getAnimations()` (примусовий перерахунок стилю), якщо на шторці не йде CSS-перехід `transform`: лічильник ведуть події `transitionrun`/`transitionend`/`transitioncancel` (без порога за часом); (3) `pageTopStart` сампера читається в першому кадрі.
+- Чому: MT-1203-6914: `tLift` 32–39 мс, `tEnd` 57–65 мс; перший кадр руху не малюється, поки не закінчиться синхронна робота. Мок: `focusout` → клас закриття 62 → ≈ 44 мс.
+- Тести: S18 (шпигун: у `exitKbSheet` жодного `getAnimations`/`captureDebugGeometry`; падає на старому коді); `node --test` 2625/0, `sheet-5553` + `form-2` 32 passed, `keyboard.spec` 83 passed (червоні лише відомі 54, 122–124). Рух, крива й геометрія не змінені.
+- Перевірити на iPhone: 5 закриттів на ОЧ, звіт MT; очікую `tEnd` ≈ 30–40 мс.

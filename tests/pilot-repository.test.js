@@ -5393,7 +5393,7 @@ function kbSheetSandbox(opts){
     'computeKeyboardHeight', 'isKeyboardOpen', 'estimateKeyboardHeight',
     'viewportOrientationKey', 'kbMeasureBase', 'getBaseViewportHeight',
     'lockBackgroundScroll', 'unlockBackgroundScroll', 'setDrawerKeyboardBackgroundLock',
-    'enterKbSheet', 'kbStMs', 'kbStSnapMs', 'kbLoginLockOn', 'KB_PAN_SETTLE_MS', 'kbIsPlatformField', 'kbNavUnlockAll', 'kbSheetBottomGap', 'kbSheetTopGap', 'kbMeasureNatural', 'kbRestMaxHeight', 'kbSheetNaturalRefresh', 'closeTopTrajectory', 'kbPageTop', 'kbEnsureFieldVisible', 'kbSetLift', 'kbLiftState', 'kbLiftCommit', 'kbLiftTransform', 'kbLiftFinish', 'kbLiftStop', 'KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'kbMotionVar', 'kbNoteKbH', 'kbStartFieldScroll', 'kbScrollParentOf', 'kbCloseScroll', 'kbScrollDone', 'kbBezier', 'computeFieldScrollTarget', 'kbStickyBarOf', 'debugSafeAreaInsets', 'kbRestBottomLayout', 'kbPipeStep', 'KB_PIPE', 'KB_PIPE_WAIT_MS', 'kbCacheKindForField', 'kbHeightKey', 'kbHeightsLoad', 'kbHeightsSave', 'kbHeightFromStore', 'KB_HEIGHTS_KEY', 'kbPipeOpenNow', 'kbPipeEnter', 'kbPipeTryAnimate', 'kbPipeStartDecision', 'kbPipeKick', 'kbPipeAnimate', 'kbPipeFollow', 'kbVvTopCloseFollow', 'KB_CLOSE_FOLLOW', 'kbIsIphone', 'kbgDeviceClass', 'applyLiveSheetLift', 'scheduleLiveSheetLift', 'KB_LIVE', 'KB_LIFT_SETTLE_MS', 'updateKbSheetGeometry', 'correctPanIfNeeded', 'exitKbSheet',
+    'enterKbSheet', 'kbStMs', 'kbStSnapMs', 'kbLoginLockOn', 'KB_PAN_SETTLE_MS', 'kbIsPlatformField', 'kbNavUnlockAll', 'kbSheetBottomGap', 'kbSheetTopGap', 'kbMeasureNatural', 'kbRestMaxHeight', 'kbSheetNaturalRefresh', 'closeTopTrajectory', 'kbPageTop', 'kbEnsureFieldVisible', 'kbSetLift', 'kbTransformTransitionActive', 'kbLiftState', 'kbLiftCommit', 'kbLiftTransform', 'kbLiftFinish', 'kbLiftStop', 'KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'kbMotionVar', 'kbNoteKbH', 'kbStartFieldScroll', 'kbScrollParentOf', 'kbCloseScroll', 'kbScrollDone', 'kbBezier', 'computeFieldScrollTarget', 'kbStickyBarOf', 'debugSafeAreaInsets', 'kbRestBottomLayout', 'kbPipeStep', 'KB_PIPE', 'KB_PIPE_WAIT_MS', 'kbCacheKindForField', 'kbHeightKey', 'kbHeightsLoad', 'kbHeightsSave', 'kbHeightFromStore', 'KB_HEIGHTS_KEY', 'kbPipeOpenNow', 'kbPipeEnter', 'kbPipeTryAnimate', 'kbPipeStartDecision', 'kbPipeKick', 'kbPipeAnimate', 'kbPipeFollow', 'kbVvTopCloseFollow', 'KB_CLOSE_FOLLOW', 'kbIsIphone', 'kbgDeviceClass', 'applyLiveSheetLift', 'scheduleLiveSheetLift', 'KB_LIVE', 'KB_LIFT_SETTLE_MS', 'updateKbSheetGeometry', 'correctPanIfNeeded', 'exitKbSheet',
     'handleKeyboardFieldFocusIn', 'handleKeyboardFieldFocusSettle', 'shouldReleaseKbOpen', // Rev 2.23.30 (6D.199)
     'isIosRuntime', 'isTapTargetField', 'shouldInterceptTap', 'KB_PROXY_COPIED_ATTRS', 'proxyAttrsFor',
     'computeSheetLift', 'computeCenteredRestBottom', 'kbEffectiveRestBottom', 'downsampleSheetAnimPairs', 'startSheetAnimSampler',
@@ -5543,7 +5543,7 @@ test('exitKbSheet(false): фокус перейшов на ІНШЕ поле П�
   assert.equal(docElClasses.has('kb-sheet'), false, 'проте сама шторка вже не kb-sheet');
 });
 test('exitKbSheet(true): body.kb-open (таббар) знімається ОДРАЗУ на початку закриття + tabbar-restore з msAfterFocusout; kb-sheet — лише після таймера', () => {
-  const { ctx, body, docElClasses, debugEvents, state, runTimers } = kbSheetSandbox({ deferTimers: true });
+  const { ctx, body, docElClasses, debugEvents, state, runTimers, rafQueue } = kbSheetSandbox({ deferTimers: true, captureRaf: true });
   const drawerEl = makeFakeDrawerEl('card-debt-drawer', 780);
   ctx.handleKeyboardFieldFocusIn(makeDrawerField({ inDrawer: true, drawerEl: drawerEl }));
   state.activeElement = { tagName: 'BODY' };
@@ -5551,8 +5551,10 @@ test('exitKbSheet(true): body.kb-open (таббар) знімається ОДР
   assert.equal(body.classList.contains('kb-open'), false, 'таббар повертається одразу, не чекаючи переходу');
   assert.equal(docElClasses.has('kb-sheet'), true, 'шторка ще їде — kb-sheet тримається до кінця переходу');
   assert.equal(docElClasses.has('kb-sheet-closing'), true);
+  assert.equal(debugEvents.filter(function(e){ return e.type === 'tabbar-restore'; }).length, 0, 'Rev 2.32.487: знімок геометрії не на старті закриття (примусовий перерахунок)');
+  rafQueue.splice(0).forEach(function(f){ try{ f(1); }catch(e){} }); // перший кадр (один прохід: тік sampler сам ставить наступний rAF): знімки йдуть після нього, мітка t і msAfterFocusout зі старту
   const evt = debugEvents.find(function(e){ return e.type === 'tabbar-restore'; });
-  assert.ok(evt, 'tabbar-restore на початку закриття');
+  assert.ok(evt, 'tabbar-restore записано після першого кадру');
   assert.ok(evt.msAfterFocusout >= 0 && evt.msAfterFocusout <= 100, 'T1: ≤100мс');
   runTimers();
   assert.equal(docElClasses.has('kb-sheet'), false);

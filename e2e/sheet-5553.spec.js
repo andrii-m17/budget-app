@@ -229,3 +229,22 @@ test('S14. закриття клавіатури: кінець анімації 
   expect(Math.abs(last.top - lastKb.top), 'без ривка наприкінці').toBeLessThanOrEqual(1);
   await ctx.close();
 });
+
+// Rev 2.32.487 (KB-CLOSE-LITE, C): шпигун: від focusout до першого rAF закриття (тобто в самому exitKbSheet) немає викликів getAnimations і captureDebugGeometry (примусові перерахунки на старті: MT-1203-6914 tLift 32–39, tEnd 57–65); знімки йдуть після кадру, поле t зі старту. Власний rAF-прапорець реєструється на focusout у capture-фазі, тож вимикається раніше за rAF закриття.
+test('S18. закриття клавіатури: у exitKbSheet немає getAnimations і captureDebugGeometry, знімки sheet-close/tabbar-restore приходять після кадру', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await bootOch(browser);
+  const bb = await page.locator('#iddfielda1').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - Math.round(window.__H0 * 0.4); window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(1500);
+  await page.evaluate(() => { const S = window.__sp = { on: false, ga: 0, cap: [], capAfter: [] };
+    const og = Element.prototype.getAnimations; Element.prototype.getAnimations = function () { if (S.on) S.ga++; return og.apply(this, arguments); };
+    const oc = window.captureDebugGeometry; window.captureDebugGeometry = function (type) { (S.on ? S.cap : S.capAfter).push(type); return oc.apply(this, arguments); };
+    document.addEventListener('focusout', () => { S.on = true; requestAnimationFrame(() => { S.on = false; }); }, true); });
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 30); });
+  await page.waitForTimeout(900);
+  const s = await page.evaluate(() => window.__sp);
+  expect(s.ga, 'getAnimations у exitKbSheet не викликається (немає переходу transform): ' + JSON.stringify(s)).toBe(0);
+  expect(s.cap.filter(t => t === 'sheet-close' || t === 'tabbar-restore'), 'знімки sheet-close/tabbar-restore не на старті: ' + JSON.stringify(s)).toEqual([]);
+  expect(s.capAfter.includes('sheet-close'), 'sheet-close усе ж записано (після кадру): ' + JSON.stringify(s)).toBe(true);
+  await ctx.close();
+});
