@@ -2220,15 +2220,13 @@ test('134. KB-SHOT-ALL/1: поле поза шторкою, blur вікна, vvH
     await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForTimeout(900);
     await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
-    await page.waitForTimeout(150);
-    expect((await kbShotOutState(page)).active, 'до 300 мс ще чекаємо').toBe('expfielda7');
-    await page.waitForTimeout(550);
+    await page.waitForTimeout(700); // Rev 2.32.503 (KB-LEAVE): поле вже без фокуса від самого blur; повернення без клавіатури нічого не міняє
     const s = await kbShotOutState(page);
     expect(s.active, JSON.stringify(s)).not.toBe('expfielda7');
     expect(s.kbOpen, 'таббар видимий: ' + JSON.stringify(s)).toBe(false);
   } finally { await ctx.close(); }
 });
-test('135. KB-SHOT-ALL/2 (контроль): поле поза шторкою, клавіатура повернулась сама до кінця таймера — фокус і kb-open лишаються', async ({ browser }) => {
+test('135. KB-SHOT-ALL/2 → KB-LEAVE: поле поза шторкою, клавіатура повернулась сама після blur — за правилом KB-LEAVE фокус уже знято (раніше лишався), kb-open знято', async ({ browser }) => {
   const { ctx, page } = await kbShotOutOpen(browser);
   try{
     await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
@@ -2238,6 +2236,52 @@ test('135. KB-SHOT-ALL/2 (контроль): поле поза шторкою, �
     await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
     await page.waitForTimeout(900);
     const s = await kbShotOutState(page);
-    expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
+    expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).not.toBe('expfielda7 true'); // Rev 2.32.503 (KB-LEAVE): вихід закриває клавіатуру одразу, повернення її не відновлює
+  } finally { await ctx.close(); }
+});
+
+// Rev 2.32.503 (KB-LEAVE, C): вихід із застосунку закриває клавіатуру в усіх формах; відновлений системою фокус без дотику знімається.
+test('152. KB-LEAVE/1: поле поза шторкою, window blur (vv лишається зменшеним) — одразу поле без фокуса, kb-open знято', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    expect((await kbShotOutState(page)).active).toBe('expfielda7');
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+    await page.waitForTimeout(250);
+    const s = await kbShotOutState(page);
+    expect(s.active, JSON.stringify(s)).not.toBe('expfielda7');
+    expect(s.kbOpen, 'таббар видимий: ' + JSON.stringify(s)).toBe(false);
+  } finally { await ctx.close(); }
+});
+test('153. KB-LEAVE/2: ОЧ, поле idd-balance у фокусі, window blur — одразу поле без фокуса, шторка без клавіатури', async ({ browser }) => {
+  const { ctx, page } = await kbOchOpen(browser);
+  try{
+    await page.evaluate(() => document.getElementById('idd-balance').focus());
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 389; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('idd-balance');
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+    await page.waitForTimeout(250);
+    const s = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, kbOpen: document.body.classList.contains('kb-open') }));
+    expect(s.active, JSON.stringify(s)).not.toBe('idd-balance');
+  } finally { await ctx.close(); }
+});
+test('154. KB-LEAVE/3: після повернення (window focus) система відновила фокус у полі без дотику, vv зменшений — фокус знято, kb-open знято; дотик у полі після повернення клавіатуру відкриває', async ({ browser }) => {
+  const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
+  try{
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('vytraty'); });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); document.getElementById('expfielda7').focus(); });
+    await page.waitForTimeout(250);
+    const s = await kbShotOutState(page);
+    expect(s.active, 'фокус без дотику знято: ' + JSON.stringify(s)).not.toBe('expfielda7');
+    expect(s.kbOpen).toBe(false);
+    await page.waitForTimeout(1200);
+    const bb = await page.locator('#expfielda7').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.waitForTimeout(300);
+    expect((await kbShotOutState(page)).active, 'дотик відкриває поле').toBe('expfielda7');
   } finally { await ctx.close(); }
 });

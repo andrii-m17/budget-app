@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.502">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.502"><link rel="stylesheet" href="./css/app.css?v=2.32.502"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.503">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.503"><link rel="stylesheet" href="./css/app.css?v=2.32.503"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.502</div>
+  <div class="version-footer">Money Tree · Rev 2.32.503</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.502"></script>
-<script src="./js/util-date.js?v=2.32.502"></script>
-<script src="./js/util-safe.js?v=2.32.502"></script>
-<script src="./js/util-misc.js?v=2.32.502"></script>
-<script src="./js/diag.js?v=2.32.502"></script>
-<script src="./js/shell.js?v=2.32.502"></script>
-<script src="./js/structure.js?v=2.32.502"></script>
-<script src="./js/analytics.js?v=2.32.502"></script>
-<script src="./js/payments.js?v=2.32.502"></script>
-<script src="./js/income.js?v=2.32.502"></script>
-<script src="./js/sheets.js?v=2.32.502"></script>
+<script src="./js/util-format.js?v=2.32.503"></script>
+<script src="./js/util-date.js?v=2.32.503"></script>
+<script src="./js/util-safe.js?v=2.32.503"></script>
+<script src="./js/util-misc.js?v=2.32.503"></script>
+<script src="./js/diag.js?v=2.32.503"></script>
+<script src="./js/shell.js?v=2.32.503"></script>
+<script src="./js/structure.js?v=2.32.503"></script>
+<script src="./js/analytics.js?v=2.32.503"></script>
+<script src="./js/payments.js?v=2.32.503"></script>
+<script src="./js/income.js?v=2.32.503"></script>
+<script src="./js/sheets.js?v=2.32.503"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.502';
+const APP_VERSION = '2.32.503';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -22989,6 +22989,7 @@ function kbKeepFillRec(rec){
 // Рішення про вхід на hidden: зараз (now) або за знімком на blur (blur-snap); kbH за ланцюжком store-kind -> store-text -> знімок
 function kbKeepDecide(){
   const out = { by: 'none', wouldBy: 'none', kbHSource: null, kbH: 0, kind: null, field: null, lift: 0, blurToHiddenMs: null };
+  if(KB_LEAVE_RULE) return out; // Rev 2.32.503 (KB-LEAVE): вхід у keep-lift (KB-RESUME) вимкнено: вихід закриває клавіатуру
   try{
     const vv = window.visualViewport; if(!vv || !kbSheetActive || !kbSheetDrawerEl) return out;
     const base = getBaseViewportHeight(), orient = viewportOrientationKey(window.innerWidth, window.innerHeight), s = kbBlurSnap, now = performance.now();
@@ -24961,6 +24962,36 @@ window.addEventListener('focus', function(){
 let kbShotOutHadKb = false;
 function kbShotApplies(){ return kbSheetActive ? kbShotSawKeyboard() : (kbShotOutHadKb && document.body.classList.contains('kb-open')); }
 window.addEventListener('blur', function(){ kbShotOutHadKb = !kbSheetActive && document.body.classList.contains('kb-open'); kbBlurSnapOnBlur(); kbShotCancel(); kbWinDiag('kb-win-blur'); });
+// Rev 2.32.503 (KB-LEAVE, C): відео 2.32.502 і звіт MT-1204-4553: після виходу з застосунку (екран застосунків, головний екран) iOS відновлює фокус і резервує місце під клавіатуру, але клавіш не малює: панель зі стрілками висить посеред екрана, kb-open лишається, таббара немає 5+ с; захист KB-SHOT не спрацьовує, бо vv зменшений. Одне правило для всього застосунку: вихід (window blur, hidden, pagehide) закриває клавіатуру, поле втрачає фокус одразу; відновлений системою фокус без дотику після повернення знімається. Виняток — поля входу (kbIsPlatformField, Face ID): iOS керує ними сама. KB-RESUME (kbKeepEnter) на виході вимкнено прапором KB_LEAVE_RULE, KB-SHOT лишається як запас (обидва — кандидати на видалення в KB-CLEAN). Ризики: window blur також від системних смуг (Центр керування, скріншот) — клавіатура закривається, це свідомо; на десктопі втрата фокуса вікна знімає фокус поля. Альтернатива (чекати й перевіряти клавіатуру) відкинута: збій iOS недетермінований.
+const KB_LEAVE_RULE = true;
+const KB_LEAVE_RETURN_MS = 1000;
+let kbReturnAt = 0, kbLastTouchAt = 0;
+function kbLeaveOnExit(why){
+  try{
+    if(!KB_LEAVE_RULE || !kbFocusInTextField() || kbShotLoginField()) return;
+    try{ captureDebugGeometry('kb-leave', { kbLeaveWhy: why }); }catch(e){}
+    kbResetOnBackground(why);
+    if(document.body.classList.contains('kb-open') && !kbSheetActive && !kbKeep && !kbFocusInTextField()) document.body.classList.remove('kb-open'); // vv ще зменшений (збій iOS), але клавіатури вже не буде
+  }catch(e){}
+}
+window.addEventListener('blur', function(){ kbLeaveOnExit('blur'); });
+['touchstart', 'pointerdown', 'mousedown'].forEach(function(t){ window.addEventListener(t, function(){ kbLastTouchAt = performance.now(); }, true); });
+window.addEventListener('focus', function(){ kbReturnAt = performance.now(); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') kbReturnAt = performance.now(); });
+window.addEventListener('focusin', function(e){
+  try{
+    if(!KB_LEAVE_RULE || !kbReturnAt) return;
+    const now = performance.now();
+    if(now - kbReturnAt > KB_LEAVE_RETURN_MS || kbLastTouchAt >= kbReturnAt) return;
+    const t = e.target;
+    if(!t || t === document.body || !isKeyboardField(t) || kbIsPlatformField(t)) return;
+    e.stopImmediatePropagation();
+    try{ captureDebugGeometry('kb-leave-restore', { kbLeaveMs: Math.round(now - kbReturnAt) }); }catch(er){}
+    if(typeof t.blur === 'function') t.blur();
+    kbOpenReleaseIfIdle('leave-restore');
+    if(document.body.classList.contains('kb-open') && !kbSheetActive && !kbKeep) document.body.classList.remove('kb-open');
+  }catch(er){}
+}, true);
 document.addEventListener('visibilitychange', function(){ kbWinDiag('kb-visibility'); });
 // Rev 2.32.446 (KB-TABBAR, запис MT-1129-1782): після повернення з іншого застосунку body.kb-open лишався, таббару не було 2–6 с. Порядок подій при виході: window blur -> iOS ховає клавіатуру (vv до повної висоти, фокус ще в полі, vv-resize його ігнорує, KB-5b) -> hidden (kb-bg-reset блюрить поле) -> focusout: зміни висоти після focusout уже нема, тож vv-resize клас не знімав, а settle без шторки (kbSheetActive false) не знімає його взагалі. Тепер kb-open знімається, коли: клас стоїть, нема ні шторки (kbSheetActive), ні keep-lift (kbKeep), ні проксі, фокусу в полі вводу нема й висота екрана вже «клавіатура закрита». Звичайне закриття (focusout до зміни висоти) не зачеплене: висота ще мала, умова не виконується, клас знімає vv-resize як раніше. Викликається з settle (focusout), kb-bg-reset і visibilitychange -> visible.
 function kbOpenReleaseIfIdle(why){

@@ -1,3 +1,4 @@
+// Rev 2.32.503 (KB-LEAVE): вхід у keep-lift вимкнено (KB_LEAVE_RULE) — сценарії keep-lift пропущено (test.skip); видалити разом із кодом KB-RESUME у KB-CLEAN.
 // KB-RESUME-5 (Rev 2.32.436, C): експеримент kb-resume (control | proxy-tap | keep-lift; await-focus прибрано). Підміна document.hasFocus() імітує «вікно неактивне»; вихід у фон — підміна document.visibilityState + visibilitychange; клавіатура — підміна visualViewport (як у keyboard.spec); нативне фокусування імітується focus() (синтетичні дотики його не дають). Мок; дані вигадані.
 const { test, expect, devices } = require('@playwright/test');
 const { installClock } = require('./clock');
@@ -57,7 +58,7 @@ test('hasFocus false (без варіантів): перехоплення як 
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: вихід у фон з відкритою клавіатурою — шторка не опускається (kb-keep, kb-sheet, підйом і положення ті самі), поле без фокусу', async ({ browser }) => {
+test.skip('keep-lift: вихід у фон з відкритою клавіатурою — шторка не опускається (kb-keep, kb-sheet, підйом і положення ті самі), поле без фокусу', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -77,7 +78,7 @@ test('keep-lift: вихід у фон з відкритою клавіатуро
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: дотик по полю після повернення — нативний (без preventDefault), шторка нерухома, kb-keep знято (released tap-field), подія з keptLift і fieldTopAtTouch', async ({ browser }) => {
+test.skip('keep-lift: дотик по полю після повернення — нативний (без preventDefault), шторка нерухома, kb-keep знято (released tap-field), подія з keptLift і fieldTopAtTouch', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -98,7 +99,7 @@ test('keep-lift: дотик по полю після повернення — н
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: дотик поза полем (заголовок шторки) — шторка опускається звичайною анімацією, released tap-other; нічого не лишається піднятим', async ({ browser }) => {
+test.skip('keep-lift: дотик поза полем (заголовок шторки) — шторка опускається звичайною анімацією, released tap-other; нічого не лишається піднятим', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -111,7 +112,7 @@ test('keep-lift: дотик поза полем (заголовок шторки
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: тягнення з поля 30 pt опускає шторку при завершенні дотику (released drag, releaseAt touchend), не на touchmove; закриття шторки — released close', async ({ browser }) => {
+test.skip('keep-lift: тягнення з поля 30 pt опускає шторку при завершенні дотику (released drag, releaseAt touchend), не на touchmove; закриття шторки — released close', async ({ browser }) => {
   let h = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(h.page);
@@ -138,7 +139,7 @@ test('keep-lift: тягнення з поля 30 pt опускає шторку 
   } finally { await h.ctx.close(); }
 });
 
-test('keep-lift: дотик по полю з рухом 6 pt — це дотик, шторку не опущено; нативний focusin → tap-field, releaseAt touchend, moveMax 6, метрики документа записано', async ({ browser }) => {
+test.skip('keep-lift: дотик по полю з рухом 6 pt — це дотик, шторку не опущено; нативний focusin → tap-field, releaseAt touchend, moveMax 6, метрики документа записано', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -162,7 +163,7 @@ test('keep-lift: дотик по полю з рухом 6 pt — це дотик
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: дотик по полю без focusin за 300 мс після touchend — звичайне опускання (released tap-miss, releaseAt timeout)', async ({ browser }) => {
+test.skip('keep-lift: дотик по полю без focusin за 300 мс після touchend — звичайне опускання (released tap-miss, releaseAt timeout)', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -177,7 +178,7 @@ test('keep-lift: дотик по полю без focusin за 300 мс післ�
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: зсув iOS при нативному фокусі приймається — без scrollTo(0,0) і pan-comp одним кадром', async ({ browser }) => {
+test.skip('keep-lift: зсув iOS при нативному фокусі приймається — без scrollTo(0,0) і pan-comp одним кадром', async ({ browser }) => {
   const run = async (variant) => {
     const { ctx, page } = await open(browser, variant, true);
     try {
@@ -202,7 +203,7 @@ const fieldCenter = (page) => page.evaluate((sel) => { const r = document.queryS
 const sheetBox = (page) => page.evaluate(() => { const r = document.getElementById('card-debt-drawer').getBoundingClientRect(); return { top: Math.round(r.top * 10) / 10, bottom: Math.round(r.bottom * 10) / 10 }; });
 const toKeep = async (page) => { await openWithKeyboard(page); await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(500); await setVisibility(page, 'visible'); await page.waitForTimeout(300); };
 
-test('keep-lift (KB-RESUME-6): центр поля стоїть у (innerH - kbH)/2 - 2 ±2 (або шторку піднято наскільки можна, liftClamped); подія має centerTarget, liftMore, liftClamped, fieldCenterAtTouch', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-6): центр поля стоїть у (innerH - kbH)/2 - 2 ±2 (або шторку піднято наскільки можна, liftClamped); подія має centerTarget, liftMore, liftClamped, fieldCenterAtTouch', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     const before = await (async () => { await openWithKeyboard(page); return fieldCenter(page); })();
@@ -225,7 +226,7 @@ test('keep-lift (KB-RESUME-6): центр поля стоїть у (innerH - kbH
   } finally { await ctx.close(); }
 });
 
-test('keep-lift (KB-RESUME-6): після нативного фокусу й kb-vv-resize верх шторки не рухається, низ = верх клавіатури; закриття клавіатури повертає звичайну висоту', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-6): після нативного фокусу й kb-vv-resize верх шторки не рухається, низ = верх клавіатури; закриття клавіатури повертає звичайну висоту', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await toKeep(page);
@@ -245,7 +246,7 @@ test('keep-lift (KB-RESUME-6): після нативного фокусу й kb-
   } finally { await ctx.close(); }
 });
 
-test('keep-lift (KB-RESUME-6): перемикання на інше поле скидає збільшену висоту', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-6): перемикання на інше поле скидає збільшену висоту', async ({ browser }) => {
   let h = await open(browser, 'keep-lift', true);
   try {
     await toKeep(h.page);
@@ -262,7 +263,7 @@ const winBlur = (page) => page.evaluate(() => { window.dispatchEvent(new Event('
 const winFocus = (page) => page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
 const leaveBySwitcher = async (page, hiddenAfterMs) => { await winBlur(page); await hideKeyboard(page); await page.waitForTimeout(hiddenAfterMs); await setVisibility(page, 'hidden'); await page.waitForTimeout(300); };
 
-test('keep-lift (KB-RESUME-7): перемикач застосунків — blur, vvH повна, hidden через 800 мс: keptLift за знімком (eligibleBy blur-snap), kbHSource і kbHUsed записано, шторка в спокої без sheet-close', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-7): перемикач застосунків — blur, vvH повна, hidden через 800 мс: keptLift за знімком (eligibleBy blur-snap), kbHSource і kbHUsed записано, шторка в спокої без sheet-close', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -282,7 +283,7 @@ test('keep-lift (KB-RESUME-7): перемикач застосунків — blu
   } finally { await ctx.close(); }
 });
 
-test('keep-lift (KB-RESUME-7): знімок старший за 3000 мс, window focus між blur і hidden, чужа шторка — звичайний шлях (kb-bg-reset), подія keep-skip з eligibleBy none', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-7): знімок старший за 3000 мс, window focus між blur і hidden, чужа шторка — звичайний шлях (kb-bg-reset), подія keep-skip з eligibleBy none', async ({ browser }) => {
   for (const mode of ['old', 'focus']) {
     const { ctx, page } = await open(browser, 'keep-lift', true);
     try {
@@ -299,7 +300,7 @@ test('keep-lift (KB-RESUME-7): знімок старший за 3000 мс, windo
   }
 });
 
-test('keep-lift (KB-RESUME-7): після visible шторка плавно піднімається 0 -> ціль: kb-resume-lift ms 200–350, frames ≥ 10, jumpMax ≤ 100 (headless), без sheet-close; щит прозорий і знятий ≤ 500 мс', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-7): після visible шторка плавно піднімається 0 -> ціль: kb-resume-lift ms 200–350, frames ≥ 10, jumpMax ≤ 100 (headless), без sheet-close; щит прозорий і знятий ≤ 500 мс', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -320,7 +321,7 @@ test('keep-lift (KB-RESUME-7): після visible шторка плавно пі
   } finally { await ctx.close(); }
 });
 
-test('keep-lift (KB-RESUME-7): дотик під час підйому потрапляє на щит (touchDuringLift 1, click під щитом не виконується), поле не фокусується; наступний дотик — нативний', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-7): дотик під час підйому потрапляє на щит (touchDuringLift 1, click під щитом не виконується), поле не фокусується; наступний дотик — нативний', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -341,7 +342,7 @@ test('keep-lift (KB-RESUME-7): дотик під час підйому потр�
   } finally { await ctx.close(); }
 });
 
-test('keep-lift (KB-RESUME-7): orientationchange і pagehide під час підйому знімають щит; повторний hidden до дотику — знову спокій без переходу; закриття шторки знімає щит', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-7): orientationchange і pagehide під час підйому знімають щит; повторний hidden до дотику — знову спокій без переходу; закриття шторки знімає щит', async ({ browser }) => {
   let h = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(h.page); await leaveBySwitcher(h.page, 300);
@@ -371,7 +372,7 @@ test('keep-lift (KB-RESUME-7): orientationchange і pagehide під час пі�
   } finally { await h.ctx.close(); }
 });
 
-test('keep-lift (KB-RESUME-7): повернення з синхронізацією (pullAllOnResume, renderAll, app-visible) під час підйому не скидає стан keep-lift і не перемальовує шторку', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-7): повернення з синхронізацією (pullAllOnResume, renderAll, app-visible) під час підйому не скидає стан keep-lift і не перемальовує шторку', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
@@ -387,7 +388,7 @@ test('keep-lift (KB-RESUME-7): повернення з синхронізаці�
   } finally { await ctx.close(); }
 });
 
-test('keep-lift (KB-RESUME-8, Rev 2.32.439): повторний вихід без закриття клавіатури — центр поля після keep-enter = centerTarget ±2 (3 цикли поспіль), growBefore у keep-enter', async ({ browser }) => {
+test.skip('keep-lift (KB-RESUME-8, Rev 2.32.439): повторний вихід без закриття клавіатури — центр поля після keep-enter = centerTarget ±2 (3 цикли поспіль), growBefore у keep-enter', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   const KB = 388;
   const kb = () => page.evaluate((k) => { window.__vv.h = window.__H0 - k; window.visualViewport.dispatchEvent(new Event('resize')); }, KB);
