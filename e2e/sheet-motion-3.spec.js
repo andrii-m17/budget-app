@@ -164,3 +164,45 @@ for (const frac of [0.6, 0.3]) {
     await ctx.close();
   });
 }
+
+// KB-CARET (Rev 2.32.501): під час прокрутки до поля курсор прозорий від фокуса до кінця руху; після руху — видимий і setSelectionRange; без руху курсор не ховається
+async function caretRun(page, fieldId, frac) {
+  await page.evaluate(([id, fr]) => {
+    if (fr == null) { const dr = document.getElementById('installment-drawer'), r = document.getElementById(id).closest('.ff').getBoundingClientRect(); dr.scrollTop += r.top - (dr.getBoundingClientRect().top + 150); }
+    if (fr != null) { const dr = document.getElementById('installment-drawer'), f = document.getElementById(id).closest('.ff'), bar = dr.querySelector('.och-actions'); const bk = bar.getBoundingClientRect().top - 8, r = f.getBoundingClientRect(); dr.scrollTop += (r.top + r.height * fr) - bk; }
+  }, [fieldId, frac]);
+  await page.waitForTimeout(300);
+  const pos = await page.evaluate((id) => { const r = document.getElementById(id).closest('.ff').getBoundingClientRect(); return { x: r.left + r.width / 2, y: Math.min(r.bottom - 6, r.top + 6) }; }, fieldId);
+  await page.evaluate((id) => {
+    const el = document.getElementById(id); window.__c = { ssr: 0, atFocus: null, rows: [], stop: false, t0: performance.now(), focusT: null };
+    const orig = HTMLInputElement.prototype.setSelectionRange; HTMLInputElement.prototype.setSelectionRange = function () { if (this === el) window.__c.ssr++; return orig.apply(this, arguments); };
+    el.addEventListener('focus', () => { window.__c.focusT = performance.now(); window.__c.atFocus = getComputedStyle(el).caretColor; }, true);
+    (function tick() { if (window.__c.stop) return; window.__c.rows.push([performance.now() - window.__c.t0, getComputedStyle(el).caretColor, document.activeElement === el]); requestAnimationFrame(tick); })();
+  }, fieldId);
+  await page.touchscreen.tap(pos.x, pos.y); await page.waitForTimeout(1000);
+  return page.evaluate(() => { window.__c.stop = true; return window.__c; });
+}
+const isTransp = (c) => /^rgba\(0, 0, 0, 0\)$|^transparent$/.test(c);
+test('9. v2 (ОЧ): дотик до поля з прокруткою — курсор прозорий від фокуса до кінця руху, потім видимий + setSelectionRange', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  await page.evaluate(() => { iddToggleFold('idd-cond-btn'); }); await page.waitForTimeout(600);
+  await kbOpen(page, '#idd-term');
+  const c = await caretRun(page, 'idd-pay', 0.5);
+  expect(c.focusT).not.toBeNull();
+  const fr = c.rows.filter(r => r[2]); expect(fr.length).toBeGreaterThan(3);
+  expect(isTransp(fr[0][1]), 'перший кадр з фокусом: ' + fr[0][1]).toBe(true);
+  expect(isTransp(fr[fr.length - 1][1]), 'наприкінці курсор видимий: ' + fr[fr.length - 1][1]).toBe(false);
+  expect(c.ssr).toBeGreaterThan(0);
+  await ctx.close();
+});
+test('10. v2 (ОЧ): дотик до видимого поля без прокрутки — курсор не ховається', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  await page.evaluate(() => { iddToggleFold('idd-cond-btn'); }); await page.waitForTimeout(600);
+  await kbOpen(page, '#idd-term');
+  const c = await caretRun(page, 'idd-pay', null);
+  expect(c.focusT).not.toBeNull();
+  expect(c.rows.filter(r => r[2]).every(r => !isTransp(r[1]))).toBe(true);
+  await ctx.close();
+});
