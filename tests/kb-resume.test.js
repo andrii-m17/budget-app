@@ -122,7 +122,7 @@ test('Rev 2.32.439 (KB-RESUME-8): повторний вхід зі збільш�
 });
 
 test('Rev 2.32.440 (KB-RESUME-8): експеримент kb-resume прибрано — реєстр порожній, збережений варіант ігнорується й прибирається, keep-lift без перемикача', function(){
-  assert.deepEqual(JSON.parse(ex.evalInSandbox(c, 'JSON.stringify(TEST_VARIANTS)')), []);
+  assert.deepEqual(JSON.parse(ex.evalInSandbox(c, 'JSON.stringify(TEST_VARIANTS)')).map(function(t){ return t.id; }), ['kb-return']); // Rev 2.32.505 (KB-RETURN)
   assert.equal(c.getVariant('kb-resume'), null);
   ['control', 'proxy-tap', 'keep-lift'].forEach(function(v){
     store['budget_variants_v1'] = JSON.stringify({ 'kb-resume': v });

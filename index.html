@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.504">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.504"><link rel="stylesheet" href="./css/app.css?v=2.32.504"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.505">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.505"><link rel="stylesheet" href="./css/app.css?v=2.32.505"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.504</div>
+  <div class="version-footer">Money Tree · Rev 2.32.505</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.504"></script>
-<script src="./js/util-date.js?v=2.32.504"></script>
-<script src="./js/util-safe.js?v=2.32.504"></script>
-<script src="./js/util-misc.js?v=2.32.504"></script>
-<script src="./js/diag.js?v=2.32.504"></script>
-<script src="./js/shell.js?v=2.32.504"></script>
-<script src="./js/structure.js?v=2.32.504"></script>
-<script src="./js/analytics.js?v=2.32.504"></script>
-<script src="./js/payments.js?v=2.32.504"></script>
-<script src="./js/income.js?v=2.32.504"></script>
-<script src="./js/sheets.js?v=2.32.504"></script>
+<script src="./js/util-format.js?v=2.32.505"></script>
+<script src="./js/util-date.js?v=2.32.505"></script>
+<script src="./js/util-safe.js?v=2.32.505"></script>
+<script src="./js/util-misc.js?v=2.32.505"></script>
+<script src="./js/diag.js?v=2.32.505"></script>
+<script src="./js/shell.js?v=2.32.505"></script>
+<script src="./js/structure.js?v=2.32.505"></script>
+<script src="./js/analytics.js?v=2.32.505"></script>
+<script src="./js/payments.js?v=2.32.505"></script>
+<script src="./js/income.js?v=2.32.505"></script>
+<script src="./js/sheets.js?v=2.32.505"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.504';
+const APP_VERSION = '2.32.505';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -17155,7 +17155,17 @@ const TEST_VARIANTS_LS_KEY = 'budget_variants_v1';
 // Rev 2.32.0 (F): реєстр порожній — motion-intensity («Стандартна», ×1) і card-reveal («Стандартно», 420/40) зафіксовано константами; pruneVariants() прибирає їхні старі ключі з localStorage.
 // Rev 2.32.8 (A): реєстр порожній — edit-label завершено (no-for); pruneVariants() прибирає його ключ із localStorage.
 // Rev 2.32.440 (KB-RESUME-8): експеримент kb-resume завершено — keep-lift стала звичайною поведінкою, proxy-tap прибрано (клавіатура з першого дотику, але стрибок 319); збережений вибір варіанта прибирає pruneVariants(). Реєстр порожній, група «Експерименти» ховається.
-const TEST_VARIANTS = [];
+// Rev 2.32.505 (KB-RETURN, C): експеримент kb-return — що робити з фокусом і клавіатурою, коли користувач повертається в застосунок (звіти MT-1204-4177/0881): A тримати фокус (504), B скинути на hidden/pagehide, C скинути й підхопити перший дотик (blur+focus у click). Кожне повернення пишеться подією kb-return; після вибору за звітами MT — єдина поведінка, решта в чистку.
+const TEST_VARIANTS = [{
+  id: 'kb-return', title: 'Клавіатура при поверненні', what: 'що робить застосунок з фокусом поля й клавіатурою, коли ви згортаєте його і повертаєтесь',
+  variants: [
+    { key: 'hold', label: 'A · тримати', hint: 'поле лишається у фокусі, шторка піднята (як 2.32.504)' },
+    { key: 'reset', label: 'B · скинути', hint: 'при виході фокус знято, шторка в спокої' },
+    { key: 'catch', label: 'C · скинути й підхопити', hint: 'як B, а перший дотик по полю після повернення повторно ставить фокус у межах дотику' }
+  ],
+  defaultVariant: 'hold', addedIn: '2.32.505', cleanupBy: 'після вибору варіанта за звітами MT (KB-RETURN) — залишити один, решту прибрати',
+  checkSteps: ['Оберіть варіант тут, відкрийте «Витрати» і торкніться поля «Назва витрати»', 'Згорніть застосунок (екран застосунків або головний екран), поверніться й торкніться поля; 5 разів', 'Повторіть в ОЧ; «Сервіс» → «Діагностика» → «Записати діагностику» і «Надіслати лог» після кожного варіанта']
+}];
 function readTestVariantsMap(){
   try{
     const raw = localStorage.getItem(TEST_VARIANTS_LS_KEY);
@@ -22989,6 +22999,7 @@ function kbKeepFillRec(rec){
 // Рішення про вхід на hidden: зараз (now) або за знімком на blur (blur-snap); kbH за ланцюжком store-kind -> store-text -> знімок
 function kbKeepDecide(){
   const out = { by: 'none', wouldBy: 'none', kbHSource: null, kbH: 0, kind: null, field: null, lift: 0, blurToHiddenMs: null };
+  if(kbReturnVariant() !== 'hold') return out; // Rev 2.32.505 (KB-RETURN): варіанти B/C не входять у keep-lift
   try{
     const vv = window.visualViewport; if(!vv || !kbSheetActive || !kbSheetDrawerEl) return out;
     const base = getBaseViewportHeight(), orient = viewportOrientationKey(window.innerWidth, window.innerHeight), s = kbBlurSnap, now = performance.now();
@@ -24989,19 +25000,94 @@ function kbResetOnBackground(why){
       if(kbSheetActive) kbKeepEmit('keep-skip', { eligibleBy: 'none', blurToHiddenMs: info.blurToHiddenMs, kbKind: info.kind, kbHSource: info.kbHSource || (info.wouldBy !== 'none' ? 'invalid' : null), kbHUsed: info.kbH ? Math.round(info.kbH) : null });
       kbBlurSnap = null;
     }
-    if(!kbSheetActive && (why === 'hidden' || why === 'pagehide')) return; // Rev 2.32.504 (KB-LEAVE-2): поле поза шторкою на виході лишається у фокусі (інакше після повернення перший дотик не відкриває клавіатуру); запас — KB-SHOT
+    if(!kbSheetActive && (why === 'hidden' || why === 'pagehide') && kbReturnVariant() === 'hold') return; // Rev 2.32.504 (KB-LEAVE-2): поле поза шторкою на виході лишається у фокусі (інакше після повернення перший дотик не відкриває клавіатуру); запас — KB-SHOT
     const a = document.activeElement;
     const had = !!(a && a !== document.body && isKeyboardField(a));
     if(!had && !document.body.classList.contains('kb-open')) return;
     kbWinDiag('kb-bg-reset');
+    const retDrawer = kbSheetActive ? kbSheetDrawerEl : null;
     if(had && typeof a.blur === 'function') a.blur();
     if(kbHideTimeout){ clearTimeout(kbHideTimeout); kbHideTimeout = null; }
     handleKeyboardFieldFocusSettle();
     kbOpenReleaseIfIdle('bg-reset'); // Rev 2.32.446 (KB-TABBAR)
+    if(retDrawer && kbReturnVariant() !== 'hold') kbRetRestNow(retDrawer); // Rev 2.32.505 (KB-RETURN): B/C — шторка одразу в спокої, без руху
   }catch(e){}
 }
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbResetOnBackground('hidden'); else if(document.visibilityState === 'visible') kbOpenReleaseIfIdle('visible'); }); // Rev 2.32.446 (KB-TABBAR): повернення — таббар у першому кадрі
 window.addEventListener('pagehide', function(){ kbResetOnBackground('pagehide'); });
+// Rev 2.32.505 (KB-RETURN, C): експеримент kb-return (реєстр TEST_VARIANTS, «Для розробника» → «Експерименти»). A (типовий) — поведінка 2.32.504; B — на hidden/pagehide фокус знято й шторка миттєво в спокої (WAAPI finish), без keep-lift; C — як B, плюс перший дотик по текстовому полю протягом 10 с після повернення, якщо клавіатури нема (vvH повна), синхронно blur()+focus({preventScroll}) у click (і touchend) — повторний фокус у межах справжнього дотику. Подія kb-return на кожне повернення, де було поле у фокусі чи kb-open: variant, kbRestoredMs, tabbarMs, taps, firstTapKbMs, jumpMax, panMax, ghost, caught. Рух (криві, затримки, v2) не змінено. Ризики: C у шторках може повторно запустити конвеєр відкриття (focusout→focusin); B — шторка закривається без анімації.
+function kbReturnVariant(){ try{ return (typeof getVariant === 'function' && getVariant('kb-return')) || 'hold'; }catch(e){ return 'hold'; } }
+function kbRetRestNow(drawer){
+  const fin = function(){ try{ if(drawer && drawer.getAnimations) drawer.getAnimations({ subtree: true }).forEach(function(an){ try{ an.finish(); }catch(e){} }); }catch(e){} };
+  fin(); setTimeout(fin, 0); setTimeout(fin, 80);
+}
+const kbRet = { had: false, hidden: false, armedUntil: 0, lastCatch: 0, run: null };
+function kbRetDrawer(){ return kbSheetDrawerEl || document.querySelector('.drawer.open'); }
+function kbRetStart(){
+  const t0 = performance.now(), vv = window.visualViewport, base0 = getBaseViewportHeight();
+  const r = kbRet.run = { t0: t0, v: kbReturnVariant(), taps: 0, firstTap: 0, restoredMs: null, tabbarMs: null, firstTapKbMs: null, jumpMax: 0, panMax: 0, ghost: false, caught: 0, lastTop: null, sy0: window.scrollY, ot0: vv ? vv.offsetTop : 0, ghostSince: 0, done: false };
+  r.hadKbOpen = document.body.classList.contains('kb-open');
+  const frame = function(){
+    if(r.done || kbRet.run !== r) return;
+    const now = performance.now(), el = now - r.t0;
+    const shown = !!(vv && !isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)) && kbFocusInTextField();
+    if(shown && r.restoredMs == null && !r.firstTap) r.restoredMs = Math.round(el);
+    if(shown && r.firstTap && r.firstTapKbMs == null) r.firstTapKbMs = Math.round(now - r.firstTap);
+    if(r.tabbarMs == null && r.hadKbOpen && !document.body.classList.contains('kb-open')) r.tabbarMs = Math.round(el);
+    const small = !!(vv && !isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)) && !kbFocusInTextField();
+    if(small){ if(!r.ghostSince) r.ghostSince = now; else if(now - r.ghostSince > 300) r.ghost = true; } else r.ghostSince = 0;
+    if(r.firstTap && now - r.firstTap < 600){
+      r.panMax = Math.max(r.panMax, Math.round(Math.abs(window.scrollY - r.sy0)), vv ? Math.round(Math.abs(vv.offsetTop - r.ot0)) : 0);
+      const d = kbRetDrawer();
+      if(d){ const top = d.getBoundingClientRect().top; if(r.lastTop != null) r.jumpMax = Math.max(r.jumpMax, Math.round(Math.abs(top - r.lastTop))); r.lastTop = top; }
+    }
+    const endAt = Math.min(r.t0 + 6000, Math.max(r.t0 + 2500, r.firstTap ? r.firstTap + 800 : 0));
+    if(now >= endAt){ r.done = true; kbRetEmit(r); return; }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+function kbRetEmit(r){
+  try{
+    const o = { variant: r.v, taps: r.taps, jumpMax: r.jumpMax, panMax: r.panMax, ghost: r.ghost, caught: r.caught };
+    if(r.restoredMs != null) o.kbRestoredMs = r.restoredMs;
+    if(r.tabbarMs != null) o.tabbarMs = r.tabbarMs;
+    if(r.firstTapKbMs != null) o.firstTapKbMs = r.firstTapKbMs;
+    captureDebugGeometry('kb-return', o);
+  }catch(e){}
+}
+window.addEventListener('blur', function(){ kbRet.had = kbFocusInTextField() || document.body.classList.contains('kb-open'); });
+function kbRetOnHidden(){ if(kbRet.had) kbRet.hidden = true; }
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'hidden') kbRetOnHidden();
+  else if(document.visibilityState === 'visible' && kbRet.hidden){
+    kbRet.hidden = false; kbRet.had = false;
+    kbRet.armedUntil = kbReturnVariant() === 'catch' ? performance.now() + 10000 : 0;
+    if(kbReturnVariant() !== 'hold'){ const d = kbRetDrawer(); if(d && !kbSheetActive) kbRetRestNow(d); }
+    kbRetStart();
+  }
+});
+window.addEventListener('pagehide', kbRetOnHidden);
+window.addEventListener('touchstart', function(e){
+  const r = kbRet.run; if(!r || r.done) return;
+  const t = e.target && e.target.closest ? e.target.closest('input,textarea') : null;
+  if(!t || !isKeyboardField(t)) return;
+  r.taps++; if(!r.firstTap) r.firstTap = performance.now();
+}, true);
+function kbRetCatch(e){
+  try{
+    if(!kbRet.armedUntil || performance.now() > kbRet.armedUntil || kbReturnVariant() !== 'catch') return;
+    const t = e.target && e.target.closest ? e.target.closest('input,textarea') : null;
+    if(!t || !isKeyboardField(t) || kbIsPlatformField(t)) return;
+    if(!window.visualViewport || !isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height)) return;
+    const now = performance.now(); if(now - kbRet.lastCatch < 500) return; kbRet.lastCatch = now;
+    if(kbRet.run) kbRet.run.caught++;
+    if(typeof t.blur === 'function') t.blur();
+    t.focus({ preventScroll: true });
+  }catch(er){}
+}
+document.addEventListener('click', kbRetCatch, true);
+document.addEventListener('touchend', kbRetCatch, true);
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ kbBlurSnapNote(); kbWinDiag('kb-vv-resize'); });
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', function(){

@@ -2285,3 +2285,62 @@ test('154. KB-LEAVE-2/3: вихід і повернення, клавіатур�
     expect(s.kbOpen, 'таббар видимий: ' + JSON.stringify(s)).toBe(false);
   } finally { await ctx.close(); }
 });
+// Rev 2.32.505 (KB-RETURN, C): експеримент kb-return — варіанти B «скинути» і C «скинути й підхопити», подія kb-return.
+const kbRetLeave = async (page) => {
+  await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+  await kbSetVis(page, 'hidden');
+  await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(200);
+};
+const kbRetBack = async (page) => {
+  await kbSetVis(page, 'visible');
+  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+};
+test('155. KB-RETURN/B: варіант «скинути» — на hidden поле без фокуса (blur), kb-open знято, повернення пише kb-return з variant reset', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { setVariant('kb-return', 'reset'); });
+    await kbRetLeave(page);
+    const s = await kbShotOutState(page);
+    expect(s.active, JSON.stringify(s)).not.toBe('expfielda7');
+    expect(s.kbOpen, JSON.stringify(s)).toBe(false);
+    await kbRetBack(page);
+    await page.waitForTimeout(3000);
+    const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-return').map(e => ({ variant: e.variant, taps: e.taps, caught: e.caught, ghost: e.ghost })));
+    expect(JSON.stringify(ev)).toBe(JSON.stringify([{ variant: 'reset', taps: 0, caught: 0, ghost: false }]));
+  } finally { await ctx.close(); }
+});
+test('156. KB-RETURN/C: варіант «скинути й підхопити» — після повернення перший дотик по полю без клавіатури робить blur() і focus() у межах дотику, подія kb-return має caught ≥ 1 і taps ≥ 1', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { setVariant('kb-return', 'catch'); });
+    await kbRetLeave(page);
+    expect((await kbShotOutState(page)).active).not.toBe('expfielda7');
+    await kbRetBack(page);
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { const f = document.getElementById('expfielda7'); window.__bf = 0; window.__ff = 0; const ob = f.blur.bind(f), of = f.focus.bind(f); f.blur = function(){ window.__bf++; return ob(); }; f.focus = function(o){ window.__ff++; return of(o); }; });
+    const bb = await page.locator('#expfielda7').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => ({ bf: window.__bf, ff: window.__ff, active: document.activeElement && document.activeElement.id }));
+    expect(r.bf >= 1 && r.ff >= 1 && r.active === 'expfielda7', JSON.stringify(r)).toBe(true);
+    await page.waitForTimeout(3000);
+    const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-return').map(e => ({ variant: e.variant, taps: e.taps, caught: e.caught })));
+    expect(ev.length, JSON.stringify(ev)).toBe(1);
+    expect(ev[0].variant === 'catch' && ev[0].caught >= 1 && ev[0].taps >= 1, JSON.stringify(ev)).toBe(true);
+  } finally { await ctx.close(); }
+});
+test('157. KB-RETURN/A: типовий варіант «тримати» — вихід лишає поле у фокусі, повернення з клавіатурою пише kb-return з variant hold без caught', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+    await kbSetVis(page, 'hidden');
+    await page.waitForTimeout(200);
+    await kbSetVis(page, 'visible');
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(3000);
+    const s = await kbShotOutState(page);
+    expect(s.active, JSON.stringify(s)).toBe('expfielda7');
+    const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-return').map(e => ({ variant: e.variant, caught: e.caught })));
+    expect(JSON.stringify(ev)).toBe(JSON.stringify([{ variant: 'hold', caught: 0 }]));
+  } finally { await ctx.close(); }
+});
