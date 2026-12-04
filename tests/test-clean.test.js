@@ -13,7 +13,7 @@ const NAMES = ['TEST_VARIANTS_LS_KEY', 'TEST_VARIANTS', 'readTestVariantsMap', '
 const c = ex.buildSandbox({ localStorage: ls }, NAMES);
 
 test('реєстр експериментів порожній (Rev 2.32.440: kb-resume завершено); autofill-guard і login-arrows прибрано разом із кодом', function(){
-  assert.deepEqual(JSON.parse(ex.evalInSandbox(c, 'JSON.stringify(TEST_VARIANTS)')).map(function(t){ return t.id; }), ['kb-return']); // Rev 2.32.505 (KB-RETURN): єдиний активний експеримент
+  assert.deepEqual(JSON.parse(ex.evalInSandbox(c, 'JSON.stringify(TEST_VARIANTS)')).map(function(t){ return t.id; }), []); // Rev 2.32.506 (KB-STALE): kb-return завершено
   ['id: \'autofill-guard\'', 'id: \'login-arrows\'', 'getVariant(\'autofill-guard\')', 'getVariant(\'login-arrows\')', 'autofillGuardVariant', 'autofillGuardFlags', 'applyAutofillGuard', 'toSearchField', 'mountCloudLoginFields', 'unmountCloudLoginFields', 'cloudLoginFieldsTemplate', 'data-autofill-guard', 'loginRoActive', 'loginRoSet', 'LOGIN_RO_IDS', 'data-login-ro'].forEach(function(w){ assert.equal(SRC.indexOf(w), -1, w); });
   assert.equal(SRC.indexOf('login-lab'), -1, 'сторінка й посилання «Лабораторія входу» прибрано');
   assert.equal(fs.existsSync(path.join(__dirname, '..', 'login-lab.html')), false);
@@ -29,7 +29,7 @@ test('механізм варіантів лишився: типове знач�
   c.pruneVariants();
   assert.equal(store['budget_variants_v1'], undefined, 'залишки вибору завершених експериментів прибираються зі сховища');
   assert.equal(c.getVariant('login-arrows'), null);
-  assert.deepEqual(JSON.parse(JSON.stringify(c.getVariantsSnapshot())), { 'kb-return': 'hold' }); // Rev 2.32.505 (KB-RETURN)
+  assert.deepEqual(JSON.parse(JSON.stringify(c.getVariantsSnapshot())), {}); // Rev 2.32.506
   assert.match(read('js/diag.js'), /variants: getVariantsSnapshot\(\)/);
 });
 test('шторка «Для розробника»: групи Самописець → Діагностика → Дані → Експерименти (за активних експериментів) → Середовище; рядок «Повідомити про проблему»; без «Лабораторії входу»', function(){
