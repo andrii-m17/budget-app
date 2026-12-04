@@ -28,16 +28,17 @@ const fullHeight = (page) => page.evaluate(() => { window.__vv.h = null; window.
 const setVisibility = (page, v) => page.evaluate((vis) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis }); document.dispatchEvent(new Event('visibilitychange')); }, v);
 const state = (page) => page.evaluate(() => ({ kbOpen: document.body.classList.contains('kb-open'), active: document.activeElement && document.activeElement.id || document.activeElement.tagName, tabbar: Math.round(document.querySelector('.tabbar-glass').getBoundingClientRect().height) }));
 const focusField = async (page, sel) => { const bb = await page.locator(sel).boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.waitForTimeout(150); await showKeyboard(page); await page.waitForTimeout(1000); }; // > 700 мс: запобіжник «поле без клавіатури» (6D.199) після focusin уже відпрацював, як у реальному введенні
-// порядок з запису: blur вікна → висота повна → hidden (bg-reset блюрить поле) → visible
+// порядок з запису: blur вікна → висота повна → hidden (поле поза шторкою лишається у фокусі, 2.32.504) → visible → window focus → KB-SHOT 300 мс
 const leaveAndReturn = async (page) => {
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await fullHeight(page); await page.waitForTimeout(60);
   await setVisibility(page, 'hidden'); await page.waitForTimeout(300);
   await setVisibility(page, 'visible');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(600); // Rev 2.32.504 (KB-LEAVE-2): поле лишається у фокусі на виході; без клавіатури після повернення його закриває KB-SHOT через 300 мс
 };
 
 for (const [name, sel] of [['назва', '#expfielda7'], ['сума', '#f-amount']]) {
-  test('KB-TABBAR: поле «' + name + '» у «Витратах» — після повернення з фону kb-open знято, таббар видно в першому кадрі', async ({ browser }) => {
+  test('KB-TABBAR: поле «' + name + '» у «Витратах» — після повернення з фону kb-open знято, таббар видно після KB-SHOT', async ({ browser }) => {
     const { ctx, page } = await open(browser);
     try {
       await focusField(page, sel);
