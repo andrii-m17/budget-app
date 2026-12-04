@@ -2197,3 +2197,47 @@ test('151. FIX-1119 п.13: «Застосувати» в ОЧ: pointerdown не 
     expect(end.value.replace(/\s| /g, ''), 'після click значення підставлено: ' + JSON.stringify(end)).toBe('5000');
   } finally { await ctx.close(); }
 });
+
+// Rev 2.32.502 (KB-SHOT-ALL, C): поле поза шторкою (сума/назва витрати на «Витратах»): window blur → vvH повна → window focus без клавіатури — фокус знято, kb-open знято (таббар видимий)
+async function kbShotOutOpen(browser){
+  const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
+  await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('vytraty'); });
+  await page.waitForTimeout(700);
+  const bb = await page.locator('#expfielda7').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.waitForTimeout(120);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { document.body.classList.add('kb-open'); }); // стан режиму «always» (iPhone) на focusin; у моку (гібридний режим) цього класу не ставиться
+  await page.waitForTimeout(500);
+  return { ctx, page };
+}
+const kbShotOutState = (page) => page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, sheet: document.documentElement.classList.contains('kb-sheet'), kbOpen: document.body.classList.contains('kb-open') }));
+test('134. KB-SHOT-ALL/1: поле поза шторкою, blur вікна, vvH повна, focus вікна без клавіатури — через 400 мс поле без фокуса, kb-open знято', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    const s0 = await kbShotOutState(page);
+    expect(s0.active + ' ' + s0.kbOpen + ' ' + s0.sheet, 'до: поле у фокусі, kb-open, не шторка').toBe('expfielda7 true false');
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(150);
+    expect((await kbShotOutState(page)).active, 'до 300 мс ще чекаємо').toBe('expfielda7');
+    await page.waitForTimeout(550);
+    const s = await kbShotOutState(page);
+    expect(s.active, JSON.stringify(s)).not.toBe('expfielda7');
+    expect(s.kbOpen, 'таббар видимий: ' + JSON.stringify(s)).toBe(false);
+  } finally { await ctx.close(); }
+});
+test('135. KB-SHOT-ALL/2 (контроль): поле поза шторкою, клавіатура повернулась сама до кінця таймера — фокус і kb-open лишаються', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(900);
+    const s = await kbShotOutState(page);
+    expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
+  } finally { await ctx.close(); }
+});
