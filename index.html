@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.499">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.499"><link rel="stylesheet" href="./css/app.css?v=2.32.499"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.500">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.500"><link rel="stylesheet" href="./css/app.css?v=2.32.500"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.499</div>
+  <div class="version-footer">Money Tree · Rev 2.32.500</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.499"></script>
-<script src="./js/util-date.js?v=2.32.499"></script>
-<script src="./js/util-safe.js?v=2.32.499"></script>
-<script src="./js/util-misc.js?v=2.32.499"></script>
-<script src="./js/diag.js?v=2.32.499"></script>
-<script src="./js/shell.js?v=2.32.499"></script>
-<script src="./js/structure.js?v=2.32.499"></script>
-<script src="./js/analytics.js?v=2.32.499"></script>
-<script src="./js/payments.js?v=2.32.499"></script>
-<script src="./js/income.js?v=2.32.499"></script>
-<script src="./js/sheets.js?v=2.32.499"></script>
+<script src="./js/util-format.js?v=2.32.500"></script>
+<script src="./js/util-date.js?v=2.32.500"></script>
+<script src="./js/util-safe.js?v=2.32.500"></script>
+<script src="./js/util-misc.js?v=2.32.500"></script>
+<script src="./js/diag.js?v=2.32.500"></script>
+<script src="./js/shell.js?v=2.32.500"></script>
+<script src="./js/structure.js?v=2.32.500"></script>
+<script src="./js/analytics.js?v=2.32.500"></script>
+<script src="./js/payments.js?v=2.32.500"></script>
+<script src="./js/income.js?v=2.32.500"></script>
+<script src="./js/sheets.js?v=2.32.500"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.499';
+const APP_VERSION = '2.32.500';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23614,7 +23614,7 @@ function kbStartFieldScroll(drawerEl, field){
       if(isFinite(maxH) && maxH > 0) finalH = Math.min(sc.scrollHeight, maxH);
       if(kbV2Hidden(drawerEl) > 0) finalH = sc.clientHeight - kbV2Hidden(drawerEl); // Rev 2.32.491 (SHEET-MOTION-3): v2 не стискає шторку — видима висота = спокій мінус частина під клавіатурою
     }
-    const bar = kbStickyBarOf(sc), barH = bar ? bar.getBoundingClientRect().height : 0;
+    const bar = kbStickyBarOf(sc), barH = bar ? bar.getBoundingClientRect().height + (kbV2 && kbV2.el === drawerEl ? KB_V2_BG_ABOVE : 0) : 0; // Rev 2.32.500 (KB-TAP-FIELD): межа = верх підкладки (у v2 8 пт над рядом) − 48
     let from = 0, to = 0, moved = false;
     kbFlipScroll(sc, function(){
       // стара FLIP-анімація вже скасована: міряємо природне положення
@@ -23753,6 +23753,7 @@ function kbV2Sync(){
 }
 // Rev 2.32.492 (KB-V2-ZERO, C): звіт MT-1203-1673: у v2 на старті закриття kbV2Close писав --kb-v2-bar і двічі читав розкладку (tLift 19–25 мс проти 2–6 у 490), тож шторка рушала на 2–3 кадри пізніше за клавіатуру. Тепер зсув m, на який ряд кнопок зміститься, коли знімуться липкий зсув і відступ (прокрутка 0, клавіатури нема), міряється заздалегідь у kbPlanBuild (kbV2Probe: одна синхронна мить, без малювання), а закриття лише стартує WAAPI transform 0 → m (fill forwards); змінні знімає finishExit (kbV2Leave) в одному кадрі зі скасуванням анімації, тож кадр кінця = спокій. Якщо плану нема (застарів), запасний шлях із читанням розкладки (kbV2MoveBar).
 const KB_KEEP_GAP = 16;
+const KB_V2_BG_ABOVE = 8; // Rev 2.32.500: підкладка ряду кнопок виступає над рядом на 8 пт (css top:-8px)
 // Rev 2.32.499 (KB-KEEP-FIELD): ціль прокрутки закриття для шторки v2 (0, якщо плану нема)
 function kbV2ScrollTarget(sc){ return (kbV2 && kbV2.el === sc && typeof kbV2.tgt === 'number') ? kbV2.tgt : 0; }
 function kbV2Probe(){
@@ -23883,27 +23884,11 @@ window.kbSheetNaturalSync = function(el){ // Rev 2.32.465 (KB-MAXH, C): післ
 window.kbMotionReveal = function(el){ if(kbSheetActive && kbSheetDrawerEl && el) kbStartFieldScroll(kbSheetDrawerEl, el); }; // для глобального коду: показати поле, не чіпаючи scrollTop самому
 // KB-MOTION-END
 function kbEnsureFieldVisible(drawerEl, field){
+  // Rev 2.32.500 (KB-TAP-FIELD, C): відео 2.32.500: запасна перевірка через 340 мс зсувала форму миттєво (scrollTop += d, ≈ 22 пт за кадр) з межею «верх ряду − 10 пт» без правила 48 пт і підкладки. Тепер та сама ціль (computeFieldScrollTarget) і той самий плавний шлях (kbFlipScroll, крива відкриття), що й для Return «Далі»; у звичайному випадку (поле на місці) нічого не робить.
   try{
-    const vv = window.visualViewport; if(!vv || !drawerEl || !field || !kbSheetActive || kbSheetDrawerEl !== drawerEl) return;
+    if(!window.visualViewport || !drawerEl || !field || !kbSheetActive || kbSheetDrawerEl !== drawerEl) return;
     if(document.activeElement !== field) return;
-    let sc = field.parentElement;
-    while(sc && sc !== document.body){
-      const oy = getComputedStyle(sc).overflowY;
-      if((oy === 'auto' || oy === 'scroll') && sc.scrollHeight > sc.clientHeight + 1) break;
-      if(sc === drawerEl){ sc = null; break; }
-      sc = sc.parentElement;
-    }
-    if(!sc || sc === document.body) return;
-    const fr = field.getBoundingClientRect(), sr = sc.getBoundingClientRect();
-    // Rev 2.32.263 (KB-10): звіт MT-1107-3790: прикріплений (KB-9) блок кнопок («Додати»/«Ігнорувати») закривав поле у фокусі, а лист до поля не прокручувався, бо межа видимості враховувала лише клавіатуру. Тепер нижня межа — верх прикріпленого блоку мінус 10 пт (8 + запас на дробові значення й завершення переходу висоти), і така сама висота виставляється як scroll-padding-bottom контейнера прокрутки (нативні прокрутки до поля теж не заходять під кнопки). Ризик: блок без позиції sticky (кнопки в потоці під полем) лише звужує межу до власного верху — поле однаково над ним.
-    let bottom = vv.offsetTop + vv.height - 12; const top = Math.max(sr.top, vv.offsetTop) + 4;
-    const bar = kbStickyBarOf(sc);
-    if(bar){ const br = bar.getBoundingClientRect(); sc.style.scrollPaddingBottom = Math.max(0, Math.round(sr.bottom - br.top)) + 'px'; if(br.top - 10 < bottom) bottom = br.top - 10; }
-    else if(sc.style.scrollPaddingBottom) sc.style.scrollPaddingBottom = '';
-    let d = 0;
-    if(fr.bottom > bottom) d = fr.bottom - bottom;
-    else if(fr.top < top) d = fr.top - top;
-    if(Math.abs(d) >= 1){ sc.scrollTop += d; captureDebugGeometry('field-scroll', { drawerId: kbSheetLabel(drawerEl), field: field.id || null, delta: Math.round(d) }); }
+    kbStartFieldScroll(drawerEl, field);
   }catch(e){}
 }
 function kbPipeAnimate(){
@@ -24514,6 +24499,9 @@ function handleKeyboardFieldFocusIn(target){
         kbSheetLiftDirty = true;
         KB_LIVE.kindUntil = performance.now() + 800; // Rev 2.32.288 (KB-33): зміна типу — висота справді міняється, гейт стабільності не діє
         beginSheetMoving(drawerEl, 'switch', fromField, target);
+      }else if(via === 'tap' || via === 'flow'){
+        // Rev 2.32.500 (KB-TAP-FIELD, C): дотик до іншого поля при відкритій клавіатурі (тип не змінився): те саме правило, що для Return — плавна прокрутка до цілі одразу. KB-25 вимкнула цей шлях, бо курсор ховався на час руху; тут курсор не ховаємо (beginSheetMoving не викликається). Якщо iOS сама прокрутила контейнер, FLIP бере поточне положення (kbFlipRead міряє до зміни), а запасна перевірка через 340 мс довершує.
+        kbStartFieldScroll(drawerEl, target);
       }else if(via !== 'tap' && via !== 'flow'){
         // Rev 2.32.281 (KB-25, C): звіт MT-1111-6091: курсор мав ховатись лише коли очікується рух. Тип клавіатури не змінився: рух є лише якщо поле не повністю видиме (одна прокрутка до нього); тоді курсор ховається на час прокрутки, інакше курсор не чіпаємо.
         if(kbStartFieldScroll(drawerEl, target)) beginSheetMoving(drawerEl, 'switch', fromField, target);

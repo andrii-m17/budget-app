@@ -134,3 +134,33 @@ test('7. v2 (картка): коротка форма — після закри�
   expect(st).toBe(0);
   await ctx.close();
 });
+
+// KB-TAP-FIELD (Rev 2.32.500): дотик до поля при відкритій клавіатурі = правило 48 пт до верху підкладки, плавно (не одним кадром)
+for (const frac of [0.6, 0.3]) {
+  test('8. v2 (ОЧ): дотик до «Платіж/міс» (поле посеред форми) при видимості ≈ ' + Math.round(frac * 100) + ' % — низ поля ≤ верх підкладки − 48 pt, рух плавний', async ({ browser }) => {
+    test.setTimeout(90000);
+    const { ctx, page } = await boot(browser, true); await openInst(page);
+    await page.evaluate(() => { iddToggleFold('idd-cond-btn'); }); await page.waitForTimeout(600);
+    await kbOpen(page, '#idd-term');
+    // ставимо прокрутку так, щоб видима частина поля над підкладкою = frac
+    await page.evaluate((fr) => {
+      const dr = document.getElementById('installment-drawer'), f = document.getElementById('idd-pay').closest('.ff') || document.getElementById('idd-pay'), bar = dr.querySelector('.och-actions');
+      const bk = bar.getBoundingClientRect().top - 8, r = f.getBoundingClientRect();
+      dr.scrollTop += (r.top + r.height * fr) - bk; // верх поля + fr·h = верх підкладки
+    }, frac);
+    await page.waitForTimeout(300);
+    const pos = await page.evaluate(() => { const r = document.getElementById('idd-pay').closest('.ff').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 6, top: r.top, bottom: r.bottom }; });
+    await page.evaluate(() => { window.__tap = { rows: [], stop: false }; (function tick() { if (window.__tap.stop) return; const r = document.getElementById('idd-pay').getBoundingClientRect(); window.__tap.rows.push(r.bottom); requestAnimationFrame(tick); })(); });
+    await page.touchscreen.tap(pos.x, pos.y);
+    await page.waitForTimeout(900);
+    const res = await page.evaluate(() => { window.__tap.stop = true; const dr = document.getElementById('installment-drawer'), f = document.getElementById('idd-pay').closest('.ff').getBoundingClientRect(), bar = dr.querySelector('.och-actions').getBoundingClientRect(); return { rows: window.__tap.rows, fb: f.bottom, bk: bar.top - 8, atEnd: dr.scrollTop >= dr.scrollHeight - dr.clientHeight - 1, active: document.activeElement.id }; });
+    console.log('TAP', frac, JSON.stringify({ fb: res.fb, bk: res.bk, atEnd: res.atEnd, active: res.active }));
+    expect(res.active).toBe('idd-pay');
+    expect(res.fb <= res.bk - 48 + 0.5 || (res.atEnd && res.fb <= res.bk)).toBe(true);
+    const total = Math.abs(res.rows[0] - res.rows[res.rows.length - 1]);
+    let maxStep = 0; for (let i = 1; i < res.rows.length; i++) maxStep = Math.max(maxStep, Math.abs(res.rows[i] - res.rows[i - 1]));
+    console.log('STEP', frac, total, maxStep);
+    if (total > 20) expect(maxStep).toBeLessThanOrEqual(total * 0.4);
+    await ctx.close();
+  });
+}
