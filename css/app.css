@@ -2329,8 +2329,7 @@
      padding-bottom на main-col теж прибираємо — інакше лишається порожня
      зона, зарезервована під навбар, якого зараз немає. */
   /* Rev 2.32.310 (KB-FINAL, C): звіт MT-1115-6373 + вимір на моку (прокручений до низу вміст: scrollTop 1778 → 1666, вміст під шторкою зсувається на 112 пт): між додаванням body.kb-open і html.kb-sheet (enterKbSheet) є примусовий вимір розкладки; у цей момент діяли display:none для таббара й padding-bottom:0 для main-col, scrollHeight зменшувався, scrollTop обрізався назавжди. Для полів шторок тимчасовий клас html.kb-sheet-pre (знімається в мікрозавданні того ж тіку) вимикає ці старі правила (:where не змінює специфічність). */
-  :where(html:not(.kb-sheet-pre)) body.kb-open nav.tabbar{ display:none; }
-  :where(html:not(.kb-sheet-pre)) body.kb-open .main-col{ padding-bottom:0; }
+  /* Rev 2.32.516 (TABBAR-STAY, C): таббар більше не ховається за body.kb-open (було display:none і padding-bottom:0): як у нативних застосунках iOS панель вкладок лишається на місці, клавіатура її накриває. Прибрано з нею всю логіку повернення таббара. Ризики (перевірити на iPhone): (а) iOS 26: чи не просвічує таббар крізь клавіатуру; (б) зсув vv.offsetTop > 0: чи не «спливає» таббар над клавіатурою (колишня причина Rev 2.3.9); (в) шторки ОЧ і картки: таббар під шторкою й підкладкою v2. Запасний варіант при просвічуванні: nav.tabbar{opacity:0} лише коли поле у фокусі й vv коротша. */
   /* Rev 2.32.452 (EDIT-SAVE-TABBAR, B): прокрутка до елемента (scrollIntoView) враховує зону під таббаром: 112 пт (висота панелі вкладок, як padding-bottom) + 12 пт (--sp-3). Без цього «Зберегти» панелі редагування внизу сторінки лишалась під таббаром. При відкритій клавіатурі таббара нема — правило не діє (клавіатурну логіку не чіпаємо). */
   :where(html:not(.kb-sheet-pre)) body:not(.kb-open) .main-col{ scroll-padding-bottom:calc(var(--tabbar-h) + var(--sp-3)); }
   /* Rev 2.23.13 (6D.182) — промт користувача: у режимі шторки (html.kb-sheet)
@@ -2346,8 +2345,7 @@
      поведінка (display:none/padding:0) якою й була. Та сама специфічність
      (0,2,2 / 0,2,1), тому порядок ВАЖЛИВИЙ — ці правила мають йти ПІСЛЯ
      body.kb-open вище. */
-  html.kb-sheet nav.tabbar{ display:block; visibility:hidden; opacity:0; pointer-events:none; }
-  html.kb-sheet .main-col{ padding-bottom:var(--tabbar-h); }
+  /* Rev 2.32.516 (TABBAR-STAY): правила html.kb-sheet nav.tabbar / .main-col прибрано разом з приховуванням таббара. */
   /* Rev 2.23.14 (6D.183) — таббар повертається на ПОЧАТКУ закриття шторки
      (html.kb-sheet-closing додається разом зі зняттям body.kb-open, JS
      exitKbSheet()) — плавне opacity 0→1 за 140мс ease-out + одразу
@@ -2356,7 +2354,6 @@
      клавіатура відкрита, і не видимий над шторкою під час відкриття) — БЕЗ
      display:none, тож розмітка не перераховується. Шторка внизу зупиняється
      на ~780, верх таббара ~798 — не перетинаються. */
-  html.kb-sheet.kb-sheet-closing nav.tabbar{ visibility:visible; opacity:1; pointer-events:auto; transition:opacity 140ms ease-out; }
   /* Rev 2.21.7 — кнопка "Прокрутити до початку": той самий "ліквід глас"
      стиль (background/backdrop-filter/border/shadow), що .tabbar-glass, але
      власна кругла кнопка ПОЗА системою .tabbar-bubble (не переїжджає між

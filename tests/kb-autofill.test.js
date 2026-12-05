@@ -109,7 +109,7 @@ test('KB-FINAL: перший фокус на touchstart при закритій 
   assert.match(HTML, /entry\.field = field; entry\.intercept = true; entry\.first = true;/);
   assert.match(HTML, /if\(start\.first && \(start\.scrolling \|\| moved \|\| !target\)\) return;/);
   assert.match(HTML, /const intercept = \(start\.first && !!target\) \? true : shouldInterceptFirstFocus\(/);
-  assert.match(HTML, /:where\(html:not\(\.kb-sheet-pre\)\) body\.kb-open nav\.tabbar\{ display:none; \}/);
+  assert.doesNotMatch(HTML, /body\.kb-open nav\.tabbar\{ display:none; \}/); // Rev 2.32.516 (TABBAR-STAY): приховування таббара за kb-open прибрано
   assert.match(HTML, /queueMicrotask\(function\(\)\{ document\.documentElement\.classList\.remove\('kb-sheet-pre'\); \}\);/);
   const k = HTML.indexOf('const REC_ALLOWED_KEYS = ['); const keys = HTML.slice(k, HTML.indexOf('];', k));
   for (const x of ['pageTop', 'pageTopStart', 'pageTopEnd']) assert.ok(keys.includes("'" + x + "'"), x);

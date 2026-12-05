@@ -281,4 +281,17 @@ test('18. KB-OCH-FIRST-TAP (контроль): вікно активне (hasFoc
   expect(r.active, JSON.stringify(r)).toBe('idd-pay');
   await ctx.close();
 });
+// Rev 2.32.516 (TABBAR-STAY, C): таббар не ховається й під піднятою шторкою v2 (його накриває підкладка шторки й клавіатура).
+test('19. TABBAR-STAY/б: ОЧ v2, клавіатура відкрита (kb-sheet, kb-open) — таббар не прихований (display, visibility, opacity), прямокутник не змінився', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  const box = () => page.evaluate(() => { const n = document.querySelector('nav.tabbar'), cs = getComputedStyle(n), r = document.querySelector('.tabbar-glass').getBoundingClientRect(); return { display: cs.display, vis: cs.visibility, op: cs.opacity, r: [r.top, r.left, r.width, r.height].map(v => Math.round(v * 10) / 10) }; });
+  const before = await box();
+  await kbOpen(page, '#idd-pay'); await page.waitForTimeout(500);
+  const after = await box();
+  expect(await page.evaluate(() => document.documentElement.classList.contains('kb-sheet') && document.body.classList.contains('kb-open'))).toBe(true);
+  expect(after.display + after.vis + after.op, JSON.stringify(after)).toBe('blockvisible1');
+  expect(JSON.stringify(after.r), JSON.stringify({ before, after })).toBe(JSON.stringify(before.r));
+  await ctx.close();
+});
 

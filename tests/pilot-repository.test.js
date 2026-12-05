@@ -5556,12 +5556,10 @@ test('exitKbSheet(true): body.kb-open (таббар) знімається ОДР
   assert.equal(docElClasses.has('kb-sheet'), true, 'шторка ще їде — kb-sheet тримається до кінця переходу');
   assert.equal(debugEvents.filter(function(e){ return e.type === 'tabbar-restore'; }).length, 0, 'Rev 2.32.487: знімок геометрії не на старті закриття (примусовий перерахунок)');
   rafQueue.splice(0).forEach(function(f){ try{ f(1); }catch(e){} }); // перший кадр (один прохід: тік sampler сам ставить наступний rAF): знімки йдуть після нього, мітка t і msAfterFocusout зі старту
-  const evt = debugEvents.find(function(e){ return e.type === 'tabbar-restore'; });
-  assert.ok(evt, 'tabbar-restore записано після першого кадру');
+  assert.equal(debugEvents.filter(function(e){ return e.type === 'tabbar-restore'; }).length, 0, 'Rev 2.32.516 (TABBAR-STAY): подію tabbar-restore прибрано');
   for(let i = 0; i < 3; i++) rafQueue.splice(0).forEach(function(f){ try{ f(1); }catch(e){} }); // наступний кадр: пакет змін кореня
   assert.equal(body.classList.contains('kb-open'), false, 'таббар повертається після першого кадру');
   assert.equal(docElClasses.has('kb-sheet-closing'), true);
-  assert.ok(evt.msAfterFocusout >= 0 && evt.msAfterFocusout <= 100, 'T1: ≤100мс');
   runTimers();
   assert.equal(docElClasses.has('kb-sheet'), false);
 });

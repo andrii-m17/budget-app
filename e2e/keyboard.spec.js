@@ -2495,6 +2495,42 @@ test('165б. KB-RESTORE-MISS (контроль): vv коротшає через 
     expect(await page.evaluate(() => recBuf.filter(e => e.type === 'kb-restore-miss').length)).toBe(0);
   } finally { await ctx.close(); }
 });
+// Rev 2.32.516 (TABBAR-STAY, C): таббар не ховається під клавіатурою (як у нативних застосунках iOS): клавіатура лише накриває його.
+const tabbarBox516 = (page) => page.evaluate(() => { const n = document.querySelector('nav.tabbar'), g = document.querySelector('.tabbar-glass'), cs = getComputedStyle(n), r = g.getBoundingClientRect(); return { display: cs.display, vis: cs.visibility, op: cs.opacity, r: [r.top, r.left, r.width, r.height].map(v => Math.round(v * 10) / 10) }; });
+test('167. TABBAR-STAY/а: «Витрати», фокус у полі, vv коротка, kb-open — таббар видимий (display, visibility, opacity), прямокутник не змінився', async ({ browser }) => {
+  const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
+  try{
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('vytraty'); });
+    await page.waitForTimeout(700);
+    const before = await tabbarBox516(page);
+    const bb = await page.locator('#expfielda7').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => { document.body.classList.add('kb-open'); });
+    await page.waitForTimeout(300);
+    const after = await tabbarBox516(page);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('expfielda7');
+    expect(after.display + after.vis + after.op, JSON.stringify(after)).toBe('blockvisible1');
+    expect(JSON.stringify(after.r), JSON.stringify({ before, after })).toBe(JSON.stringify(before.r));
+  } finally { await ctx.close(); }
+});
+test('167б. TABBAR-STAY (ризик б): vv.offsetTop > 0 при короткій vv — таббар лишається на місці (прямокутник не змінився); знімок «Витрати», 390, темна, клавіатура відкрита (мок без екранної клавіатури, тож (а) і (б) на пристрої)', async ({ browser }) => {
+  const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
+  try{
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('vytraty'); });
+    await page.waitForTimeout(700);
+    const before = await tabbarBox516(page);
+    const bb = await page.locator('#expfielda7').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.__vv.top = 120; window.visualViewport.dispatchEvent(new Event('resize')); window.visualViewport.dispatchEvent(new Event('scroll')); });
+    await page.waitForTimeout(700);
+    const after = await tabbarBox516(page);
+    expect(JSON.stringify(after.r), JSON.stringify({ before, after })).toBe(JSON.stringify(before.r));
+    expect(after.vis + after.op).toBe('visible1');
+    await page.screenshot({ path: 'docs/reports/tabbar-stay-vytraty-390-dark.png' });
+  } finally { await ctx.close(); }
+});
 test('163. KB-GHOST-2/б: фокус знято при короткій vv (kb-open лишається), потім vv стає повною — за кадр kb-open знято, таббар видимий', async ({ browser }) => {
   const { ctx, page } = await kbShotOutOpen(browser);
   try{

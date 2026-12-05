@@ -61,11 +61,13 @@ test('контроль: звичайне закриття клавіатури (
   } finally { await ctx.close(); }
 });
 
-test('контроль: фокус лишається в полі й клавіатура відкрита (без виходу) — kb-open і схований таббар як мають бути', async ({ browser }) => {
+// Rev 2.32.516 (TABBAR-STAY): раніше тест фіксував схований таббар при відкритій клавіатурі; тепер таббар на місці (його лише накриває клавіатура).
+test('контроль: фокус лишається в полі й клавіатура відкрита (без виходу) — kb-open лишається, таббар на місці', async ({ browser }) => {
   const { ctx, page } = await open(browser);
   try {
     await focusField(page, '#expfielda7');
     const s = await state(page);
     expect(s.kbOpen).toBe(true); expect(s.active).toBe('expfielda7');
+    expect(await page.evaluate(() => Math.round(document.querySelector('.tabbar-glass').getBoundingClientRect().height))).toBeGreaterThan(40);
   } finally { await ctx.close(); }
 });
