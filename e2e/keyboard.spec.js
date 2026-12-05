@@ -2398,17 +2398,40 @@ test('161. KB-GHOST/3 (контроль): шторка сповіщень — р
   } finally { await ctx.close(); }
 });
 // Rev 2.32.510 (KB-GHOST-2, C): suspend-gap при короткій vv не скидає (клавіатуру повернула iOS); таббар повертається, коли vv стає повною, навіть без події resize.
-test('162. KB-GHOST-2/а: window blur без hidden, годинник стрибає на 3 с, але vv коротка (клавіатуру повернула iOS) — фокус і kb-open лишаються, подія kb-suspend-gap з acted false', async ({ browser }) => {
+test('162. KB-GHOST-3/а: поле у фокусі, vv коротка, жодних подій вікна, годинник стрибає на 3 с — фокус знято, kb-open немає, таббар видимий, подія з vvH', async ({ browser }) => {
   const { ctx, page } = await kbShotOutOpen(browser);
   try{
-    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
-    await page.waitForTimeout(100);
     await page.clock.fastForward(3000);
     await page.waitForTimeout(300);
     const s = await kbShotOutState(page);
+    expect(s.active, JSON.stringify(s)).not.toBe('expfielda7');
+    expect(s.kbOpen, JSON.stringify(s)).toBe(false);
+    expect(await page.evaluate(() => Math.round(document.querySelector('.tabbar-glass').getBoundingClientRect().height))).toBeGreaterThan(40);
+    const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').map(e => [e.acted, e.vvH > 0]));
+    expect(JSON.stringify(ev)).toBe('[[false,true]]');
+  } finally { await ctx.close(); }
+});
+test('162б. KB-GHOST-3/б: ОЧ (v2), поле у фокусі, клавіатура відкрита, жодних подій вікна, годинник стрибає на 3 с — фокус знято', async ({ browser }) => {
+  const { ctx, page } = await kbOchOpen(browser);
+  try{
+    await page.evaluate(() => document.getElementById('idd-balance').focus());
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 389; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(800);
+    await page.clock.fastForward(3000);
+    await page.waitForTimeout(300);
+    const s = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, ev: recBuf.filter(e => e.type === 'kb-suspend-gap').length }));
+    expect(s.active, JSON.stringify(s)).not.toBe('idd-balance');
+    expect(s.ev).toBe(1);
+  } finally { await ctx.close(); }
+});
+test('162в. KB-GHOST-3 (контроль): поле у фокусі, рівні тики 10 с — скидання немає, подій немає', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.clock.runFor(10000);
+    const s = await kbShotOutState(page);
     expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
-    const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').map(e => e.acted));
-    expect(JSON.stringify(ev)).toBe('[false]');
+    expect(await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').length)).toBe(0);
   } finally { await ctx.close(); }
 });
 test('163. KB-GHOST-2/б: фокус знято при короткій vv (kb-open лишається), потім vv стає повною — за кадр kb-open знято, таббар видимий', async ({ browser }) => {

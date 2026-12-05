@@ -34,9 +34,15 @@ test('kb-resume-v2-2: kbKeepV2ScrollNeed — звіт MT-1205-6710 (innerH 894, 
   assert.equal(c.kbKeepV2ScrollNeed({ innerH: 894, kbH: 388, fieldCenter: 263, scrollTop: 300, maxScroll: 300 }), 0);
 });
 test('kb-ghost-2: suspend-gap скидає лише при повній vv; подія має acted; kbReleaseIfFull на resize і після скидання', () => {
-  assert.match(SRC, /captureDebugGeometry\('kb-suspend-gap', \{ gapMs: Math\.round\(gap\), acted: acted \}\)/);
-  assert.match(SRC, /if\(vvf && isKeyboardLikelyClosed\(getBaseViewportHeight\(\), vvf\.height\)\) kbResetOnBackground\('suspend-gap'\)/);
+  assert.match(SRC, /captureDebugGeometry\('kb-suspend-gap', \{ gapMs: Math\.round\(gap\), acted: acted, vvH: vvf \? Math\.round\(vvf\.height\) : 0 \}\)/);
+  assert.doesNotMatch(SRC, /isKeyboardLikelyClosed\(getBaseViewportHeight\(\), vvf\.height\)\) kbResetOnBackground\('suspend-gap'\)/, 'KB-GHOST-3: без умови vv');
+  assert.match(SRC, /document\.addEventListener\('focusin', function\(\)\{ kbPulseStart\(\); \}, true\)/);
   assert.match(SRC, /kbReleaseIfFull\('vv-full'\); \/\/ Rev 2\.32\.510/);
   assert.match(SRC, /kbOpenReleaseIfIdle\('bg-reset'\); \/\/ Rev 2\.32\.446 \(KB-TABBAR\)\n\s*kbReleaseWatch\(\);/);
   assert.match(DIAG, /const REC_ALLOWED_KEYS = \[[^\]]*'acted'/);
+});
+test('kb-ghost-3: пульс іде з focusin, виняток — дотик чи клавіша за 800 мс, пульс не зупиняється на window focus і не має ліміту 60 с', () => {
+  assert.match(SRC, /const acted = \(n - kbUserTouchAt < 800\) \|\| \(n - kbUserKeyAt < 800\)/);
+  assert.doesNotMatch(SRC, /window\.addEventListener\('focus', kbPulseStop\)/);
+  assert.doesNotMatch(SRC, /n - st\.started > 60000/);
 });
