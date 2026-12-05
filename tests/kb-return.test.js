@@ -53,3 +53,10 @@ test('kb-ghost-4: пульс озброюється на hidden/visible/blur н�
   assert.match(SRC, /if\(el\.id === 'fldsvc1'\) return false;/);
   assert.match(DIAG, /const REC_ALLOWED_KEYS = \[[^\]]*'armed', 'cleaned'/);
 });
+test('kb-restore-miss: KB-SHOT вважає «користувач діє» лише дотик до поля/клавішу (kbRestoreActed), подія kb-restore-miss у білих списках', () => {
+  assert.match(SRC, /if\(kbRestoreActed\(\)\) return; \/\/ Rev 2\.32\.506/);
+  assert.match(SRC, /captureDebugGeometry\('kb-restore-miss', \{ waitMs: KB_SHOT_CONFIRM_MS, acted: actedNow \}\)/);
+  assert.match(DIAG, /REC_ALLOWED_TYPES = \[[^\]]*'kb-restore-miss'/);
+  assert.match(DIAG, /REC_ALLOWED_KEYS = \[[^\]]*'waitMs'/);
+});
+

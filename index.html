@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.513">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.513"><link rel="stylesheet" href="./css/app.css?v=2.32.513"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.514">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.514"><link rel="stylesheet" href="./css/app.css?v=2.32.514"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.513</div>
+  <div class="version-footer">Money Tree · Rev 2.32.514</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.513"></script>
-<script src="./js/util-date.js?v=2.32.513"></script>
-<script src="./js/util-safe.js?v=2.32.513"></script>
-<script src="./js/util-misc.js?v=2.32.513"></script>
-<script src="./js/diag.js?v=2.32.513"></script>
-<script src="./js/shell.js?v=2.32.513"></script>
-<script src="./js/structure.js?v=2.32.513"></script>
-<script src="./js/analytics.js?v=2.32.513"></script>
-<script src="./js/payments.js?v=2.32.513"></script>
-<script src="./js/income.js?v=2.32.513"></script>
-<script src="./js/sheets.js?v=2.32.513"></script>
+<script src="./js/util-format.js?v=2.32.514"></script>
+<script src="./js/util-date.js?v=2.32.514"></script>
+<script src="./js/util-safe.js?v=2.32.514"></script>
+<script src="./js/util-misc.js?v=2.32.514"></script>
+<script src="./js/diag.js?v=2.32.514"></script>
+<script src="./js/shell.js?v=2.32.514"></script>
+<script src="./js/structure.js?v=2.32.514"></script>
+<script src="./js/analytics.js?v=2.32.514"></script>
+<script src="./js/payments.js?v=2.32.514"></script>
+<script src="./js/income.js?v=2.32.514"></script>
+<script src="./js/sheets.js?v=2.32.514"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.513';
+const APP_VERSION = '2.32.514';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -24968,6 +24968,10 @@ function kbIsPlatformField(el){
 }
 function kbShotLoginField(){ return kbIsPlatformField(document.activeElement); }
 function kbShotSawKeyboard(){ return KB_PIPE.state === 'animating' || KB_PIPE.state === 'settled'; } // конвеєр бачив клавіатуру в цій сесії; iPad із зовнішньою клавіатурою (vvH завжди повна) — ні, форму не закриваємо (з рев'ю)
+// Rev 2.32.514 (KB-RESTORE-MISS, C): звіт MT-1205-6487: після шторки сповіщень iOS 9 разів повернула клавіатуру за 75–97 мс, один раз ні: window focus, vv повна 2 с, поле у фокусі, kb-open (таббару немає, панель WebKit видно). Скидання KB-SHOT (300 мс) існувало, але його блокував kbUserActedSinceReturn(): свайп закриття шторки сповіщень — це touchstart за < 800 мс до window focus. Тепер «користувач діє» для цього шляху лише дотик ДО ПОЛЯ чи натиск клавіші (kbRestoreActed); подія kb-restore-miss {waitMs, acted} пишеться, коли за 300 мс vv не стала коротшою на 100 пт (acted true — скидання не робимо). Ризик: дотик по полі за 300 мс — рахується діє; довгий JS не впливає.
+let kbUserFieldTouchAt = -1e9;
+['touchstart', 'pointerdown'].forEach(function(t){ window.addEventListener(t, function(e){ try{ if(e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) kbUserFieldTouchAt = performance.now(); }catch(x){} }, true); });
+function kbRestoreActed(){ const n = performance.now(); return (n - kbUserFieldTouchAt < 800) || (typeof kbUserKeyAt === 'number' && n - kbUserKeyAt < 800) || (kbUserFocusInAt > kbLastBlurAt && kbUserFocusInAt > -1e8); }
 let kbShotTimer = null;
 function kbShotCancel(){ if(kbShotTimer){ clearTimeout(kbShotTimer); kbShotTimer = null; } }
 window.addEventListener('focus', function(){
@@ -24976,13 +24980,15 @@ window.addEventListener('focus', function(){
   kbShotCancel();
   try{
     if(!window.visualViewport || !kbFocusInTextField() || !kbShotApplies() || kbShotLoginField()) return;
-    if(kbUserActedSinceReturn()) return; // Rev 2.32.506 (KB-STALE-2): window focus від дотику — не повернення
+    if(kbRestoreActed()) return; // Rev 2.32.506 (KB-STALE-2): window focus від дотику в поле — не повернення; Rev 2.32.514: дотик поза полем (свайп закриття шторки сповіщень) не рахується
     if(!isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height)) return;
     kbShotTimer = setTimeout(function(){
       kbShotTimer = null;
-      if(kbUserActedSinceReturn()) return;
       if(!window.visualViewport || !kbFocusInTextField() || !kbShotApplies() || kbShotLoginField()) return;
       if(!isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height)) return; // клавіатура повернулась сама
+      const actedNow = kbRestoreActed();
+      try{ captureDebugGeometry('kb-restore-miss', { waitMs: KB_SHOT_CONFIRM_MS, acted: actedNow }); }catch(e){}
+      if(actedNow) return;
       try{ captureDebugGeometry('kb-shot-close', { ms: KB_SHOT_CONFIRM_MS }); }catch(e){}
       kbResetOnBackground('win-focus');
     }, KB_SHOT_CONFIRM_MS);
@@ -25016,7 +25022,7 @@ function kbOpenReleaseIfIdle(why){
   }catch(e){ return false; }
 }
 // Rev 2.32.258 (KB-5a): згортання застосунку (свайп додому, інший застосунок) лишало поле «у фокусі» без клавіатури — після повернення дотик у те саме поле клавіатуру не відкривав (фокус уже там), лише другий перехід. Тепер при visibilitychange:hidden і pagehide фокус знімається з поля і конвеєр клавіатури скидається тим самим шляхом, що звичайне закриття (blur → handleKeyboardFieldFocusSettle: лок фону, exitKbSheet, kb-open). Спільна зміна для всіх форм. Ризик: якщо iOS позначає сторінку прихованою під час Face ID/панелі паролів, фокус там теж знімуть — діагностика kb-visibility покаже (KB-3). Альтернатива (лишати фокус) відтворює збій.
-// Rev 2.32.513 (KB-SHEET-SHOT, C): звіт MT-1205-6487 (2.32.513): в ОЧ (v2) після швидкого виходу таббару немає 1,3–2,1 с (tabbarMs 2112/1325, в інших поверненнях до дотику): правило 508 лишає шторку піднятою на hidden, тож kb-open тримається, а в цьому режимі таббар прихований; на «Витратах» (поза шторкою) hidden нічого не знімає, а повернення (visible/window focus, vv повна) приводить усе до спокою за 15–18 мс. Для v2-шторок (ОЧ, картка боргу) йдемо тим самим шляхом: на hidden/pagehide нічого, keep-lift не входимо; на поверненні (kbStaleOnReturn / KB-SHOT) фокус знімається, kb-open і таббар повертаються, шторка миттєво в спокій (kbExitInstant, бо користувач у цей час бачить знімок у перемикачі). Якщо vv на поверненні ще коротка — нічого (клавіатура лишилась). Ціна: підйом шторки на виході більше не утримується (таббар важливіший); keep-lift для v2 більше не викликається, видалення коду — KB-CLEAN. Ризик: миготіння знімка (клавіатура → живий екран без клавіатури) у ОЧ може стати помітнішим, бо шторка на поверненні в спокої.
+// Rev 2.32.513 (KB-SHEET-SHOT, C): звіт MT-1205-6487 (2.32.512): в ОЧ (v2) після швидкого виходу таббару немає 1,3–2,1 с (tabbarMs 2112/1325, в інших поверненнях до дотику): правило 508 лишає шторку піднятою на hidden, тож kb-open тримається, а в цьому режимі таббар прихований; на «Витратах» (поза шторкою) hidden нічого не знімає, а повернення (visible/window focus, vv повна) приводить усе до спокою за 15–18 мс. Для v2-шторок (ОЧ, картка боргу) йдемо тим самим шляхом: на hidden/pagehide нічого, keep-lift не входимо; на поверненні (kbStaleOnReturn / KB-SHOT) фокус знімається, kb-open і таббар повертаються, шторка миттєво в спокій (kbExitInstant, бо користувач у цей час бачить знімок у перемикачі). Якщо vv на поверненні ще коротка — нічого (клавіатура лишилась). Ціна: підйом шторки на виході більше не утримується (таббар важливіший); keep-lift для v2 більше не викликається, видалення коду — KB-CLEAN. Ризик: миготіння знімка (клавіатура → живий екран без клавіатури) у ОЧ може стати помітнішим, бо шторка на поверненні в спокої.
 let kbExitInstant = false; // Rev 2.32.513 (KB-SHEET-SHOT): наступне закриття шторки без анімації (повернення з іншого застосунку: користувач бачить знімок)
 function kbResetOnBackground(why){
   try{

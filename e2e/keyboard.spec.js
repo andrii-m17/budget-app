@@ -2468,6 +2468,33 @@ test('164б. KB-GHOST-4/б: ОЧ (v2), hidden+visible за 50 мс, стрибо
     expect(JSON.stringify(r.ev)).toBe('[true]');
   } finally { await ctx.close(); }
 });
+// Rev 2.32.514 (KB-RESTORE-MISS, C): після шторки сповіщень iOS інколи не повертає клавіатуру: window focus, vv повна, поле у фокусі, kb-open — через 300 мс фокус знімаємо, таббар повертаємо, подія kb-restore-miss.
+test('165. KB-RESTORE-MISS/а: поле у фокусі → window blur без hidden з повною vv → window focus → vv повна 300 мс — поле без фокусу, kb-open немає, таббар видимий, подія kb-restore-miss з acted false', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { document.body.dispatchEvent(new Event('touchstart', { bubbles: true })); window.dispatchEvent(new Event('focus')); }); // свайп закриття шторки сповіщень: дотик поза полем за мить до window focus
+    await page.waitForTimeout(700);
+    const r = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, kbOpen: document.body.classList.contains('kb-open'), tb: Math.round(document.querySelector('.tabbar-glass').getBoundingClientRect().height), ev: recBuf.filter(e => e.type === 'kb-restore-miss').map(e => [e.waitMs, e.acted]) }));
+    expect(r.active, JSON.stringify(r)).not.toBe('expfielda7'); expect(r.kbOpen).toBe(false); expect(r.tb).toBeGreaterThan(40);
+    expect(r.ev.length === 1 && r.ev[0][0] >= 300 && r.ev[0][1] === false, JSON.stringify(r.ev)).toBe(true);
+  } finally { await ctx.close(); }
+});
+test('165б. KB-RESTORE-MISS (контроль): vv коротшає через 90 мс після window focus — нічого не відбувається', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(90);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(800);
+    const s = await kbShotOutState(page);
+    expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
+    expect(await page.evaluate(() => recBuf.filter(e => e.type === 'kb-restore-miss').length)).toBe(0);
+  } finally { await ctx.close(); }
+});
 test('163. KB-GHOST-2/б: фокус знято при короткій vv (kb-open лишається), потім vv стає повною — за кадр kb-open знято, таббар видимий', async ({ browser }) => {
   const { ctx, page } = await kbShotOutOpen(browser);
   try{
