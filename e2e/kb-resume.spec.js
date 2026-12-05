@@ -45,14 +45,15 @@ async function openWithKeyboard(page){
   await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
 }
 
-test('hasFocus false (без варіантів): перехоплення як раніше; замінника нема; подія branch none, intercept true, fieldTopAtTouch число', async ({ browser }) => {
+// Rev 2.32.515 (KB-OCH-FIRST-TAP): раніше при hasFocus false перший дотик перехоплювався (програмний фокус, iOS не показував клавіатуру, потрібен другий дотик); тепер дотик нативний (preventDefault немає), перехоплення нема, подія branch none, intercept false.
+test('hasFocus false (без варіантів): дотик нативний, перехоплення нема (KB-OCH-FIRST-TAP); подія branch none, intercept false, fieldTopAtTouch число', async ({ browser }) => {
   const { ctx, page } = await open(browser, null, false);
   try {
     const s = await touch(page, 'touchstart', FIELD); const e = await touch(page, 'touchend', FIELD);
-    expect(s.prevented).toBe(true); expect(e.prevented).toBe(true);
+    expect(s.prevented).toBe(false); expect(e.prevented).toBe(false);
     await page.waitForTimeout(1200);
     const ev = await events(page);
-    expect(ev.length).toBe(1); expect(ev[0]).toMatchObject({ branch: 'none', hasFocusStart: false, intercept: true, keptLift: false });
+    expect(ev.length).toBe(1); expect(ev[0]).toMatchObject({ branch: 'none', hasFocusStart: false, intercept: false, keptLift: false });
     expect(typeof ev[0].fieldTopAtTouch).toBe('number');
   } finally { await ctx.close(); }
 });

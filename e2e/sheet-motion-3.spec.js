@@ -253,3 +253,32 @@ test('16. KB-SHEET-SHOT (контроль): на visible vv ще коротка 
   expect(m.active + ' ' + m.sheet + ' ' + m.kbOpen, JSON.stringify(m)).toBe('idd-pay true true');
   await ctx.close();
 });
+// Rev 2.32.515 (KB-OCH-FIRST-TAP, C): після повернення в ОЧ (v2) вікно ще неактивне (hasFocus false): перший дотик по полю не перехоплюється — жодного програмного focus() до нативного, фокус ставить iOS.
+const focusSpy515 = (page, id) => page.evaluate((fid) => { window.__fc = 0; const o = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function(){ if (this.id === fid) { window.__fc++; } return o.apply(this, arguments); }; }, id);
+test('17. KB-OCH-FIRST-TAP/а: ОЧ v2 після повернення, document.hasFocus() false — перший дотик по полю без програмного focus() (фокус нативний, один раз)', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
+  await leave513(page, true); await page.waitForTimeout(600);
+  await page.evaluate(() => { document.hasFocus = () => false; });
+  await focusSpy515(page, 'idd-pay');
+  const bb = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(() => ({ fc: window.__fc, active: document.activeElement && document.activeElement.id }));
+  expect(r.fc, JSON.stringify(r)).toBe(0);
+  expect(r.active, JSON.stringify(r)).toBe('idd-pay');
+  await ctx.close();
+});
+test('18. KB-OCH-FIRST-TAP (контроль): вікно активне (hasFocus true) — перший дотик по полю ОЧ іде звичним перехопленням (програмний focus() є)', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
+  await leave513(page, true); await page.waitForTimeout(600);
+  await page.evaluate(() => { document.hasFocus = () => true; });
+  await focusSpy515(page, 'idd-pay');
+  const bb = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(() => ({ fc: window.__fc, active: document.activeElement && document.activeElement.id }));
+  expect(r.fc, JSON.stringify(r)).toBeGreaterThan(0);
+  expect(r.active, JSON.stringify(r)).toBe('idd-pay');
+  await ctx.close();
+});
+

@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.514">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.514"><link rel="stylesheet" href="./css/app.css?v=2.32.514"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.515">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.515"><link rel="stylesheet" href="./css/app.css?v=2.32.515"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.514</div>
+  <div class="version-footer">Money Tree · Rev 2.32.515</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.514"></script>
-<script src="./js/util-date.js?v=2.32.514"></script>
-<script src="./js/util-safe.js?v=2.32.514"></script>
-<script src="./js/util-misc.js?v=2.32.514"></script>
-<script src="./js/diag.js?v=2.32.514"></script>
-<script src="./js/shell.js?v=2.32.514"></script>
-<script src="./js/structure.js?v=2.32.514"></script>
-<script src="./js/analytics.js?v=2.32.514"></script>
-<script src="./js/payments.js?v=2.32.514"></script>
-<script src="./js/income.js?v=2.32.514"></script>
-<script src="./js/sheets.js?v=2.32.514"></script>
+<script src="./js/util-format.js?v=2.32.515"></script>
+<script src="./js/util-date.js?v=2.32.515"></script>
+<script src="./js/util-safe.js?v=2.32.515"></script>
+<script src="./js/util-misc.js?v=2.32.515"></script>
+<script src="./js/diag.js?v=2.32.515"></script>
+<script src="./js/shell.js?v=2.32.515"></script>
+<script src="./js/structure.js?v=2.32.515"></script>
+<script src="./js/analytics.js?v=2.32.515"></script>
+<script src="./js/payments.js?v=2.32.515"></script>
+<script src="./js/income.js?v=2.32.515"></script>
+<script src="./js/sheets.js?v=2.32.515"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.514';
+const APP_VERSION = '2.32.515';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -22424,6 +22424,7 @@ function resolveTapFieldInSheet(target, x, y){
 // без руху, <500мс. Та сама логіка, що shouldInterceptTap, але від ПОЛЯ.
 function shouldInterceptFirstFocus(o){
   if(!o) return false;
+  if(!o.kbSheetOpen && typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus()) return false; // Rev 2.32.515 (KB-OCH-FIRST-TAP): вікно неактивне — фокус ставить iOS нативно
   const f = o.field;
   return shouldInterceptTap({
     targetKind: isTapTargetField(f) ? 'field' : 'other',
@@ -24707,6 +24708,7 @@ document.addEventListener('touchstart', function(e){
         // Rev 2.32.433 (KB-RESUME, C), Rev 2.32.434, Rev 2.32.435 (KB-RESUME-4): перший дотик по полю шторки: запис у самописець (усі варіанти); гілка proxy-tap лише при document.hasFocus() === false (дотик нативний, без preventDefault); інакше (і в control, await-focus) шлях без змін
         const resumeTap = !!(field && field !== active && isFieldInsideDrawer(field));
         if(resumeTap) entry.rec = kbResumeBegin(document.hasFocus(), kbSheetHostOf(field), field); // Rev 2.32.440 (KB-RESUME-8): гілку proxy-tap прибрано; запис і перехоплення першого дотику без змін
+        // Rev 2.32.515 (KB-OCH-FIRST-TAP, C): звіт MT-1205-6874 (2.32.514): в ОЧ після повернення перший дотик давав focusin на 35–70 мс РАНІШЕ за window focus (4 з 4), клавіатура з'являлась лише з другого дотику (switch-miss same, taps 2, firstTapKbMs ≈ 1000); на «Витратах» порядок навпаки (window focus на 5–7 мс раніше), taps 1. Причина: перший дотик у шторці перехоплюється (preventDefault на touchstart, програмний фокус на touchend), а поки вікно неактивне (hasFocus false), iOS не показує клавіатуру для програмного фокусу, і нативний дотик потім влучає в уже сфокусоване поле. Тепер при hasFocus false перехоплення нема (shouldInterceptFirstFocus повертає false для закритої клавіатури, одне місце для touchstart і kbTapEnd): дотик нативний, фокус ставить iOS (як на «Витратах»); приховування каретки (501) на цьому шляху не застосовується, бо його викликає лише перехоплення. Запис rec лишається. Ризик: нативний фокус у шторці без нашого підйому на touchstart — шлях direct/native-focus уже обробляє (keep-lift 508 так працював); альтернатива — чекати window focus і ставити фокус самим (відхилено: затримка).
         if(resumeTap && shouldInterceptFirstFocus({ field: field, kbSheetOpen: false, moved: false, durationMs: 0 })){
           entry.field = field; entry.intercept = true; entry.first = true; entry.scroller = kbTouchScroller(field);
           if(e.cancelable) e.preventDefault();
