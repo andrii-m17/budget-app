@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.518">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.518"><link rel="stylesheet" href="./css/app.css?v=2.32.518"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.519">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.519"><link rel="stylesheet" href="./css/app.css?v=2.32.519"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.518</div>
+  <div class="version-footer">Money Tree · Rev 2.32.519</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.518"></script>
-<script src="./js/util-date.js?v=2.32.518"></script>
-<script src="./js/util-safe.js?v=2.32.518"></script>
-<script src="./js/util-misc.js?v=2.32.518"></script>
-<script src="./js/diag.js?v=2.32.518"></script>
-<script src="./js/shell.js?v=2.32.518"></script>
-<script src="./js/structure.js?v=2.32.518"></script>
-<script src="./js/analytics.js?v=2.32.518"></script>
-<script src="./js/payments.js?v=2.32.518"></script>
-<script src="./js/income.js?v=2.32.518"></script>
-<script src="./js/sheets.js?v=2.32.518"></script>
+<script src="./js/util-format.js?v=2.32.519"></script>
+<script src="./js/util-date.js?v=2.32.519"></script>
+<script src="./js/util-safe.js?v=2.32.519"></script>
+<script src="./js/util-misc.js?v=2.32.519"></script>
+<script src="./js/diag.js?v=2.32.519"></script>
+<script src="./js/shell.js?v=2.32.519"></script>
+<script src="./js/structure.js?v=2.32.519"></script>
+<script src="./js/analytics.js?v=2.32.519"></script>
+<script src="./js/payments.js?v=2.32.519"></script>
+<script src="./js/income.js?v=2.32.519"></script>
+<script src="./js/sheets.js?v=2.32.519"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.518';
+const APP_VERSION = '2.32.519';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -24968,9 +24968,12 @@ function kbIsPlatformField(el){
 function kbShotLoginField(){ return kbIsPlatformField(document.activeElement); }
 function kbShotSawKeyboard(){ return KB_PIPE.state === 'animating' || KB_PIPE.state === 'settled'; } // конвеєр бачив клавіатуру в цій сесії; iPad із зовнішньою клавіатурою (vvH завжди повна) — ні, форму не закриваємо (з рев'ю)
 // Rev 2.32.514 (KB-RESTORE-MISS, C): звіт MT-1205-6487: після шторки сповіщень iOS 9 разів повернула клавіатуру за 75–97 мс, один раз ні: window focus, vv повна 2 с, поле у фокусі, kb-open (таббару немає, панель WebKit видно). Скидання KB-SHOT (300 мс) існувало, але його блокував kbUserActedSinceReturn(): свайп закриття шторки сповіщень — це touchstart за < 800 мс до window focus. Тепер «користувач діє» для цього шляху лише дотик ДО ПОЛЯ чи натиск клавіші (kbRestoreActed); подія kb-restore-miss {waitMs, acted} пишеться, коли за 300 мс vv не стала коротшою на 100 пт (acted true — скидання не робимо). Ризик: дотик по полі за 300 мс — рахується діє; довгий JS не впливає.
-let kbUserFieldTouchAt = -1e9;
-['touchstart', 'pointerdown'].forEach(function(t){ window.addEventListener(t, function(e){ try{ if(e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) kbUserFieldTouchAt = performance.now(); }catch(x){} }, true); });
-function kbRestoreActed(){ const n = performance.now(); return (n - kbUserFieldTouchAt < 800) || (typeof kbUserKeyAt === 'number' && n - kbUserKeyAt < 800) || (kbUserFocusInAt > kbLastBlurAt && kbUserFocusInAt > -1e8); }
+// Rev 2.32.519 (KB-RESTORE-TOUCH, C): звіт MT-1206-6926 (2.32.519): дотик по полю о 10.835 прийшов на 0,1 с РАНІШЕ за window focus (10.949); iOS на такий дотик клавіатуру не показує (як у 515), а kbRestoreActed рахував його як «користувач діє» → перевірка 300 мс пропущена, смуга без клавіатури 1,2 с до другого дотику. Тепер дотик/клавіша/focusin рахуються діями лише якщо в момент події document.hasFocus() був true; kbRestoreActed повертає причину ('touch' | 'key' | 'focusin' | ''); kb-restore-miss пишеться завжди, коли перевірка запущена, також при acted true, з actedBy. Ризик: якщо hasFocus() у WebKit хибно false при справжньому дотику — перевірка 300 мс зніме фокус у ту мить, коли клавіатура ще їде (vv коротка за < 100 пт спершу, тож перевірка vv лишається запобіжником).
+let kbUserFieldTouchAt = -1e9, kbRKeyAt = -1e9, kbRFocusInAt = -1e9;
+['touchstart', 'pointerdown'].forEach(function(t){ window.addEventListener(t, function(e){ try{ if(document.hasFocus() && e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) kbUserFieldTouchAt = performance.now(); }catch(x){} }, true); });
+['keydown', 'input'].forEach(function(t){ window.addEventListener(t, function(){ try{ if(document.hasFocus()) kbRKeyAt = performance.now(); }catch(x){} }, true); });
+window.addEventListener('focusin', function(e){ try{ if(document.hasFocus() && isKeyboardField(e.target)) kbRFocusInAt = performance.now(); }catch(x){} }, true);
+function kbRestoreActed(){ const n = performance.now(); return (n - kbUserFieldTouchAt < 800) ? 'touch' : (n - kbRKeyAt < 800) ? 'key' : (kbRFocusInAt > kbLastBlurAt && kbRFocusInAt > -1e8) ? 'focusin' : ''; }
 let kbShotTimer = null;
 function kbShotCancel(){ if(kbShotTimer){ clearTimeout(kbShotTimer); kbShotTimer = null; } }
 window.addEventListener('focus', function(){
@@ -24979,14 +24982,13 @@ window.addEventListener('focus', function(){
   kbShotCancel();
   try{
     if(!window.visualViewport || !kbFocusInTextField() || !kbShotApplies() || kbShotLoginField()) return;
-    if(kbRestoreActed()) return; // Rev 2.32.506 (KB-STALE-2): window focus від дотику в поле — не повернення; Rev 2.32.514: дотик поза полем (свайп закриття шторки сповіщень) не рахується
     if(!isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height)) return;
     kbShotTimer = setTimeout(function(){
       kbShotTimer = null;
       if(!window.visualViewport || !kbFocusInTextField() || !kbShotApplies() || kbShotLoginField()) return;
       if(!isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height)) return; // клавіатура повернулась сама
-      const actedNow = kbRestoreActed();
-      try{ captureDebugGeometry('kb-restore-miss', { waitMs: KB_SHOT_CONFIRM_MS, acted: actedNow }); }catch(e){}
+      const actedBy = kbRestoreActed(), actedNow = !!actedBy;
+      try{ captureDebugGeometry('kb-restore-miss', actedNow ? { waitMs: KB_SHOT_CONFIRM_MS, acted: true, actedBy: actedBy } : { waitMs: KB_SHOT_CONFIRM_MS, acted: false }); }catch(e){}
       if(actedNow) return;
       try{ captureDebugGeometry('kb-shot-close', { ms: KB_SHOT_CONFIRM_MS }); }catch(e){}
       kbResetOnBackground('win-focus');

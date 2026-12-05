@@ -53,10 +53,11 @@ test('kb-ghost-4: пульс озброюється на hidden/visible/blur н�
   assert.match(SRC, /if\(el\.id === 'fldsvc1'\) return false;/);
   assert.match(DIAG, /const REC_ALLOWED_KEYS = \[[^\]]*'armed', 'cleaned'/);
 });
-test('kb-restore-miss: KB-SHOT вважає «користувач діє» лише дотик до поля/клавішу (kbRestoreActed), подія kb-restore-miss у білих списках', () => {
-  assert.match(SRC, /if\(kbRestoreActed\(\)\) return; \/\/ Rev 2\.32\.506/);
-  assert.match(SRC, /captureDebugGeometry\('kb-restore-miss', \{ waitMs: KB_SHOT_CONFIRM_MS, acted: actedNow \}\)/);
+test('kb-restore-miss: kbRestoreActed повертає причину (touch/key/focusin), дії рахуються лише при hasFocus true; подія пишеться завжди з actedBy; білі списки', () => {
+  assert.match(SRC, /function kbRestoreActed\(\)\{[^\n]*'touch'[^\n]*'key'[^\n]*'focusin'/);
+  assert.match(SRC, /if\(document\.hasFocus\(\) && e\.target && e\.target\.closest/);
+  assert.match(SRC, /captureDebugGeometry\('kb-restore-miss', actedNow \? \{ waitMs: KB_SHOT_CONFIRM_MS, acted: true, actedBy: actedBy \}/);
+  assert.doesNotMatch(SRC, /if\(kbRestoreActed\(\)\) return;/);
   assert.match(DIAG, /REC_ALLOWED_TYPES = \[[^\]]*'kb-restore-miss'/);
-  assert.match(DIAG, /REC_ALLOWED_KEYS = \[[^\]]*'waitMs'/);
+  assert.match(DIAG, /REC_ALLOWED_KEYS = \[[^\]]*'waitMs', 'actedBy'/);
 });
-

@@ -2551,6 +2551,35 @@ test('168. TABBAR-FOCUS-CSS/а: «Витрати» — фокус у полі �
     await page.screenshot({ path: 'docs/reports/tabbar-focus-css-vytraty-390-dark.png' });
   } finally { await ctx.close(); }
 });
+// Rev 2.32.519 (KB-RESTORE-TOUCH, C): дотик по полю до активації вікна (hasFocus false) не рахується дією користувача — iOS на нього клавіатуру не показує.
+test('169. KB-RESTORE-TOUCH/а: поле у фокусі → blur без hidden → дотик по полю при hasFocus false → focus → vv повна 300 мс — скидання відбулося, поле без фокусу, подія з acted false', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { document.getElementById('expfielda7').dispatchEvent(new Event('touchstart', { bubbles: true })); });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => { document.hasFocus = () => true; window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(700);
+    const r = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, ev: recBuf.filter(e => e.type === 'kb-restore-miss').map(e => [e.acted, e.actedBy || null]) }));
+    expect(r.active, JSON.stringify(r)).not.toBe('expfielda7');
+    expect(JSON.stringify(r.ev)).toBe('[[false,null]]');
+  } finally { await ctx.close(); }
+});
+test('169б. KB-RESTORE-TOUCH (контроль): дотик по полю ПІСЛЯ window focus (hasFocus true) — подія з acted true і actedBy touch, скидання немає', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { document.hasFocus = () => false; window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => { document.hasFocus = () => true; window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => { document.getElementById('expfielda7').dispatchEvent(new Event('touchstart', { bubbles: true })); });
+    await page.waitForTimeout(700);
+    const r = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, ev: recBuf.filter(e => e.type === 'kb-restore-miss').map(e => [e.acted, e.actedBy || null]) }));
+    expect(r.active, JSON.stringify(r)).toBe('expfielda7');
+    expect(JSON.stringify(r.ev)).toBe('[[true,"touch"]]');
+  } finally { await ctx.close(); }
+});
 test('163. KB-GHOST-2/б: фокус знято при короткій vv (kb-open лишається), потім vv стає повною — за кадр kb-open знято, таббар видимий', async ({ browser }) => {
   const { ctx, page } = await kbShotOutOpen(browser);
   try{
