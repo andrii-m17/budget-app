@@ -290,8 +290,19 @@ test('19. TABBAR-STAY/б: ОЧ v2, клавіатура відкрита (kb-she
   await kbOpen(page, '#idd-pay'); await page.waitForTimeout(500);
   const after = await box();
   expect(await page.evaluate(() => document.documentElement.classList.contains('kb-sheet') && document.body.classList.contains('kb-open'))).toBe(true);
-  expect(after.display + after.vis + after.op, JSON.stringify(after)).toBe('blockvisible1');
+  expect(after.display + after.vis + after.op, JSON.stringify(after)).toBe('blockvisible0'); // Rev 2.32.517 (TABBAR-FOCUS-CSS): на місці, але прозорий при полі у фокусі
   expect(JSON.stringify(after.r), JSON.stringify({ before, after })).toBe(JSON.stringify(before.r));
+  await ctx.close();
+});
+test('20. TABBAR-FOCUS-CSS (ОЧ): фокус у полі ОЧ → opacity таббара 0, blur → 1', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  const op = () => page.evaluate(() => getComputedStyle(document.querySelector('nav.tabbar')).opacity);
+  expect(await op()).toBe('1');
+  await page.evaluate(() => document.getElementById('idd-pay').focus()); await page.waitForTimeout(400);
+  expect(await op(), 'фокус').toBe('0');
+  await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(400);
+  expect(await op(), 'blur').toBe('1');
   await ctx.close();
 });
 

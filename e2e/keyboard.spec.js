@@ -2511,7 +2511,8 @@ test('167. TABBAR-STAY/а: «Витрати», фокус у полі, vv кор
     await page.waitForTimeout(300);
     const after = await tabbarBox516(page);
     expect(await page.evaluate(() => document.activeElement.id)).toBe('expfielda7');
-    expect(after.display + after.vis + after.op, JSON.stringify(after)).toBe('blockvisible1');
+    // Rev 2.32.517 (TABBAR-FOCUS-CSS): таббар на місці (display, прямокутник), але прозорий, поки поле у фокусі (крізь скляну клавіатуру iOS 26 просвічував)
+    expect(after.display + after.vis + after.op, JSON.stringify(after)).toBe('blockvisible0');
     expect(JSON.stringify(after.r), JSON.stringify({ before, after })).toBe(JSON.stringify(before.r));
   } finally { await ctx.close(); }
 });
@@ -2527,8 +2528,27 @@ test('167б. TABBAR-STAY (ризик б): vv.offsetTop > 0 при короткі
     await page.waitForTimeout(700);
     const after = await tabbarBox516(page);
     expect(JSON.stringify(after.r), JSON.stringify({ before, after })).toBe(JSON.stringify(before.r));
-    expect(after.vis + after.op).toBe('visible1');
+    expect(after.vis + after.op).toBe('visible0'); // Rev 2.32.517: прозорий при полі у фокусі
     await page.screenshot({ path: 'docs/reports/tabbar-stay-vytraty-390-dark.png' });
+  } finally { await ctx.close(); }
+});
+// Rev 2.32.517 (TABBAR-FOCUS-CSS, B): MT-1205-9961 + скриншот: після 516 таббар просвічував крізь скляну клавіатуру iOS 26 → одне правило CSS без JS: поки текстове поле (набір isKeyboardField) у фокусі, nav.tabbar прозорий.
+test('168. TABBAR-FOCUS-CSS/а: «Витрати» — фокус у полі → opacity таббара 0, blur → 1; поле дати таббар не ховає', async ({ browser }) => {
+  const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
+  try{
+    await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('vytraty', { noFocus: true }); }); // перехід на «Витрати» сам фокусує поле (клавіатура виїжджає); для чистого «до» без фокусу
+    await page.waitForTimeout(700);
+    const op = () => page.evaluate(() => getComputedStyle(document.querySelector('nav.tabbar')).opacity);
+    expect(await op()).toBe('1');
+    await page.evaluate(() => document.getElementById('expfielda7').focus()); await page.waitForTimeout(400);
+    expect(await op(), 'фокус у тексті').toBe('0');
+    await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(400);
+    expect(await op(), 'blur').toBe('1');
+    await page.evaluate(() => document.getElementById('f-date').focus()); await page.waitForTimeout(400);
+    expect(await page.evaluate(() => document.activeElement.id + ':' + document.activeElement.type)).toBe('f-date:date');
+    expect(await op(), 'поле дати не ховає таббар').toBe('1');
+    await page.evaluate(() => document.getElementById('expfielda7').focus()); await page.waitForTimeout(400);
+    await page.screenshot({ path: 'docs/reports/tabbar-focus-css-vytraty-390-dark.png' });
   } finally { await ctx.close(); }
 });
 test('163. KB-GHOST-2/б: фокус знято при короткій vv (kb-open лишається), потім vv стає повною — за кадр kb-open знято, таббар видимий', async ({ browser }) => {
