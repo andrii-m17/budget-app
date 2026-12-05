@@ -23,3 +23,20 @@ test('kb-stale: варіанти B/C і перемикач прибрано; п�
   assert.match(DIAG, /const REC_ALLOWED_TYPES = \[[^\]]*'kb-return'/);
   ['variant', 'kbRestoredMs', 'tabbarMs', 'taps', 'firstTapKbMs', 'jumpMax', 'panMax', 'ghost'].forEach(k => assert.match(DIAG, new RegExp("const REC_ALLOWED_KEYS = \\[[^\\]]*'" + k + "'")));
 });
+// KB-RESUME-V2-2 (Rev 2.32.510): ціль keep-lift у v2 — центр поля не нижче (innerH − kbH)/2 − 2 (інакше iOS досуває сторінку).
+test('kb-resume-v2-2: kbKeepV2ScrollNeed — звіт MT-1205-6710 (innerH 894, kbH 388, центр поля 263 → потрібно 12 пт, pan 0); обмеження кінцем прокрутки; поле вже над ціллю — 0', () => {
+  const c = ex.buildSandbox({}, ['kbKeepV2ScrollNeed']);
+  const need = c.kbKeepV2ScrollNeed({ innerH: 894, kbH: 388, fieldCenter: 263, scrollTop: 0, maxScroll: 300 });
+  assert.equal(need, 12);
+  assert.ok(263 - need <= (894 - 388) / 2 - 2 + 1e-9, 'після прокрутки центр на цілі або вище: iOS не досуває (pan 0)');
+  assert.equal(c.kbKeepV2ScrollNeed({ innerH: 894, kbH: 388, fieldCenter: 263, scrollTop: 295, maxScroll: 300 }), 5);
+  assert.equal(c.kbKeepV2ScrollNeed({ innerH: 894, kbH: 388, fieldCenter: 240, scrollTop: 0, maxScroll: 300 }), 0);
+  assert.equal(c.kbKeepV2ScrollNeed({ innerH: 894, kbH: 388, fieldCenter: 263, scrollTop: 300, maxScroll: 300 }), 0);
+});
+test('kb-ghost-2: suspend-gap скидає лише при повній vv; подія має acted; kbReleaseIfFull на resize і після скидання', () => {
+  assert.match(SRC, /captureDebugGeometry\('kb-suspend-gap', \{ gapMs: Math\.round\(gap\), acted: acted \}\)/);
+  assert.match(SRC, /if\(vvf && isKeyboardLikelyClosed\(getBaseViewportHeight\(\), vvf\.height\)\) kbResetOnBackground\('suspend-gap'\)/);
+  assert.match(SRC, /kbReleaseIfFull\('vv-full'\); \/\/ Rev 2\.32\.510/);
+  assert.match(SRC, /kbOpenReleaseIfIdle\('bg-reset'\); \/\/ Rev 2\.32\.446 \(KB-TABBAR\)\n\s*kbReleaseWatch\(\);/);
+  assert.match(DIAG, /const REC_ALLOWED_KEYS = \[[^\]]*'acted'/);
+});

@@ -2397,3 +2397,29 @@ test('161. KB-GHOST/3 (контроль): шторка сповіщень — р
     expect(await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').length)).toBe(0);
   } finally { await ctx.close(); }
 });
+// Rev 2.32.510 (KB-GHOST-2, C): suspend-gap при короткій vv не скидає (клавіатуру повернула iOS); таббар повертається, коли vv стає повною, навіть без події resize.
+test('162. KB-GHOST-2/а: window blur без hidden, годинник стрибає на 3 с, але vv коротка (клавіатуру повернула iOS) — фокус і kb-open лишаються, подія kb-suspend-gap з acted false', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+    await page.waitForTimeout(100);
+    await page.clock.fastForward(3000);
+    await page.waitForTimeout(300);
+    const s = await kbShotOutState(page);
+    expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
+    const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').map(e => e.acted));
+    expect(JSON.stringify(ev)).toBe('[false]');
+  } finally { await ctx.close(); }
+});
+test('163. KB-GHOST-2/б: фокус знято при короткій vv (kb-open лишається), потім vv стає повною — за кадр kb-open знято, таббар видимий', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { document.activeElement.blur(); });
+    await page.waitForTimeout(300);
+    expect((await kbShotOutState(page)).kbOpen, 'клавіатура ще закривається — kb-open тримається').toBe(true);
+    await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(100);
+    const s = await page.evaluate(() => ({ kbOpen: document.body.classList.contains('kb-open'), tabbar: Math.round(document.querySelector('.tabbar-glass').getBoundingClientRect().height) }));
+    expect(s.kbOpen, JSON.stringify(s)).toBe(false); expect(s.tabbar).toBeGreaterThan(40);
+  } finally { await ctx.close(); }
+});

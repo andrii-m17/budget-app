@@ -249,3 +249,22 @@ test('15. KB-RESUME-V2/б: після повернення дотик по то�
   expect(Math.abs(after.d[0] - before.d[0]), JSON.stringify({ before: before.d, after: after.d })).toBeLessThanOrEqual(1);
   await ctx.close();
 });
+test('16. KB-RESUME-V2-2: ОЧ v2, після повернення дотик по полю, клавіатура приходить через 1100 мс — шторка не закривається, поле у фокусі, шторка на місці (≤ 1 px)', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page); const K = await kbOpen(page, '#idd-pay');
+  const before = await rects508(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await vis508(page, 'hidden'); await page.waitForTimeout(400);
+  await vis508(page, 'visible'); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(600);
+  const bb = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.waitForTimeout(1100);
+  expect(await page.evaluate(() => document.getElementById('installment-drawer').classList.contains('open') && document.documentElement.classList.contains('kb-sheet')), 'шторка ще піднята до приходу клавіатури').toBe(true);
+  await page.evaluate((k) => { window.__vv.h = window.__H0 - k; window.visualViewport.dispatchEvent(new Event('resize')); }, K);
+  await page.waitForTimeout(900);
+  const after = await rects508(page);
+  const m = await page.evaluate(() => ({ open: document.getElementById('installment-drawer').classList.contains('open'), kbSheet: document.documentElement.classList.contains('kb-sheet'), active: document.activeElement.id }));
+  expect(m.open && m.kbSheet && m.active === 'idd-pay', JSON.stringify(m)).toBe(true);
+  expect(Math.abs(after.d[0] - before.d[0]), JSON.stringify({ b: before.d, a: after.d })).toBeLessThanOrEqual(1);
+  await ctx.close();
+});
