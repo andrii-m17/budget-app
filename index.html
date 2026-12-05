@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.506">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.506"><link rel="stylesheet" href="./css/app.css?v=2.32.506"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.507">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.507"><link rel="stylesheet" href="./css/app.css?v=2.32.507"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.506</div>
+  <div class="version-footer">Money Tree · Rev 2.32.507</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.506"></script>
-<script src="./js/util-date.js?v=2.32.506"></script>
-<script src="./js/util-safe.js?v=2.32.506"></script>
-<script src="./js/util-misc.js?v=2.32.506"></script>
-<script src="./js/diag.js?v=2.32.506"></script>
-<script src="./js/shell.js?v=2.32.506"></script>
-<script src="./js/structure.js?v=2.32.506"></script>
-<script src="./js/analytics.js?v=2.32.506"></script>
-<script src="./js/payments.js?v=2.32.506"></script>
-<script src="./js/income.js?v=2.32.506"></script>
-<script src="./js/sheets.js?v=2.32.506"></script>
+<script src="./js/util-format.js?v=2.32.507"></script>
+<script src="./js/util-date.js?v=2.32.507"></script>
+<script src="./js/util-safe.js?v=2.32.507"></script>
+<script src="./js/util-misc.js?v=2.32.507"></script>
+<script src="./js/diag.js?v=2.32.507"></script>
+<script src="./js/shell.js?v=2.32.507"></script>
+<script src="./js/structure.js?v=2.32.507"></script>
+<script src="./js/analytics.js?v=2.32.507"></script>
+<script src="./js/payments.js?v=2.32.507"></script>
+<script src="./js/income.js?v=2.32.507"></script>
+<script src="./js/sheets.js?v=2.32.507"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.506';
+const APP_VERSION = '2.32.507';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -24948,9 +24948,11 @@ window.addEventListener('focus', function(){
   kbShotCancel();
   try{
     if(!window.visualViewport || !kbFocusInTextField() || !kbShotApplies() || kbShotLoginField()) return;
+    if(kbUserActedSinceReturn()) return; // Rev 2.32.506 (KB-STALE-2): window focus від дотику — не повернення
     if(!isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height)) return;
     kbShotTimer = setTimeout(function(){
       kbShotTimer = null;
+      if(kbUserActedSinceReturn()) return;
       if(!window.visualViewport || !kbFocusInTextField() || !kbShotApplies() || kbShotLoginField()) return;
       if(!isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height)) return; // клавіатура повернулась сама
       try{ captureDebugGeometry('kb-shot-close', { ms: KB_SHOT_CONFIRM_MS }); }catch(e){}
@@ -25004,7 +25006,14 @@ function kbResetOnBackground(why){
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbResetOnBackground('hidden'); else if(document.visibilityState === 'visible') kbOpenReleaseIfIdle('visible'); }); // Rev 2.32.446 (KB-TABBAR): повернення — таббар у першому кадрі
 window.addEventListener('pagehide', function(){ kbResetOnBackground('pagehide'); });
 // Rev 2.32.505 (KB-RETURN, C): експеримент kb-return (реєстр TEST_VARIANTS, «Для розробника» → «Експерименти»). A (типовий) — поведінка 2.32.504; B — на hidden/pagehide фокус знято й шторка миттєво в спокої (WAAPI finish), без keep-lift; C — як B, плюс перший дотик по текстовому полю протягом 10 с після повернення, якщо клавіатури нема (vvH повна), синхронно blur()+focus({preventScroll}) у click (і touchend) — повторний фокус у межах справжнього дотику. Подія kb-return на кожне повернення, де було поле у фокусі чи kb-open: variant, kbRestoredMs, tabbarMs, taps, firstTapKbMs, jumpMax, panMax, ghost, caught. Рух (криві, затримки, v2) не змінено. Ризики: C у шторках може повторно запустити конвеєр відкриття (focusout→focusin); B — шторка закривається без анімації.
-const kbRet = { had: false, hidden: false, visibleAt: 0, run: null };
+const kbRet = { had: false, hidden: false, visibleAt: 0, run: null, resetDone: false };
+// Rev 2.32.506 (KB-STALE-2, C): звіт MT-1205-2203: скидання «фокус у полі + повна vv» (506) спрацьовувало й на фокус від дотику користувача (послідовність: visible → скидання → window blur → touch → window focus → focusin при vv 894 → через 18 мс kb-shot-close → клавіатура лише з другого дотику; 9 з 11 повернень на «Витратах»). Тепер скидання на поверненні — раз на повернення і лише для фокусу, що був до виходу: touchstart/pointerdown за останні 800 мс або будь-який focusin після повернення = фокус користувача, нічого не чіпаємо; window focus від дотику «поверненням» не вважається. Те саме для KB-SHOT (300 мс). «tabbarMs» у шторці (ОЧ) — не помилка таббара: kb-open під відкритою шторкою знімається, коли шторка закрилась (881–1303 мс = час до закриття шторки користувачем), тому метрика рахується лише без шторки.
+let kbUserTouchAt = -1e9, kbUserFocusInAt = -1e9;
+['touchstart', 'pointerdown'].forEach(function(t){ window.addEventListener(t, function(){ kbUserTouchAt = performance.now(); }, true); });
+window.addEventListener('focusin', function(e){ if(isKeyboardField(e.target)) kbUserFocusInAt = performance.now(); }, true);
+let kbLastBlurAt = -1e9;
+window.addEventListener('blur', function(){ kbLastBlurAt = performance.now(); }, true);
+function kbUserActedSinceReturn(){ const n = performance.now(); return (n - kbUserTouchAt < 800) || (kbUserFocusInAt > kbLastBlurAt && kbUserFocusInAt > -1e8); } // focusin після останнього window blur — фокус користувача
 function kbRetDrawer(){ return kbSheetDrawerEl || document.querySelector('.drawer.open'); }
 function kbRetStart(){
   const t0 = performance.now(), vv = window.visualViewport;
@@ -25016,7 +25025,7 @@ function kbRetStart(){
     const shown = !!(vv && !isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)) && kbFocusInTextField();
     if(shown && r.restoredMs == null && !r.firstTap) r.restoredMs = Math.round(el);
     if(shown && r.firstTap && r.firstTapKbMs == null) r.firstTapKbMs = Math.round(now - r.firstTap);
-    if(r.tabbarMs == null && r.hadKbOpen && !document.body.classList.contains('kb-open')) r.tabbarMs = Math.round(el);
+    if(r.tabbarMs == null && r.hadKbOpen && !kbSheetActive && !document.body.classList.contains('kb-open')) r.tabbarMs = Math.round(el);
     const small = !!(vv && !isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)) && !kbFocusInTextField();
     if(small){ if(!r.ghostSince) r.ghostSince = now; else if(now - r.ghostSince > 300) r.ghost = true; } else r.ghostSince = 0;
     if(r.firstTap && now - r.firstTap < 600){
@@ -25044,7 +25053,7 @@ function kbRetOnHidden(){ if(kbRet.had) kbRet.hidden = true; }
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'hidden') kbRetOnHidden();
   else if(document.visibilityState === 'visible' && kbRet.hidden){
-    kbRet.hidden = false; kbRet.visibleAt = performance.now();
+    kbRet.hidden = false; kbRet.visibleAt = performance.now(); kbRet.resetDone = false;
     kbStaleOnReturn('visible');
     kbRetStart(); kbRet.had = false;
   }
@@ -25064,9 +25073,11 @@ function kbStaleOnReturn(why){
     requestAnimationFrame(function(){
       try{
         if(kbKeep || kbSheetActive && !kbFocusInTextField()) return;
-        if(performance.now() - kbRet.visibleAt > 2000) return;
+        if(performance.now() - kbRet.visibleAt > 2000 || kbRet.resetDone) return;
+        if(kbUserActedSinceReturn()) return; // Rev 2.32.506 (KB-STALE-2): фокус від дотику користувача не чіпаємо
         const vv = window.visualViewport; if(!vv) return;
         if(kbFocusInTextField() && !kbShotLoginField() && isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)){
+          kbRet.resetDone = true;
           try{ captureDebugGeometry('kb-shot-close', { ms: 0 }); }catch(e){}
           kbResetOnBackground('return');
         }else if(!kbFocusInTextField()) kbOpenReleaseIfIdle('return');
@@ -25074,7 +25085,7 @@ function kbStaleOnReturn(why){
     });
   }catch(e){}
 }
-window.addEventListener('focus', function(){ if(performance.now() - kbRet.visibleAt < 2000) kbStaleOnReturn('focus'); });
+window.addEventListener('focus', function(){ if(performance.now() - kbRet.visibleAt < 2000 && !kbUserActedSinceReturn()) kbStaleOnReturn('focus'); });
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ kbBlurSnapNote(); kbWinDiag('kb-vv-resize'); });
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', function(){

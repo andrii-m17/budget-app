@@ -2331,3 +2331,25 @@ test('157. KB-STALE/в: поле у фокусі й vv коротка після
     expect(ev).toBe(1);
   } finally { await ctx.close(); }
 });
+// Rev 2.32.507 (KB-STALE-2, C): послідовність з MT-1205-2203: visible → скидання → window blur → touchstart на полі → window focus → focusin при повній vv → через 50 мс vv коротка. Фокус від дотику не гасимо.
+test('158. KB-STALE-2: після скидання на поверненні перший дотик по полю — фокус і kb-open лишаються, клавіатура з першого дотику (window focus від дотику не є поверненням)', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+    await kbSetVis(page, 'hidden');
+    await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(200);
+    await kbSetVis(page, 'visible');
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(150);
+    expect((await kbShotOutState(page)).active, 'скидання на поверненні (506) спрацювало').not.toBe('expfielda7');
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); }); // iOS ще раз забирає фокус у вікна
+    await page.waitForTimeout(100);
+    await page.evaluate(() => { const f = document.getElementById('expfielda7'); f.dispatchEvent(new Event('touchstart', { bubbles: true })); window.dispatchEvent(new Event('focus')); f.focus(); }); // дотик → window focus → focusin при vvH 894
+    await page.waitForTimeout(50);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); }); // клавіатура приїхала
+    await page.waitForTimeout(700);
+    const s = await kbShotOutState(page);
+    expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
+  } finally { await ctx.close(); }
+});
