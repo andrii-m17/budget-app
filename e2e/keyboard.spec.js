@@ -2434,6 +2434,40 @@ test('162в. KB-GHOST-3 (контроль): поле у фокусі, рівні
     expect(await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').length)).toBe(0);
   } finally { await ctx.close(); }
 });
+// Rev 2.32.512 (KB-GHOST-4, C): справжнє повернення без подій після знімка iOS (hidden → visible за 50 мс): пульс озброєно, поле без фокусу, пропуск > 1 с → очищення панелі WebKit службовим полем.
+const kbSvcWatch = (page) => page.evaluate(() => { window.__svc = []; ['focusin', 'focusout'].forEach(t => document.addEventListener(t, e => { if (e.target && e.target.id === 'fldsvc1') window.__svc.push(t); }, true)); });
+test('164. KB-GHOST-4/а: hidden+visible за 50 мс, фокус знято, стрибок 3 с — подія з cleaned, службове поле отримало й втратило фокус, таббар видимий, kb-open немає', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await kbSvcWatch(page);
+    await kbSetVis(page, 'hidden'); await page.waitForTimeout(50); await kbSetVis(page, 'visible');
+    await page.evaluate(() => { if (document.activeElement) document.activeElement.blur(); });
+    await page.waitForTimeout(100);
+    await page.clock.fastForward(3000);
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ svc: window.__svc, kbOpen: document.body.classList.contains('kb-open'), tb: Math.round(document.querySelector('.tabbar-glass').getBoundingClientRect().height), ev: recBuf.filter(e => e.type === 'kb-suspend-gap').map(e => [e.cleaned, e.armed]) }));
+    expect(JSON.stringify(r.svc), JSON.stringify(r)).toBe('["focusin","focusout"]');
+    expect(JSON.stringify(r.ev)).toBe('[[true,false]]');
+    expect(r.kbOpen).toBe(false); expect(r.tb).toBeGreaterThan(40);
+  } finally { await ctx.close(); }
+});
+test('164б. KB-GHOST-4/б: ОЧ (v2), hidden+visible за 50 мс, стрибок 3 с — подія з cleaned, службове поле отримало й втратило фокус', async ({ browser }) => {
+  const { ctx, page } = await kbOchOpen(browser);
+  try{
+    await page.evaluate(() => document.getElementById('idd-balance').focus());
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 389; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(800);
+    await kbSvcWatch(page);
+    await kbSetVis(page, 'hidden'); await page.waitForTimeout(50); await kbSetVis(page, 'visible');
+    await page.waitForTimeout(100);
+    await page.clock.fastForward(3000);
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => ({ svc: window.__svc, ev: recBuf.filter(e => e.type === 'kb-suspend-gap').map(e => e.cleaned) }));
+    expect(JSON.stringify(r.svc), JSON.stringify(r)).toBe('["focusin","focusout"]');
+    expect(JSON.stringify(r.ev)).toBe('[true]');
+  } finally { await ctx.close(); }
+});
 test('163. KB-GHOST-2/б: фокус знято при короткій vv (kb-open лишається), потім vv стає повною — за кадр kb-open знято, таббар видимий', async ({ browser }) => {
   const { ctx, page } = await kbShotOutOpen(browser);
   try{
