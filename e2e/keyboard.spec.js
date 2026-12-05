@@ -2353,3 +2353,47 @@ test('158. KB-STALE-2: після скидання на поверненні п�
     expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
   } finally { await ctx.close(); }
 });
+// Rev 2.32.509 (KB-GHOST, C): повернення без подій після екрана застосунків: window blur без hidden, поле у фокусі, застосунок «заморожено» (годинник стрибає) — на першому тику пульсу скидання; шторка сповіщень (рівні тики, потім window focus) фокус лишає.
+test('159. KB-GHOST/1: window blur без hidden, поле поза шторкою у фокусі, годинник стрибає на 3 с — після першого тику фокусу немає, kb-open знято, подія kb-suspend-gap записана', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(100);
+    expect((await kbShotOutState(page)).active, 'до заморозки фокус лишається').toBe('expfielda7');
+    await page.clock.fastForward(3000);
+    await page.waitForTimeout(200);
+    const s = await kbShotOutState(page);
+    expect(s.active, JSON.stringify(s)).not.toBe('expfielda7');
+    expect(s.kbOpen, JSON.stringify(s)).toBe(false);
+    const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').map(e => e.gapMs));
+    expect(ev.length === 1 && ev[0] >= 2500, JSON.stringify(ev)).toBe(true);
+  } finally { await ctx.close(); }
+});
+test('160. KB-GHOST/2: ОЧ, window blur без hidden, годинник стрибає на 3 с — поле без фокусу, подія kb-suspend-gap', async ({ browser }) => {
+  const { ctx, page } = await kbOchOpen(browser);
+  try{
+    await page.evaluate(() => document.getElementById('idd-balance').focus());
+    await page.waitForTimeout(150);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 389; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(800);
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(100);
+    await page.clock.fastForward(3000);
+    await page.waitForTimeout(300);
+    const s = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, ev: recBuf.filter(e => e.type === 'kb-suspend-gap').length }));
+    expect(s.active, JSON.stringify(s)).not.toBe('idd-balance');
+    expect(s.ev).toBe(1);
+  } finally { await ctx.close(); }
+});
+test('161. KB-GHOST/3 (контроль): шторка сповіщень — рівні тики 3 с, потім window focus — фокус і kb-open лишаються, скидання й kb-suspend-gap немає', async ({ browser }) => {
+  const { ctx, page } = await kbShotOutOpen(browser);
+  try{
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
+    await page.clock.runFor(3000);
+    await page.evaluate(() => { window.dispatchEvent(new Event('focus')); });
+    await page.waitForTimeout(700);
+    const s = await kbShotOutState(page);
+    expect(s.active + ' ' + s.kbOpen, JSON.stringify(s)).toBe('expfielda7 true');
+    expect(await page.evaluate(() => recBuf.filter(e => e.type === 'kb-suspend-gap').length)).toBe(0);
+  } finally { await ctx.close(); }
+});

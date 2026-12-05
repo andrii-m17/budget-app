@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.508">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.508"><link rel="stylesheet" href="./css/app.css?v=2.32.508"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.509">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.509"><link rel="stylesheet" href="./css/app.css?v=2.32.509"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.508</div>
+  <div class="version-footer">Money Tree · Rev 2.32.509</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.508"></script>
-<script src="./js/util-date.js?v=2.32.508"></script>
-<script src="./js/util-safe.js?v=2.32.508"></script>
-<script src="./js/util-misc.js?v=2.32.508"></script>
-<script src="./js/diag.js?v=2.32.508"></script>
-<script src="./js/shell.js?v=2.32.508"></script>
-<script src="./js/structure.js?v=2.32.508"></script>
-<script src="./js/analytics.js?v=2.32.508"></script>
-<script src="./js/payments.js?v=2.32.508"></script>
-<script src="./js/income.js?v=2.32.508"></script>
-<script src="./js/sheets.js?v=2.32.508"></script>
+<script src="./js/util-format.js?v=2.32.509"></script>
+<script src="./js/util-date.js?v=2.32.509"></script>
+<script src="./js/util-safe.js?v=2.32.509"></script>
+<script src="./js/util-misc.js?v=2.32.509"></script>
+<script src="./js/diag.js?v=2.32.509"></script>
+<script src="./js/shell.js?v=2.32.509"></script>
+<script src="./js/structure.js?v=2.32.509"></script>
+<script src="./js/analytics.js?v=2.32.509"></script>
+<script src="./js/payments.js?v=2.32.509"></script>
+<script src="./js/income.js?v=2.32.509"></script>
+<script src="./js/sheets.js?v=2.32.509"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.508';
+const APP_VERSION = '2.32.509';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -25100,6 +25100,34 @@ function kbStaleOnReturn(why){
   }catch(e){}
 }
 window.addEventListener('focus', function(){ if(performance.now() - kbRet.visibleAt < 2000 && !kbUserActedSinceReturn()) kbStaleOnReturn('focus'); });
+// Rev 2.32.509 (KB-GHOST, C): звіт MT-1205-6151 + відео власника: жест «екран застосунків → головний екран → назад» — window blur при visibility visible й повній vv, далі 7 с жодної події (hidden/visible/window focus немає) аж до дотику: застосунок заморожено й розморожено без подій, поле лишається у фокусі, панель iOS без клавіш, таббар прихований. Правила 503–507 реагують на події, тут їх нема, тож сигнал — сама заморозка: на window blur без hidden з фокусом у полі запускається «пульс» (setInterval 250 мс); заморожений застосунок не тікає, на першому тику після пропуску > 1000 мс виконується повернення (kbResetOnBackground('suspend-gap'), scrollBy(0,1) і назад) і пишеться kb-suspend-gap {gapMs}. Пульс стоїть на window focus, hidden/pagehide, focusout поля, через 60 с; шторка сповіщень і Пункт керування не заморожують застосунок — тики рівні, після закриття шторки window focus зупиняє пульс і клавіатура лишається. Поля входу (Face ID) — виняток. Ризик: довгий JS-блок >1 с (важка синхронізація) у цей час при window blur хибно спрацює; запобіжник — дотик за 800 мс не чіпаємо.
+let kbPulse = null;
+function kbPulseStop(){ if(kbPulse){ try{ clearInterval(kbPulse.id); }catch(e){} kbPulse = null; } }
+function kbPulseStart(){
+  try{
+    if(kbPulse || document.visibilityState === 'hidden') return;
+    if(!kbFocusInTextField() || kbShotLoginField()) return;
+    const st = { last: performance.now(), started: performance.now(), id: 0 };
+    st.id = setInterval(function(){
+      const n = performance.now(), gap = n - st.last; st.last = n;
+      if(kbPulse !== st) return;
+      if(n - st.started > 60000 || !kbFocusInTextField() || kbShotLoginField()){ kbPulseStop(); return; }
+      if(gap > 1000){
+        kbPulseStop();
+        if(kbUserActedSinceReturn() || kbKeep) return;
+        try{ captureDebugGeometry('kb-suspend-gap', { gapMs: Math.round(gap) }); }catch(e){}
+        try{ window.scrollBy(0, 1); window.scrollBy(0, -1); }catch(e){}
+        kbResetOnBackground('suspend-gap');
+      }
+    }, 250);
+    kbPulse = st;
+  }catch(e){}
+}
+window.addEventListener('blur', function(){ kbPulseStart(); });
+window.addEventListener('focus', kbPulseStop);
+window.addEventListener('pagehide', kbPulseStop);
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbPulseStop(); });
+document.addEventListener('focusout', function(e){ if(isKeyboardField(e.target)) kbPulseStop(); }, true);
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ kbBlurSnapNote(); kbWinDiag('kb-vv-resize'); });
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', function(){
