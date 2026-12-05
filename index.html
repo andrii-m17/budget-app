@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.507">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.507"><link rel="stylesheet" href="./css/app.css?v=2.32.507"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.508">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.508"><link rel="stylesheet" href="./css/app.css?v=2.32.508"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.507</div>
+  <div class="version-footer">Money Tree · Rev 2.32.508</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.507"></script>
-<script src="./js/util-date.js?v=2.32.507"></script>
-<script src="./js/util-safe.js?v=2.32.507"></script>
-<script src="./js/util-misc.js?v=2.32.507"></script>
-<script src="./js/diag.js?v=2.32.507"></script>
-<script src="./js/shell.js?v=2.32.507"></script>
-<script src="./js/structure.js?v=2.32.507"></script>
-<script src="./js/analytics.js?v=2.32.507"></script>
-<script src="./js/payments.js?v=2.32.507"></script>
-<script src="./js/income.js?v=2.32.507"></script>
-<script src="./js/sheets.js?v=2.32.507"></script>
+<script src="./js/util-format.js?v=2.32.508"></script>
+<script src="./js/util-date.js?v=2.32.508"></script>
+<script src="./js/util-safe.js?v=2.32.508"></script>
+<script src="./js/util-misc.js?v=2.32.508"></script>
+<script src="./js/diag.js?v=2.32.508"></script>
+<script src="./js/shell.js?v=2.32.508"></script>
+<script src="./js/structure.js?v=2.32.508"></script>
+<script src="./js/analytics.js?v=2.32.508"></script>
+<script src="./js/payments.js?v=2.32.508"></script>
+<script src="./js/income.js?v=2.32.508"></script>
+<script src="./js/sheets.js?v=2.32.508"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.507';
+const APP_VERSION = '2.32.508';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -22943,8 +22943,11 @@ function kbKeepShieldOn(){
 }
 function kbKeepEndRest(el){ try{ if(el) el.style.removeProperty('transition'); }catch(e){} }
 // Спокій без переходу: без transition:none CSS-перехід опускання відтворився б після повернення
+// Rev 2.32.508 (KB-RESUME-V2, C): звіт MT-1205-6151 (ОЧ, v2): на виході шторка миттєво опускалась у спокій, через ≈ 300 мс після повернення піднімалась (jumpMax 25 пт за кадр), а ціль keep-lift (закон центрування + збільшення висоти) не збігалась з підйомом v2, тож при дотику iOS зсувала сторінку на 74 пт (pan 74, jump 74). У v2 шторка на виході й поверненні не рухається: підйом, відступ вмісту й ряд кнопок лишаються як з клавіатурою (позиція v2 = L для поля у фокусі), висота не росте (kbKeepGrowApply пропускається), kb-resume-lift не запускається. Дотик → нативний фокус, клавіатура виїздить під поле, iOS нічого не зсуває. Нема клавіатури за 600 мс після дотику — звичайне закриття шторки (kbKeepNoKbCheck). Старий шлях (не v2) без змін. Ризик: у фоні шторка стоїть піднятою над порожнім місцем клавіатури (так задумано).
+function kbKeepV2(st){ try{ return !!(st && kbV2 && kbV2.el === st.drawerEl && document.documentElement.classList.contains('kb-v2')); }catch(e){ return false; } }
 function kbKeepRest(st){
   try{
+    if(kbKeepV2(st)){ st.pendingLift = false; st.visibleAt = 0; return; } // Rev 2.32.508 (KB-RESUME-V2): шторка на місці
     const el = st.drawerEl;
     kbLiftStop();
     el.style.setProperty('transition', 'none');
@@ -23046,7 +23049,7 @@ function kbKeepEnter(info){
       const um = kbKeepUngrown({ fieldCenter: fr.top + fr.height / 2, drawerTop: dTop, growBefore: growBefore });
       const plan = kbKeepCenterPlan({ innerH: innerH, kbH: info.kbH, fieldCenter: um.fieldCenter, drawerTop: um.drawerTop, minTop: minTop });
       kbKeep.plan = { centerTarget: Math.round(plan.centerTarget), liftMore: Math.round(plan.extra), liftClamped: plan.clamped, growBefore: Math.round(growBefore) };
-      kbKeepGrowApply(kbSheetDrawerEl, a, plan);
+      if(!kbKeepV2(kbKeep)) kbKeepGrowApply(kbSheetDrawerEl, a, plan); // Rev 2.32.508 (KB-RESUME-V2): у v2 висота не змінюється
     }
   }catch(e){}
   try{ // закриття шторки без фокусу в полі: жодна подія focusout не прийде, тож стежимо за класом open (без таймерів)
@@ -23077,6 +23080,7 @@ function kbKeepRelease(reason, viaExit){
   kbKeepShieldOff();
   if(st.pendingLift && reason === 'tap-field'){ kbMotionVar('--sheet-lift', String(Math.round(st.lift * 10) / 10)); try{ void st.drawerEl.offsetHeight; }catch(e){} } // KB-RESUME-7: фокус до підйому — повертаємо положення без переходу (transition ще none)
   kbKeepEndRest(st.drawerEl);
+  if(reason === 'tap-field' && kbKeepV2(st)) kbKeepNoKbCheck(st.drawerEl);
   if(reason === 'tap-field'){ // метрики документа на focusin (причина зсуву iOS): чи прокручується документ у стані keep-lift
     kbKeepAcceptUntil = performance.now() + 900;
     try{ if(st.rec){ st.rec.docScrollH = Math.round(document.documentElement.scrollHeight); st.rec.innerH = Math.round(window.innerHeight); st.rec.scrollY = Math.round(window.scrollY || 0); } }catch(e){}
@@ -23095,6 +23099,16 @@ document.addEventListener('visibilitychange', function(){
   try{ const same = viewportOrientationKey(window.innerWidth, window.innerHeight) === kbKeep.orient && kbKeep.drawerEl.isConnected && kbKeep.drawerEl.classList.contains('open'); if(!same) kbKeepRelease('reset'); else kbKeepOnVisible(); }catch(e){ kbKeepRelease('reset'); }
 });
 window.addEventListener('orientationchange', function(){ kbBlurSnap = null; kbKeepShieldOff(); kbKeepRelease('reset'); kbKeepGrowClear(); }); // Rev 2.32.437 (KB-RESUME-6): висоту теж повертаємо
+// Rev 2.32.508 (KB-RESUME-V2): після дотику в v2 без клавіатури за 600 мс — звичайне закриття шторки (поза блоком keep-lift: охоронний тест рахує таймери блока)
+function kbKeepNoKbCheck(drawerEl){
+  setTimeout(function(){
+    try{
+      if(!kbSheetActive || kbSheetDrawerEl !== drawerEl || kbKeep) return;
+      const vv = window.visualViewport; if(!vv || !kbFocusInTextField()) return;
+      if(isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)){ try{ captureDebugGeometry('kb-shot-close', { ms: 600 }); }catch(e){} kbResetOnBackground('return'); }
+    }catch(e){}
+  }, 600);
+}
 // Rev 2.23.14 (6D.183) — kb-frames: покадровий (requestAnimationFrame, БЕЗ
 // читань розмітки) запис [t, vvH, vvOffsetTop, innerH, scrollY] від
 // перехопленого touchend до +700мс (до 60 вимірів) + підсумок countKbBlips()

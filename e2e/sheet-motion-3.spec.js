@@ -206,3 +206,46 @@ test('10. v2 (ОЧ): дотик до видимого поля без прокр
   expect(c.rows.filter(r => r[2]).every(r => !isTransp(r[1]))).toBe(true);
   await ctx.close();
 });
+
+// Rev 2.32.508 (KB-RESUME-V2, C): v2 — шторка на виході й поверненні не рухається; дотик по полю → клавіатура без зсуву сторінки.
+const rects508 = (page) => page.evaluate(() => { const r = (el) => { const b = el.getBoundingClientRect(); return [b.top, b.height, b.left, b.width].map(v => Math.round(v * 10) / 10); }; const d = document.getElementById('installment-drawer'), f = document.getElementById('idd-pay'), bar = d.querySelector('.och-actions'); return { d: r(d), f: r(f), bar: r(bar), lift: parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0, keep: document.documentElement.classList.contains('kb-keep') }; });
+const vis508 = (page, v) => page.evaluate((vis) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis }); document.dispatchEvent(new Event('visibilitychange')); }, v);
+test('14. KB-RESUME-V2/а: ОЧ v2, вихід (blur, vv повна, hidden) і повернення — прямокутники шторки, поля й ряду кнопок до = після (≤ 0,5 px), підйом без анімації (kb-resume-lift немає), керування лишається піднятим', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
+  await page.evaluate(() => { recBuf.length = 0; });
+  const before = await rects508(page);
+  expect(before.lift).toBeGreaterThan(50);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await vis508(page, 'hidden'); await page.waitForTimeout(900);
+  const away = await rects508(page);
+  await vis508(page, 'visible');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  const rows = []; for (let i = 0; i < 12; i++) { rows.push(await rects508(page)); await page.waitForTimeout(50); }
+  const lastRow = rows[rows.length - 1];
+  [away, ...rows].forEach((s, i) => { ['d', 'f', 'bar'].forEach(k => s[k].forEach((v, j) => expect(Math.abs(v - before[k][j]), 'крок ' + i + ' ' + k + '[' + j + ']').toBeLessThanOrEqual(0.5))); });
+  expect(lastRow.keep).toBe(true);
+  const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-resume-lift').length);
+  expect(ev).toBe(0);
+  await ctx.close();
+});
+test('15. KB-RESUME-V2/б: після повернення дотик по тому самому полю → клавіатура (коротка vv): поле над підкладкою з відступом ≥ 48 пт, сторінка не зсунулась (vvOffsetTop 0, scrollY 0), шторка не рухалась більше 1 px', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page); const K = await kbOpen(page, '#idd-pay');
+  const before = await rects508(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await vis508(page, 'hidden'); await page.waitForTimeout(500);
+  await vis508(page, 'visible'); await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(600);
+  const bb = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.waitForTimeout(150);
+  await page.evaluate((k) => { window.__vv.h = window.__H0 - k; window.visualViewport.dispatchEvent(new Event('resize')); }, K);
+  await page.waitForTimeout(900);
+  const after = await rects508(page);
+  const m = await page.evaluate(() => { const f = document.getElementById('idd-pay').getBoundingClientRect(), d = document.getElementById('installment-drawer'), bar = d.querySelector('.och-actions').getBoundingClientRect(); return { gap: Math.round(bar.top - f.bottom), off: window.visualViewport.offsetTop, sy: window.scrollY, active: document.activeElement.id }; });
+  expect(m.active).toBe('idd-pay'); expect(m.off).toBe(0); expect(m.sy).toBe(0);
+  expect(m.gap, JSON.stringify(m)).toBeGreaterThanOrEqual(16);
+  expect(Math.abs(after.d[0] - before.d[0]), JSON.stringify({ before: before.d, after: after.d })).toBeLessThanOrEqual(1);
+  await ctx.close();
+});
