@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.512">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.512"><link rel="stylesheet" href="./css/app.css?v=2.32.512"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.513">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.513"><link rel="stylesheet" href="./css/app.css?v=2.32.513"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.512</div>
+  <div class="version-footer">Money Tree · Rev 2.32.513</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.512"></script>
-<script src="./js/util-date.js?v=2.32.512"></script>
-<script src="./js/util-safe.js?v=2.32.512"></script>
-<script src="./js/util-misc.js?v=2.32.512"></script>
-<script src="./js/diag.js?v=2.32.512"></script>
-<script src="./js/shell.js?v=2.32.512"></script>
-<script src="./js/structure.js?v=2.32.512"></script>
-<script src="./js/analytics.js?v=2.32.512"></script>
-<script src="./js/payments.js?v=2.32.512"></script>
-<script src="./js/income.js?v=2.32.512"></script>
-<script src="./js/sheets.js?v=2.32.512"></script>
+<script src="./js/util-format.js?v=2.32.513"></script>
+<script src="./js/util-date.js?v=2.32.513"></script>
+<script src="./js/util-safe.js?v=2.32.513"></script>
+<script src="./js/util-misc.js?v=2.32.513"></script>
+<script src="./js/diag.js?v=2.32.513"></script>
+<script src="./js/shell.js?v=2.32.513"></script>
+<script src="./js/structure.js?v=2.32.513"></script>
+<script src="./js/analytics.js?v=2.32.513"></script>
+<script src="./js/payments.js?v=2.32.513"></script>
+<script src="./js/income.js?v=2.32.513"></script>
+<script src="./js/sheets.js?v=2.32.513"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.512';
+const APP_VERSION = '2.32.513';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23002,6 +23002,7 @@ function kbKeepDecide(){
   const out = { by: 'none', wouldBy: 'none', kbHSource: null, kbH: 0, kind: null, field: null, lift: 0, blurToHiddenMs: null };
   try{
     const vv = window.visualViewport; if(!vv || !kbSheetActive || !kbSheetDrawerEl) return out;
+    if(kbV2 && kbV2.el === kbSheetDrawerEl) return out; // Rev 2.32.513 (KB-SHEET-SHOT): keep-lift для v2 вимкнено (таббар важливіший)
     const base = getBaseViewportHeight(), orient = viewportOrientationKey(window.innerWidth, window.innerHeight), s = kbBlurSnap, now = performance.now();
     const open = kbKeepEligible(), d = kbSheetDrawerEl, snapOk = !!(s && s.drawerEl === d);
     const lift = kbSheetCurrentLift > 1 ? kbSheetCurrentLift : (snapOk ? s.lift : 0);
@@ -24194,6 +24195,7 @@ function exitKbSheet(removeKbOpen){
   kbKeepGrowClear(); // Rev 2.32.437 (KB-RESUME-6): і без активної шторки збільшену висоту не лишаємо
   if(!kbSheetActive) return;
   if(kbKeep) kbKeepRelease('close', true); // Rev 2.32.435 (KB-RESUME-4): будь-яке опускання шторки (закриття) знімає стан «піднята без клавіатури»
+  const instantExit = typeof kbExitInstant !== 'undefined' && kbExitInstant; kbExitInstant = false; // Rev 2.32.513 (KB-SHEET-SHOT): закриття без руху після повернення з іншого застосунку
   // Rev 2.32.486 (KB-CLOSE-TIME, A): лише запис, рух не змінюється. Мітки часу закриття в мс від focusout (kbLastFocusoutPerf): tTimer — початок exitKbSheet (після таймера focusout), tLift — після kbSetLift, tMeasure — після kbRestMaxHeight + kbMeasureRest, tFlip — після kbFlipScroll/kbCloseScroll, tEnd — кінець, tFrame — перший rAF після цього (окрема подія sheet-close-frame, щоб не додавати примусових перерахунків у кадр). Навіщо: у записі MT-1203-9080 від focusout до sheet-close 58–62 мс; у моку таймер сам дає ≈ 61 мс, а на iPhone невідомо, що з'їдає ці 60 мс: таймер чи робота. -1 = focusout не було за останні 3 с.
   const tmFo = (typeof kbLastFocusoutPerf === 'number') ? kbLastFocusoutPerf : 0, tmNow = function(){ const d = performance.now() - tmFo; return (tmFo > 0 && d >= 0 && d < 3000) ? Math.round(d) : -1; }, tm = { tTimer: tmNow() };
   kbKeepGrowClear(); // Rev 2.32.437 (KB-RESUME-6): закриття шторки повертає звичайну висоту
@@ -24262,7 +24264,7 @@ function exitKbSheet(removeKbOpen){
   kbLiftStop(true);
   // Rev 2.32.484 (KB-CLOSE-FRAME, C): звіт MT-1203-0693 (6 закриттів ОЧ): низ шторки ще до руху стрибав 505 → 588 (+83). Шторку опускав CSS-перехід transform, а clip-path і кнопки — WAAPI (kbFlipScroll): у них різні годинники. CSS-перехід, створений після простою (≈ 40 мс без кадрів), бере за початок час останнього кадру, тож перший кадр уже мав ≈ 43 мс кривої. Пауза з перезапуском переходу (спроба) розсинхронізувала його з WAAPI (S8). Тепер закриття веде той самий kbSetLift(0) (element.animate, клас kb-lift-js вимикає CSS-перехід): усі анімації закриття — WAAPI, стартують із одного кадру. Як було для відкриття.
   let closeLiftAnim = null;
-  if((parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0) >= 0.5 && drawerEl && typeof drawerEl.animate === 'function'){ kbSetLift(0, 0, undefined, drawerEl); closeLiftAnim = kbLiftObj; }
+  if((parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0) >= 0.5 && !instantExit && drawerEl && typeof drawerEl.animate === 'function'){ kbSetLift(0, 0, undefined, drawerEl); closeLiftAnim = kbLiftObj; }
   else kbMotionVar('--sheet-lift', '0');
   kbV2Close(drawerEl, closeLiftAnim); // Rev 2.32.491 (SHEET-MOTION-3): ряд кнопок v2 повертається разом зі шторкою
   // Rev 2.32.465 (KB-MAXH, B): якщо шторка стиснута клавіатурою (hClamp < натуральної N), N застосовується одним кадром на старті закриття, а різниця гаситься в тому ж русі (kbFlipScroll grow: translate + clip-path, діти й липкий ряд). Раніше max-height знімався лише з класом kb-sheet через ≈300 мс, і висота стрибала (499 → 633, верх 357 → 223). Інакше — як було (KB-13).
@@ -24318,6 +24320,7 @@ function exitKbSheet(removeKbOpen){
     }
     drawerEl.addEventListener('transitionend', onEnd);
     if(closeLiftAnim){ try{ closeLiftAnim.addEventListener('finish', function(){ onEnd({ target: drawerEl, propertyName: 'transform' }); }); }catch(e){} } // Rev 2.32.484: CSS-переходу нема — кінець закриття за завершенням WAAPI (стеля 320 мс лишається)
+    if(instantExit) requestAnimationFrame(function(){ onEnd({ target: drawerEl, propertyName: 'transform' }); }); // Rev 2.32.513: без руху — завершення за кадр
     setTimeout(function(){
       if(done) return;
       done = true;
@@ -25013,6 +25016,8 @@ function kbOpenReleaseIfIdle(why){
   }catch(e){ return false; }
 }
 // Rev 2.32.258 (KB-5a): згортання застосунку (свайп додому, інший застосунок) лишало поле «у фокусі» без клавіатури — після повернення дотик у те саме поле клавіатуру не відкривав (фокус уже там), лише другий перехід. Тепер при visibilitychange:hidden і pagehide фокус знімається з поля і конвеєр клавіатури скидається тим самим шляхом, що звичайне закриття (blur → handleKeyboardFieldFocusSettle: лок фону, exitKbSheet, kb-open). Спільна зміна для всіх форм. Ризик: якщо iOS позначає сторінку прихованою під час Face ID/панелі паролів, фокус там теж знімуть — діагностика kb-visibility покаже (KB-3). Альтернатива (лишати фокус) відтворює збій.
+// Rev 2.32.513 (KB-SHEET-SHOT, C): звіт MT-1205-6487 (2.32.513): в ОЧ (v2) після швидкого виходу таббару немає 1,3–2,1 с (tabbarMs 2112/1325, в інших поверненнях до дотику): правило 508 лишає шторку піднятою на hidden, тож kb-open тримається, а в цьому режимі таббар прихований; на «Витратах» (поза шторкою) hidden нічого не знімає, а повернення (visible/window focus, vv повна) приводить усе до спокою за 15–18 мс. Для v2-шторок (ОЧ, картка боргу) йдемо тим самим шляхом: на hidden/pagehide нічого, keep-lift не входимо; на поверненні (kbStaleOnReturn / KB-SHOT) фокус знімається, kb-open і таббар повертаються, шторка миттєво в спокій (kbExitInstant, бо користувач у цей час бачить знімок у перемикачі). Якщо vv на поверненні ще коротка — нічого (клавіатура лишилась). Ціна: підйом шторки на виході більше не утримується (таббар важливіший); keep-lift для v2 більше не викликається, видалення коду — KB-CLEAN. Ризик: миготіння знімка (клавіатура → живий екран без клавіатури) у ОЧ може стати помітнішим, бо шторка на поверненні в спокої.
+let kbExitInstant = false; // Rev 2.32.513 (KB-SHEET-SHOT): наступне закриття шторки без анімації (повернення з іншого застосунку: користувач бачить знімок)
 function kbResetOnBackground(why){
   try{
     if(kbKeep){ if(why === 'hidden') kbKeepBackAgain(); else kbKeepShieldOff(); return; } // Rev 2.32.435 (KB-RESUME-4): шторку вже лишено піднятою (повторні виклики pagehide тощо); Rev 2.32.438 (KB-RESUME-7): hidden знову — знову спокій без переходу
@@ -25025,11 +25030,13 @@ function kbResetOnBackground(why){
       if(kbSheetActive) kbKeepEmit('keep-skip', { eligibleBy: 'none', blurToHiddenMs: info.blurToHiddenMs, kbKind: info.kind, kbHSource: info.kbHSource || (info.wouldBy !== 'none' ? 'invalid' : null), kbHUsed: info.kbH ? Math.round(info.kbH) : null });
       kbBlurSnap = null;
     }
+    if((why === 'hidden' || why === 'pagehide') && kbSheetActive && kbV2 && kbV2.el === kbSheetDrawerEl) return; // Rev 2.32.513 (KB-SHEET-SHOT)
     if(!kbSheetActive && (why === 'hidden' || why === 'pagehide') ) return; // Rev 2.32.504 (KB-LEAVE-2): поле поза шторкою на виході лишається у фокусі (інакше після повернення перший дотик не відкриває клавіатуру); запас — KB-SHOT
     const a = document.activeElement;
     const had = !!(a && a !== document.body && isKeyboardField(a));
     if(!had && !document.body.classList.contains('kb-open')) return;
     kbWinDiag('kb-bg-reset');
+    if(kbSheetActive && kbV2 && kbV2.el === kbSheetDrawerEl && (why === 'return' || why === 'win-focus' || why === 'suspend-gap' || why === 'visible') && !document.hasFocus()) kbExitInstant = true; // Rev 2.32.513 (KB-SHEET-SHOT)
     if(had && typeof a.blur === 'function') a.blur();
     if(kbHideTimeout){ clearTimeout(kbHideTimeout); kbHideTimeout = null; }
     handleKeyboardFieldFocusSettle();
