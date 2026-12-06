@@ -351,3 +351,40 @@ test('22. REVERT-513/б: після цього перший дотик по по
   expect(m.active + ' ' + m.sheet, JSON.stringify(m)).toBe('idd-pay true'); expect(m.sy).toBe(0); expect(m.off).toBe(0);
   await ctx.close();
 });
+// Rev 2.32.520 (KB-SCROLL-ONE, C): дотик по нижньому полю зі спокою — підйом шторки і прокрутка до поля одним рухом (прокрутка стартує разом із підйомом, а не через ≈ 340 мс запасною перевіркою). Форма «вміщується» (scrollHeight = clientHeight у спокої), як на пристрої: на моку ховаємо зайві блоки.
+const fitDrawer520 = (page, drawerSel, fieldSel) => page.evaluate(({ dsel, fsel }) => { const d = document.querySelector(dsel), f = document.querySelector(fsel); const c = Array.from(d.querySelectorAll(':scope > *, :scope > * > *')).reverse(); for (const k of c) { if (d.scrollHeight <= d.clientHeight + 0.5) break; if (k.contains(f) || k.querySelector('.och-actions, .cdd-actions') || k.matches('.och-actions, .cdd-actions, .drawer-head, .drawer-handle, .drawer-grab')) continue; k.style.display = 'none'; } return { sh: d.scrollHeight, ch: d.clientHeight }; }, { dsel: drawerSel, fsel: fieldSel });
+const tapScroll520 = async (page, drawerSel, fieldSel, kbFrac = 0.46) => {
+  await page.evaluate(() => { recBuf.length = 0; });
+  const bb = await page.locator(fieldSel).boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await page.waitForTimeout(100);
+  const K = await page.evaluate((fr) => Math.round(window.__H0 * fr), kbFrac);
+  await page.evaluate((k) => { window.__vv.h = window.__H0 - k; window.visualViewport.dispatchEvent(new Event('resize')); }, K);
+  await page.waitForTimeout(1200);
+  return page.evaluate((dsel) => ({ vv: recBuf.filter(e => e.type === 'kb-vv-resize').map(e => e.t), fs: recBuf.filter(e => e.type === 'field-scroll').map(e => [e.t, e.delta]), st: Math.round(document.querySelector(dsel).scrollTop) }), drawerSel);
+};
+for (const [name, openF, dsel, fsel] of [['ОЧ idd-pay', async (page) => { await openInst(page); }, '#installment-drawer', '#idd-pay'], ['картка cdd-limit', async (page) => { await KINDS.card.open(page); }, '#card-debt-drawer', '#cdd-limit']]) {
+  test('23. KB-SCROLL-ONE: ' + name + ' зі спокою — field-scroll стартує разом з підйомом (≤ 60 мс від kb-vv-resize), одна прокрутка, кінцевий scrollTop = її дельта', async ({ browser }) => {
+    test.setTimeout(90000);
+    const { ctx, page } = await boot(browser, true); await openF(page);
+    const fit = await fitDrawer520(page, dsel, fsel);
+    expect(fit.sh, JSON.stringify(fit)).toBeLessThanOrEqual(fit.ch + 1);
+    const bb0 = await page.locator(fsel).boundingBox(); expect(bb0.y).toBeLessThan(800);
+    const r = await tapScroll520(page, dsel, fsel, dsel === '#card-debt-drawer' ? 0.6 : 0.46);
+    // ОЧ: прокрутка обов'язкова й одна; картка на моку (форма коротка) може не потребувати прокрутки зовсім — тоді перевіряємо лише, що пізньої другої прокрутки немає
+    if (dsel === '#installment-drawer') { expect(r.fs.length, JSON.stringify(r)).toBe(1); }
+    else { expect(r.fs.length, JSON.stringify(r)).toBeLessThanOrEqual(1); }
+    r.fs.forEach(f => expect(f[0] - r.vv[r.vv.length - 1], JSON.stringify(r)).toBeLessThanOrEqual(60));
+    if (r.fs.length) expect(Math.abs(r.st - r.fs[0][1]), JSON.stringify(r)).toBeLessThanOrEqual(2);
+    await ctx.close();
+  });
+}
+test('24. KB-SCROLL-ONE (контроль): поле над клавіатурою без потреби в прокрутці — лише підйом, field-scroll немає', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  await fitDrawer520(page, '#installment-drawer', '#idd-initial');
+  await page.evaluate(() => { const d = document.getElementById('installment-drawer'); Array.from(d.querySelectorAll('.ff')).forEach(f => { if (!f.contains(document.getElementById('idd-initial'))) f.style.display = 'none'; }); });
+  const r = await tapScroll520(page, '#installment-drawer', '#idd-initial');
+  expect(r.fs.length, JSON.stringify(r)).toBe(0);
+  await ctx.close();
+});
+

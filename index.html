@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.519">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.519"><link rel="stylesheet" href="./css/app.css?v=2.32.519"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.520">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.520"><link rel="stylesheet" href="./css/app.css?v=2.32.520"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.519</div>
+  <div class="version-footer">Money Tree · Rev 2.32.520</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.519"></script>
-<script src="./js/util-date.js?v=2.32.519"></script>
-<script src="./js/util-safe.js?v=2.32.519"></script>
-<script src="./js/util-misc.js?v=2.32.519"></script>
-<script src="./js/diag.js?v=2.32.519"></script>
-<script src="./js/shell.js?v=2.32.519"></script>
-<script src="./js/structure.js?v=2.32.519"></script>
-<script src="./js/analytics.js?v=2.32.519"></script>
-<script src="./js/payments.js?v=2.32.519"></script>
-<script src="./js/income.js?v=2.32.519"></script>
-<script src="./js/sheets.js?v=2.32.519"></script>
+<script src="./js/util-format.js?v=2.32.520"></script>
+<script src="./js/util-date.js?v=2.32.520"></script>
+<script src="./js/util-safe.js?v=2.32.520"></script>
+<script src="./js/util-misc.js?v=2.32.520"></script>
+<script src="./js/diag.js?v=2.32.520"></script>
+<script src="./js/shell.js?v=2.32.520"></script>
+<script src="./js/structure.js?v=2.32.520"></script>
+<script src="./js/analytics.js?v=2.32.520"></script>
+<script src="./js/payments.js?v=2.32.520"></script>
+<script src="./js/income.js?v=2.32.520"></script>
+<script src="./js/sheets.js?v=2.32.520"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.519';
+const APP_VERSION = '2.32.520';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -23793,6 +23793,8 @@ function kbV2Sync(){
     s.anim = kbV2MoveBar(s.el, s.hid, null);
     if(!s.bgShown){ s.bgShown = true; if(s.bg){ try{ s.bg.cancel(); }catch(e){} } s.bg = kbV2BgAnim(kbV2BarOf(s.el), false, null); } // підкладка з'являється разом з першим рухом сесії
     s.m = null; s.tgt = null; // розкладка змінилась — зсув для закриття міряє наступний план
+    // Rev 2.32.520 (KB-SCROLL-ONE, C): звіт MT-1206-5104 (2.32.520, ОЧ): дотик по нижньому полю зі спокою давав два рухи — підйом 129 пт і через 438–453 мс окрему прокрутку до поля 146 пт (стрибок). Причина (відтворено на моку з формою, що вміщується): на дотику sheetFitScroll ставить .sheet-noscroll (overflow-y:hidden) за scrollHeight БЕЗ відступу v2 (--kb-v2-pad ще 0 → «вміст не вищий за шторку»), kbScrollParentOf у kbStartFieldScroll на старті підйому знаходить шторку з overflow hidden → null → прокрутки нема; лише запасна перевірка kbEnsureFieldVisible через 340 мс після старту бачить уже перераховане overflow:auto і прокручує окремим рухом. Тепер після запису відступу (він збільшує scrollHeight на hid) перераховуємо sheet-noscroll у тому ж кадрі, до kbStartFieldScroll: прокрутка стартує разом з підйомом (та сама крива й тривалість), запасна перевірка знаходить 0. Ризик: одне читання scrollHeight у кадрі старту (розкладка вже примусово перераховується читанням у kbStartFieldScroll).
+    try{ sheetFitScroll(s.el); }catch(e){}
   }catch(e){}
 }
 // Rev 2.32.492 (KB-V2-ZERO, C): звіт MT-1203-1673: у v2 на старті закриття kbV2Close писав --kb-v2-bar і двічі читав розкладку (tLift 19–25 мс проти 2–6 у 490), тож шторка рушала на 2–3 кадри пізніше за клавіатуру. Тепер зсув m, на який ряд кнопок зміститься, коли знімуться липкий зсув і відступ (прокрутка 0, клавіатури нема), міряється заздалегідь у kbPlanBuild (kbV2Probe: одна синхронна мить, без малювання), а закриття лише стартує WAAPI transform 0 → m (fill forwards); змінні знімає finishExit (kbV2Leave) в одному кадрі зі скасуванням анімації, тож кадр кінця = спокій. Якщо плану нема (застарів), запасний шлях із читанням розкладки (kbV2MoveBar).
