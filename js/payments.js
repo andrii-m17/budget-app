@@ -35,12 +35,11 @@ function installmentPaidFull(linked, expected){
   const tol = Math.max(2, expected * 0.01);
   return { paid: l >= expected - tol, more: l > expected + tol };
 }
-// Rev 2.32.152 (OCH-DUE, рішення чату): ЄДИНЕ визначення «дата платежу минула» для рядка ОЧ («!») і для «Найближчі платежі» («N без позначки»): попередній (чи старший) місяць — завжди; поточний — сьогодні пізніше за дату платежу + 1 день (пільговий день: у dueDate+1 ще «скоро»). Раніше «Найближчі» вважали минулою вже дату < сьогодні (на день раніше за «!»).
+// Rev 2.32.152 (OCH-DUE, рішення чату; Rev 2.32.524: пільговий день і через межу місяця, див. нижче): ЄДИНЕ визначення «дата платежу минула» для рядка ОЧ («!») і для «Найближчі платежі» («N без позначки»): попередній (чи старший) місяць — завжди; поточний — сьогодні пізніше за дату платежу + 1 день (пільговий день: у dueDate+1 ще «скоро»). Раніше «Найближчі» вважали минулою вже дату < сьогодні (на день раніше за «!»).
+// Rev 2.32.524 (PAY-PREV, рішення власника 06.12): пільговий день діє й через межу місяця. Раніше попередній місяць був «минулим завжди», тож платіж 30/31 числа ставав «!» уже 1-го (а на екрані «Платежі» 1-го взагалі зникав). Тепер одне правило для будь-якої дати: минула, коли сьогодні пізніше за дату + 1 день. Для старших місяців результат той самий (дата + 1 завжди в минулому). Ризик: 1-го числа рядок «Обліку» для платежу 30/31 числа показує «скоро», а не «!» (як пільговий день усередині місяця).
 function installmentDuePassed(month, dueDate, today){
   if(!month || !dueDate || !today) return false;
-  const cur = today.slice(0, 7);
-  if(month < cur) return true;
-  if(month > cur) return false;
+  if(month > today.slice(0, 7)) return false;
   return today > ppAddDays(dueDate, 1);
 }
 // p: { linked, expected, dueDay, month, firstMonth?, today, days }. kind: 'paid' | 'partial' | 'soon' | 'overdue' | 'none'. Майбутній місяць і місяць до firstMonth → 'none'; старіший за попередній — лише 'paid'/'partial' (Rev 2.32.154).
@@ -231,12 +230,14 @@ function upcomingPayments(opts){
   const m0 = today.slice(0, 7), m1 = ppNextMonth(m0);
   // Rev 2.32.419 (DS-PAYLIST Rev 2): opts.month — вибраний у застосунку місяць. За замовчуванням (немає або не раніший за поточний) місяці [поточний, наступний], як було. Якщо вибрано МИНУЛИЙ місяць, до них додається він (ліворуч): невнесені платежі того місяця потрапляють у «Чекає внесення» (unconfirmed); решта логіки списку без змін. Ризик: «ОЧ без дати» (noDay) рахується лише за поточним місяцем, тож вибраний минулий не впливає на нього.
   const selMonth = (o.month && /^\d{4}-\d{2}$/.test(o.month) && o.month < m0) ? o.month : null;
-  const monthsList = selMonth ? [selMonth, m0, m1] : [m0, m1];
+  // Rev 2.32.524 (PAY-PREV, рішення власника 06.12, змінює DS-PAYLIST п. 2): ПОПЕРЕДНІЙ місяць береться завжди — його невнесені платежі лишаються в «Чекає внесення» після 1-го числа, а не зникають, доки користувач не перейде на той місяць. Вибраний старший місяць (Rev 2.32.419) додається до нього, без дублів. Позаминулі без вибору не показуються (це «Облік»). Ризик: платіж за минулий місяць, внесений датою поточного, рахується поточному, тож минулий виглядатиме невнесеним; у даних власника червень–листопад таких випадків немає (Крок 0), «Внести» ставить дату платежу.
+  const mPrev = ppPrevMonth(m0);
+  const monthsList = [selMonth, mPrev, m0, m1].filter(function(m, i, a){ return m && a.indexOf(m) === i; }).sort();
   const windowEnd = ppAddDays(today, horizon - 1), laterEnd = ppClampDate(m1, 31);
-  const result = { items: [], later: [], unconfirmed: [], undatedCards: { count: 0, total: 0 }, undatedList: [], noDay: [], load: { total: 0, count: 0, estimated: false, unknown: 0 } };
+  const result = { selMonth: selMonth, items: [], later: [], unconfirmed: [], undatedCards: { count: 0, total: 0 }, undatedList: [], noDay: [], load: { total: 0, count: 0, estimated: false, unknown: 0 } };
   const place = function(item){
     const past = item.kind === 'installment' ? installmentDuePassed(item.month, item.date, today) : item.date < today; // Rev 2.32.152: для ОЧ спільне з рядком визначення (пільга +1 день); картки без змін
-    if(past){ if(item.month === m0 || (selMonth && item.month === selMonth)) result.unconfirmed.push(item); return; } // Rev 2.32.419: + вибраний минулий місяць
+    if(past){ if(item.month >= mPrev || (selMonth && item.month === selMonth)) result.unconfirmed.push(item); return; } // Rev 2.32.419: + вибраний минулий місяць; Rev 2.32.524: + попередній завжди
     if(item.kind === 'installment' && item.date < today) item = Object.assign({}, item, { overdue: true }); // Rev 2.32.396 (FIX-PAY): пільговий день (dueDate+1) лишається зі СПРАВЖНЬОЮ датою й позначкою «прострочено» (раніше переносився на сьогодні: «18-те» замість «до 17 лис» в «Обліку»). Смуга днів його не малює (дата поза вікном), «Наступний» і екран «Платежі» показують «Прострочено».
     if(item.date <= windowEnd) result.items.push(item);
     else if(item.date <= laterEnd) result.later.push(item);
@@ -254,7 +255,7 @@ function upcomingPayments(opts){
       const chainSpec = { initial: inst.initialAmount, firstMonth: inst.firstMonth || null, std: installmentStandardPayment(inst), termMonths: inst.termMonths, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), linked: expenses.reduce(function(a, e){ if(e.linkedInstallment === inst.name){ const k = String(e.date).slice(0, 7); a[k] = (a[k] || 0) + (Number(e.amount) || 0); } return a; }, {}) };
       const chainBefore = installmentChainCalc(chainSpec, month).before;
       if(chainBefore === 0) return; // завершена: ні в «Потребує уваги», ні в «Найближчі», ні в «Пізніше»
-      if(firstVisibleMonth === null && month !== selMonth) firstVisibleMonth = month; // Rev 2.32.419: вибраний минулий місяць не зсуває «перший видимий» (noDay лише за поточним)
+      if(firstVisibleMonth === null && month >= m0) firstVisibleMonth = month; // Rev 2.32.419: вибраний минулий місяць не зсуває «перший видимий» (noDay лише за поточним); Rev 2.32.524: попередній теж
       if(!inst.dueDay) return;
       const rec = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month === month && d.monthlyPayment != null; })[0];
       // Rev 2.32.151 (OCH-STATE): «сплачено» = сума прив'язаних витрат ≥ очікуваного (допуск max(2 ₴, 1%)), а не будь-яка витрата; часткові лишаються в списку (сума й оцінка без змін)
@@ -531,7 +532,7 @@ function payRelative(date, today){
   if(n === 1) return 'Завтра';
   return 'Через ' + n + ' ' + pluralUa(n, ['день', 'дні', 'днів']);
 }
-// ===== Rev 2.32.418 (DS-PAYLIST Rev 1): екран «Платежі» — підсумок, «Чекає внесення», групи за днями, «Пізніше» по місяцях. Лише вигляд: склад і суми списку дає upcomingPayments без змін; внесення (форма) — наявна підстановка payInstallmentPrefill (зміни — Rev 2). Ризики: тиждень — Пн–Нд за київським «сьогодні»; платіж пільгового дня (дата вчора, не «Чекає внесення» за installmentDuePassed) лишається в групах днів із заголовком «Вчора» і в плитці «Цей тиждень»; усі суми цілі гривні (Math.round на рядок), тож плитки сходяться зі списком; невнесені платежі минулого місяця на екрані не показуються (upcomingPayments бере поточний і наступний місяць; вибраний у застосунку місяць екран зараз не знає — див. DS-PAYLIST Rev 2). =====
+// ===== Rev 2.32.418 (DS-PAYLIST Rev 1): екран «Платежі» — підсумок, «Чекає внесення», групи за днями, «Пізніше» по місяцях. Лише вигляд: склад і суми списку дає upcomingPayments без змін; внесення (форма) — наявна підстановка payInstallmentPrefill (зміни — Rev 2). Ризики: тиждень — Пн–Нд за київським «сьогодні»; платіж пільгового дня (дата вчора, не «Чекає внесення» за installmentDuePassed) лишається в групах днів із заголовком «Вчора» і в плитці «Цей тиждень»; усі суми цілі гривні (Math.round на рядок), тож плитки сходяться зі списком; невнесені платежі минулого місяця на екрані не показуються (upcomingPayments бере поточний і наступний місяць; вибраний у застосунку місяць екран зараз не знає — див. DS-PAYLIST Rev 2). Rev 2.32.524 (PAY-PREV): попередній місяць тепер береться завжди, рядок не поточного місяця — «За <місяць> · сума». =====
 const PAY_MONTHS_NOM = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
 function payWeekEnd(today){ const wd = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))).getUTCDay(); return ppAddDays(today, wd === 0 ? 0 : 7 - wd); } // неділя поточного тижня (Пн = початок)
 function payMonthLast(today){ return ppClampDate(today.slice(0, 7), 31); }
@@ -580,7 +581,12 @@ function payTilesModel(r, today){
 }
 // Модель екрана (без DOM). r — результат upcomingPayments (horizon 14).
 function paymentsScreenModel(r, today){
-  const wait = r.unconfirmed.map(function(x){ const row = payRowModel(x, today); row.text = 'Платіж ' + payDateShort(x.date) + ' · ' + row.amountText; row.action = 'Внести'; return row; }); // Rev 2.32.420 (DS-PAYLIST Rev 3): один рядок «Платіж дата · сума», кнопка «Внести» (для картки — наявна шторка «Позначити сплаченим»)
+  const curM = today.slice(0, 7), monLow = function(k){ return PAY_MONTHS_NOM[+k.slice(5, 7) - 1].toLowerCase(); };
+  // Rev 2.32.524 (PAY-PREV): платіж НЕ поточного місяця — «За <місяць> · сума» (без дати: «Платіж 10 лис · за листопад · сума» на 390 пт обрізався до «за листоп…» і ховав суму; місяць важливіший за день), щоб «Платіж 4 гру» не читався як платіж вибраного місяця; поточний — як було.
+  const wait = r.unconfirmed.map(function(x){ const row = payRowModel(x, today); row.text = (x.month && x.month !== curM ? 'За ' + monLow(x.month) : 'Платіж ' + payDateShort(x.date)) + ' · ' + row.amountText; row.action = 'Внести'; return row; }); // Rev 2.32.420 (DS-PAYLIST Rev 3): один рядок «Платіж дата · сума», кнопка «Внести» (для картки — наявна шторка «Позначити сплаченим»)
+  // Rev 2.32.524 (PAY-PREV): вибрано минулий місяць — підпис «Невнесені за <місяць>: немає | N · сума»; без вибору підпису немає.
+  let selCaption = null;
+  if(r.selMonth){ const sel = r.unconfirmed.filter(function(x){ return x.month === r.selMonth; }); selCaption = 'Невнесені за ' + monLow(r.selMonth) + ': ' + (sel.length ? sel.length + ' · ' + paySumText(paySum(sel.map(function(x){ return payRowModel(x, today); }))) : 'немає'); }
   const days = payDayGroups(r.items, today), winSum = paySum(r.items.map(function(x){ return payRowModel(x, today); }));
   const win = r.items.length ? { title: 'Найближчі 14 днів', count: r.items.length, countText: r.items.length + ' ' + payPlural(r.items.length), sumText: paySumText(winSum), days: days } : null;
   const months = [], byM = {};
@@ -589,7 +595,7 @@ function paymentsScreenModel(r, today){
   const undated = r.undatedList.map(function(x){ const row = payRowModel(x, today); row.amountText = payFmt(x.amount); row.amountPlain = payFmt(x.amount); row.approx = false; return row; });
   const empty = !wait.length && !win && !later.length && !undated.length;
   const noday = r.noDay.map(function(name){ return { kind: 'installment', name: name, month: today.slice(0, 7), date: null, amount: null, estimated: false, amountText: '', amountPlain: '', approx: false, sub: 'Без дня платежу', go: 'installments', day: null, mon: null }; });
-  return { tiles: payTilesModel(r, today), wait: wait, waitTitle: 'Чекає внесення · ' + wait.length + ' · ' + payTilesModel(r, today)[0].sumText, waitCaption: 'Ці платежі ще не внесено у витрати. «Внести» відкриває готову витрату з прив\'язкою до ОЧ.', window: win, later: later, undated: undated, undatedCaption: 'Це мінімальні платежі з «Обліку». Додайте день платежу в картці, і вона з\'явиться в календарі.', noday: noday, nodayCaption: 'Додайте день платежу в ОЧ («Облік» → ОЧ), і платіж з\'явиться в календарі.', empty: empty, caption: 'Суми з «≈» очікувані за попередніми місяцями.' };
+  return { selCaption: selCaption, tiles: payTilesModel(r, today), wait: wait, waitTitle: 'Чекає внесення · ' + wait.length + ' · ' + payTilesModel(r, today)[0].sumText, waitCaption: 'Ці платежі ще не внесено у витрати. «Внести» відкриває готову витрату з прив\'язкою до ОЧ.', window: win, later: later, undated: undated, undatedCaption: 'Це мінімальні платежі з «Обліку». Додайте день платежу в картці, і вона з\'явиться в календарі.', noday: noday, nodayCaption: 'Додайте день платежу в ОЧ («Облік» → ОЧ), і платіж з\'явиться в календарі.', empty: empty, caption: 'Суми з «≈» очікувані за попередніми місяцями.' };
 }
 // Дії для рядка: ОЧ — «Внести платіж»; картка — «Позначити сплаченим» (витрата не створюється).
 function payActionModel(item){
@@ -670,6 +676,7 @@ function renderPaymentsScreen(){
   body.textContent = '';
   if(m.empty){ body.appendChild(payEl('div', 'mono-note', 'Найближчих платежів немає')); body.appendChild(payEl('div', 'struct-caption', m.caption)); }
   else body.appendChild(payTilesEl(m.tiles));
+  if(m.selCaption) body.appendChild(payEl('div', 'struct-caption pl-selcap', m.selCaption)); // Rev 2.32.524 (PAY-PREV): над «Чекає внесення» (або на її місці)
   if(m.wait.length) body.appendChild(payWaitEl(m.wait, m.waitTitle, m.waitCaption));
   if(m.window){
     body.appendChild(payEl('div', 'struct-group-label pl-winlabel', m.window.title + ' · ' + m.window.countText + ' · ' + m.window.sumText));

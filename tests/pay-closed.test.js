@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = v => JSON.parse(JSON.stringify(v));
-const BASE_NAMES = ['upcomingPayments', 'findAccountMonthDebt', 'ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppClampDate', 'expectedPaymentForCard', 'installmentChainCalc', 'installmentDuePassed', 'installmentStartMonth',
+const BASE_NAMES = ['upcomingPayments', 'findAccountMonthDebt', 'ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'expectedPaymentForCard', 'installmentChainCalc', 'installmentDuePassed', 'installmentStartMonth',
   'installmentPayAmount', 'installmentExpectedPayment', 'installmentPaidFull', 'isHiddenForMonth', 'hiddenEntryFor', 'hiddenEntryKey', 'hideKey', 'hideKeyLegacy', 'hideKeyForAccount', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind'];
 function sandbox(globals){
   let miss = [];
@@ -39,12 +39,12 @@ test('закрита ОЧ (залишок на початок місяця 0, о
 });
 test('прихована ОЧ не показується: ключ за #id, за назвою (старий) і за #id зі старим id (accountName)', () => {
   const open = { expenses: [], debtsByMonth: [] }; // без завершення: показалась би, якби не приховування
-  assert.deepEqual(counts(run(Object.assign({ hidden: {} }, open)).r).slice(0, 2).join(), '1,1', 'контроль: без приховування показується');
+  assert.deepEqual(counts(run(Object.assign({ hidden: {} }, open)).r).slice(0, 2).join(), '2,1', 'контроль: без приховування показується (Rev 2.32.524 PAY-PREV: + невнесений вересень, попередній місяць)');
   [{ 'installment:#cid1': { month: '2026-09', accountName: 'Тест-ОЧ' } }, { 'installment:Тест-ОЧ': { month: '2026-09' } }, { 'installment:#old-id': { month: '2026-09', accountName: 'Тест-ОЧ' } }].forEach((h, i) => {
     assert.deepEqual(counts(run(Object.assign({ hidden: h }, open)).r), [0, 0, 0], 'варіант ' + i);
   });
   assert.equal(counts(run({ hidden: { 'installment:#cid1': { month: '2026-09', accountName: 'Тест-ОЧ', deletedAt: '2026-10-01T00:00:00Z' } }, expenses: [], debtsByMonth: [] }).r)[1], 1, 'повернута (deletedAt) показується');
-  assert.deepEqual(counts(run({ hidden: { 'installment:#cid1': { month: '2026-11', accountName: 'Тест-ОЧ' } }, expenses: [], debtsByMonth: [] }).r), [1, 0, 0], 'прихована з наступного місяця: жовтень у «Потребує уваги», листопад прихований');
+  assert.deepEqual(counts(run({ hidden: { 'installment:#cid1': { month: '2026-11', accountName: 'Тест-ОЧ' } }, expenses: [], debtsByMonth: [] }).r), [2, 0, 0], 'прихована з наступного місяця: вересень (Rev 2.32.524: попередній) і жовтень у «Потребує уваги», листопад прихований');
 });
 test('ОЧ з триваючим графіком показується як зараз: останній платіж у наступному місяці; частково погашена; без боргів і витрат', () => {
   // платежі до вересня включно: залишок на початок жовтня 100 (600 мінус п'ять платежів по 100) → у жовтні ще платіж; після нього листопад закритий
@@ -59,7 +59,7 @@ test('ОЧ з триваючим графіком показується як з
   assert.deepEqual(counts(part.r), [1, 1, 0], 'частково погашена: жовтень лишається в «Потребує уваги», листопад у «Найближчих»');
   // без боргів і витрат: ланцюжок від початкової суми, нуль не вигадується
   const empty = run({ debtsByMonth: [], expenses: [] });
-  assert.deepEqual(counts(empty.r), [1, 1, 0], 'без записів ОЧ показується як зараз');
+  assert.deepEqual(counts(empty.r), [2, 1, 0], 'без записів ОЧ показується як зараз (Rev 2.32.524: + невнесений вересень, попередній місяць)');
 });
 test('джерело: upcomingPayments не читає hiddenFrom напряму; computeUpcomingNow передає спільний читач; завершеність із ланцюжка, не з balance останнього запису', () => {
   const u0 = SRC.indexOf('function upcomingPayments('); const up = SRC.slice(u0, SRC.indexOf('\nfunction ', u0 + 10)); // Rev 2.32.346 (STRUCT-3a): kyivTodayISO у js/util-date.js — тіло до наступної функції
