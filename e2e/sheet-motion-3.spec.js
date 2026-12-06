@@ -388,3 +388,30 @@ test('24. KB-SCROLL-ONE (контроль): поле над клавіатуро
   await ctx.close();
 });
 
+// Rev 2.32.522 (KB-KIND-SCROLL, C): відео власника 06.12 (ОЧ, v2): клавіатура відкрита в текстовому полі «Назва», дотик до числового «Платіж/міс» (тип клавіатури змінюється) — прокрутка до поля стартувала лише через ≈ 340 мс запасною перевіркою kbEnsureFieldVisible (перший видимий крок 32 % шляху = ривок). Тепер прокрутка стартує одразу на фокусі, як для поля того самого типу.
+test('25. KB-KIND-SCROLL: ОЧ v2, клавіатура в текстовому полі, дотик до числового «Платіж/міс» під підкладкою — рух поля стартує ≤ 60 мс від фокуса, одна прокрутка, плавно, низ поля ≤ верх підкладки − 48', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  await page.evaluate(() => { iddToggleFold('idd-cond-btn'); }); await page.waitForTimeout(600);
+  await kbOpen(page, '#iddfielda1');
+  expect(await page.evaluate(() => document.activeElement.id)).toBe('iddfielda1');
+  await page.evaluate(() => { const dr = document.getElementById('installment-drawer'), f = document.getElementById('idd-pay').closest('.ff'), bar = dr.querySelector('.och-actions'); const bk = bar.getBoundingClientRect().top - 8, r = f.getBoundingClientRect(); dr.scrollTop += (r.top + r.height * 0.3) - bk; });
+  await page.waitForTimeout(400);
+  const pos = await page.evaluate(() => { const r = document.getElementById('idd-pay').closest('.ff').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 6 }; });
+  await page.evaluate(() => { recBuf.length = 0; const el = document.getElementById('idd-pay'); window.__k = { rows: [], stop: false, focusT: null }; el.addEventListener('focus', () => { window.__k.focusT = performance.now(); }, true); (function tick() { if (window.__k.stop) return; window.__k.rows.push([performance.now(), el.getBoundingClientRect().bottom]); requestAnimationFrame(tick); })(); });
+  await page.touchscreen.tap(pos.x, pos.y);
+  await page.waitForTimeout(1000);
+  const res = await page.evaluate(() => { window.__k.stop = true; const dr = document.getElementById('installment-drawer'), f = document.getElementById('idd-pay').closest('.ff').getBoundingClientRect(), bar = dr.querySelector('.och-actions').getBoundingClientRect(); return { k: window.__k, fs: recBuf.filter(e => e.type === 'field-scroll').length, fb: f.bottom, bk: bar.top - 8, atEnd: dr.scrollTop >= dr.scrollHeight - dr.clientHeight - 1, active: document.activeElement.id }; });
+  expect(res.active).toBe('idd-pay');
+  expect(res.k.focusT).not.toBeNull();
+  const rows = res.k.rows, b0 = rows[0][1];
+  const firstMove = rows.find(r => Math.abs(r[1] - b0) > 0.5);
+  const info = JSON.stringify({ fs: res.fs, fb: res.fb, bk: res.bk, firstMoveAfterFocus: firstMove ? Math.round(firstMove[0] - res.k.focusT) : null });
+  expect(firstMove, info).toBeTruthy();
+  expect(firstMove[0] - res.k.focusT, info).toBeLessThanOrEqual(60);
+  expect(res.fs, info).toBe(1);
+  expect(res.fb <= res.bk - 48 + 0.5 || (res.atEnd && res.fb <= res.bk), info).toBe(true);
+  const total = Math.abs(rows[0][1] - rows[rows.length - 1][1]); let maxStep = 0; for (let i = 1; i < rows.length; i++) maxStep = Math.max(maxStep, Math.abs(rows[i][1] - rows[i - 1][1]));
+  if (total > 20) expect(maxStep, info).toBeLessThanOrEqual(total * 0.4);
+  await ctx.close();
+});
