@@ -389,7 +389,7 @@ test('24. KB-SCROLL-ONE (контроль): поле над клавіатуро
 });
 
 // Rev 2.32.523 (KB-KIND-SCROLL, C): відео власника 06.12 (ОЧ, v2): клавіатура відкрита в текстовому полі «Назва», дотик до числового «Платіж/міс» (тип клавіатури змінюється) — прокрутка до поля стартувала лише через ≈ 340 мс запасною перевіркою kbEnsureFieldVisible (перший видимий крок 32 % шляху = ривок). Тепер прокрутка стартує одразу на фокусі, як для поля того самого типу.
-test('25. KB-KIND-SCROLL: ОЧ v2, клавіатура в текстовому полі, дотик до числового «Платіж/міс» під підкладкою — рух поля стартує ≤ 60 мс від фокуса, одна прокрутка, плавно, низ поля ≤ верх підкладки − 48', async ({ browser }) => {
+test('25. KB-KIND-SCROLL: ОЧ v2, клавіатура в текстовому полі, дотик до числового «Платіж/міс» під підкладкою — рух поля стартує ≤ 60 мс від фокуса, одна прокрутка, плавно, низ поля ≤ верх підкладки − 48 (або кінець прокрутки)', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser, true); await openInst(page);
   await page.evaluate(() => { iddToggleFold('idd-cond-btn'); }); await page.waitForTimeout(600);
@@ -412,6 +412,28 @@ test('25. KB-KIND-SCROLL: ОЧ v2, клавіатура в текстовому 
   expect(res.fs, info).toBe(1);
   expect(res.fb <= res.bk - 48 + 0.5 || (res.atEnd && res.fb <= res.bk), info).toBe(true);
   const total = Math.abs(rows[0][1] - rows[rows.length - 1][1]); let maxStep = 0; for (let i = 1; i < rows.length; i++) maxStep = Math.max(maxStep, Math.abs(rows[i][1] - rows[i - 1][1]));
+  if (total > 20) expect(maxStep, info).toBeLessThanOrEqual(total * 0.4);
+  await ctx.close();
+});
+// Rev 2.32.525 (KB-TAP-FRAME, C): відео власника 06.12 (ОЧ, v2, 2.32.523): дотик «Платіж/міс» → «Залишок за банком» (тип той самий) — перший видимий кадр прокрутки вже на 71 % шляху (34 з 48 пт), далі хвіст 6, 3, 2, 1 пт: годинник анімації пішов від створення у focusin, а перший кадр після фокуса iOS показала на ≈ 70 мс пізніше. Тепер прокрутка до поля при дотику створюється в першому кадрі після фокуса (rAF), а не синхронно в обробнику фокуса. Chromium затримки показу не відтворює, тому тест перевіряє саме момент створення.
+test('26. KB-TAP-FRAME: ОЧ v2, дотик із «Платіж/міс» на «Залишок за банком» — прокрутка до поля не створюється синхронно у фокусі, а стартує в наступному кадрі; одна прокрутка, плавно, низ поля ≤ верх підкладки − 48 (або кінець прокрутки)', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page);
+  await page.evaluate(() => { iddToggleFold('idd-cond-btn'); }); await page.waitForTimeout(600);
+  await kbOpen(page, '#idd-pay');
+  await page.evaluate(() => { const dr = document.getElementById('installment-drawer'), f = document.getElementById('idd-balance').closest('.ff'), bar = dr.querySelector('.och-actions'); const bk = bar.getBoundingClientRect().top - 8, r = f.getBoundingClientRect(); dr.scrollTop += r.bottom - (bk - 10); });
+  await page.waitForTimeout(400);
+  const pos = await page.evaluate(() => { const r = document.getElementById('idd-balance').closest('.ff').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 10 }; });
+  await page.evaluate(() => { recBuf.length = 0; const el = document.getElementById('idd-balance'); window.__k = { rows: [], stop: false, syncFs: null }; window.addEventListener('focusin', (e) => { if (e.target === el) window.__k.syncFs = recBuf.filter(x => x.type === 'field-scroll').length; }); (function tick() { if (window.__k.stop) return; window.__k.rows.push(el.getBoundingClientRect().bottom); requestAnimationFrame(tick); })(); });
+  await page.touchscreen.tap(pos.x, pos.y);
+  await page.waitForTimeout(1000);
+  const res = await page.evaluate(() => { window.__k.stop = true; const dr = document.getElementById('installment-drawer'), f = document.getElementById('idd-balance').closest('.ff').getBoundingClientRect(), bar = dr.querySelector('.och-actions').getBoundingClientRect(); return { k: window.__k, fs: recBuf.filter(e => e.type === 'field-scroll').length, fb: f.bottom, bk: bar.top - 8, atEnd: dr.scrollTop >= dr.scrollHeight - dr.clientHeight - 1, active: document.activeElement.id }; });
+  const info = JSON.stringify({ syncFs: res.k.syncFs, fs: res.fs, fb: res.fb, bk: res.bk, atEnd: res.atEnd });
+  expect(res.active).toBe('idd-balance');
+  expect(res.k.syncFs, info).toBe(0);
+  expect(res.fs, info).toBe(1);
+  expect(res.fb <= res.bk - 48 + 0.5 || (res.atEnd && res.fb <= res.bk), info).toBe(true);
+  const rows = res.k.rows, total = Math.abs(rows[0] - rows[rows.length - 1]); let maxStep = 0; for (let i = 1; i < rows.length; i++) maxStep = Math.max(maxStep, Math.abs(rows[i] - rows[i - 1]));
   if (total > 20) expect(maxStep, info).toBeLessThanOrEqual(total * 0.4);
   await ctx.close();
 });
