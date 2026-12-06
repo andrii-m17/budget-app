@@ -78,10 +78,10 @@ test('підстановка: дата, ціла сума, прив\'язка, �
   t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-09', date: '2026-09-20', amount: null }, 0);
   assert.equal(t.els['f-date'].value, '2026-09-20', 'вибраний минулий місяць — дата платежу'); assert.equal(t.els['f-amount'].value, '', 'сума невідома — порожньо, нічого не вигадується');
 });
-test('upcomingPayments(opts.month): попередній місяць видно й без вибору (Rev 2.32.522 PAY-PREV); вибір його нічого не додає; поточний і наступний без змін', function(){
+test('upcomingPayments(opts.month): попередній місяць видно й без вибору (Rev 2.32.524 PAY-PREV); вибір його нічого не додає; поточний і наступний без змін', function(){
   const base = { today: '2026-10-15', horizonDays: 14, installments: [I('А', 10), I('Б', 20)], cards: [], debtsByMonth: [D('А', '2026-09'), D('Б', '2026-09'), D('А', '2026-10', { monthlyPayment: 500 }), D('Б', '2026-10', { monthlyPayment: 700 })], expenses: [], hidden: {} };
   const def = j(c.upcomingPayments(base)), cur = j(c.upcomingPayments(Object.assign({}, base, { month: '2026-10' }))), fut = j(c.upcomingPayments(Object.assign({}, base, { month: '2026-11' })));
-  assert.deepEqual(def.unconfirmed.filter(x => x.month === '2026-09').map(x => x.name), ['А', 'Б'], 'Rev 2.32.522: невнесені платежі попереднього місяця видно без вибору');
+  assert.deepEqual(def.unconfirmed.filter(x => x.month === '2026-09').map(x => x.name), ['А', 'Б'], 'Rev 2.32.524: невнесені платежі попереднього місяця видно без вибору');
   assert.deepEqual(cur, def, 'вибраний = поточний: як було'); assert.deepEqual(fut, def, 'вибраний майбутній: як було');
   const past = j(c.upcomingPayments(Object.assign({}, base, { month: '2026-09' })));
   assert.deepEqual(past.unconfirmed, def.unconfirmed, 'вибрано попередній: ті самі рядки, без дублів'); assert.equal(past.selMonth, '2026-09');

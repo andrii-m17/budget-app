@@ -13,7 +13,7 @@ const D = function(name, month, extra){ return Object.assign({ kind: 'installmen
 function model(o){
   const today = o.today || '2026-10-15';
   const r = c.upcomingPayments(Object.assign({ today: today, horizonDays: 7, installments: [], cards: [], debtsByMonth: [], expenses: [], hidden: {} }, o));
-  if(!o.keepPrev) r.unconfirmed = r.unconfirmed.filter(function(x){ return x.month >= today.slice(0, 7); }); // Rev 2.32.522 (PAY-PREV): набори з записами минулого місяця без витрат; ці тести перевіряють поточний місяць, попередній — tests/pay-prev.test.js
+  if(!o.keepPrev) r.unconfirmed = r.unconfirmed.filter(function(x){ return x.month >= today.slice(0, 7); }); // Rev 2.32.524 (PAY-PREV): набори з записами минулого місяця без витрат; ці тести перевіряють поточний місяць, попередній — tests/pay-prev.test.js
   return j(c.paymentsCardModel(r, today, (o.installments || []).length + (o.cards || []).length > 0));
 }
 const BASE = { installments: [I('ПУМБ iPhone', 17), I('Моно Ноутбук1', 20)], debtsByMonth: [D('ПУМБ iPhone', '2026-09', { monthlyPayment: 5000, balance: 9 }), D('Моно Ноутбук1', '2026-09', { monthlyPayment: 4940, balance: 9 })] };

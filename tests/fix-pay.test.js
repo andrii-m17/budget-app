@@ -30,7 +30,7 @@ test('прострочений (пільговий день) платіж: сп�
   assert.equal(r.items[0].date, '2026-11-17');
   assert.equal(r.items[0].overdue, true);
   assert.equal(r.items[0].amount, 6000);
-  assert.equal(r.unconfirmed.filter(function(x){ return x.month === '2026-11'; }).length, 0); // Rev 2.32.522 (PAY-PREV): невнесений жовтень (попередній місяць) тепер теж у unconfirmed; тут перевіряється лише пільговий день листопада
+  assert.equal(r.unconfirmed.filter(function(x){ return x.month === '2026-11'; }).length, 0); // Rev 2.32.524 (PAY-PREV): невнесений жовтень (попередній місяць) тепер теж у unconfirmed; тут перевіряється лише пільговий день листопада
 });
 test('«на місяць»: плитка «ОЧ» = «Разом на місяць» в «Обліку»; ОЧ без запису місяця й ОЧ без жодного запису рахуються однаково', function(){
   const accounts = ACC.concat([{ name: 'Предмет Б', cloudId: 'id-b', dueDay: 5, payment: 3000, initialAmount: 9000 }]);

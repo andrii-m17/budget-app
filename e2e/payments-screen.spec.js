@@ -134,7 +134,7 @@ test('PAYLIST 7. чернетка: у формі є дані — «Заміни�
   const yes = await page.evaluate(() => ({ name: document.getElementById('expfielda7').value, tab: lastActiveTab }));
   expect(yes.tab).toBe('vytraty'); expect(yes.name).toContain(s.pick.name.replace(/^[^\p{L}]+/u, ''));
 });
-test('PAYLIST 8. невнесені платежі попереднього місяця в «Чекає внесення» і без вибору місяця (Rev 2.32.522 PAY-PREV); вибір його не дублює; рядок «За <місяць>»', async ({ page }) => {
+test('PAYLIST 8. невнесені платежі попереднього місяця в «Чекає внесення» і без вибору місяця (Rev 2.32.524 PAY-PREV); вибір його не дублює; рядок «За <місяць>»', async ({ page }) => {
   await openScreen(page);
   const r = await page.evaluate(() => {
     const cur = kyivTodayISO().slice(0, 7), prev = ppPrevMonth(cur);
@@ -144,7 +144,7 @@ test('PAYLIST 8. невнесені платежі попереднього мі
     selectedMonth = prev; renderAll(); openPaymentsScreen(null);
     return { a, b, dom: document.querySelectorAll('#payments-body .pl-wait-item').length, prev };
   });
-  expect(r.a).toBeGreaterThan(0); expect(r.b).toBe(r.a); expect(r.dom).toBeGreaterThanOrEqual(r.b); // Rev 2.32.522 (PAY-PREV): раніше r.a === 0 (попередній лише після вибору)
+  expect(r.a).toBeGreaterThan(0); expect(r.b).toBe(r.a); expect(r.dom).toBeGreaterThanOrEqual(r.b); // Rev 2.32.524 (PAY-PREV): раніше r.a === 0 (попередній лише після вибору)
   expect(await page.locator('#payments-body .pl-selcap').textContent()).toMatch(/^Невнесені за /);
   expect(await page.locator('#payments-body .pl-wait-sub').first().textContent()).toMatch(/^За /);
   await page.waitForTimeout(300);
@@ -199,7 +199,7 @@ async function seedWait(page, dueDays){
   await page.evaluate(days => {
     const cur = kyivTodayISO().slice(0, 7), nxt = ppNextMonth(cur);
     const names = ['Банк А Телефон', 'Банк Б Ноутбук з дуже довгою назвою, щоб перевірити обрізання в один рядок', 'Банк Б Навушники', 'Банк А Холодильник'];
-    installmentAccounts = days.map((d, i) => ({ name: names[i], dueDay: d, initialAmount: 20000, termMonths: 10, payment: 1000 + i * 300, startDate: '2025-01-01', firstPayment: 'same_day', payMode: 'manual' }));
+    installmentAccounts = days.map((d, i) => ({ name: names[i], dueDay: d, initialAmount: 20000, termMonths: 10, payment: 1000 + i * 300, startDate: cur + '-01', /* Rev 2.32.524 (PAY-PREV): початок у поточному місяці — інакше невнесений попередній місяць теж у картці */ firstPayment: 'same_day', payMode: 'manual' }));
     bankAccounts = []; debts = [];
     installmentAccounts.forEach((a, i) => [cur, nxt].forEach(mo => debts.push({ kind: 'installment', name: a.name, month: mo, balance: 15000 - i * 500, monthlyPayment: 1000 + i * 300 })));
     switchTab('analytics'); renderAll(); openPaymentsScreen(null);

@@ -14,7 +14,7 @@ const D = function(name, month, extra){ return Object.assign({ kind: 'installmen
 function model(o){
   const today = o.today || '2026-10-15';
   const r = c.upcomingPayments(Object.assign({ today: today, horizonDays: 14, installments: [], cards: [], debtsByMonth: [], expenses: [], hidden: {} }, o));
-  if(!o.keepPrev) r.unconfirmed = r.unconfirmed.filter(function(x){ return x.month >= today.slice(0, 7); }); // Rev 2.32.522 (PAY-PREV): набори з записами минулого місяця без витрат; ці тести перевіряють поточний місяць, попередній — tests/pay-prev.test.js
+  if(!o.keepPrev) r.unconfirmed = r.unconfirmed.filter(function(x){ return x.month >= today.slice(0, 7); }); // Rev 2.32.524 (PAY-PREV): набори з записами минулого місяця без витрат; ці тести перевіряють поточний місяць, попередній — tests/pay-prev.test.js
   return j(c.paymentsScreenModel(r, today));
 }
 const DATA = { installments: [I('ПУМБ Dyson', 4), I('ПУМБ iPhone', 17), I('Моно Ноутбук1', 20), I('Моно Ноутбук2', 26), I('ПУМБ Ноутбук', 30)], cards: [{ name: 'Приват Банк' }, { name: 'Моно Банк', paymentDay: 24 }],

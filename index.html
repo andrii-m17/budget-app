@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.522">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.522"><link rel="stylesheet" href="./css/app.css?v=2.32.522"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.524">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.524"><link rel="stylesheet" href="./css/app.css?v=2.32.524"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.522</div>
+  <div class="version-footer">Money Tree · Rev 2.32.524</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.522"></script>
-<script src="./js/util-date.js?v=2.32.522"></script>
-<script src="./js/util-safe.js?v=2.32.522"></script>
-<script src="./js/util-misc.js?v=2.32.522"></script>
-<script src="./js/diag.js?v=2.32.522"></script>
-<script src="./js/shell.js?v=2.32.522"></script>
-<script src="./js/structure.js?v=2.32.522"></script>
-<script src="./js/analytics.js?v=2.32.522"></script>
-<script src="./js/payments.js?v=2.32.522"></script>
-<script src="./js/income.js?v=2.32.522"></script>
-<script src="./js/sheets.js?v=2.32.522"></script>
+<script src="./js/util-format.js?v=2.32.524"></script>
+<script src="./js/util-date.js?v=2.32.524"></script>
+<script src="./js/util-safe.js?v=2.32.524"></script>
+<script src="./js/util-misc.js?v=2.32.524"></script>
+<script src="./js/diag.js?v=2.32.524"></script>
+<script src="./js/shell.js?v=2.32.524"></script>
+<script src="./js/structure.js?v=2.32.524"></script>
+<script src="./js/analytics.js?v=2.32.524"></script>
+<script src="./js/payments.js?v=2.32.524"></script>
+<script src="./js/income.js?v=2.32.524"></script>
+<script src="./js/sheets.js?v=2.32.524"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.522';
+const APP_VERSION = '2.32.524';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -21121,7 +21121,7 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
-  { rev: '2.32.522', text: 'Невнесені платежі минулого місяця тепер лишаються в «Чекає внесення» і після 1-го числа, з підписом «За листопад».' },
+  { rev: '2.32.524', text: 'Невнесені платежі минулого місяця тепер лишаються в «Чекає внесення» і після 1-го числа, з підписом «За листопад».' },
   { rev: '2.32.468', text: 'Сервіс і Налаштування розділено: у Сервісі лише дані й файли, у Налаштуваннях — усе про сам застосунок, зокрема «Що нового» і версія.' },
   { rev: '2.32.467', text: 'Блоки в шторках картки й ОЧ розгортаються плавно, навіть коли відкрита клавіатура.' },
   { rev: '2.32.466', text: 'У шторці ОЧ дата завжди виглядає як «15 гру 2026», суми пишуться з пробілами, а «Оплатити» — зелена кнопка.' },
@@ -24545,6 +24545,8 @@ function handleKeyboardFieldFocusIn(target){
         kbSheetLiftDirty = true;
         KB_LIVE.kindUntil = performance.now() + 800; // Rev 2.32.288 (KB-33): зміна типу — висота справді міняється, гейт стабільності не діє
         beginSheetMoving(drawerEl, 'switch', fromField, target);
+        // Rev 2.32.523 (KB-KIND-SCROLL, C): відео власника 06.12 (ОЧ, v2): дотик з текстового поля («Назва») до числового під рядом кнопок («Платіж/міс») — прокрутки до поля в цій гілці не було; її робила лише запасна kbEnsureFieldVisible через 340 мс, і WAAPI-анімація, створена з таймера, показувала перший кадр уже на ≈ 32 % шляху (ривок). Тепер прокрутка стартує одразу на фокусі (як для поля того самого типу, 500); якщо висота клавіатури іншого типу зрушить підйом, kbSetLift(inFlight) перерахує ціль, а запасна перевірка довершить залишок. Ризик: при різній висоті клавіатур можливий малий доворот наприкінці; альтернатива (чекати vv-resize) відкинута — подія може не прийти, якщо висота та сама (так і було на відео).
+        kbStartFieldScroll(drawerEl, target);
       }else if(via === 'tap' || via === 'flow'){
         // Rev 2.32.500 (KB-TAP-FIELD, C): дотик до іншого поля при відкритій клавіатурі (тип не змінився): те саме правило, що для Return — плавна прокрутка до цілі одразу. KB-25 вимкнула цей шлях, бо курсор ховався на час руху; тут курсор не ховаємо (beginSheetMoving не викликається). Якщо iOS сама прокрутила контейнер, FLIP бере поточне положення (kbFlipRead міряє до зміни), а запасна перевірка через 340 мс довершує.
         if(kbStartFieldScroll(drawerEl, target)) beginSheetMoving(drawerEl, 'switch', fromField, target); // Rev 2.32.501 (KB-CARET, C): курсор ховається на час руху й показується після нього (setSelectionRange у finish)
