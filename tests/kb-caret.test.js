@@ -10,8 +10,7 @@ test('Return «Далі»: kbPreHideCaret перед перенесенням ф
   assert.match(HTML, /kbFieldScrollWillMove\(host, next\)\)\)\s*kbPreHideCaret\(\);/);
 });
 test('focusin tap/flow: рух → beginSheetMoving; передбачили, а руху нема → курсор не тримаємо', () => {
-  // Rev 2.32.525 (KB-TAP-FRAME): прокрутка створюється в першому кадрі після фокуса; рішення про курсор — у зворотному виклику за її результатом
-  assert.match(HTML, /kbStartFieldScrollAtFrame\(drawerEl, target, function\(moved\)\{\s*if\(moved\) beginSheetMoving\(drawerEl, 'switch', fromField, target\);\s*\/\/ Rev 2\.32\.501/);
+  assert.match(HTML, /if\(kbStartFieldScroll\(drawerEl, target\)\) beginSheetMoving\(drawerEl, 'switch', fromField, target\);\s*\/\/ Rev 2\.32\.501/);
   assert.match(HTML, /передбачили рух, а його нема/);
 });
 test('запасна перевірка 340 мс: рух → beginSheetMoving', () => {
