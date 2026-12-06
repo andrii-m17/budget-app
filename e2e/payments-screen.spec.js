@@ -134,7 +134,7 @@ test('PAYLIST 7. чернетка: у формі є дані — «Заміни�
   const yes = await page.evaluate(() => ({ name: document.getElementById('expfielda7').value, tab: lastActiveTab }));
   expect(yes.tab).toBe('vytraty'); expect(yes.name).toContain(s.pick.name.replace(/^[^\p{L}]+/u, ''));
 });
-test('PAYLIST 8. вибраний минулий місяць: невнесені платежі того місяця з\'являються в «Чекає внесення»; у поточному — ні', async ({ page }) => {
+test('PAYLIST 8. невнесені платежі попереднього місяця в «Чекає внесення» і без вибору місяця (Rev 2.32.522 PAY-PREV); вибір його не дублює; рядок «За <місяць>»', async ({ page }) => {
   await openScreen(page);
   const r = await page.evaluate(() => {
     const cur = kyivTodayISO().slice(0, 7), prev = ppPrevMonth(cur);
@@ -144,7 +144,9 @@ test('PAYLIST 8. вибраний минулий місяць: невнесен�
     selectedMonth = prev; renderAll(); openPaymentsScreen(null);
     return { a, b, dom: document.querySelectorAll('#payments-body .pl-wait-item').length, prev };
   });
-  expect(r.a).toBe(0); expect(r.b).toBeGreaterThan(0); expect(r.dom).toBeGreaterThanOrEqual(r.b);
+  expect(r.a).toBeGreaterThan(0); expect(r.b).toBe(r.a); expect(r.dom).toBeGreaterThanOrEqual(r.b); // Rev 2.32.522 (PAY-PREV): раніше r.a === 0 (попередній лише після вибору)
+  expect(await page.locator('#payments-body .pl-selcap').textContent()).toMatch(/^Невнесені за /);
+  expect(await page.locator('#payments-body .pl-wait-sub').first().textContent()).toMatch(/^За /);
   await page.waitForTimeout(300);
   const date = await page.evaluate(() => { const w = paymentsScreenModel(computeUpcomingNow(14, selectedMonth), kyivTodayISO()).wait.find(x => x.month === selectedMonth); return { w: w ? { name: w.name, date: w.date } : null }; });
   expect(date.w).not.toBeNull();
