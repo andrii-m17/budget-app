@@ -1,26 +1,19 @@
 // Аналітика: SVG-графіки, дашборди, анімація появи, картки Row 4, поява «Обліку»
-// Перенесено з index.html дослівно, без змін (Rev 2.32.348, STRUCT-3). Звичайний скрипт: функції й const/let лишаються глобальними; підключається в index.html перед основним <script>; оператори верхнього рівня цієї області лишились в основному скрипті.
+// Перенесено з index.html (Rev 2.32.348, STRUCT-3). Звичайний скрипт: функції й const/let глобальні; підключається перед основним <script>.
 
 /* ============ SVG-графіки (без зовнішніх бібліотек) ============ */
 /* Кольори узгоджені з Design System v1.1 §2 / §12: дохід = info (синій),
    витрати = expense (нейтральний графіт, НЕ червоний — червоний лише для проблем). */
 
 
-// Бейдж банку (Rev 1.6.3) — офіційні SVG-іконки, надані користувачем напряму
-// (name_*__style_square.svg + Privat_BR_RGB_white.svg), вбудовані як є, без
-// переробки контурів. id-и градієнтів/clipPath отримують унікальний суфікс на
-// виклик, щоб уникнути колізій, якщо той самий банк зустрічається кілька разів.
+// Бейдж банку (Rev 1.6.3): офіційні SVG вбудовані як є; id градієнтів/clipPath з унікальним суфіксом на виклик (кілька однакових банків на екрані).
 let __bankIconSeq = 0;
-// Rev 2.32.157 (ICON-NEUTRAL, рішення чату): логотип лише для відомих банків (Приват, Моно, ПУМБ, Sense, Райффайзен); інакше (невідома чи порожня назва) нейтральне коло з приглушеною іконкою: картка для боргів, календар з гривнею для ОЧ (ті самі форми, що в порожніх станах, EMPTY_STATE_ICONS). kind: 'card' (за замовчуванням) | 'installment'. Було: сірий квадрат з двома літерами назви. Ризик: назва «Моно…» чи «Приват…» і далі дає логотип за збігом підрядка (правило не змінювалось).
+// Логотип лише для відомих банків (збіг підрядка назви); інакше нейтральне коло з іконкою EMPTY_STATE_ICONS. kind: 'card' | 'installment' (Rev 2.32.157).
 function bankIcon(name, size, block, kind){
   const s = size || 22;
   const lower = (name||'').toLowerCase();
   const uid = 'bi' + (__bankIconSeq++);
-  // BugFix Rev 1.6.3: display:block на <svg> усередині інлайнового .t-name
-  // розривав рядок і зносив назву банку на новий рядок — тепер inline-block +
-  // vertical-align:middle тримають іконку й текст в одному рядку, а
-  // margin-right:6px дає видимий відступ тексту після іконки.
-  // Rev 2.30.0 (M4b) — block=true (аватар картки/шапка шторки): без margin-right й display:block прямо в style → CSS-правила .cdr-avatar/.drawer-head-icon більше не потребують !important.
+  // inline-block + vertical-align: іконка в одному рядку з назвою (Rev 1.6.3); block=true (аватар, шапка шторки) — display:block без відступу (Rev 2.30.0).
   const wrapOpen = block
     ? `<svg width="${s}" height="${s}" viewBox="0 0 40 40" style="flex-shrink:0; display:block;">`
     : `<svg width="${s}" height="${s}" viewBox="0 0 40 40" style="flex-shrink:0; margin-right:6px; display:inline-block; vertical-align:middle;">`;
@@ -84,15 +77,13 @@ function bankIcon(name, size, block, kind){
 
 
 // ===== Rev 2.25.0 (M2) / Rev 2.27.0 (M2.1) — дашборди «оживають» (docs/DESIGN_SYSTEM.md, ROADMAP 32.43, 32.45) =====
-// Принцип: renderDashboard() малює КІНЦЕВИЙ стан (числа, SVG) синхронно; анімація — окремий шар поверх готового DOM, що не змінює дані й не відкладає їх.
-// M2.1: (1) анімація при КОЖНОМУ візиті (режим dashboard-replay), (2) повільніше (токени --motion-chart/-bars/-count/-card), (3) початковий стан виставляється синхронно
-// (ніякого "кадру готового дашборду"), (4) лінії/кільце/стовпчики малює rAF-цикл (inline-стилі), а не WAAPI по SVG-властивостях, (5) вузли SVG не замінюються, якщо data-sig не змінився.
+// renderDashboard() синхронно малює кінцевий стан; анімація — окремий шар поверх готового DOM (rAF, inline-стилі) і дані не відкладає; вузол SVG не замінюється, якщо data-sig той самий.
 const DASH_MAX_QUEUE = 8;          // найбільше карток у черзі появи
 const DASH_MAX_COUNTERS = 6;
 const DASH_MAX_TOTAL_MS = 2200;    // стеля хореографії 
 const DASH_REPLAY_SCALE = 0.7;     // повтор: лічильники/графіки коротші, ніж у першому показі
 const DASH_UPDATE_SCALE = 0.4;     // оновлення змінених даних
-// Rev 2.32.0 (F): тест card-reveal завершено — обрано «Стандартно»: тривалість появи однієї картки (d) і розсинхронізація між картками (s), мс при ×1.
+// Тривалість появи картки (d) і розсинхронізація між картками (s), мс при ×1 (Rev 2.32.0).
 const CARD_REVEAL = { d: 420, s: 40 };
 // Ціле значення лічильника в момент t∈[0,1]: ease-out (cubic), завжди ціле, монотонне від from до to; t>=1 → точно to.
 function countStep(from, to, t){
@@ -140,13 +131,13 @@ function dashboardReplayMode(state){
     case 'month': return { mode: 'full', skipped: null };
     case 'update': return s.changed ? { mode: 'update', skipped: null } : none('no-change');
     case 'visit':
-      // Rev 2.31.0 (M4c): тест dashboard-replay завершено — «Щоразу» єдина поведінка: кожен візит перемальовується (replay); перший показ/інший місяць — full.
+      // Кожен візит — replay; перший показ чи інший місяць — full (Rev 2.31.0).
       if(!s.played || !s.sameMonth) return { mode: 'full', skipped: null };
       return { mode: 'replay', skipped: null };
   }
   return none('no-change');
 }
-// ===== Rev 2.28.0 (M2.2) — картки/графіки нижче першого екрана малюються, коли до них доскролили (IntersectionObserver), раз на візит =====
+// ===== Rev 2.28.0 — картки нижче першого екрана малюються, коли до них доскролили (IntersectionObserver), раз на візит =====
 const CHART_REVEAL_DWELL_MS = 120; // скільки картка має ЗАЛИШАТИСЬ у видимій області (≥25%), перш ніж малюватись: швидке проскакування повз не запускає анімацію
 const CHART_REVEAL_RATIO = 0.25;
 // layout = { viewportH, cards:[{ id, top, bottom }] } → id карток, що цілком нижче першого екрана (top >= viewportH). Видимі (хоч частково) — перший екран, вище — вже проскролені.
@@ -169,7 +160,7 @@ function revealDecision(entry, state){
 function shouldDeferChart(mode, reduced, hasObserver){
   return !!hasObserver && !reduced && (mode === 'full' || mode === 'replay');
 }
-// Rev 2.32.395 (DS-5e): стан появи «Аналітики» лише для карток (лічильників і графіків M2 більше немає: числа рухає одометр, графіки — власний малюнок карток); seenMonth — для відрізнення «зміни місяця».
+// Стан появи «Аналітики» лише для карток; seenMonth відрізняє зміну місяця (Rev 2.32.395).
 const dashState = { played: false, seenMonth: null, running: null, enterAt: 0,
   deferred: { io: null, cards: new Map(), runners: new Set(), mode: 'full', trigger: 'first' } };
 function dashMarkSeen(month){ dashState.seenMonth = month; }
@@ -215,7 +206,7 @@ function onDashboardVisit(){
   dashRun('visit', selectedMonth, dashIsActive());
   recordStatusDots();
 }
-// Rev 2.31.5 (B2-lite) — подія status-dots при відкритті «Аналітики»: скільки крапок-статусів видно (KPI «Борг», кільце, «Борги по картках») і яка причина (той самий debtUiStatus), без назв і сум.
+// Подія status-dots при відкритті «Аналітики»: скільки крапок-статусів видно і чому, без назв і сум (Rev 2.31.5).
 function recordStatusDots(){
   if(!debugRecordingActive || !selectedMonth) return;
   const dots = ['bal-debt-asof', 'bal-inst-asof'].filter(function(id){ const el = document.getElementById(id); return el && !el.classList.contains('hidden'); }).length;
@@ -413,7 +404,7 @@ function rowsToAnimate(visible, max){
 }
 // Той самий вибір режиму, що й для «Аналітики»: full/replay/update/none + причина пропуску.
 function accountRevealPlan(state){ return dashboardReplayMode(state); }
-// Rev 2.31.0 (M4c) — перемикання сегментів «Обліку» (Доходи/Борги/ОЧ) запускає ту саму хореографію replay: підсумок і рядки по черзі, суми від 0; старий сегмент коротко гасне.
+// Перемикання сегментів «Обліку» запускає replay: підсумок і рядки по черзі, суми від 0; старий сегмент коротко гасне (Rev 2.31.0).
 const ACCT_SEGMENTS = ['data', 'debts', 'installments'];
 const ACCT_SEGMENT_NAMES = { data: 'income', debts: 'debts', installments: 'installments' };
 function shouldAnimateSegment(prev, next, reduced){
@@ -683,14 +674,9 @@ function renderDashboard(){
   const trendData = months6.map(m => ({ m, ...monthAggregates(m) }));
 
   /* --- Ряд 1: KPI зі спарклайном і трендом (за еталонним макетом) --- */
-  // Rev 2.32.385 (DS-5a): KPI «Доходи», «Витрати», «Баланс» замінено карткою «Сімейний баланс» (renderBalanceCard нижче); велике число — #kpi-savings (одометр), те саме значення savings, що й у капсулі (lastDashSavings).
-  // Rev 2.25.0 (M2) — data-final: розрахункове число для лічильників (текст формує та сама fmt(), анімація лише добігає до нього).
+  // Велике число — #kpi-savings (одометр), те саме savings, що в капсулі (Rev 2.32.385); data-final — розрахункове число, анімація лише добігає до нього.
 
-  // Rev 2.27.0 (M2.1) — вузол графіка замінюється лише коли змінився підпис даних (фоновий рендер не обриває анімацію й не мерехтить).
-  // Rev 2.1.0 — Debt Data Integrity: замість мовчазного carry-forward, честно
-  // показуємо, чи це фактичні дані поточного місяця, чи "останнє відоме" —
-  // тоді в тренд-рядку зʼявляється жовтий бейдж "Станом на [місяць]" замість
-  // проценту зміни (сам проценти залишаємо тільки коли дані дійсно свіжі).
+  // Графік замінюється лише при зміні підпису даних. Без фактичних даних за місяць — бейдж «Станом на …» замість відсотка зміни, без мовчазного carry-forward (Rev 2.1.0).
   const cardAsOf = debtAsOfInfo(month, 'card');
   // Rev 2.32.386 (DS-5b): плитка «Борг» і висновки беруть дельту лише за фактом обох місяців (FINANCIAL_RULES §3.1)
   const cardDeltaKnown = kindHasActualForMonth('card', month) && kindHasActualForMonth('card', prevMonth);
@@ -704,11 +690,11 @@ function renderDashboard(){
   // яка йде від найпершого місяця з реальними записами (а не завжди останні 6).
   const earliestActivity = earliestActivityMonth();
   const availableTrendData = earliestActivity ? trendData.filter(t => t.m >= earliestActivity) : trendData;
-  // Rev 2.32.385 (DS-5a): картка «Сімейний баланс»; «Обов'язкові»/«Вільні» — та сама mandatoryPaymentsSummary, формула без змін.
+  // «Сімейний баланс»: «Обов'язкові»/«Вільні» — mandatoryPaymentsSummary (Rev 2.32.385).
   const balSummary = mandatoryPaymentsSummary(monthExp, totalIncome);
   renderBalanceCard({ month: month, pos: balancePosition(month, localDateISO()), totalIncome: totalIncome, totalExpense: totalExpense, savings: savings, mandatory: balSummary.mandatory, freeMoney: balSummary.freeMoney,
     curInc: monthInc, curExp: monthExp, prevInc: prev.monthInc, prevExp: prev.monthExp, prevMonth: prevMonth, series: availableTrendData });
-  // Rev 2.32.392 (DS-5d-1): графіки «Доходи vs Витрати» і «Динаміка боргу» замінено однією карткою «Динаміка за 6 місяців» (renderDynCard); борг — лише точки з фактом (kindHasActualForMonth), carry-forward не малюється.
+  // «Динаміка за 6 місяців» (renderDynCard): борг — лише точки з фактом запису, carry-forward не малюється (Rev 2.32.392).
   renderDynCard({ month: month, todayKey: monthKey(localDateISO()), months: months6, incomes: trendData.map(t=>t.totalIncome), expenses: trendData.map(t=>t.totalExpense), earliest: earliestActivity, hasDebtData: hasDebtData, startMonth: startMonth,
     debts: months6.map(m => hasDebtData ? { total: debtTotalsForMonth(m).total, actual: kindHasActualForMonth('card', m) } : { total: 0, actual: false }) });
 
@@ -718,23 +704,16 @@ function renderDashboard(){
   const allCatSorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const top5 = allCatSorted.slice(0,5);
 
-  // Rev 2.32.388 (DS-5c-1): таблиці «Витрати за категоріями» і «Деталізація витрат» замінено карткою «Деталізація витрат» з кільцями (renderCatCard); byCat/bySub лишаються для висновків і «Потенціалу».
+  // «Деталізація витрат» (renderCatCard); byCat/bySub ще потрібні висновкам і «Потенціалу» (Rev 2.32.388).
   renderCatCard(monthExp, month);
 
-  // Rev 2.32.390 (DS-5c-2): таблицю «Потенціал економії» замінено карткою (renderPotentialCard); формула та сама (savingsPotential), «≈ на рік» — typicalMonth за 6 місяців перед вибраним.
+  // «Потенціал економії» (renderPotentialCard): формула savingsPotential, «≈ на рік» — typicalMonth (Rev 2.32.390).
   const potWindow = [];
   potentialWindowMonths(month, monthKey(localDateISO())).forEach(function(m){ const me = monthAggregates(m).monthExp; if(me.length) potWindow.push(savingsPotential(me, SUBCATEGORY_PRIORITY).total); }); // місяці без жодного запису витрат виключаються; поточний неповний місяць у вікно не входить
   renderPotentialCard({ month: month, pot: savingsPotential(monthExp, SUBCATEGORY_PRIORITY), totalExpense: totalExpense, typ: typicalMonth(potWindow) });
 
   /* --- Звичка місяця --- */
-  // Rev 2.1.21 — BugFix: раніше ключем був "підкатегорія АБО категорія"
-  // (фолбек), тому категорії без жодних підкатегорій (напр. "🛒 Продукти" —
-  // для неї в SUBCATEGORIES взагалі нема записів) завжди перемагали за
-  // кількістю записів і "Звичка місяця" незмінно показувала "Продукти" —
-  // найчастіша, але нічого не каже про РЕАЛЬНУ звичку. Тепер рахуємо лише за
-  // підкатегоріями (без фолбеку): записи без підкатегорії просто не
-  // враховуються в цій метриці — так видно, куди саме йдуть гроші в деталях
-  // (кава/таксі/перекуси тощо), а не найбільшу за обсягом категорію загалом.
+  // Звичка — лише за підкатегоріями, без фолбеку на категорію: інакше завжди перемагала б велика категорія без підкатегорій (Rev 2.1.21).
   const countBySub = {};
   monthExp.forEach(e=>{
     const key = e.subcategory;
@@ -743,12 +722,9 @@ function renderDashboard(){
     countBySub[key].count++; countBySub[key].sum += e.amount;
   });
   const habitEntries = Object.entries(countBySub).sort((a,b)=>b[1].count-a[1].count);
-  // Rev 2.32.395 (DS-5e): KPI-картку «Звичка місяця» прибрано (рішення власника 18.11); habitEntries лишається для висновку «Звичка місяця».
+  // habitEntries — для висновку «Звичка місяця» (KPI-картку прибрано в Rev 2.32.395).
 
-  /* --- Висновки місяця: картки-інсайти (іконка + заголовок + опис) ---
-     Rev 1.7.3: використовую лише ВЖЕ наявні в цій функції обчислені значення
-     (savings, top5, habitEntries, debtNow.totalInstallment, debtChange) —
-     нової бізнес-логіки/метрик не додаю, лише новий формат подачі того самого. */
+  /* --- Висновки місяця: лише вже обчислені вище значення, без нової бізнес-логіки (Rev 1.7.3) --- */
   const INSIGHT_ICONS = {
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V4s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
@@ -792,14 +768,7 @@ function renderDashboard(){
         desc:`У вас ${activeOchCount} ${activeOchCount===1?'активний платіж':'активних платежів'} на загальну суму ${fmt(debtNow.totalInstallment)}.`});
     }
     // 5. Борг
-    // Rev 2.10.1 BugFix (P1, аудит) — раніше цей інсайт брав debtChange
-    // БЕЗ перевірки, чи є ФАКТИЧНІ записи карток за поточний і попередній
-    // місяць (та сама перевірка cardDeltaKnown, що вже захищає KPI "Динаміка
-    // боргу" в Row 2 — вона обчислюється вище, у цій самій функції). Без цієї
-    // перевірки carry-forward значення (борг просто не оновлювався кілька
-    // місяців, тому дельта виходить 0 чи випадкова) видавалось за реальний
-    // факт "Ви зменшили борг" — пряме порушення FINANCIAL_RULES §3.1: carry-
-    // forward ніколи не подається як підтверджена дельта місяця.
+    // Дельта лише коли є фактичні записи карток за обидва місяці (cardDeltaKnown); carry-forward не подається як зміна (FINANCIAL_RULES §3.1, Rev 2.10.1).
     if(!hasDebtData){
       insights.push({icon:'dot', color:'muted', title:'Борги',
         desc:'Додай борги на вкладці «Облік», щоб бачити повну картину.'});
@@ -812,7 +781,7 @@ function renderDashboard(){
         : {icon:'alert', color:'error', title:'Борг зростає', desc:`Борг зріс на ${fmt(Math.abs(cardDelta))} у порівнянні з минулим місяцем.`});
     }
   }
-  // Rev 2.32.393 (DS-5d-2): висновки — той самий набір і та сама логіка (insights вище без змін), новий вигляд за макетом: картка, контурна піктограма без кольорового кружка (нейтральний колір), заголовок і опис; порожньо — пояснення.
+  // Вигляд висновків за макетом DS-5d-2; набір і логіка ті самі (Rev 2.32.393).
   summaryEl.innerHTML = insights.length ? insights.map(function(i){
     return `<div class="bal-ili"><span class="bal-ii">${INSIGHT_ICONS[i.icon]}</span><span class="bal-itx"><b>${i.title}</b><span>${i.desc}</span></span></div>`;
   }).join('') : '<div class="empty-hint">Ще немає висновків за цей місяць.</div>';
@@ -825,15 +794,7 @@ function habitCountWord(n){
   if([2,3,4].includes(mod10) && ![12,13,14].includes(mod100)) return 'рази';
   return 'разів';
 }
-// BugFix — ця функція існувала з самого початку (задовго до Rev 2.22.20), і
-// той Rev явно стверджував у commit-повідомленні "expenseCountWord()
-// лишено — генерична плюралізація, використовується іншими місцями" — але
-// насправді видалив саме ЦЮ функцію разом із рештою видаленої фічі "Спільні
-// витрати" (Family Bridge), бо вона фізично лежала в тому самому видаленому
-// блоці коду. Обидва залишкові виклики (populateInstallmentTable, вище, і
-// buildDiagnosticsReport(), Rev 2.16.0) з того часу кидали ReferenceError —
-// саме тому не працювала кнопка "Діагностика даних". Відновлено 1:1 з
-// історії (Rev 2.22.19, останній коміт, де вона ще існувала).
+// «витрата/витрати/витрат»; викликають populateInstallmentTable і buildDiagnosticsReport (відновлено в Rev 2.22.20 після випадкового видалення).
 function expenseCountWord(n){
   const mod10=n%10, mod100=n%100;
   if(mod10===1 && mod100!==11) return 'витрата';
@@ -841,11 +802,7 @@ function expenseCountWord(n){
   return 'витрат';
 }
 
-// Rev 2.1.16 — escapeHtml() не екранує лапки (не потрібно було для текстового
-// вмісту), а тепер назву витрати вставляємо і в value="..." інпута для
-// редагування — там лапка в назві ("Пательня 32\"") зламала б розмітку.
-// Rev 2.32.19 (X, A1-5) — safeId(): id запису, що підставляється всередину JS-рядка в inline-обробнику (onclick="f('${id}')"). Справжні id — UUID/ключі з [0-9A-Za-z_-]; все інше (лапки, дужки, пробіли) відсікається, тож зовнішній текст не може вийти з рядка обробника. Альтернатива (data-* + делегований обробник) змінила б сотню місць розмітки — свідомо відкладено.
-// Rev 2.32.19 (X) — кількість місць розмітки, де значення з даних екрануються (для події xss-audit рекордера; значення не пишуться).
+// Кількість місць розмітки, де дані екрануються (для події xss-audit самописця; значення не пишуться). Rev 2.32.19.
 const XSS_AUDITED_SITES = 25;
 
 /* ===== Rev 2.32.385 (DS-5a): картка «Сімейний баланс» (макет analytics-ds v18; docs/reports/DS-5-step0.md, «Рішення 18.11») =====
@@ -953,7 +910,7 @@ function odoRender(el, text, replay){
   }else{
     let di = 0;
     const start = (replay && !reduced);
-    // Rev 2.32.409 (FIX-1119 п.1): пробіл МІЖ цифрами (група тисяч з fmt()) — окремий фіксований проміжок .odg (а не вузький символ пробілу, що на iPhone виглядав як «без пробілу» поруч із широкими стовпчиками цифр); ширина цифр рівна (tabular-nums у CSS)
+    // Пробіл між групами цифр — окремий фіксований проміжок .odg: вузький символ пробілу на iPhone губився поруч зі стовпчиками цифр (Rev 2.32.409).
     el.innerHTML = chars.map(function(c, i){
       if(/\d/.test(c)){ const d = digits[di++]; return '<span class="od"><span class="odc z" style="--d:' + (start ? 0 : d) + '">0\n1\n2\n3\n4\n5\n6\n7\n8\n9</span></span>'; }
       if(/\s/.test(c) && /\d/.test(chars[i - 1] || '') && /\d/.test(chars[i + 1] || '')) return '<span class="odx odg" aria-hidden="true"></span>';
@@ -1098,7 +1055,7 @@ function drawBalCharts(){
     });
   });
 }
-// Rev 2.32.415 (FIX-1119 п.10): розгортання «Сімейного балансу» за ідеєю власника — картки «Доходи» і «Витрати» знизу ПЕРЕТІКАЮТЬ у дві верхні плитки розгорнутої частини (той самий текст і суми; FLIP: лише transform і opacity, 320 мс = --t-m); «Обов'язкові» й «Після обов'язкових» з'являються слідом (затримка 100 мс); згортання — у зворотному порядку. «Зменшити рух» — без анімації (миттєво, як раніше). Висота картки як і раніше розкривається через grid-template-rows (свідомий виняток, DS-5a). Ризики: при швидкому повторному дотику попередня анімація скасовується (balFlipClear); вимірювання «останніх» позицій робить тимчасовий перемикач класу з вимкненими переходами в одному кадрі, без малювання.
+// Розгортання «Сімейного балансу» (FLIP, лише transform/opacity, --t-m): «Доходи»/«Витрати» перетікають у верхні плитки, решта з'являється слідом; «Зменшити рух» — миттєво; повторний дотик скасовує попередню анімацію (balFlipClear). Висота — grid-template-rows (виняток DS-5a). Rev 2.32.415.
 const BAL_FLIP_MS = 320, BAL_FLIP_EASE = 'cubic-bezier(.22, 1, .36, 1)', BAL_FLIP_LATE_MS = 100;
 let balFlipAnims = [];
 function balFlipPairs(){
@@ -1147,7 +1104,7 @@ function balFlipRun(card, pairs, plan, toOpen){
     card.appendChild(g);
     const fs = parseFloat(st.fontSize) || 1, sc = plan.toFs[i] > 0 ? plan.toFs[i] / fs : 1, gh = g.getBoundingClientRect().height;
     const dx = l.x - f.x, dy = (l.y + l.h / 2) - f.y - gh * sc / 2; // вирівнювання за центром рядка
-    // Rev 2.32.416 (відповідь чату): ніколи дві копії суми — летить ОДНА копія (opacity 1 до кінця), справжні елементи (звідки й куди) приховані на весь час польоту; на кінці копія знімається, а значення в місці призначення з'являється одразу (balFlipClear)
+    // Летить одна копія суми; справжні елементи приховані на час польоту, щоб не було двох сум одночасно (Rev 2.32.416).
     run(g, [{ transform: 'translate(0, 0) scale(1)' }, { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sc + ')' }], base);
     const src = toOpen ? p.bottom : p.tile, dst = toOpen ? p.tile : p.bottom;
     src.style.opacity = '0';
@@ -1279,7 +1236,7 @@ function renderDebtOchTiles(c, replay){
 
 // ---- шторки (компонент .drawer, DS-4) ----
 function balLogoHtml(name, kind){ return '<span class="bal-logo">' + bankIcon(name, 32, true, kind) + '</span>'; }
-// Rev 2.32.411 (FIX-1119 п.5): крапка у шторках «Борги по картках» / «ОЧ» знову дієва (була німою після DS-5b): дотик відкриває пояснення «що бракує» (showIncompleteInfo: ліміт, факт за місяць тощо) з дією «Заповнити» → форма цієї картки/ОЧ. Крапка — role=button, зона дотику з .cdr-dot::before.
+// Крапка в шторках відкриває пояснення «що бракує» з дією «Заповнити»; role=button, зона дотику з .cdr-dot::before (Rev 2.32.411).
 function balDotHtml(kind, acc){
   const i = acc ? (kind === 'card' ? bankAccounts : installmentAccounts).indexOf(acc) : -1;
   if(i < 0) return '<span class="cdr-dot" role="img" aria-label="Дані заповнені неповністю"></span>';
@@ -1406,7 +1363,7 @@ function donutModel(items, maxNamed, base){
   if(list.length - mx > 1){ head = list.slice(0, mx); rest = list.slice(mx); } // «Решта» лише коли в них щонайменше дві позиції
   const raw = head.map(function(i){ return { key: i.key, name: i.name, sum: Number(i.sum), icon: i.icon || '', parent: i.parent || '', other: false, restKeys: [] }; });
   if(rest.length) raw.push({ key: '__other', name: 'Решта', sum: rest.reduce(function(s, i){ return s + Number(i.sum); }, 0), icon: '📦', parent: '', other: true, restKeys: rest.map(function(i){ return i.key; }) });
-  // Rev 2.32.412 (FIX-1119 п.6–7): сектори ДІЛЯТЬ ВСЕ коло між собою (дуга = частка серед показаних позицій, arc), а відсоток у підписі й списку — від усіх витрат місяця (share/pct, рішення 18.11); сірої доріжки більше немає. У «Категоріях» base = сума позицій, тож arc = share. Підпис ховається, якщо дуга вужча за DONUT_LABEL_MIN (не вміщується).
+  // Сектори ділять усе коло (arc — частка серед показаних), а відсоток — від усіх витрат місяця; вузький сектор без підпису (DONUT_LABEL_MIN). Rev 2.32.412.
   let a = 0;
   const segs = raw.map(function(s){
     const share = s.sum / total * 100, arc = s.sum / covered * 100, mid = (a + arc / 2) / 100 * 2 * Math.PI - Math.PI / 2, single = raw.length === 1;
@@ -1435,7 +1392,7 @@ function catColor(item, mode, cats, subs){
 }
 
 let balCatMode = 'cat', balCatSel = null, balCatData = null, balCatSource = [], balCatMonth = null;
-// Rev 2.32.398 (FIX-SUB): знаменник часток кільця: у «Підкатегоріях» — усі витрати місяця (F9), у «Категоріях» — теж усі (збігається з сумою позицій)
+// Знаменник часток кільця — усі витрати місяця (F9, Rev 2.32.398).
 function balCatBase(){ return balCatData ? balCatData.total : 0; }
 function balCatItems(){ return balCatData ? (balCatMode === 'cat' ? balCatData.cats : balCatData.subs) : []; }
 function catRowHtml(item, max, mode, color, inSheet){
@@ -1549,7 +1506,7 @@ function openCatsSheet(key, mode){
   if(mode === 'cat' || mode === 'sub') balCatMode = mode;
   balCatSel = key || null;
   renderCatsSheet(true); balSheetOpen('bal-sheet-cats');
-  // Rev 2.32.429 (NAV-STATE): шторка тепер відкривається з початку (js/sheets.js скидає scrollTop мікрозавданням після цього коду); ця цільова прокрутка до вибраного рядка виконується ПІСЛЯ скидання (власне мікрозавдання стоїть у черзі за мікрозавданням спостерігача, бо клас open додано вище)
+  // Прокрутка до вибраного рядка — після того, як js/sheets.js скине scrollTop (наше мікрозавдання стоїть у черзі за ним). Rev 2.32.429.
   if(balCatSel) Promise.resolve().then(function(){ const r = document.querySelector('#bal-call .bal-crow.on'); if(r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' }); });
 }
 function closeCatsSheet(){ balSheetClose('bal-sheet-cats'); balCatSel = null; }
@@ -1573,7 +1530,7 @@ function closeCatsSheet(){ balSheetClose('bal-sheet-cats'); balCatSel = null; }
 const POT_SHADES = [100, 72, 50, 36, 24];
 // F7: топ-5 за (сума × коефіцієнт) і сума цих п'яти; дослівно колишня логіка renderDashboard (bySub лише з записів з підкатегорією).
 function savingsPotential(monthExp, prio){
-  // Rev 2.32.451 (BUG-SUBCAT-PAIR): підкатегорія — пара (категорія, назва): однакові назви в різних категоріях не зливаються; пріоритет — за парою, запасний — за назвою
+  // Підкатегорія — пара (категорія, назва): однакові назви в різних категоріях не зливаються (Rev 2.32.451).
   const bySub = {};
   (monthExp || []).forEach(function(e){ if(!e.subcategory) return; const k = subPrioKey(e.category, e.subcategory); (bySub[k] = bySub[k] || { name: e.subcategory, category: e.category, sum: 0 }).sum += e.amount; });
   const P = prio || {};
