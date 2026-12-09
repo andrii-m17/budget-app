@@ -8295,6 +8295,17 @@ async function pushReceiptFromTap(inboxId){
     await flushPushReceipts();
   }catch(e){ recErr('rcpt-tap', e); }
 }
+// Rev 2.32.532 (MT-01, рев'ю): декларативний пуш іншого учасника теж не проходить через подію push у воркері — запис отримання при дотику, одразу за push_id з адреси (app_state 'tap').
+async function pushReceiptFromTapPid(pid){
+  try{
+    if(typeof pid !== 'string' || !PUSH_RCPT_UUID_RE.test(pid)) return;
+    if(typeof awaitCloudGate === 'function' && await awaitCloudGate() !== 'ready') return;
+    if(!isCloudWriteReady() || !navigator.onLine) return;
+    const nowISO = new Date().toISOString();
+    await pushReceiptAddIfAbsent({ push_id: pid.toLowerCase(), received_at: nowISO, shown_at: nowISO, cold_start: null, idle_s: null, app_state: 'tap' });
+    await flushPushReceipts();
+  }catch(e){ recErr('rcpt-tap', e); }
+}
 // Rev #30 (6D.93) — реєструє (чи повторно використовує) PushSubscription і
 // зберігає її в push_subscriptions (upsert по endpoint — той самий фізичний
 // підпис при повторному вході НЕ повинен плодити дублікати рядків). Мовчки
@@ -8786,8 +8797,22 @@ async function routeMonoDeepLink(id){
   captureDebugGeometry('deeplink', { found: !!row, source: 'hash' });
   return { kind: 'inbox', found: !!row };
 }
+// Rev 2.32.532 (MT-01, крок 2): декларативний пуш «нові записи іншого учасника» (iOS 18.4+): notification.navigate = <адреса>#actor/<target>/<push_id>.
+// На iPhone notificationclick для згорнутого застосунку не викликався (журнал воркера: push-received і show-ok, click немає) — тепер iOS сама відкриває адресу, а сторінка розбирає хеш.
+function parseActorDeepLink(hash){
+  const m = /^#actor\/(journal|accounting|debts)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/.exec(String(hash || ''));
+  return m ? { target: m[1], pushId: m[2].toLowerCase() } : null;
+}
 // Хеш: старт і hashchange; адреса одразу прибирається (replaceState не викликає hashchange); дія йде через ту саму чергу, що й сповіщення (холодний старт чекає готовності).
 function handleMonoHash(){
+  const actor = parseActorDeepLink(location.hash);
+  if(actor){
+    try{ history.replaceState(history.state, '', location.pathname + location.search); }catch(e){}
+    // Rev 2.32.532 (MT-01): мітка з push_id (а не час): повторна навігація з того самого пуша (hashchange + старт) гаситься як дубль — перехід рівно один раз. Записи для підсвітки actorIdsForAction читає з user_notifications за push_id.
+    queuePushAction({ type: 'other-actor-summary', target: actor.target, push_id: actor.pushId, pushId: actor.pushId, _at: 'p:' + actor.pushId }, 'hash');
+    if(typeof pushReceiptFromTapPid === 'function') pushReceiptFromTapPid(actor.pushId);
+    return true;
+  }
   const id = parseMonoDeepLink(location.hash);
   if(!id) return false;
   try{ history.replaceState(history.state, '', location.pathname + location.search); }catch(e){}

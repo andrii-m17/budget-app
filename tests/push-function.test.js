@@ -14,9 +14,9 @@ test('v12: декларативний формат лише для mono-inbox, �
 });
 test('v12: формат повідомлення за ТЗ (web_push 8030, notification з navigate на #mono/<id>, верхні title/body/data)', () => {
   assert.match(SRC, /web_push: 8030/);
-  assert.match(SRC, /navigate: `\$\{deps\.appUrl\}#mono\/\$\{inboxTarget\(notifData\)\}`/);
+  assert.match(SRC, /if \(type === "mono-inbox"\) return `\$\{appUrl\}#mono\/\$\{inboxTarget\(notifData\)\}`;/); // v21 (MT-01): адреса за типом у declarativeNavigate
   assert.match(SRC, /const APP_URL = "https:\/\/[a-z0-9-]+\.github\.io\/budget-app\/index\.html";/); // PRIV-2a: форма адреси, без облікового запису в тесті
-  assert.match(SRC, /lang: "uk",\s*\n\s*tag: "mono-inbox"/);
+  assert.match(SRC, /lang: "uk",\s*\n\s*tag: type \|\| "mono-inbox"/); // v21: tag за типом (для mono-inbox той самий)
   assert.match(SRC, /\/\^\[A-Za-z0-9_-\]\{1,64\}\$\/\.test\(id\) \? id : "latest"/);
 });
 test('v12: журнал — format у statuses кожної підписки; TTL, urgency, видалення 410/404 без змін', () => {

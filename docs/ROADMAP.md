@@ -15460,13 +15460,21 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Тести: +5 (`tests/push-resume-race.test.js`; 4 червоні на 2.32.530, п’ятий — фільтр області за рев’ю).
 - Перевірити на iPhone: MT-01 (Mac під користувачем 2 додає витрату; iPhone під користувачем 1 згорнути MT Тест, дотик до пуша з екрана блокування і з банера) → Журнал із новою витратою.
 
-## 32.600. Rev 2.32.540 — ЧИСТ-1: мертвий код і забута копія index.html (A)
+## 32.600. Rev 2.32.532 — MT-01 ACTOR-DECL: пуш іншого учасника — декларативний перехід за адресою (C; сервер v21)
+- Після 2.32.531 MT-01 на iPhone не пройшов. Журнал воркера тестового сайту (14:07:08): `push-received · other-actor-summary · вікон 0`, `show-ok`, але `click` немає: для згорнутого PWA iOS не викликає `notificationclick`, тож ні IndexedDB, ні postMessage, ні openWindow не відбуваються (у 2.32.531 нічого перечитувати).
+- Сервер (`_shared/push.ts` v21, розгортає чат): `other-actor-summary` для користувачів окремого секрету `DECLARATIVE_ACTOR_USERS` (порожній = робоча база без змін) — декларативний Web Push (iOS 18.4+, `web_push: 8030`), лише коли застосунок не видно (видно — внутрішній показ лишається), `notification.navigate = <APP_URL>#actor/<target>/<push_id>` (`declarativeNavigate`; без push_id — звичайний формат), `tag` за типом; верхні title/body/data лишаються для старих iOS (звичайний шлях через SW). `index.ts`: необов'язковий секрет `APP_URL` (тестовий проєкт — адреса тестового сайту; корінь сайту доповнюється `index.html`, `normalizeAppUrl`); неправильне значення вимикає декларативний формат і ставить `app_url_invalid` у statuses журналу доставки. mono-inbox без змін.
+- Клієнт: `parseActorDeepLink`, гілка в `handleMonoHash` (старт і hashchange): дія `other-actor-summary` з ціллю й push_id у ту саму чергу; мітка `p:<push_id>` — повторна навігація гаситься (рівно один раз); записи для підсвітки — `actorIdsForAction` з user_notifications за push_id. Дотик із хеша записує квитанцію отримання (`pushReceiptFromTapPid`, app_state `tap`). SW: `click-persist-fail` у журнал воркера, якщо запис команди не вдався.
+- Тести: +7 (`tests/actor-deeplink.test.js`; клієнтські й серверні червоні на 2.32.531); оновлено охорону `push-function`. Рев'ю `spec-reviewer`: окремий секрет, лише невидимий застосунок, корінь APP_URL, квитанція — внесено.
+- Порядок розгортання: спершу клієнт 2.32.532 на тестовий сайт, потім v21 і секрети в тестовому проєкті; робочий проєкт — лише після підтвердження на iPhone (секрет DECLARATIVE_ACTOR_USERS).
+- Перевірити на iPhone (тестовий сайт, після розгортання v21 і секретів APP_URL, DECLARATIVE_ACTOR_USERS): MT-01 з екрана блокування і з банера → Журнал із новою витратою, один раз; повернення без пуша — без переходу.
+
+## 32.601. Rev 2.32.540 — ЧИСТ-1: мертвий код і забута копія index.html (A)
 - Що: видалено `index.html.bak` (копія Rev 2.32.447 на 2,1 МБ, випадково закомічена в Rev 2.32.481 і доступна на сайті); 7 функцій без жодного виклику: `backupArrayCount`, `incomeCountWord`, `debtCountWord`, `toggleExperiment`, `openDebugRecordFromTesting`, `resetAllTestVariantsFromUi`, `fmtSignedPercent` (≈ 2 КБ). `showNetStats` лишено: її не викликають з Rev 2.32.189, але тест URGENT-LOOP охороняє її текст; рішення окремо.
 - Чому: чистка коду за аудитом 09.12 (`docs/reports/CLEAN-0.md`). Номер 2.32.540 взято з запасом, щоб не перетнутися з ревізіями сповіщень і шторок (2.32.532–533).
 - Тести: без нових; `node --test` зелений.
 - Перевірити на iPhone: не потрібно (поведінка й вигляд не змінились).
 
-## 32.601. Rev 2.32.541 — ЧИСТ-2: мертві стилі (B)
+## 32.602. Rev 2.32.541 — ЧИСТ-2: мертві стилі (B)
 - Що: з `css/app.css` прибрано 85 правил (≈ 9 КБ) для 45 класів, яких немає ні в розмітці, ні в коді: `month-picker`, `total-row`, `bank-debt-row`, `add-bank-row`, `bdr-actions`, `bdr-minpay-check`, `card-summary-row`, `cdd-amount-input`, `och-cond-*` (крім `och-cond-row`), `row-2`, `import-*`, `exp-date`, `pay-date`, `struct-item`, `info-note*`, `kw-*`, `service-*` (старі плитки «Сервісу»), `n-status*`, `n-diag-list`, `n-readonly-note`, `test-section-sub`, `update-dot`, `disabled-soon`, `.t-footer-link .arrow`. Динамічні `role-*`, `t-*`, `chk-state` лишено.
 - Перевірка: обчислені стилі всіх ≈ 2 577 елементів (разом із прихованими шторками) на п'яти вкладках у темній і світлій темах до й після однакові (різниця лише в кадрі анімації аватарки).
 - Тести: `tests/och-form.test.js` — прибрано перевірку тексту мертвого правила `.och-form .row-2`; `node --test` зелений; `e2e:smoke` у Chromium: 29 passed, червоні лише відомі для Chromium fold-smooth №1 і fold-jitter J1.

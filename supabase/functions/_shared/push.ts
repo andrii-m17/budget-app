@@ -16,7 +16,9 @@ export interface PushDeps {
   send(sub: { endpoint: string; p256dh: string; auth: string }, message: string, opts: { TTL: number; urgency: string }): Promise<any>;
   insertLog(row: Record<string, unknown>): PromiseLike<{ error: any }>;
   declarativeUsers: Set<string>;
+  declarativeActorUsers?: Set<string>; // v21 (MT-01): пілот декларативного other-actor-summary (DECLARATIVE_ACTOR_USERS)
   appUrl: string;
+  appUrlInvalid?: boolean; // v21 (MT-01): секрет APP_URL задано неправильно — декларативний формат вимкнено, позначка в statuses
   // v17 (PUSH-GUARD): назви обов'язкових секретів, яких немає або які порожні (значення сюди не потрапляють). Є хоча б одна — не шлемо.
   missingConfig?: string[];
 }
@@ -47,8 +49,28 @@ export function pickFormat(
   userId: string,
   appVisible: boolean | null | undefined,
   users: Set<string>,
+  actorUsers?: Set<string>,
 ): Format {
+  // v21 (MT-01): other-actor-summary — декларативний для користувачів ОКРЕМОГО пілоту actorUsers (секрет DECLARATIVE_ACTOR_USERS; порожній — вимкнено,
+  // тож робочий проєкт не зміниться, доки чат не заповнить секрет після оновлення клієнта до 2.32.532), коли застосунок НЕ на екрані (згорнутий/закритий/невідомо):
+  // на iPhone notificationclick для згорнутого PWA не викликався. Застосунок на екрані — legacy: працює тост «Переглянути» (PUSH-TOAST). Без push_id — legacy (handlePush).
+  if (type === "other-actor-summary") return actorUsers && actorUsers.has(userId) && appVisible !== true ? "declarative" : "legacy";
   return type === "mono-inbox" && users.has(userId) && appVisible === true ? "declarative" : "legacy";
+}
+
+// v21 (MT-01): адреса notification.navigate за типом. mono-inbox — #mono/<inbox_id> (як було); other-actor-summary — #actor/<target>/<push_id>
+// (target journal|accounting|debts, інакше journal; без валідного push_id — null, і підписка отримує звичайний формат). Інші типи — null.
+const ACTOR_TARGETS = ["journal", "accounting", "debts"];
+export function declarativeNavigate(type: string, notifData: unknown, appUrl: string): string | null {
+  if (type === "mono-inbox") return `${appUrl}#mono/${inboxTarget(notifData)}`;
+  if (type === "other-actor-summary") {
+    const pid = pushIdOf(notifData);
+    if (!pid) return null;
+    const t = notifData && typeof notifData === "object" ? (notifData as Record<string, unknown>).target : null;
+    const target = typeof t === "string" && ACTOR_TARGETS.includes(t) ? t : "journal";
+    return `${appUrl}#actor/${target}/${pid}`;
+  }
+  return null;
 }
 
 // id витрати для адреси переходу: лише безпечні символи (клієнт приймає [A-Za-z0-9_-]{1,64}), інакше "latest".
@@ -57,6 +79,13 @@ export function inboxTarget(notifData: unknown): string {
   return typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? id : "latest";
 }
 
+// v21 (MT-01): нормалізація секрету APP_URL (див. send-push-notification/index.ts): https-корінь або …/index.html → адреса index.html; інакше null.
+export function normalizeAppUrl(v: string): string | null {
+  const s = (v ?? "").trim();
+  if (!/^https:\/\/[a-z0-9.-]+(\/[A-Za-z0-9._-]+)*(\/|\/index\.html)?$/.test(s)) return null;
+  if (s.endsWith("/index.html")) return s;
+  return (s.endsWith("/") ? s : s + "/") + "index.html";
+}
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function pushIdOf(notifData: unknown): string | null {
   const id = notifData && typeof notifData === "object" ? (notifData as Record<string, unknown>).push_id : null;
@@ -263,20 +292,22 @@ export async function handlePush(req: Request, deps: PushDeps): Promise<Response
     attempted = list;
 
     const legacyMessage = JSON.stringify({ title, body: body || "", data: notifData || {} });
+    // v21 (MT-01): адреса й tag за типом (declarativeNavigate); для mono-inbox — те саме, що було (#mono/<id>, tag mono-inbox).
+    const navigate = declarativeNavigate(type, notifData, deps.appUrl);
     const declarativeMessage = JSON.stringify({
       web_push: 8030,
       notification: {
         title,
         body: body || "",
         lang: "uk",
-        tag: "mono-inbox",
-        navigate: `${deps.appUrl}#mono/${inboxTarget(notifData)}`,
+        tag: type || "mono-inbox",
+        navigate,
       },
       title,
       body: body || "",
       data: notifData || {},
     });
-    const formats: Format[] = list.map((s) => pickFormat(type, String(user_id), s.app_visible, deps.declarativeUsers));
+    const formats: Format[] = list.map((s) => navigate ? pickFormat(type, String(user_id), s.app_visible, deps.declarativeUsers, deps.declarativeActorUsers) : "legacy");
 
     list.forEach((s, i) => {
       // Збій окремої підписки не кидає далі: її статус одразу лягає в entries (потрібно й для шляху «виняток»).
@@ -287,7 +318,7 @@ export async function handlePush(req: Request, deps: PushDeps): Promise<Response
         { TTL: delivery.ttl, urgency: delivery.urgency },
       )
         .then((r) => {
-          entries[i] = { ok: true, status: (r as { statusCode?: number })?.statusCode ?? null, format: formats[i], sub_id: s.id };
+          entries[i] = { ok: true, status: (r as { statusCode?: number })?.statusCode ?? null, format: formats[i], sub_id: s.id, ...(deps.appUrlInvalid ? { app_url_invalid: true } : {}) };
         })
         .catch(async (err) => {
           // 410/404 — підписка більше не дійсна — видаляємо.
@@ -297,7 +328,7 @@ export async function handlePush(req: Request, deps: PushDeps): Promise<Response
             } catch (_) { /* видалення не має ховати причину збою */ }
           }
           const st = (err as { statusCode?: number })?.statusCode ?? null;
-          entries[i] = { ok: false, status: st, msg: short(err), reason: "send_failed", format: formats[i], sub_id: s.id, transient: isTransientStatus(st) };
+          entries[i] = { ok: false, status: st, msg: short(err), reason: "send_failed", format: formats[i], sub_id: s.id, transient: isTransientStatus(st), ...(deps.appUrlInvalid ? { app_url_invalid: true } : {}) };
         });
       sendPromises.push(p);
     });

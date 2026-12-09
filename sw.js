@@ -386,7 +386,8 @@ self.addEventListener('notificationclick', function(event){
   if(notifData.type) notifData._at = Date.now();
   // best-effort (приватний режим/квота IndexedDB — не критично, решта
   // (focus/openWindow) все одно має відпрацювати як і раніше).
-  const persist = notifData.type ? writePendingPushAction(notifData).catch(function(){}) : Promise.resolve();
+  // Rev 2.32.532 (MT-01): збій запису команди більше не тихий — у журнал воркера (режим розробника) подія click-persist-fail з push_id і текстом помилки
+  const persist = notifData.type ? writePendingPushAction(notifData).catch(function(err){ return diagRecord([{ ts: Date.now(), ev: 'click-persist-fail', type: diagStr(notifData.type), push_id: diagStr(notifData.push_id), error: diagStr(err && err.message ? err.message : String(err)) }], false); }) : Promise.resolve();
 
   event.waitUntil(
     persist.then(function(){
