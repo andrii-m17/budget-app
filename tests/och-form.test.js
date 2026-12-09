@@ -198,7 +198,7 @@ test('фінальний макет: шторка r 28 зверху з відс�
 test('фінальний макет без скла: поле 34 / r 12 / текст 14 / підпис 10 px; «Умови» — звичайне поле (34 / r 12, токени поля); сегмент 32 / r 12, повзунок r 10 --color-success; кнопки 40 / r 14; футер із лінією; «Видалити ОЧ» 12 px', function(){
   assert.match(FINAL, /\.och-form \.field input\{ height:34px; padding:0 12px; border-radius:var\(--r-s\); font-size:14px; \}/);
   assert.match(FINAL, /\.och-form \.field label\{ font-size:var\(--fs-caption2\); letter-spacing:\.5px; margin-bottom:3px; \}/);
-  assert.match(FINAL, /\.och-form \.field\{ margin-bottom:8px; \}/); assert.match(FINAL, /\.och-form \.row-2\{ gap:8px; \}/);
+  assert.match(FINAL, /\.och-form \.field\{ margin-bottom:8px; \}/); // Rev 2.32.541 (ЧИСТ-2): перевірку `.och-form .row-2{ gap:8px; }` прибрано: класу .row-2 у розмітці форми ОЧ давно немає, правило видалено як мертве.
   assert.match(FINAL, /html:root \.och-cond-row\{ height:34px; border:1\.5px solid var\(--line-strong\); border-radius:var\(--r-s\); padding:0 12px; background-color:var\(--ui-glass, var\(--surface\)\); box-shadow:inset 0 1px 2px rgba\(16,24,40,\.05\);/);
   assert.match(FINAL, /\.och-seg\.struct-tabs\{ height:32px; box-sizing:border-box; padding:2px; gap:2px; margin:0; border-radius:var\(--r-s\); border:1\.5px solid var\(--line-strong\); \}/);
   assert.match(FINAL, /\.och-seg \.struct-tab-btn\{ height:100%; padding:0 4px; border-radius:var\(--r-s\);/);

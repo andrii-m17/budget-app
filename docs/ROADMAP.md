@@ -15465,3 +15465,9 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Чому: чистка коду за аудитом 09.12 (`docs/reports/CLEAN-0.md`). Номер 2.32.540 взято з запасом, щоб не перетнутися з ревізіями сповіщень і шторок (2.32.532–533).
 - Тести: без нових; `node --test` зелений.
 - Перевірити на iPhone: не потрібно (поведінка й вигляд не змінились).
+
+## 32.601. Rev 2.32.541 — ЧИСТ-2: мертві стилі (B)
+- Що: з `css/app.css` прибрано 85 правил (≈ 9 КБ) для 45 класів, яких немає ні в розмітці, ні в коді: `month-picker`, `total-row`, `bank-debt-row`, `add-bank-row`, `bdr-actions`, `bdr-minpay-check`, `card-summary-row`, `cdd-amount-input`, `och-cond-*` (крім `och-cond-row`), `row-2`, `import-*`, `exp-date`, `pay-date`, `struct-item`, `info-note*`, `kw-*`, `service-*` (старі плитки «Сервісу»), `n-status*`, `n-diag-list`, `n-readonly-note`, `test-section-sub`, `update-dot`, `disabled-soon`, `.t-footer-link .arrow`. Динамічні `role-*`, `t-*`, `chk-state` лишено.
+- Перевірка: обчислені стилі всіх ≈ 2 577 елементів (разом із прихованими шторками) на п'яти вкладках у темній і світлій темах до й після однакові (різниця лише в кадрі анімації аватарки).
+- Тести: `tests/och-form.test.js` — прибрано перевірку тексту мертвого правила `.och-form .row-2`; `node --test` зелений; `e2e:smoke` у Chromium: 29 passed, червоні лише відомі для Chromium fold-smooth №1 і fold-jitter J1.
+- Перевірити на iPhone: відкрити «Облік», шторку картки, форму ОЧ і «Сервіс» — вигляд як раніше.
