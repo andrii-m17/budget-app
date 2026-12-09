@@ -73,7 +73,7 @@
 - Excel: `handleImportFile` 13452, `importEnsureAccounts` 13393, `askImportNewAccounts` 13438.
 
 ## Push-сповіщення
-- Клієнт: `requestPushSubscription` 8495, `openPushActionDb` 8540, `queuePushAction` 8699, `handlePushAction` 9235, `pendingPushState` 8684.
+- Клієнт: `requestPushSubscription` 8495, `openPushActionDb` 8540, `queuePushAction` 8699, `handlePushAction` 9235, `pendingPushState` 8684. Повернення на екран: `pushResumeCheck` (Rev 2.32.531, MT-01: IndexedDB одразу й через `PUSH_IDB_RECHECK_MS` 0,5/1,5/3 с; `checkPendingPushFromIdb`). SW `notificationclick` шукає вікна з `includeUncontrolled`.
 - Service Worker `sw.js`: обробник `push` (~177), `CACHE_NAME`. Серверні функції змінює лише чат.
 - Отримання сповіщень (Rev 2.32.298, PUSH-RCPT): воркер `rcptRecord`/`rcptWrite` (черга IndexedDB `budget-app-push-receipts`), сторінка `pushReceiptTrim`, `flushPushReceipts` (виклик з `requestPushSubscription`), `pushReceiptFromTap` (з `handleMonoHash`, декларативний формат); подія `push-receipt-fail`.
 
