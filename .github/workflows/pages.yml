@@ -1,11 +1,10 @@
-# Rev 2.32.5xx (МІН-1, номер — під час злиття): публікація сайту через GitHub Actions — копія без коментарів (scripts/build/strip-comments.js).
+# Rev 2.32.542 (МІН-1): публікація сайту через GitHub Actions — копія без коментарів (scripts/build/strip-comments.js).
 # Працює лише після того, як власник у Settings → Pages → Build and deployment → Source обере «GitHub Actions».
 # Відкат: там само повернути «Deploy from a branch» (main, / (root)) — сайт знову публікується з джерела як є.
 # Якщо будь-який крок упаде, публікація не відбудеться: на сайті лишається попередня версія.
 name: pages
+# Поки що лише ручний запуск (рішення власника 09.12: спершу перевірка на тестовому сайті). Після неї: додати push у main і перемкнути Source.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

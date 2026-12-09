@@ -16,7 +16,7 @@
 - Тести: +6 (`tests/strip-comments.test.js`): рядки й лексеми, «//» і «/*» у рядках, шаблонах, регулярних виразах і CSS `content`, HTML, увесь сайт.
 
 ## Публікація
-`.github/workflows/pages.yml`: на кожен пуш у `main` — `node --test`, копія `git archive` у `_site`, прибирання коментарів, `deploy-pages`. Діє після того, як власник обере Settings → Pages → Source: «GitHub Actions». Якщо крок падає, сайт лишається на попередній версії. Відкат: повернути «Deploy from a branch».
+`.github/workflows/pages.yml` (у Rev 2.32.542 лише ручний запуск; спершу перевірка на тестовому сайті): на кожен пуш у `main` — `node --test`, копія `git archive` у `_site`, прибирання коментарів, `deploy-pages`. Діє після того, як власник обере Settings → Pages → Source: «GitHub Actions». Якщо крок падає, сайт лишається на попередній версії. Відкат: повернути «Deploy from a branch».
 
 ## Ризики
 - Падіння юніт-тестів блокує публікацію (зараз це й так умова пушу).

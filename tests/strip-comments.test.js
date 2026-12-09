@@ -1,4 +1,4 @@
-// Rev 2.32.5xx (МІН-1, номер — під час злиття): копія сайту без коментарів (scripts/build/strip-comments.js) — рядки збігаються з джерелом, код не змінюється.
+// Rev 2.32.542 (МІН-1): копія сайту без коментарів (scripts/build/strip-comments.js) — рядки збігаються з джерелом, код не змінюється.
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
