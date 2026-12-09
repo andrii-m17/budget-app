@@ -232,11 +232,8 @@
      тапу. Проходимось по всіх подібних правилах на тапабельних елементах і
      ховаємо їх за @media (hover:hover) and (pointer:fine), як тут. */
   @media (hover:hover) and (pointer:fine){ .gear-btn:hover{ background:var(--color-hover-overlay); } }
-  .month-picker{ display:flex; align-items:center; gap:var(--sp-2); margin-top:var(--sp-4); }
-  .month-picker label{ font-size:var(--fs-caption1); color:var(--text-2); font-weight:600; }
-  .month-picker select{ border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); padding:var(--sp-2) var(--sp-3); font-size:14px; background:var(--surface); color:var(--text); font-weight:600; }
-  .month-picker select:focus{ outline:none; border-color:var(--accent); box-shadow:var(--shadow-sm); }
 
+  /* Rev 2.32.541 (ЧИСТ-2): прибрано ≈ 85 правил для класів, яких немає в розмітці й коді (month-picker, total-row, add-bank-row, service-*, kw-*, n-status, struct-item тощо); обчислені стилі всіх елементів до й після однакові. Список: docs/reports/CLEAN-0.md. */
   .view{ padding:var(--sp-5) var(--sp-5) 0; flex:1; } .view.hidden{ display:none; }
   /* Rev 2.24.0 (M1) — перехід між вкладками (WAAPI на .view, opacity+transform; усі fixed-шари — прямі діти <body>, тож transform на .view безпечний).
      На час переходу #main-col тимчасово position:relative (контейнер для вихідної вкладки, яку JS знімає з потоку position:absolute);
@@ -273,9 +270,7 @@
      "Борги по картках" ("Разом боргів"), і сама ОЧ ("Разом ОЧ"). Модифікатор
      .warning фарбує суму в той самий приглушений warning-тон, що й бейдж
      "станом на" — за референсом (амбер-колір для "Разом боргів"). */
-  .total-row{ display:flex; align-items:center; justify-content:space-between; padding:var(--sp-3) 2px var(--sp-1); margin-bottom:var(--sp-4); font-size:var(--fs-footnote); font-weight:600; color:var(--text); border-top:1.5px solid var(--line-strong); }
-  .total-row b{ font-family:'JetBrains Mono',monospace; font-size:var(--fs-subhead); }
-  .total-row.warning b{ color:var(--color-warning); }
+
   /* Rev 2.11.4 — кнопки збереження на Обліку округлені за референс-скріном.
      Rev 2.11.5 — за проханням трохи менше округлення, ніж повний "pill"
      (999px виглядав задовгою "таблеткою") — 18px лишає помітну, але
@@ -288,19 +283,14 @@
      видалити), природний ключ запису — банк+місяць, той самий upsert-підхід,
      що й для доходів. */
   .bank-debt-table{ display:flex; flex-direction:column; gap:var(--sp-3); margin-bottom:var(--sp-4); }
-  .bank-debt-row{ display:flex; align-items:center; gap:var(--sp-3); }
-  .bdr-actions{ display:flex; gap:2px; flex-shrink:0; }
+
   .bdr-icon-btn{ width:28px; height:28px; border:none; background:none; color:var(--color-muted); cursor:pointer; border-radius:var(--radius-sm); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
   @media (hover:hover) and (pointer:fine){
     .bdr-icon-btn:hover{ background:var(--color-hover-overlay); color:var(--text); }
     .bdr-icon-btn.danger:hover{ background:var(--color-error-bg); color:var(--color-error); }
   }
-  .add-bank-row{ display:flex; gap:var(--sp-2); margin-bottom:var(--sp-4); flex-wrap:wrap; }
-  .add-bank-row input{ flex:1 1 auto; min-width:0; padding:var(--sp-3) var(--sp-3); border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); font-size:14px; background:var(--surface); color:var(--text); }
-  .add-bank-row input.amount-input{ flex:0 1 140px; }
-  .add-bank-row input:focus{ outline:none; border-color:var(--accent); box-shadow:var(--shadow-sm); }
-  .add-bank-row .submit-btn{ flex:0 0 auto; width:auto; margin-top:0; padding:var(--sp-3) var(--sp-4); white-space:nowrap; }
+
   /* Rev 2.1.24 — поля додавання нового банку/ОЧ прибрані з постійного вигляду
      картки (завжди видимі інпути захаращували форму) — тепер лише кнопка,
      яка відкриває вже наявну кастомну модалку. Пунктирна рамка (той самий
@@ -331,17 +321,14 @@
      при відмітці — той самий success-колір, що прогрес-бари ОЧ на Аналітиці.
      Rev 2.16.5 — тепер живе всередині шторки редагування картки, не в
      інлайновому рядку (див. .card-debt-compact-row нижче). */
-  .bdr-minpay-check{ display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-footnote); color:var(--text-2); cursor:pointer; -webkit-tap-highlight-color:transparent; margin:2px 0 var(--sp-5); background:var(--surface-2); border-radius:var(--radius-sm); padding:var(--sp-3) var(--sp-4); }
-  .bdr-minpay-check input[type="checkbox"]{ width:19px; height:19px; accent-color:var(--color-success); cursor:pointer; flex-shrink:0; }
-  .bdr-minpay-check:has(input:checked){ color:var(--color-success); font-weight:600; background:var(--color-success-bg); }
+
   /* Rev 2.16.5 — Борги по картках: компактний список (схвалений "Варіант A"
      з демо-прев'ю) замість розгорнутих інлайн-форм — тап по картці відкриває
      шторку (.drawer, той самий компонент, що Налаштування) з повним
      редагуванням. Підсумкова картка над списком — 2 суми (загальний борг +
      разом мін. платіж), той самий стиль картки, що .card{}. */
   .card-summary{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm); padding:var(--sp-4) var(--sp-5); margin-bottom:var(--sp-4); }
-  .card-summary-row{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); }
-  .card-summary-row + .card-summary-row{ margin-top:var(--sp-3); padding-top:var(--sp-3); border-top:1px solid var(--line); }
+
   .card-summary-label{ font-size:var(--fs-caption1); color:var(--text-2); font-weight:600; }
   .card-summary-value{ font-size:var(--fs-body); font-weight:800; font-family:'JetBrains Mono',monospace; color:var(--text); }
   .card-summary-value.warn{ color:var(--color-warning); }
@@ -452,7 +439,7 @@
      ~482px — у межах 497px доступних із клавіатурою, 6D.168). */
   #card-debt-drawer .drawer-head{ margin-bottom:var(--sp-3); }
   #card-debt-drawer .field{ margin-bottom:var(--sp-3); }
-  #card-debt-drawer .bdr-minpay-check{ margin:2px 0 var(--sp-3); padding:var(--sp-3) var(--sp-4); }
+
   #card-debt-drawer .cdd-delete-link{ margin-top:var(--sp-3); padding-top:var(--sp-3); }
   /* Rev 2.23.6 (6D.175) — живий лог (name-field-check) довів точну причину,
      чому САМЕ поле "Назва" (на відміну від решти полів цієї картки) усе ще
@@ -567,7 +554,7 @@
   /* Rev 2.32.460 (KB-OPEN-1): правило :has(input:focus) .cdd-delete-link{display:none} прибрано: посилання зникало окремим кадром при фокусі (верх листа стрибав 73→189 пт); тепер шторка з клавіатурою просто прокручується */
   html:root .cdd-actions > .save-gated[aria-disabled="true"]{ pointer-events:auto; } /* створення: тап по неактивній «Додати картку» ставить фокус у назву (cddInactiveTap), а не провалюється крізь кнопку */
   #card-debt-drawer .drawer-head-icon.cdd-icon-new{ display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:var(--r-m); background:var(--surface-2); color:var(--text-2); border:1px dashed var(--line-strong); }
-  .cdd-amount-input{ text-align:right; }
+
   /* Rev 2.16.6 BugFix — "Видалити картку" стояла одразу під "Зберегти" (2px
      відступу) — легко натиснути випадково відразу після Save. Відокремлено
      виразним відступом + верхньою лінією-розділювачем, щоб це читалось як
@@ -633,16 +620,11 @@
   #installment-drawer .och-form .field{ margin-bottom:8px; }
   #installment-drawer .och-form .field label{ font-size:var(--fs-caption2); letter-spacing:.4px; margin-bottom:3px; }
   #installment-drawer .och-form .field input{ height:34px; padding:0 12px; }
-  #installment-drawer .och-form .row-2{ gap:10px; flex-wrap:nowrap; }
-  #installment-drawer .och-form .row-2 > .field{ flex:1 1 0; }
+
   .och-hint{ font-size:var(--fs-caption2); color:var(--text-2); margin:-4px 0 6px; min-height:0; }
   .och-hint:empty{ display:none; }
   .och-cond-row{ display:flex; align-items:center; gap:8px; width:100%; height:34px; padding:0 10px; margin-bottom:8px; border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); background:transparent; color:var(--text); font:inherit; font-size:var(--fs-caption1); cursor:pointer; text-align:left; }
-  .och-cond-title{ flex:none; font-size:var(--fs-caption2); font-weight:600; text-transform:uppercase; letter-spacing:.4px; color:var(--text-2); }
-  .och-cond-val{ flex:1; min-width:0; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); font-size:var(--fs-caption1); }
-  .och-cond-chev{ flex:none; color:var(--text-2); transition:transform var(--t-s) ease; }
-  .och-cond-row[aria-expanded="true"] .och-cond-chev{ transform:rotate(90deg); }
-  .och-cond[hidden]{ display:none; }
+
   /* Rev 2.32.172 (FIELD-HINT): єдина підказка «заповніть це поле» — тонке тепле кільце (--color-warning ≈ 55%) лише на самому полі; знімається першим введенням або через 6 с. Синя .just-notified лишається для рядків списків після сповіщень. */
   html:root input.field-hint, html:root .field input.field-hint, html:root .field-hint{ border-color:var(--color-warning); box-shadow:0 0 0 2px color-mix(in srgb, var(--color-warning) 55%, transparent); }
   .och-seg-block{ margin-bottom:8px; }
@@ -669,9 +651,9 @@
   #installment-drawer .och-form .field{ margin-bottom:8px; }
   #installment-drawer .och-form .field label{ font-size:var(--fs-caption2); letter-spacing:.5px; margin-bottom:3px; }
   #installment-drawer .och-form .field input{ height:34px; padding:0 12px; border-radius:var(--r-s); font-size:14px; }
-  #installment-drawer .och-form .row-2{ gap:8px; }
+
   html:root .och-cond-row{ height:34px; border:1.5px solid var(--line-strong); border-radius:var(--r-s); padding:0 12px; background-color:var(--ui-glass, var(--surface)); box-shadow:inset 0 1px 2px rgba(16,24,40,.05); font-size:var(--fs-footnote); }
-  .och-cond-val{ font-size:var(--fs-footnote); font-weight:600; }
+
   #installment-drawer .och-seg.struct-tabs{ height:32px; box-sizing:border-box; padding:2px; gap:2px; margin:0; border-radius:var(--r-s); border:1.5px solid var(--line-strong); }
   #installment-drawer .och-seg .struct-tab-btn{ height:100%; padding:0 4px; border-radius:var(--r-s); font-size:var(--fs-footnote); font-weight:500; }
   #installment-drawer .och-seg .struct-tab-btn.active{ color:var(--color-success); font-weight:600; }
@@ -695,8 +677,7 @@
   .field-icon-wrap{ position:relative; }
   .field-icon-wrap > svg{ position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--text-2); pointer-events:none; }
   .field-icon-wrap input{ padding-left:var(--sp-10); }
-  .row-2{ display:flex; flex-wrap:wrap; gap:var(--sp-3); }
-  .row-2 > .field{ flex:1 1 130px; min-width:0; }
+
   .field.auto-hint{ font-size:var(--fs-caption1); color:var(--color-primary-hover); margin-top:var(--sp-2); display:none; }
   .field.auto-hint.show{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); }
   /* Rev 2.3.2 — підказка відновленої чернетки форми витрати: нейтральний тон
@@ -814,11 +795,7 @@
     .submit-btn.danger:hover{ background:var(--color-error-hover); }
   }
   .submit-btn.danger{ background:var(--color-error); color:#fff; }
-  .submit-btn.disabled-soon{ background:var(--color-disabled-bg); color:var(--color-disabled-text); cursor:not-allowed; }
 
-  .import-card{ border:1.5px solid var(--line-strong); background:var(--surface-2); }
-  .import-card .import-title{ font-weight:700; font-size:var(--fs-subhead); margin-bottom:var(--sp-1); }
-  .import-card .import-desc{ font-size:var(--fs-footnote); color:var(--text-2); line-height:1.5; margin-bottom:var(--sp-3); }
   .import-status{ font-size:var(--fs-footnote); margin-top:var(--sp-3); color:var(--text); white-space:pre-line; }
   .import-status.hidden{ display:none; }
   /* Rev #30 — той самий скопований принцип, що решта .hidden у проєкті
@@ -1123,7 +1100,7 @@
   .chip.empty{ background:var(--color-warning-bg); color:var(--color-warning); }
   .chip.income{ background:var(--color-success-bg); color:var(--color-success); }
   .chip.debt{ background:var(--color-warning-bg); color:var(--color-warning); }
-  .exp-date{ font-size:var(--fs-caption2); color:var(--color-muted); }
+
   .exp-amount{ font-weight:700; font-size:var(--fs-subhead); white-space:nowrap; font-family:'JetBrains Mono',monospace; }
   .exp-amount.income{ color:var(--color-success); }
   .exp-del{ background:none; border:none; color:var(--color-muted); cursor:pointer; padding:var(--sp-2); line-height:1; display:flex; align-items:center; justify-content:center; border-radius:var(--radius-sm); flex-shrink:0; }
@@ -1180,7 +1157,6 @@
   .kpi-icon-circle{ width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-bottom:0; }
   .kpi-icon-circle svg{ width:20px; height:20px; }
   .t-footer-link{ display:block; width:100%; background:none; border:none; font-family:inherit; text-align:center; font-weight:600; font-size:var(--fs-footnote); color:var(--text); margin-top:auto; padding-top:var(--sp-4); cursor:pointer; }
-  .t-footer-link .arrow{ margin-left:var(--sp-1); }
 
   /* ---- Верхні KPI-картки: тренд і спарклайн (Rev 1.4, за еталонним макетом) ---- */
   /* Rev 2.32.157 (ICON-NEUTRAL): нейтральне коло без логотипа банку: фон як у порожніх станів, приглушена іконка 58% розміру. */
@@ -1211,10 +1187,7 @@
   .pay-line:first-child{ border-top:0; }
   .pay-line.is-pressed{ background:var(--surface-2); }
   .pay-line.flash{ background:var(--surface-2); }
-  .pay-date{ flex:none; width:44px; text-align:center; }
-  .pay-date b{ display:block; font-size:var(--fs-title3); line-height:1.1; font-weight:700; }
-  .pay-date i{ display:block; font-style:normal; font-size:var(--fs-caption2); letter-spacing:.06em; text-transform:uppercase; color:var(--text-2); margin-top:1px; }
-  .pay-line.amber .pay-date b{ color:var(--color-warning); }
+
   .pay-line-main{ flex:1; min-width:0; }
   .pay-line-name{ display:block; font-size:var(--fs-body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pay-line-sub{ display:block; font-size:var(--fs-footnote); margin-top:2px; color:var(--text-2); }
@@ -1396,43 +1369,25 @@
   @media (prefers-reduced-motion: reduce){ .struct-dict-chev{ transition:none; } .struct-dict-group.just-opened .struct-dict-inner{ animation:none; } }
   @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion: reduce){ #struct-dictionary .struct-dict-collapse{ transition:opacity 80ms linear; } #struct-dictionary .struct-dict-chev{ transition:none; } }
 
-  .struct-item{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) 0; border-bottom:1px solid var(--line); font-size:var(--fs-footnote); }
-  .struct-item:last-child{ border-bottom:none; }
-  .struct-item .s-name{ font-weight:600; flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .struct-item .s-parent{ font-size:var(--fs-caption1); color:var(--color-muted); margin-left:var(--sp-1); font-weight:400; }
-  .struct-item .badge{ flex:0 0 auto; }
-  .struct-item .bdr-actions{ flex:0 0 auto; }
   /* Rev 2.11.25 — уніфіковані інформаційні підказки: кружечок з іконкою "i"
      зліва + короткий текст користувацькою мовою (замість опису "що і чому
      змінено в коді", яким ці підказки були раніше). */
-  .info-note{ display:flex; align-items:center; gap:var(--sp-3); font-size:var(--fs-footnote); color:var(--text-2); background:var(--surface-2); border-radius:var(--r-s); padding:var(--sp-3) var(--sp-4); margin-bottom:var(--sp-4); line-height:1.5; }
+
   /* Rev 2.11.26 — іконка "i" як текстовий гліф у колі замість тонкого SVG-контуру:
      на маленькому розмірі лінія SVG виглядала кривою й малопомітною, жирна
      курсивна літера в заповненому колі читається набагато чіткіше. */
-  .info-note-icon{ flex:0 0 auto; width:22px; height:22px; border-radius:50%; background:var(--color-info-bg); border:1.5px solid var(--color-info); color:var(--color-info); display:flex; align-items:center; justify-content:center; font-size:var(--fs-footnote); font-weight:600; font-style:italic; font-family:Georgia,'Times New Roman',serif; line-height:1; }
-  .kw-row{ display:flex; align-items:center; flex-wrap:wrap; gap:var(--sp-2); padding:var(--sp-2) 0; border-bottom:1px solid var(--line); }
-  .kw-row:last-child{ border-bottom:none; }
-  .kw-tag{ font-size:var(--fs-caption2); background:var(--surface-2); color:var(--text-2); padding:var(--sp-1) var(--sp-2); border-radius:var(--r-l); font-family:'JetBrains Mono',monospace; }
-  .kw-target{ font-size:var(--fs-footnote); color:var(--text); margin-left:auto; font-weight:600; }
 
   /* ---- Сервіс (Rev 2.10.0 — компактна сітка замість великих карток з описами) ---- */
-  .service-grid{ display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-3); margin-bottom:var(--sp-6); }
+
   .service-tile{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--sp-3); padding:var(--sp-4); background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm); cursor:pointer; text-align:left; font-family:inherit; -webkit-tap-highlight-color:transparent; }
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
   @media (hover:hover) and (pointer:fine){ .service-tile:hover{ background:var(--surface-2); } }
   .service-tile:disabled{ opacity:.6; cursor:not-allowed; }
-  .service-tile-icon{ width:38px; height:38px; border-radius:var(--r-s); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-  .service-tile-icon svg{ width:19px; height:19px; }
-  .service-tile-icon.c-green{ background:var(--color-primary-bg); color:var(--color-primary-hover); }
-  .service-tile-icon.c-blue{ background:var(--color-info-bg); color:var(--color-info); }
-  .service-tile-label{ font-size:var(--fs-footnote); font-weight:600; color:var(--text); line-height:1.35; }
+
   .service-danger-card{ display:flex; align-items:center; gap:var(--sp-4); width:100%; padding:var(--sp-4); margin-bottom:var(--sp-6); background:var(--color-error-bg); border:1.5px solid var(--color-error); border-radius:var(--radius-lg); cursor:pointer; text-align:left; font-family:inherit; -webkit-tap-highlight-color:transparent; }
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
   @media (hover:hover) and (pointer:fine){ .service-danger-card:hover{ filter:brightness(0.98); } }
-  .service-danger-card .service-tile-icon{ background:none; color:var(--color-error); }
-  .service-danger-text{ display:flex; flex-direction:column; gap:2px; }
-  .service-danger-title{ font-size:var(--fs-subhead); font-weight:700; color:var(--color-error); }
-  .service-danger-sub{ font-size:var(--fs-caption1); color:var(--text-2); }
+
   .version-footer{ text-align:center; font-size:var(--fs-caption1); color:var(--color-muted); padding:var(--sp-5) 0 var(--sp-1); font-family:'JetBrains Mono',monospace; }
   /* Rev 2.32.471 (SVC-SCROLL, B): «Сервіс» вищий за екран на 36 пт (вміст до 768 + відступ під таббар --tabbar-h 112 = 880 проти 844 на 390×844) — через версію-футер (верхній відступ 20 + висота 16 + 4). Верхній відступ футера 4 пт, а його висота частково йде в запас під таббар (від'ємний нижній зовнішній відступ): «Видалити всі дані» стоїть там само (28 пт над таббаром), прокрутки на 390×844 немає, футер видно над таббаром. Лише #view-service; запас --tabbar-h не чіпаємо (інші вкладки). Якщо вміст справді вищий (довша картка стану, малий екран) прокрутка лишається. */
   #view-service .version-footer{ padding:var(--sp-1) 0 0; margin-bottom:calc(-1 * var(--sp-4)); }
@@ -1444,9 +1399,7 @@
   @media (hover:hover) and (pointer:fine){ .service-wide-card:hover{ background:var(--surface-2); } }
   /* Rev 2.32.260 (REC-1): щільне групування «Дані» і «Допомога» за макетом: картки в групі через 8 пт (було 24), підпис групи ближче до карток */
   .section-label.compact{ margin:var(--sp-5) 2px var(--sp-2); }
-  .service-group{ display:flex; flex-direction:column; gap:var(--sp-2); margin-bottom:var(--sp-2); }
-  .service-group > .service-wide-card{ margin-bottom:0; }
-  .service-group > #checks-service-group{ margin:0; }
+
   /* Rev 2.32.468 (SVC-SET, B): «Сервіс» — групи рядків у стилі iOS: рядок 56 пт, значок 32 пт, стрілка ›, підпис під назвою; «Видалити всі дані» червоним текстом окремою групою внизу. Тільки токени. */
   .svc-group{ background:var(--surface); border:1px solid var(--line); border-radius:var(--r-m); overflow:hidden; margin-bottom:var(--sp-2); }
   .svc-row{ display:flex; align-items:center; gap:var(--sp-3); width:100%; min-height:56px; padding:0 var(--sp-4); border:0; border-top:1px solid var(--line); background:none; color:var(--text); font:inherit; text-align:left; cursor:pointer; box-sizing:border-box; }
@@ -1475,10 +1428,7 @@
   #settings-drawer .hidden{ display:none; }
   #whatsnew-drawer .n-row{ min-height:56px; padding-top:var(--sp-3); padding-bottom:var(--sp-3); }
   #whatsnew-drawer .n-row-title{ line-height:1.4; }
-  .service-wide-card .service-tile-icon{ flex-shrink:0; }
-  .service-wide-text{ display:flex; flex-direction:column; gap:2px; }
-  .service-wide-title{ font-size:var(--fs-subhead); font-weight:700; color:var(--text); }
-  .service-wide-sub{ font-size:var(--fs-caption1); color:var(--text-2); }
+
   /* Rev 2.23.22 (6D.191) — "Тестування": нейтральний сірий бейдж справа в
      рядку Сервісу (без червоного/крапок) і картки тестових варіантів. */
   .test-badge{ margin-left:auto; flex-shrink:0; min-width:22px; padding:2px var(--sp-2); border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-2); font-size:var(--fs-caption1); font-weight:700; text-align:center; font-family:'JetBrains Mono',monospace; }
@@ -1486,7 +1436,7 @@
   /* Rev 2.23.23 (6D.192, Ревізія D) — "Видалені дані": права частина рядка
      Сервісу (сірий бейдж + шеврон), повноекранний екран, чипи, рядки (ті
      самі .expense-row-swipe/.expense-row, що Журнал), дії свайпу. */
-  .service-wide-right{ margin-left:auto; display:flex; align-items:center; gap:var(--sp-2); color:var(--text-2); flex-shrink:0; }
+
   /* Rev 2.32.1 (T1) — таббар видно на «Видалених даних», як у Журналі: екран лежить ПІД таббаром (z-index 19 < 20 у nav.tabbar), а не над ним (було 60).
      Нижній відступ вмісту = var(--tabbar-h) (112px) — той самий резерв під таббар + safe-area, що й .main-col. Шторки (.drawer, 91), модалки (96) і тости (200) лишаються над таббаром;
      при відкритій клавіатурі таббар ховається як і раніше (body.kb-open). Активна вкладка — «Сервіс» (екран відкривається лише звідти). Альтернатива (піднімати таббар над екраном класом на body) відкинута: зайвий стан. */
@@ -1683,16 +1633,13 @@
   .n-days button.active{ background:var(--accent); border-color:var(--accent); color:#fff; }
   .n-time-row{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:52px; padding:var(--sp-2) var(--sp-4); border-top:1px solid var(--line); }
   .n-time-row input[type="time"]{ min-height:44px; padding:0 var(--sp-3); border:1.5px solid var(--line-strong); border-radius:var(--r-s); background:var(--surface); color:var(--text); font:inherit; }
-  .n-status{ border-radius:var(--radius-lg); padding:var(--sp-3) var(--sp-4); font-size:var(--fs-footnote); line-height:1.4; background:var(--surface); border:1px solid var(--line); color:var(--text); }
-  .n-status.ok{ border-left:3px solid var(--color-success); }
-  .n-status.warn{ border-left:3px solid var(--color-error); background:var(--color-error-bg); }
-  .n-status-hint{ display:block; font-size:var(--fs-caption1); color:var(--text-2); margin-top:var(--sp-1); }
+
   /* Rev 2.23.30 (6D.199) — головний тумблер, приглушення груп, рядок-посилання в "Налаштуваннях", діагностика доставки. */
   button.n-row-link{ width:100%; border:none; background:none; font:inherit; color:inherit; text-align:left; border-top:none; }
   .n-row-state{ font-size:var(--fs-footnote); color:var(--text-2); white-space:nowrap; }
   .n-dimmed{ opacity:.45; pointer-events:none; }
   .n-diag-toggle{ width:100%; display:flex; align-items:center; justify-content:space-between; min-height:44px; border:none; background:none; font:inherit; font-size:var(--fs-subhead); font-weight:600; color:var(--text); padding:0 var(--sp-1); cursor:pointer; }
-  .n-diag-list{ margin:var(--sp-1) 0 var(--sp-3); }
+
   .n-diag-row{ display:flex; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) var(--sp-4); font-size:var(--fs-footnote); border-top:1px solid var(--line); }
   .n-diag-row:first-child{ border-top:none; }
   .n-diag-row .ok{ color:var(--color-success); }
@@ -1828,7 +1775,7 @@
   @keyframes nxAppear{ from{ opacity:0; transform:translateY(-8px); } to{ opacity:1; transform:none; } }
   #notifications-drawer .nx-appear{ animation:nxAppear var(--t-s) var(--ease-out) both; }
   @media (prefers-reduced-motion: reduce){ #notifications-drawer .nx-appear{ animation:none; } }
-  .n-readonly-note{ font-size:var(--fs-footnote); color:var(--text-2); padding:var(--sp-2) var(--sp-1) 0; }
+
   .service-tile.just-notified{ animation:cardBlink var(--t-count) ease-in-out 3; } /* Rev 2.32.15 (Z): підсвітка плитки експорту зі сповіщення (лише opacity) */
   .card-debt-compact-row.just-notified{ background:var(--color-info-bg); animation:cardBlink var(--t-count) ease-in-out 3; }
   .trash-sync-line{ height:16px; margin:-2px 2px var(--sp-2); font-size:var(--fs-caption1); color:var(--text-2); opacity:0; transition:opacity var(--duration-fast) var(--easing-standard); }
@@ -1836,7 +1783,7 @@
   .trash-offline-banner{ margin:0 0 var(--sp-3); padding:var(--sp-3) var(--sp-3); border-radius:var(--r-s); background:var(--color-error-bg); color:var(--text); border-left:3px solid var(--color-error); font-size:var(--fs-footnote); line-height:1.4; }
   .trash-offline-banner.hidden{ display:none; }
   #testing-drawer .drawer-head-sub{ font-size:var(--fs-caption1); color:var(--text-2); margin-top:2px; }
-  .test-section-sub{ font-size:var(--fs-caption1); color:var(--text-2); margin:-4px 2px var(--sp-3); }
+
   .test-card{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); padding:var(--sp-4); margin-bottom:var(--sp-3); }
   .test-card-title{ font-size:var(--fs-subhead); font-weight:700; color:var(--text); }
   .test-card-what{ font-size:var(--fs-footnote); color:var(--text-2); margin:var(--sp-1) 0 var(--sp-3); }
@@ -2556,7 +2503,7 @@
   .gear-btn.update-btn{ position:relative; border-color:var(--accent); color:var(--color-primary-hover); }
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
   @media (hover:hover) and (pointer:fine){ .gear-btn.update-btn:hover{ background:var(--color-primary-bg); } }
-  .gear-btn.update-btn .update-dot{ position:absolute; top:-2px; right:-2px; width:9px; height:9px; border-radius:50%; background:var(--accent); border:2px solid var(--surface); }
+
   nav.tabbar button.tab-vytraty .tb-icon-wrap svg{ width:22px; height:22px; }
   nav.tabbar button.tab-vytraty .tb-label{ margin-top:2px; color:var(--text-2); }
   nav.tabbar button.tab-vytraty.active .tb-icon-wrap{ background:var(--accent); } /* Rev 2.32.361 (DS-3b4): коло «+» не темнішає (макет) */
@@ -2674,8 +2621,7 @@
      — 130px-поле суми + дві іконки з тими самими зазорами, що на desktop,
      забирали занадто багато місця. Звужуємо поле суми й іконки саме на mobile. */
   @media (max-width:479px){
-    .bank-debt-row{ gap:var(--sp-2); }
-    .bank-debt-row input.bdr-amount{ flex-basis:88px; padding:var(--sp-2) var(--sp-2); font-size:14px; }
+
     .bdr-icon-btn{ width:24px; height:24px; }
     .bdr-icon-btn svg{ width:13px; height:13px; }
   }
@@ -2870,7 +2816,7 @@
        бо просто #view-vytraty .date-nav-btn) зменшуються до 38px. */
     #view-vytraty #journal-date-input{ height:38px; padding:var(--sp-2) var(--sp-3); font-size:13.5px; }
     #view-vytraty .cat-fields-wrap select{ height:42px; padding-top:var(--sp-2); padding-bottom:var(--sp-2); line-height:26px; }
-    #view-vytraty .row-2{ gap:var(--sp-2); }
+
     /* Rev 2.21.13 пробувало 44px — відкочено. Rev 2.21.14, за проханням:
        стрілки вдвічі ШИРШІ за початковий (до Rev 2.21.13) стан 38px → 76px.
        Висота НЕ чіпалась (лишається 38px, як і рядок/поле поруч) — саме
@@ -2973,17 +2919,7 @@
   html:root .expense-row-actions .swipe-restore-btn{ background:var(--ui-success-strong); }
   html:root .expense-row-actions .swipe-purge-btn{ background:var(--ui-danger-strong); }
   /* Rev 2.30.0 (M4b) — вміст колишніх другого й третього <style> перенесено сюди без змін (один блок стилів). */
-    .service-tile-icon--right svg {
-      transform: translateX(8%);
-    }
 
-    .service-tile-sub {
-      display: block;
-      margin-top: var(--sp-1);
-      font-size: var(--fs-caption1);
-      line-height: 1.3;
-      color: var(--text-2);
-    }
   /* Rev 2.22.92 (6D.165) BugFix — + var(--vv-offset-top): без цього
      доданка індикатор ставав невидимим одразу при появі клавіатури (той
      самий position:fixed-зсув visual/layout viewport, що 6D.53/158) —
