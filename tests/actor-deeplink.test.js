@@ -48,10 +48,10 @@ test('сервер: normalizeAppUrl — корінь сайту → index.html; 
   assert.equal(P.normalizeAppUrl('https://x.test/app/index.html'), 'https://x.test/app/index.html');
   ['http://x.test/', 'https://x.test/?a=1', 'https://x.test/#h', 'javascript:alert(1)', '', null].forEach(v => assert.equal(P.normalizeAppUrl(v), null, String(v)));
 });
-test('сервер: адреса переходу — #actor/<target>/<push_id>; невідома ціль → journal; без push_id — null (тоді звичайний формат)', () => {
+test('сервер (v22): адреса переходу — ?pushAction=other-actor-summary&target&pushId&at (інша адреса, не лише хеш: iOS для відкритого застосунку хеш ігнорує, MT-1209-7789); невідома ціль → journal; без push_id — null (тоді звичайний формат)', () => {
   const app = 'https://app.test/index.html';
-  assert.equal(P.declarativeNavigate('other-actor-summary', { target: 'accounting', push_id: PID }, app), app + '#actor/accounting/' + PID);
-  assert.equal(P.declarativeNavigate('other-actor-summary', { target: '<x>', push_id: PID }, app), app + '#actor/journal/' + PID);
+  assert.equal(P.declarativeNavigate('other-actor-summary', { target: 'accounting', push_id: PID }, app), app + '?pushAction=other-actor-summary&target=accounting&pushId=' + PID + '&at=p%3A' + PID);
+  assert.equal(P.declarativeNavigate('other-actor-summary', { target: '<x>', push_id: PID }, app), app + '?pushAction=other-actor-summary&target=journal&pushId=' + PID + '&at=p%3A' + PID);
   assert.equal(P.declarativeNavigate('other-actor-summary', { target: 'journal' }, app), null);
   assert.equal(P.declarativeNavigate('mono-inbox', { inbox_id: 'a1' }, app), app + '#mono/a1');
   assert.equal(P.declarativeNavigate('installment-deadline', {}, app), null);
@@ -65,7 +65,7 @@ test('сервер: відправка other-actor-summary пілоту — web_
   await P.handlePush(new Request('https://x.test/f', { method: 'POST', headers: { 'x-push-secret': 's' }, body: JSON.stringify(body) }), deps);
   const m = sends[0];
   assert.equal(m.web_push, 8030);
-  assert.equal(m.notification.navigate, 'https://app.test/index.html#actor/journal/' + PID);
+  assert.equal(m.notification.navigate, 'https://app.test/index.html' + '?pushAction=other-actor-summary&target=journal&pushId=' + PID + '&at=p%3A' + PID);
   assert.equal(m.notification.tag, 'other-actor-summary');
   assert.equal(m.data.type, 'other-actor-summary'); assert.equal(m.title, 'Нові записи');
   // без push_id — звичайний формат
@@ -85,4 +85,12 @@ test('сервер: appUrlInvalid — позначка app_url_invalid у status
   const body = { user_id: 'u1', title: 't', body: 'b', data: { type: 'other-actor-summary', target: 'journal', push_id: PID } };
   await P.handlePush(new Request('https://x.test/f', { method: 'POST', headers: { 'x-push-secret': 's' }, body: JSON.stringify(body) }), deps);
   assert.ok(JSON.stringify(rows).includes('"app_url_invalid":true'), JSON.stringify(rows));
+});
+test('клієнт (2.32.543): адресу з пуша розбирає наявний стартовий шлях query — ті самі ключі, що шле сервер', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  ['pushAction', 'target', 'pushId', 'at'].forEach(k => assert.ok(src.includes("pushActionParams.get('" + k + "')"), k));
+  assert.ok(/pushActionType === 'other-actor-summary'[^\n]*pushReceiptFromTapPid\(pushActionParams\.get\('pushId'\)\)/.test(src), 'квитанція дотику');
+  const u = new URL(P.declarativeNavigate('other-actor-summary', { target: 'debts', push_id: PID }, 'https://app.test/index.html'));
+  assert.equal(u.hash, ''); assert.equal(u.searchParams.get('pushAction'), 'other-actor-summary'); assert.equal(u.searchParams.get('target'), 'debts');
+  assert.equal(u.searchParams.get('pushId'), PID); assert.equal(u.searchParams.get('at'), 'p:' + PID);
 });

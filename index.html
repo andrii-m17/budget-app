@@ -25434,6 +25434,8 @@ const pushActionParams = new URLSearchParams(location.search);
 const pushActionType = pushActionParams.get('pushAction');
 if(pushActionType){
   queuePushAction({ type: pushActionType, installmentId: pushActionParams.get('installmentId') || undefined, installmentIds: pushActionParams.get('installmentIds') || undefined, bankId: pushActionParams.get('bankId') || undefined, bankIds: pushActionParams.get('bankIds') || undefined, target: pushActionParams.get('target') || undefined, batchTs: pushActionParams.get('batchTs') || undefined, tag: pushActionParams.get('tag') || undefined, idsParam: pushActionParams.get('ids') || undefined, pushId: pushActionParams.get('pushId') || undefined, _at: pushActionParams.get('at') || undefined }, 'query'); // Rev 2.32.30 (P)
+  // Rev 2.32.543 (MT-01, крок 3): декларативний пуш other-actor-summary тепер веде сюди (?pushAction=…&pushId=…): квитанція дотику, як і для хеша (воркер цей пуш не бачить).
+  if(pushActionType === 'other-actor-summary' && typeof pushReceiptFromTapPid === 'function') pushReceiptFromTapPid(pushActionParams.get('pushId'));
   history.replaceState(null, '', location.pathname);
   // 6D.144 — цей запуск уже обслужено через query-параметр (URL з
   // clients.openWindow() цього разу дійшла як є) — прибираємо дубль-запис

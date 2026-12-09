@@ -68,7 +68,10 @@ export function declarativeNavigate(type: string, notifData: unknown, appUrl: st
     if (!pid) return null;
     const t = notifData && typeof notifData === "object" ? (notifData as Record<string, unknown>).target : null;
     const target = typeof t === "string" && ACTOR_TARGETS.includes(t) ? t : "journal";
-    return `${appUrl}#actor/${target}/${pid}`;
+    // v22 (MT-01, крок 3): адреса з query, а не з хешем. Звіт MT-1209-7789: для відкритого (згорнутого) застосунку iOS лише виводить його
+    // наперед і НЕ переходить за адресою, що відрізняється від поточної лише хешем (ні hashchange, ні перезавантаження). Інша адреса (query) —
+    // справжній перехід; сторінка на старті вже читає ці параметри (pushAction/target/pushId/at, той самий шлях, що й openWindow воркера).
+    return `${appUrl}?pushAction=other-actor-summary&target=${target}&pushId=${pid}&at=p%3A${pid}`;
   }
   return null;
 }
