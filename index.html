@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.531">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.531"><link rel="stylesheet" href="./css/app.css?v=2.32.531"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.540">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.540"><link rel="stylesheet" href="./css/app.css?v=2.32.540"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.531</div>
+  <div class="version-footer">Money Tree · Rev 2.32.540</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.531"></script>
-<script src="./js/util-date.js?v=2.32.531"></script>
-<script src="./js/util-safe.js?v=2.32.531"></script>
-<script src="./js/util-misc.js?v=2.32.531"></script>
-<script src="./js/diag.js?v=2.32.531"></script>
-<script src="./js/shell.js?v=2.32.531"></script>
-<script src="./js/structure.js?v=2.32.531"></script>
-<script src="./js/analytics.js?v=2.32.531"></script>
-<script src="./js/payments.js?v=2.32.531"></script>
-<script src="./js/income.js?v=2.32.531"></script>
-<script src="./js/sheets.js?v=2.32.531"></script>
+<script src="./js/util-format.js?v=2.32.540"></script>
+<script src="./js/util-date.js?v=2.32.540"></script>
+<script src="./js/util-safe.js?v=2.32.540"></script>
+<script src="./js/util-misc.js?v=2.32.540"></script>
+<script src="./js/diag.js?v=2.32.540"></script>
+<script src="./js/shell.js?v=2.32.540"></script>
+<script src="./js/structure.js?v=2.32.540"></script>
+<script src="./js/analytics.js?v=2.32.540"></script>
+<script src="./js/payments.js?v=2.32.540"></script>
+<script src="./js/income.js?v=2.32.540"></script>
+<script src="./js/sheets.js?v=2.32.540"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.531';
+const APP_VERSION = '2.32.540';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -6789,28 +6789,6 @@ function triggerRestoreBackupInput(){
 // "Сервісу" відкриває його програмно замість показу нативного file-інпута.
 function triggerImportFileInput(){
   document.getElementById('import-file').click();
-}
-// Rev 2.15.0 — рахує кількість елементів масиву в одному "сирому" (ще не
-// розпарсеному) значенні localStorage з бекапу, для прев'ю перед Restore
-// нижче. 0 при відсутньому ключі чи пошкодженому JSON — прев'ю не повинно
-// падати через один зіпсований розділ старого/чужого файлу.
-function backupArrayCount(parsed, key){
-  const raw = parsed.data && parsed.data[key];
-  if(raw == null) return 0;
-  try{ const val = JSON.parse(raw); return Array.isArray(val) ? val.length : 0; }
-  catch(err){ return 0; }
-}
-function incomeCountWord(n){
-  const mod10=n%10, mod100=n%100;
-  if(mod10===1 && mod100!==11) return 'дохід';
-  if([2,3,4].includes(mod10) && ![12,13,14].includes(mod100)) return 'доходи';
-  return 'доходів';
-}
-function debtCountWord(n){
-  const mod10=n%10, mod100=n%100;
-  if(mod10===1 && mod100!==11) return 'борг';
-  if([2,3,4].includes(mod10) && ![12,13,14].includes(mod100)) return 'борги';
-  return 'боргів';
 }
 // Rev #28.C — витягнуто з handleRestoreBackupFile() окремою async функцією
 // (без FileReader/confirm-modal/статус-тексту навколо) заради тестованості
@@ -7363,7 +7341,7 @@ const DOMAIN_MIGRATION_KEYS = {
 // #27.3) — не актуально для жодного з 4 pilot-доменів зараз, але лишається
 // загальною на майбутні домени Stage D. Решта ключів — валідний JSON.
 // Перевіряє лише "чи взагалі парситься" (той самий рівень суворості, що
-// вже прийнятий у backupArrayCount()/handleRestoreBackupFile() для
+// вже прийнятий у handleRestoreBackupFile() для
 // чужих/пошкоджених бекапів) — не перевіряє внутрішню структуру значення.
 // Відсутній ключ (raw == null) — валідно, просто нема що мігрувати.
 function validateRawStorageValue(key, raw){
@@ -17323,13 +17301,6 @@ function updateTestingBadge(){
   badge.textContent = n ? String(n) : '';
   badge.classList.toggle('hidden', !n);
 }
-// Rev 2.32.189 (CHECKS-1): рядок блока експерименту розгортає варіанти (раніше вони стояли відкритими в «Тестуванні»).
-function toggleExperiment(){
-  const btn = document.getElementById('experiment-btn'); const box = document.getElementById('experiment-box');
-  if(!btn || !box) return;
-  const open = box.classList.toggle('hidden') === false;
-  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-}
 function testingEl(tag, cls, text){
   const e = document.createElement(tag);
   if(cls) e.className = cls;
@@ -17425,6 +17396,7 @@ function updateNetStatsRow(){
   const b = document.getElementById('net-stats-count'); // Rev 2.32.189 (CHECKS-1): число в рядку «Запитів за сеанс»
   if(b) b.textContent = String(NET_STATS.total);
 }
+// Rev 2.32.540 (ЧИСТ-1): функцію лишено, хоч її ніхто не викликає з Rev 2.32.189 (CHECKS-1): тест URGENT-LOOP охороняє текст «Цикли синхронізації». Повернути рядку виклик чи прибрати разом з лічильником — окреме рішення (клас C, docs/reports/CLEAN-0.md).
 function showNetStats(){
   updateNetStatsRow();
   const lines = Object.keys(NET_STATS.byType).sort(function(a, b){ return NET_STATS.byType[b] - NET_STATS.byType[a]; }).map(function(k){ return k + ': ' + NET_STATS.byType[k]; });
@@ -17457,19 +17429,9 @@ function closeTestingDrawer(){
   restoreFocus();
   if(wasOpen) unlockBackgroundScroll();
 }
-// Рядок "Запис діагностики" усередині "Тестування": закриває цей екран і
-// відкриває наявну шторку запису (її функціональність не змінена).
-function openDebugRecordFromTesting(){
-  closeTestingDrawer();
-  openDebugRecordDrawer();
-}
 function openDebugRecordFromTest(id){
   closeTestingDrawer();
   openDebugRecordDrawer(id + '-' + getVariant(id));
-}
-function resetAllTestVariantsFromUi(){
-  resetVariants();
-  renderTestingDrawer();
 }
 updateTestingBadge();
 // ===== Rev 2.23.23 (6D.192, Ревізія D) — "Видалені дані": екран і відновлення =====

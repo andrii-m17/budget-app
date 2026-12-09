@@ -34,9 +34,4 @@ function fmtPercent1(v){
   const r = Math.sign(n) * Math.round(Math.abs(n) * 10) / 10;
   return new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 1 }).format(r === 0 ? 0 : r) + '\u00a0%';
 }
-function fmtSignedPercent(rawPercent){
-  const abs = Math.round(Math.abs(rawPercent) * 10) / 10;
-  const str = Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
-  return (rawPercent < 0 ? '-' : '') + str + '%';
-}
 (window.__MT_FILES = window.__MT_FILES || []).push('util-format.js');
