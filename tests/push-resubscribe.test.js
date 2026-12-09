@@ -10,7 +10,7 @@ function run(over){
     window: { PushManager: {} },
     navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => sub } }) } },
     Notification: { permission: 'granted', requestPermission: async () => 'granted' },
-    cloudSession: { user: { id: 'u1' } }, cloudFamilyId: 'f1', VAPID_PUBLIC_KEY: 'AAAA',
+    cloudSession: { user: { id: 'u1' } }, cloudFamilyId: 'f1', VAPID_PUBLIC_KEY: 'AAAA', currentVapidPublicKey: () => 'AAAA',
     isWriteBlocked: () => false,
     getSupabaseClient: () => ({ rpc: async (name, args) => { calls.push([name, args.p_endpoint]); return {}; } }),
     appVisibleLast: true, syncAppVisible: (v) => { syncs.push(v); },
