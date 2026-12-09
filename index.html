@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.544">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.544"><link rel="stylesheet" href="./css/app.css?v=2.32.544"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.545">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.545"><link rel="stylesheet" href="./css/app.css?v=2.32.545"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.544</div>
+  <div class="version-footer">Money Tree · Rev 2.32.545</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.544"></script>
-<script src="./js/util-date.js?v=2.32.544"></script>
-<script src="./js/util-safe.js?v=2.32.544"></script>
-<script src="./js/util-misc.js?v=2.32.544"></script>
-<script src="./js/diag.js?v=2.32.544"></script>
-<script src="./js/shell.js?v=2.32.544"></script>
-<script src="./js/structure.js?v=2.32.544"></script>
-<script src="./js/analytics.js?v=2.32.544"></script>
-<script src="./js/payments.js?v=2.32.544"></script>
-<script src="./js/income.js?v=2.32.544"></script>
-<script src="./js/sheets.js?v=2.32.544"></script>
+<script src="./js/util-format.js?v=2.32.545"></script>
+<script src="./js/util-date.js?v=2.32.545"></script>
+<script src="./js/util-safe.js?v=2.32.545"></script>
+<script src="./js/util-misc.js?v=2.32.545"></script>
+<script src="./js/diag.js?v=2.32.545"></script>
+<script src="./js/shell.js?v=2.32.545"></script>
+<script src="./js/structure.js?v=2.32.545"></script>
+<script src="./js/analytics.js?v=2.32.545"></script>
+<script src="./js/payments.js?v=2.32.545"></script>
+<script src="./js/income.js?v=2.32.545"></script>
+<script src="./js/sheets.js?v=2.32.545"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.544';
+const APP_VERSION = '2.32.545';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -13746,7 +13746,7 @@ function sheetOrPlaceholder(data, emptyMessage){
 // Rev 2.1.31 — за фінальним рішенням: просто "30.07.2026" (текст), без
 // експериментів з форматуванням клітинок Excel — найпростіший і найнадійніший
 // варіант, сумісний з основним файлом користувача.
-// Rev 2.32.544 (MT-02): «Місяць» рахувався через new Date('YYYY-MM-DD') (північ UTC) + getMonth() (локальний час),
+// Rev 2.32.545 (MT-02): «Місяць» рахувався через new Date('YYYY-MM-DD') (північ UTC) + getMonth() (локальний час),
 // тож у поясах західніше за UTC (America/Los_Angeles) витрата 01.12 потрапляла в «листопад». Тепер рік і місяць беруться
 // прямо з рядка дати (як у monthKey і колонці «Дата»), без перерахунку часу; невалідна або порожня дата дає порожній місяць
 // (раніше null давав «грудень 1969»). Рядок винесено в чисту функцію для тесту tests/excel-export-month.test.js.
@@ -13842,6 +13842,19 @@ function excelDateToISO(val){
     if(d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
   }
   if(typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0,10);
+  // Rev 2.32.545 (MT-06): власний експорт (exportToExcel, Rev 2.1.31) пише «Дату» текстом ДД.ММ.РРРР, а імпорт його не розумів:
+  // файл «Сервіс → Експорт в Excel» імпортувався як 0 із N витрат («без суми/дати»). Тепер рядок ДД.ММ.РРРР (рівно дві цифри
+  // дня й місяця, чотири року; пробіли по краях допускаються) перетворюється на YYYY-MM-DD без Date і часових поясів.
+  // Неіснуюча дата (31.04, 29.02 невисокосного року) відкидається, як і раніше будь-який нерозпізнаний текст.
+  // Ризики: у робочому файлі власника текстові дати такого вигляду раніше мовчки пропускались, тепер імпортуються (дедублікація
+  // за відбитком дата+назва+сума лишається). Альтернатива «писати в експорті справжню дату Excel» відкинута: змінює вигляд файлу (Rev 2.1.31).
+  if(typeof val === 'string'){
+    const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(val.trim());
+    if(m){
+      const d = +m[1], mo = +m[2], y = +m[3];
+      if(mo >= 1 && mo <= 12 && d >= 1 && d <= new Date(Date.UTC(y, mo, 0)).getUTCDate()) return `${m[3]}-${m[2]}-${m[1]}`;
+    }
+  }
   return null;
 }
 // Rev #26.4 — Stage 5, п.26.4 (Відокремити Financial Logic, останній пункт
