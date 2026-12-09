@@ -7078,7 +7078,7 @@ let idbDbPromise = null;
 // Rev #28.B — один спільний connection-promise на весь модуль (idb.openDB
 // сам по собі ідемпотентний/кешується браузером, але без цього кожен
 // idbAdapterGet/Set/Remove відкривав би власне з'єднання).
-// Rev 2.32.547 (MT-01 BOOT-GUARD, клас C): на iPhone запуск застосунку з дотику до пуша зупинявся до першого малювання (скриншот 09.12: «Аналітика» із заглушкою
+// Rev 2.32.546 (MT-01 BOOT-GUARD, клас C): на iPhone запуск застосунку з дотику до пуша зупинявся до першого малювання (скриншот 09.12: «Аналітика» із заглушкою
 // «вересень 2026» з розмітки, позначка «Тестовий сервер» є — отже скрипти виконались, а initApp не дочекався першого читання IndexedDB). Відкриття й операції
 // IndexedDB тепер мають межу часу: зависання стає звичайною помилкою, яку вже обробляє брама сховища (OFF-2: повтор зі свіжим з'єднанням, екран «Спробувати знову»,
 // таймер). Перед відкриттям — «пробудження» IndexedDB у Safari (відомий обхід: indexedDB.databases() до першого open після запуску). Альтернатива (лише
@@ -7128,7 +7128,7 @@ function openIdbDatabase(){
 async function idbAdapterGet(key){
   try{
     const db = await openIdbDatabase();
-    return await idbWithTimeout(db.get(IDB_STORE_NAME, key), IDB_OP_TIMEOUT_MS, 'get'); // Rev 2.32.547: межа часу
+    return await idbWithTimeout(db.get(IDB_STORE_NAME, key), IDB_OP_TIMEOUT_MS, 'get'); // Rev 2.32.546: межа часу
   }catch(e){
     idbDbPromise = null;
     const db2 = await openIdbDatabase();
@@ -7141,7 +7141,7 @@ async function idbAdapterSet(key, value){
   if(prot && storageGateClosed() && !STORAGE_GATE.allowWrite) throw new Error('storage-gate');
   try{
     const db = await openIdbDatabase();
-    await idbWithTimeout(db.put(IDB_STORE_NAME, value, key), IDB_OP_TIMEOUT_MS, 'put'); // Rev 2.32.547: межа часу
+    await idbWithTimeout(db.put(IDB_STORE_NAME, value, key), IDB_OP_TIMEOUT_MS, 'put'); // Rev 2.32.546: межа часу
   }catch(e){
     if(storageIsQuotaError(e)){ if(prot) storageQuotaNotice(); throw e; } // квота: читання працює, браму не закриваємо; синхронізація лишається
     idbDbPromise = null;
@@ -8551,11 +8551,11 @@ function queuePushAction(action, source){
     if(pp && String(pp.action._at || pp.action.at || '') === String(stamp) && pendingPushState(pp, Date.now()) === 'ready' && !pp.scheduled){ pushApplyDiag('retry', 'pending-' + source, action.type); runPendingPushAction(source); return true; }
     pushApplyDiag('skipped', 'duplicate', action.type); return false; // Rev 2.32.41 (F): причина пропуску — у діагностику
   }
-  const pidIn = action.push_id || action.pushId; // Rev 2.32.547 (RESUME-TAP, рев'ю): той самий пуш іншим шляхом (здогад g:, справжній дотик з числовою міткою, адреса) — дубль
+  const pidIn = action.push_id || action.pushId; // Rev 2.32.546 (RESUME-TAP, рев'ю): той самий пуш іншим шляхом (здогад g:, справжній дотик з числовою міткою, адреса) — дубль
   if(pidIn && handledPushIds.indexOf(String(pidIn)) !== -1){ pushApplyDiag('skipped', 'duplicate-pid', action.type); return false; }
   if(stamp && /^\d+$/.test(String(stamp)) && Date.now() - Number(stamp) > PUSH_PENDING_TTL_MS){ pushApplyDiag('skipped', 'stale', action.type); return false; } // застарілий клік (напр. запис в IndexedDB лишився з минулого разу)
   if(stamp){ handledPushStamps.push(String(stamp)); if(handledPushStamps.length > 20) handledPushStamps.shift(); }
-  const handledPid = action.push_id || action.pushId; // Rev 2.32.547 (RESUME-TAP): справжній дотик уже оброблено — здогад для того самого пуша не потрібен
+  const handledPid = action.push_id || action.pushId; // Rev 2.32.546 (RESUME-TAP): справжній дотик уже оброблено — здогад для того самого пуша не потрібен
   if(handledPid){ handledPushIds.push(String(handledPid)); if(handledPushIds.length > 20) handledPushIds.shift(); }
   pendingPush = createPendingPush(action, Date.now());
   syncCheck('push', { force: true }); // Rev 2.32.74 (U): push-сповіщення = на сервері щось змінилось; перевірка «голів», а не повне завантаження
@@ -8603,7 +8603,7 @@ function pushResumeCheck(reason){
   checkPendingPushFromIdb(reason);
   PUSH_IDB_RECHECK_MS.forEach(function(ms){ setTimeout(function(){ if(document.visibilityState === 'visible') checkPendingPushFromIdb(reason + '-' + ms); }, ms); });
 }
-// ===== Rev 2.32.547 (MT-01 RESUME-TAP, клас C): дотик до пуша, коли застосунок згорнутий =====
+// ===== Rev 2.32.546 (MT-01 RESUME-TAP, клас C): дотик до пуша, коли застосунок згорнутий =====
 // Перевірено звітами MT-1209-7789 і MT-1209-3795 (iPhone, 09.12): для згорнутого PWA iOS лише виводить застосунок наперед — notificationclick не викликається
 // (WebKit 268797), а декларативна адреса navigate теж ігнорується. Тому сторінка сама визначає дотик: воркер при показі сповіщення пише його дані в
 // IndexedDB (ключ 'shown', лише останнє), notificationclick цей запис стирає. Після повернення на екран: є свіжий запис (≤ PUSH_TAP_GUESS_MS), а самого
@@ -9143,27 +9143,41 @@ function startActorWatch(screen, ids){
   step();
   return w;
 }
-// Єдиний вхід для сповіщень про дії іншого учасника (journal | accounting | debts): навігація як раніше + підсвітка за ids.
-async function routeOtherActorNotification(action, screen){
-  if(cloudAuthInitInFlight) await cloudAuthInitInFlight; // записи мають бути завантажені (холодний старт); раніше так було лише для журналу й доходів
-  const ids = await actorIdsForAction(action);
-  const plan = otherActorPlan(screen, ids, { expenses: expenses, incomes: incomes, debts: activeDebts(), bankAccounts: bankAccounts, installmentAccounts: installmentAccounts });
+// Rev 2.32.549 (PUSH-FIRST-SCREEN, клас C): холодний старт зі сповіщення — раніше екран перемикався лише ПІСЛЯ входу (await cloudAuthInitInFlight),
+// і весь цей час (на iPhone 0,5–3 с, MT-1208-1593: дія о 589 мс, перехід о 3245 мс) було видно «Аналітику». Тепер: екран і місяць одразу з локальних
+// даних, вхід і пошук ids — після; виправлення місяця й підсвітку робить наявний спостерігач (actorWatchTick: switchedTo, лише поки нічого не підсвічено).
+// Ризик: якщо за час входу користувач сам перейде деінде, спостерігач (≤ 12 с) може повернути місяць Журналу — так було й до цієї ревізії.
+// Альтернативу «ховати екран до входу» відкинуто: при повільній мережі порожній екран довше, ніж мить «Аналітики».
+function actorShowScreen(screen, plan){
   if(screen === 'journal'){
     performSwitchTab('vytraty', { noFocus: true });
     openJournal((plan && plan.month) || latestTouchedRecordMonth());
-    startActorWatch('journal', ids);
   }else if(screen === 'accounting'){
     performSwitchTab('accounting');
     switchAccountingTab('data');
     const m = (plan && plan.month) || latestTouchedRecordMonth('income');
     if(m && m !== selectedMonth && allMonths().includes(m)) performMonthChange(m);
-    startActorWatch('accounting', ids);
   }else if(screen === 'debts'){
     goToCardDebtsTab(); // вкладка «Борги» (як раніше); ОЧ-записи — вкладка «ОЧ»
     if(plan && plan.tab === 'installments') switchAccountingTab('installments');
     if(plan && plan.month && plan.month !== selectedMonth && allMonths().includes(plan.month)) performMonthChange(plan.month);
-    startActorWatch('debts', ids);
   }
+}
+function actorLocalData(){ return { expenses: expenses, incomes: incomes, debts: activeDebts(), bankAccounts: bankAccounts, installmentAccounts: installmentAccounts }; }
+// Єдиний вхід для сповіщень про дії іншого учасника (journal | accounting | debts): навігація як раніше + підсвітка за ids.
+async function routeOtherActorNotification(action, screen){
+  const localIds = actorIdsNormalize(action.ids) || actorIdsFromParam(action.idsParam);
+  actorShowScreen(screen, otherActorPlan(screen, localIds, actorLocalData())); // Rev 2.32.549: екран до входу
+  if(cloudAuthInitInFlight) await cloudAuthInitInFlight; // записи мають бути завантажені (холодний старт); раніше так було лише для журналу й доходів
+  const ids = await actorIdsForAction(action);
+  const plan = otherActorPlan(screen, ids, actorLocalData());
+  // Без ids або записи не знайдено: місяць найновішого підтягнутого запису — після входу він уже відомий (до входу набір підтягнутих порожній).
+  // Лише якщо користувач лишився на цьому екрані (рев'ю 2.32.549: не відкривати Журнал знову, коли за час входу перейшли деінде).
+  if(!(plan && plan.month)){
+    if(screen === 'journal' && isJournalOpen){ const m = latestTouchedRecordMonth(); if(m && journalMonth !== m) openJournal(m); }
+    else if(screen === 'accounting' && lastActiveTab === 'accounting'){ const m = latestTouchedRecordMonth('income'); if(m && m !== selectedMonth && allMonths().includes(m)) performMonthChange(m); }
+  }
+  startActorWatch(screen, ids);
   return plan;
 }
 async function handlePushAction(action){
@@ -22072,7 +22086,7 @@ function deleteDictionaryEntry(id, onDone){
 // ensureDomainsMigrated() йде НАЙПЕРШИМ (до будь-якого loadX() pilot-
 // доменів) — саме той await-ланцюжок, що гарантує відсутність
 // "проміжного" стану міграції (docs/ROADMAP.md, п.28 Stage C, п.1).
-// Rev 2.32.547 (MT-01 BOOT-GUARD): сторож запуску. Крок запуску пишеться в localStorage (синхронно, переживає зависання): наступний запуск бачить,
+// Rev 2.32.546 (MT-01 BOOT-GUARD): сторож запуску. Крок запуску пишеться в localStorage (синхронно, переживає зависання): наступний запуск бачить,
 // де зупинився попередній (подія boot-stuck у самописці → видно у звіті MT). Якщо за BOOT_WATCHDOG_MS перше малювання так і не відбулось —
 // одне перезавантаження за сесію (sessionStorage), щоб користувач не лишався на «порожній Аналітиці» без даних.
 const BOOT_LS_KEY = 'mt-boot-v1';
@@ -25561,7 +25575,7 @@ if(!storageGateClosed()) storageWriteCanary(); // Rev 2.32.454 (OFF-2): дані
 // цього виклику підзаголовок Аналітики лишався б із заглушковим текстом
 // із розмітки ("вересень 2026") замість реально обраного місяця.
 updatePageHeader('analytics');
-bootMark('rendered'); // Rev 2.32.547 (BOOT-GUARD): перше малювання з даними
+bootMark('rendered'); // Rev 2.32.546 (BOOT-GUARD): перше малювання з даними
 if(bootPrevPhase){ try{ recErr('boot-stuck', new Error(bootPrevPhase)); }catch(e){} }
 // Rev 2.6.0 — meta-теги (theme-color/color-scheme) і стан перемикача в
 // Налаштуваннях синхронізуються тут: ранній anti-FOUC скрипт у <head> вже
