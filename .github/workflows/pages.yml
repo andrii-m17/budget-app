@@ -1,0 +1,43 @@
+# Rev 2.32.5xx (МІН-1, номер — під час злиття): публікація сайту через GitHub Actions — копія без коментарів (scripts/build/strip-comments.js).
+# Працює лише після того, як власник у Settings → Pages → Build and deployment → Source обере «GitHub Actions».
+# Відкат: там само повернути «Deploy from a branch» (main, / (root)) — сайт знову публікується з джерела як є.
+# Якщо будь-який крок упаде, публікація не відбудеться: на сайті лишається попередня версія.
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Юніт-тести
+        run: node --test
+      - name: Копія сайту без коментарів
+        run: |
+          mkdir _site
+          git archive HEAD | tar -x -C _site
+          node scripts/build/strip-comments.js _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
