@@ -111,7 +111,7 @@ function runHandle(action, ui){
   const doc = {
     activeElement: { blur: rec('blur') }, body: { classList: { remove: rec('kb-remove') } },
     querySelector: function(sel){ return /app-modal/.test(sel) && u.modal ? {} : null; },
-    querySelectorAll: function(sel){ return /drawer/.test(sel) && u.drawer ? [{ click: rec('drawer-close') }] : []; },
+    querySelectorAll: function(sel){ return /drawer/.test(sel) && u.drawer ? [{ id: 'x-drawer', querySelector: function(q){ return q === '.drawer-close' ? { click: rec('drawer-close') } : null; } }] : []; }, // Rev 2.32.527: відкрита .drawer з «×» усередині (closeOpenSheetsForPush перебирає шторки)
   };
   const ctx = buildSandbox({
     document: doc, calls, monoState: u.monoState || { loaded: false, offline: false, connection: null },
