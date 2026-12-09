@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.545">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.545"><link rel="stylesheet" href="./css/app.css?v=2.32.545"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.546">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.546"><link rel="stylesheet" href="./css/app.css?v=2.32.546"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.545</div>
+  <div class="version-footer">Money Tree · Rev 2.32.546</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.545"></script>
-<script src="./js/util-date.js?v=2.32.545"></script>
-<script src="./js/util-safe.js?v=2.32.545"></script>
-<script src="./js/util-misc.js?v=2.32.545"></script>
-<script src="./js/diag.js?v=2.32.545"></script>
-<script src="./js/shell.js?v=2.32.545"></script>
-<script src="./js/structure.js?v=2.32.545"></script>
-<script src="./js/analytics.js?v=2.32.545"></script>
-<script src="./js/payments.js?v=2.32.545"></script>
-<script src="./js/income.js?v=2.32.545"></script>
-<script src="./js/sheets.js?v=2.32.545"></script>
+<script src="./js/util-format.js?v=2.32.546"></script>
+<script src="./js/util-date.js?v=2.32.546"></script>
+<script src="./js/util-safe.js?v=2.32.546"></script>
+<script src="./js/util-misc.js?v=2.32.546"></script>
+<script src="./js/diag.js?v=2.32.546"></script>
+<script src="./js/shell.js?v=2.32.546"></script>
+<script src="./js/structure.js?v=2.32.546"></script>
+<script src="./js/analytics.js?v=2.32.546"></script>
+<script src="./js/payments.js?v=2.32.546"></script>
+<script src="./js/income.js?v=2.32.546"></script>
+<script src="./js/sheets.js?v=2.32.546"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.545';
+const APP_VERSION = '2.32.546';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -7078,15 +7078,42 @@ let idbDbPromise = null;
 // Rev #28.B — один спільний connection-promise на весь модуль (idb.openDB
 // сам по собі ідемпотентний/кешується браузером, але без цього кожен
 // idbAdapterGet/Set/Remove відкривав би власне з'єднання).
+// Rev 2.32.546 (MT-01 BOOT-GUARD, клас C): на iPhone запуск застосунку з дотику до пуша зупинявся до першого малювання (скриншот 09.12: «Аналітика» із заглушкою
+// «вересень 2026» з розмітки, позначка «Тестовий сервер» є — отже скрипти виконались, а initApp не дочекався першого читання IndexedDB). Відкриття й операції
+// IndexedDB тепер мають межу часу: зависання стає звичайною помилкою, яку вже обробляє брама сховища (OFF-2: повтор зі свіжим з'єднанням, екран «Спробувати знову»,
+// таймер). Перед відкриттям — «пробудження» IndexedDB у Safari (відомий обхід: indexedDB.databases() до першого open після запуску). Альтернатива (лише
+// перезавантаження за сторожем запуску, див. BOOT_*) лишається другою лінією, бо сама не прибирає причину.
+const IDB_OPEN_TIMEOUT_MS = 4000;
+const IDB_OP_TIMEOUT_MS = 10000; // операції: щедріше за відкриття — велике читання на старому iPhone законно повільне (рев'ю)
+const IDB_OPEN_FAIL_HOLD_MS = 5000; // після тайм-ауту відкриття нові спроби 5 с одразу відмовляють: брама показує «Спробувати знову» за секунди, а не за хвилину (її таймер повторює раз на 5 с)
+const IDB_OPEN_STATE = { failedAt: 0 };
+function idbWithTimeout(promise, ms, label){
+  let timer = null;
+  return Promise.race([
+    Promise.resolve(promise).finally(function(){ if(timer) clearTimeout(timer); }),
+    new Promise(function(_, reject){ const t0 = Date.now(); timer = setTimeout(function(){ if(Date.now() - t0 < ms - 50) return; const e = new Error('idb-timeout ' + label); e.name = 'TimeoutError'; reject(e); }, ms); }), // перевірка часу: таймер, що спрацював зарано (заглушки), не рве операцію
+  ]);
+}
+function idbSafariWake(){
+  try{
+    if(typeof indexedDB === 'undefined' || !indexedDB || typeof indexedDB.databases !== 'function') return Promise.resolve();
+    let tries = 0;
+    return new Promise(function(resolve){
+      const ping = function(){ tries++; idbWithTimeout(indexedDB.databases(), 100, 'wake').then(function(){ resolve(); }, function(){ if(tries >= 10) resolve(); else ping(); }); };
+      ping();
+    });
+  }catch(e){ return Promise.resolve(); }
+}
 function openIdbDatabase(){
   if(idbDbPromise) return idbDbPromise;
-  idbDbPromise = loadIdbLibrary().then(function(){
-    return idb.openDB(IDB_DB_NAME, IDB_DB_VERSION, {
+  if(IDB_OPEN_STATE.failedAt && Date.now() - IDB_OPEN_STATE.failedAt < IDB_OPEN_FAIL_HOLD_MS){ const e = new Error('idb-timeout hold'); e.name = 'TimeoutError'; return Promise.reject(e); }
+  idbDbPromise = loadIdbLibrary().then(idbSafariWake).then(function(){
+    return idbWithTimeout(idb.openDB(IDB_DB_NAME, IDB_DB_VERSION, {
       upgrade: function(db){
         if(!db.objectStoreNames.contains(IDB_STORE_NAME)) db.createObjectStore(IDB_STORE_NAME);
       }
-    });
-  }).catch(function(e){ idbDbPromise = null; throw e; }); // Rev 2.32.454 (OFF-2): відхилений проміс не кешується — наступна спроба відкриває з'єднання заново (раніше збій тримався до перезапуску)
+    }), IDB_OPEN_TIMEOUT_MS, 'open');
+  }).then(function(db){ IDB_OPEN_STATE.failedAt = 0; return db; }, function(e){ idbDbPromise = null; if(e && e.name === 'TimeoutError') IDB_OPEN_STATE.failedAt = Date.now(); throw e; }); // Rev 2.32.454 (OFF-2): відхилений проміс не кешується — наступна спроба відкриває з'єднання заново (раніше збій тримався до перезапуску)
   return idbDbPromise;
 }
 
@@ -7101,11 +7128,11 @@ function openIdbDatabase(){
 async function idbAdapterGet(key){
   try{
     const db = await openIdbDatabase();
-    return await db.get(IDB_STORE_NAME, key);
+    return await idbWithTimeout(db.get(IDB_STORE_NAME, key), IDB_OP_TIMEOUT_MS, 'get'); // Rev 2.32.546: межа часу
   }catch(e){
     idbDbPromise = null;
     const db2 = await openIdbDatabase();
-    return db2.get(IDB_STORE_NAME, key);
+    return idbWithTimeout(db2.get(IDB_STORE_NAME, key), IDB_OP_TIMEOUT_MS, 'get');
   }
 }
 // Запис ключів даних (storageProtectedKeys) при закритій брамі — відмова без запису (типові значення в пам'яті не мають права перекрити збережене); дрібні ключі (діагностика) брама не стосується. Другий збій запису ключа даних закриває браму.
@@ -7114,13 +7141,13 @@ async function idbAdapterSet(key, value){
   if(prot && storageGateClosed() && !STORAGE_GATE.allowWrite) throw new Error('storage-gate');
   try{
     const db = await openIdbDatabase();
-    await db.put(IDB_STORE_NAME, value, key);
+    await idbWithTimeout(db.put(IDB_STORE_NAME, value, key), IDB_OP_TIMEOUT_MS, 'put'); // Rev 2.32.546: межа часу
   }catch(e){
     if(storageIsQuotaError(e)){ if(prot) storageQuotaNotice(); throw e; } // квота: читання працює, браму не закриваємо; синхронізація лишається
     idbDbPromise = null;
     try{
       const db2 = await openIdbDatabase();
-      await db2.put(IDB_STORE_NAME, value, key);
+      await idbWithTimeout(db2.put(IDB_STORE_NAME, value, key), IDB_OP_TIMEOUT_MS, 'put');
     }catch(e2){
       if(storageIsQuotaError(e2)){ if(prot) storageQuotaNotice(); throw e2; }
       if(prot){ STORAGE_GATE.writeFailed = true; storageGateNotify(); }
@@ -8524,8 +8551,12 @@ function queuePushAction(action, source){
     if(pp && String(pp.action._at || pp.action.at || '') === String(stamp) && pendingPushState(pp, Date.now()) === 'ready' && !pp.scheduled){ pushApplyDiag('retry', 'pending-' + source, action.type); runPendingPushAction(source); return true; }
     pushApplyDiag('skipped', 'duplicate', action.type); return false; // Rev 2.32.41 (F): причина пропуску — у діагностику
   }
+  const pidIn = action.push_id || action.pushId; // Rev 2.32.546 (RESUME-TAP, рев'ю): той самий пуш іншим шляхом (здогад g:, справжній дотик з числовою міткою, адреса) — дубль
+  if(pidIn && handledPushIds.indexOf(String(pidIn)) !== -1){ pushApplyDiag('skipped', 'duplicate-pid', action.type); return false; }
   if(stamp && /^\d+$/.test(String(stamp)) && Date.now() - Number(stamp) > PUSH_PENDING_TTL_MS){ pushApplyDiag('skipped', 'stale', action.type); return false; } // застарілий клік (напр. запис в IndexedDB лишився з минулого разу)
   if(stamp){ handledPushStamps.push(String(stamp)); if(handledPushStamps.length > 20) handledPushStamps.shift(); }
+  const handledPid = action.push_id || action.pushId; // Rev 2.32.546 (RESUME-TAP): справжній дотик уже оброблено — здогад для того самого пуша не потрібен
+  if(handledPid){ handledPushIds.push(String(handledPid)); if(handledPushIds.length > 20) handledPushIds.shift(); }
   pendingPush = createPendingPush(action, Date.now());
   syncCheck('push', { force: true }); // Rev 2.32.74 (U): push-сповіщення = на сервері щось змінилось; перевірка «голів», а не повне завантаження
   if(recOn()) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'push-msg', source: source, visibility: document.visibilityState, pushType: action.type });
@@ -8571,6 +8602,67 @@ const PUSH_IDB_RECHECK_MS = [500, 1500, 3000];
 function pushResumeCheck(reason){
   checkPendingPushFromIdb(reason);
   PUSH_IDB_RECHECK_MS.forEach(function(ms){ setTimeout(function(){ if(document.visibilityState === 'visible') checkPendingPushFromIdb(reason + '-' + ms); }, ms); });
+}
+// ===== Rev 2.32.546 (MT-01 RESUME-TAP, клас C): дотик до пуша, коли застосунок згорнутий =====
+// Перевірено звітами MT-1209-7789 і MT-1209-3795 (iPhone, 09.12): для згорнутого PWA iOS лише виводить застосунок наперед — notificationclick не викликається
+// (WebKit 268797), а декларативна адреса navigate теж ігнорується. Тому сторінка сама визначає дотик: воркер при показі сповіщення пише його дані в
+// IndexedDB (ключ 'shown', лише останнє), notificationclick цей запис стирає. Після повернення на екран: є свіжий запис (≤ PUSH_TAP_GUESS_MS), а самого
+// сповіщення в центрі сповіщень уже немає (getNotifications) — значить, на нього натиснули: перехід тим самим маршрутом, що й дотик. Рішення власника
+// 09.12: автоперехід (ризик прийнято: якщо сповіщення змахнули й за 2 хв відкрили застосунок самі, перехід теж відбудеться). Сповіщення ще в центрі —
+// повернення звичайне, екран не змінюється. getNotifications недоступний — нічого не робимо.
+const PUSH_TAP_GUESS_MS = 120000;
+const PUSH_TAP_GUESS_DELAY_MS = 700; // справжній notificationclick (якщо iOS його все ж викличе) встигає першим і стирає запис
+const handledPushIds = [];
+function pushTapGuess(rec, notifs, now, handled){
+  if(!rec || typeof rec !== 'object' || !rec.data || typeof rec.data !== 'object' || !rec.data.type) return null;
+  if(!Array.isArray(notifs)) return null;
+  const age = now - Number(rec.at);
+  if(!(age >= 0 && age <= PUSH_TAP_GUESS_MS)) return null;
+  const pid = typeof rec.data.push_id === 'string' && rec.data.push_id ? rec.data.push_id : null;
+  if(pid && Array.isArray(handled) && handled.indexOf(pid) !== -1) return null;
+  const still = notifs.some(function(n){
+    const d = n && n.data && typeof n.data === 'object' ? n.data : {};
+    if(pid) return d.push_id === pid;
+    return d.type === rec.data.type && (n.tag || null) === (rec.tag || null);
+  });
+  if(still) return null;
+  return Object.assign({}, rec.data, { _at: 'g:' + (pid || String(rec.at)) });
+}
+function readAndClearPushShown(){
+  return openPushActionDb().then(function(db){
+    return new Promise(function(resolve, reject){
+      const tx = db.transaction(PUSH_ACTION_STORE, 'readwrite');
+      const store = tx.objectStore(PUSH_ACTION_STORE);
+      const getReq = store.get('shown');
+      getReq.onsuccess = function(){
+        const value = getReq.result;
+        if(value !== undefined) store.delete('shown');
+        tx.oncomplete = function(){ try{ db.close(); }catch(e){} resolve(value); };
+        tx.onerror = tx.onabort = function(){ try{ db.close(); }catch(e){} reject(tx.error); };
+      };
+      getReq.onerror = function(){ reject(getReq.error); };
+    });
+  });
+}
+let pushTapGuessTimer = null;
+function pushTapGuessCheck(reason){
+  if(pushTapGuessTimer) clearTimeout(pushTapGuessTimer);
+  pushTapGuessTimer = setTimeout(async function(){
+    pushTapGuessTimer = null;
+    if(document.visibilityState !== 'visible') return;
+    if(/[?&]pushAction=/.test(location.search)) return; // холодний старт за адресою з пуша: дію поставить initApp (рев'ю)
+    try{
+      if(!('serviceWorker' in navigator)) return;
+      const rec = await idbWithTimeout(readAndClearPushShown(), IDB_OPEN_TIMEOUT_MS, 'shown');
+      if(!rec) return;
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(function(r){ setTimeout(function(){ r(null); }, 2000); })]);
+      if(!reg || typeof reg.getNotifications !== 'function') return;
+      const list = await reg.getNotifications();
+      const action = pushTapGuess(rec, Array.from(list || []).map(function(n){ return { tag: n.tag, data: n.data }; }), Date.now(), handledPushIds);
+      if(recOn()) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'push-apply', result: action ? 'guess-tap' : 'guess-none', reason: reason, pushType: rec.data && rec.data.type || null, visibility: document.visibilityState });
+      if(action) queuePushAction(action, 'resume-tap');
+    }catch(e){ recErr('push-tap-guess', e); }
+  }, PUSH_TAP_GUESS_DELAY_MS);
 }
 // Шторки/діалоги, відкриті на момент тапу, закриваємо їхніми ж кнопками (з власними запобіжниками), фокус із полів знімаємо.
 function closeOpenSheetsForPush(){
@@ -8670,8 +8762,8 @@ function pushToastReceive(msg){
   if(plan.actionLabel){ o.actionLabel = plan.actionLabel; o.onAction = function(){ return pushToastOpen(data).catch(function(e){ recErr('push-toast-open', e); }); }; }
   showToast(o);
 }
-document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ runPendingPushAction('visible'); pushResumeCheck('visible'); } if(typeof monoActiveSync === 'function') monoActiveSync(); }); // Rev 2.32.278 (PUSH-2): стан для сервера + запасне повідомлення
-window.addEventListener('pageshow', function(){ runPendingPushAction('pageshow'); pushResumeCheck('pageshow'); if(typeof monoActiveSync === 'function') monoActiveSync(); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ runPendingPushAction('visible'); pushResumeCheck('visible'); pushTapGuessCheck('visible'); } if(typeof monoActiveSync === 'function') monoActiveSync(); }); // Rev 2.32.278 (PUSH-2): стан для сервера + запасне повідомлення
+window.addEventListener('pageshow', function(){ runPendingPushAction('pageshow'); pushResumeCheck('pageshow'); pushTapGuessCheck('pageshow'); if(typeof monoActiveSync === 'function') monoActiveSync(); });
 window.addEventListener('focus', function(){ runPendingPushAction('focus'); });
 // Rev 2.32.95 (NOTIF-1 Rev 2): підсвітка рядків пачки Monobank у «Вхідних». Пачка = рядки mono_inbox з однаковим notified_at; сповіщення знає її за data.batch_ts (пуш; формат YYYY-MM-DDTHH24:MI:SS.US+00:00, чат додав 16.10) або за created_at (рядок архіву: збігається з notified_at). Мітки порівнюються за моментом часу (мс), а не рядком (мікросекунди/формат). Без мітки (старе сповіщення) підсвічуються всі нові. Пачка вже оброблена — нічого. Ризик: рядки одного мс не розрізняються (на практиці одна пачка = одна транзакція).
 function monoSameBatch(notifiedAt, batchTs){
@@ -21964,10 +22056,49 @@ function deleteDictionaryEntry(id, onDone){
 // ensureDomainsMigrated() йде НАЙПЕРШИМ (до будь-якого loadX() pilot-
 // доменів) — саме той await-ланцюжок, що гарантує відсутність
 // "проміжного" стану міграції (docs/ROADMAP.md, п.28 Stage C, п.1).
+// Rev 2.32.546 (MT-01 BOOT-GUARD): сторож запуску. Крок запуску пишеться в localStorage (синхронно, переживає зависання): наступний запуск бачить,
+// де зупинився попередній (подія boot-stuck у самописці → видно у звіті MT). Якщо за BOOT_WATCHDOG_MS перше малювання так і не відбулось —
+// одне перезавантаження за сесію (sessionStorage), щоб користувач не лишався на «порожній Аналітиці» без даних.
+const BOOT_LS_KEY = 'mt-boot-v1';
+const BOOT_WATCHDOG_MS = 12000;
+const BOOT_STUCK_MAX_AGE_MS = 10 * 60 * 1000;
+const BOOT_RELOAD_SS_KEY = 'mt-boot-reloaded';
+let bootPhase = '';
+function bootMark(phase){ bootPhase = phase; try{ localStorage.setItem(BOOT_LS_KEY, JSON.stringify({ phase: phase, at: Date.now() })); }catch(e){} }
+function bootPrevStuck(raw, now){
+  try{
+    const o = raw ? JSON.parse(raw) : null;
+    if(!o || typeof o.phase !== 'string' || o.phase === 'rendered' || typeof o.at !== 'number') return null;
+    return now - o.at >= 0 && now - o.at < BOOT_STUCK_MAX_AGE_MS ? o.phase.slice(0, 24) : null;
+  }catch(e){ return null; }
+}
+function bootShouldReload(phase, reloadedThisSession){ return phase !== 'rendered' && !reloadedThisSession; }
+let bootPrevPhase = null;
+try{ bootPrevPhase = bootPrevStuck(localStorage.getItem(BOOT_LS_KEY), Date.now()); }catch(e){}
+bootMark('start');
+// Рахуємо лише видимий час (рев'ю): запуск, заморожений у фоні, після повернення отримує повні 12 с.
+let bootWatchTimer = null;
+function bootWatchArm(){
+  if(bootWatchTimer){ clearTimeout(bootWatchTimer); bootWatchTimer = null; }
+  if(bootPhase === 'rendered' || document.visibilityState !== 'visible') return;
+  bootWatchTimer = setTimeout(function(){
+    bootWatchTimer = null;
+    if(document.visibilityState !== 'visible') return;
+    let done = false; try{ done = sessionStorage.getItem(BOOT_RELOAD_SS_KEY) === '1'; }catch(e){}
+    if(!bootShouldReload(bootPhase, done)) return;
+    try{ sessionStorage.setItem(BOOT_RELOAD_SS_KEY, '1'); }catch(e){}
+    location.reload();
+  }, BOOT_WATCHDOG_MS);
+}
+document.addEventListener('visibilitychange', bootWatchArm);
+bootWatchArm();
 (async function initApp(){
   await ensureDomainsMigrated(Object.keys(DOMAIN_MIGRATION_KEYS));
+  bootMark('migrated');
   await storageGateInit(); // Rev 2.32.454 (OFF-2): брама сховища — до будь-якого loadX()
+  bootMark('gate');
   await loadStructureRefs();
+  bootMark('refs');
   populateCategorySelect();
 populateSubcategorySelect('');
 document.getElementById('f-date').value = localDateISO();
@@ -25406,12 +25537,16 @@ window.addEventListener('orientationchange', function(){
 // виклики, що вже всередині applyCloudSession()) — без потреби заходити на
 // вкладку "Сервіс"/профіль.
 initCloudAuthUI();
+bootMark('load');
 await loadAll();
+bootMark('loaded');
 if(!storageGateClosed()) storageWriteCanary(); // Rev 2.32.454 (OFF-2): дані прочитано — канарка «сховище було заповнене»
 // Rev 2.8.0 — оновлення заголовка вкладки одразу після завантаження: без
 // цього виклику підзаголовок Аналітики лишався б із заглушковим текстом
 // із розмітки ("вересень 2026") замість реально обраного місяця.
 updatePageHeader('analytics');
+bootMark('rendered'); // Rev 2.32.546 (BOOT-GUARD): перше малювання з даними
+if(bootPrevPhase){ try{ recErr('boot-stuck', new Error(bootPrevPhase)); }catch(e){} }
 // Rev 2.6.0 — meta-теги (theme-color/color-scheme) і стан перемикача в
 // Налаштуваннях синхронізуються тут: ранній anti-FOUC скрипт у <head> вже
 // виставив сам атрибут data-theme (щоб не було спалаху), але на тому етапі

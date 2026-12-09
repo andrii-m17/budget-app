@@ -46,8 +46,8 @@ test('MT-01: повернення на екран без дотику до пу�
   assert.equal(c.handled.length, 0);
 });
 test('MT-01: visibilitychange і pageshow запускають повторну перевірку (а не одноразову)', () => {
-  assert.match(SRC, /if\(document\.visibilityState === 'visible'\)\{ runPendingPushAction\('visible'\); pushResumeCheck\('visible'\); \}/);
-  assert.match(SRC, /window\.addEventListener\('pageshow', function\(\)\{ runPendingPushAction\('pageshow'\); pushResumeCheck\('pageshow'\);/);
+  assert.match(SRC, /if\(document\.visibilityState === 'visible'\)\{ runPendingPushAction\('visible'\); pushResumeCheck\('visible'\); pushTapGuessCheck\('visible'\); \}/);
+  assert.match(SRC, /window\.addEventListener\('pageshow', function\(\)\{ runPendingPushAction\('pageshow'\); pushResumeCheck\('pageshow'\); pushTapGuessCheck\('pageshow'\);/);
 });
 test('MT-01: notificationclick шукає вікна разом із неконтрольованими (includeUncontrolled)', async () => {
   const handlers = {}; const calls = [];
