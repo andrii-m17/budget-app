@@ -6,7 +6,7 @@
 //
 // Версію кешу треба піднімати руками при кожному релізі HTML-файлу —
 // інакше стара закешована версія може пережити оновлення на сервері.
-const CACHE_NAME = 'budget-app-v2.32.545';
+const CACHE_NAME = 'budget-app-v2.32.548';
 // Rev 2.32.453 (OFF-1): бібліотека SheetJS (0,9 МБ) — в окремому кеші, ім'я містить версію: звичайний реліз застосунку його НЕ чіпає (activate нижче лишає лише CACHE_NAME і VENDOR_CACHE), зміна версії бібліотеки дає нове ім'я, а старі budget-vendor-* видаляються.
 const VENDOR_CACHE = 'budget-vendor-xlsx-0.18.5';
 const VENDOR_XLSX_URL = './vendor/xlsx-0.18.5.full.min.js';
@@ -284,6 +284,7 @@ self.addEventListener('push', function(event){
   let problem = null;
   let toastMsg = null; // Rev 2.32.406 (PUSH-TOAST): що показав банер — для тоста у відкритому застосунку
   let shownPromise;
+  let shownRecPromise = Promise.resolve(); // Rev 2.32.546 (RESUME-TAP)
   const t0 = Date.now();
   const rcptCold = swPushSeen === 0; const rcptIdle = Math.max(0, Math.round((t0 - (swLastPushAt || SW_BOOT_AT)) / 1000)); swPushSeen++; swLastPushAt = t0; // Rev 2.32.298 (PUSH-RCPT)
   let meta = diagMeta({}, null);
@@ -310,13 +311,15 @@ self.addEventListener('push', function(event){
     meta = diagMeta(inner, options.tag);
     if(inner.type && inner.type !== 'test') toastMsg = { type: 'push-received', title: title.slice(0, 120), body: options.body.slice(0, 200), data: inner };
     shownPromise = self.registration.showNotification(title, options);
+    // Rev 2.32.546 (RESUME-TAP): запис показаного (лише маршрутні дані inner і tag); збій запису не впливає на показ
+    if(inner.type && inner.type !== 'test') shownRecPromise = withTimeout(writeShownPush({ at: Date.now(), tag: options.tag || null, data: inner }), PUSH_LOG_TIMEOUT_MS).catch(function(){}); // паралельно з журналом, не подовжує waitUntil
   }catch(err){
     problem = errText('handler: ', err);
     try{ shownPromise = self.registration.showNotification('Money Tree'); }catch(err2){ shownPromise = Promise.reject(err2); }
   }
   const notifyVisible = swNotifyVisibleClients(toastMsg); // Rev 2.32.406 (PUSH-TOAST): не впливає на показ сповіщення
   event.waitUntil(
-    Promise.all([notifyVisible, shownPromise.then(function(){
+    Promise.all([notifyVisible, shownRecPromise, shownPromise.then(function(){
       return Promise.all([
         withTimeout(writePushLog({ ts: Date.now(), type: type, shown: true, error: problem }), PUSH_LOG_TIMEOUT_MS),
         withTimeout(rcptRecord(rcptPid, t0, rcptCold, rcptIdle, true), PUSH_LOG_TIMEOUT_MS), // Rev 2.32.298 (PUSH-RCPT)
@@ -361,6 +364,24 @@ self.addEventListener('push', function(event){
 // найновіший клік перемагає.
 const PUSH_ACTION_DB_NAME = 'budget-app-push-actions';
 const PUSH_ACTION_STORE = 'pending';
+// Rev 2.32.546 (MT-01 RESUME-TAP): показане сповіщення (лише останнє) — сторінка після повернення на екран звіряє його з центром сповіщень
+// (якщо там його вже немає — на нього натиснули; iOS для згорнутого застосунку notificationclick не викликає). Лише дані маршруту, без тексту.
+function writeShownPush(rec){
+  return new Promise(function(resolve, reject){
+    const openReq = indexedDB.open(PUSH_ACTION_DB_NAME, 1);
+    openReq.onupgradeneeded = function(){
+      if(!openReq.result.objectStoreNames.contains(PUSH_ACTION_STORE)) openReq.result.createObjectStore(PUSH_ACTION_STORE);
+    };
+    openReq.onsuccess = function(){
+      const db = openReq.result;
+      const tx = db.transaction(PUSH_ACTION_STORE, 'readwrite');
+      tx.objectStore(PUSH_ACTION_STORE).put(rec, 'shown');
+      tx.oncomplete = function(){ db.close(); resolve(); };
+      tx.onerror = function(){ db.close(); reject(tx.error); };
+    };
+    openReq.onerror = function(){ reject(openReq.error); };
+  });
+}
 function writePendingPushAction(action){
   return new Promise(function(resolve, reject){
     const openReq = indexedDB.open(PUSH_ACTION_DB_NAME, 1);
@@ -371,6 +392,7 @@ function writePendingPushAction(action){
       const db = openReq.result;
       const tx = db.transaction(PUSH_ACTION_STORE, 'readwrite');
       tx.objectStore(PUSH_ACTION_STORE).put(action, 'pending');
+      tx.objectStore(PUSH_ACTION_STORE).delete('shown'); // Rev 2.32.546 (RESUME-TAP): справжній дотик дійшов — здогад сторінки не потрібен
       tx.oncomplete = function(){ resolve(); };
       tx.onerror = function(){ reject(tx.error); };
     };

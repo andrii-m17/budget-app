@@ -41,7 +41,7 @@
 
 ## Ідентифікатори (id) і міграція
 - `idMigrateUnlinked` 2683, `idMigrateUnlinkedOnce` 2691: одноразове присвоєння `cloudId` непов'язаним записам; `idPushPlain` 2777: створення/оновлення рядка за id.
-- `isDomainMigrated` 7580, `DOMAIN_MIGRATION_KEYS`: міграція localStorage → IndexedDB за доменами; адаптер `idbAdapter*`.
+- `isDomainMigrated` 7580, `DOMAIN_MIGRATION_KEYS`: міграція localStorage → IndexedDB за доменами; адаптер `idbAdapter*`. Межа часу (Rev 2.32.546, BOOT-GUARD): `idbWithTimeout` (відкриття 4 с, операції 10 с), `idbSafariWake`, `IDB_OPEN_STATE` (5 с швидкої відмови після тайм-ауту відкриття); сторож запуску `bootMark`/`bootWatchArm` (`mt-boot-v1`, `boot-stuck`).
 
 ## Синхронізація й злиття
 - `PULL_DOMAINS` 9302 (FK-порядок), `pull*Core` (напр. `pullExpensesCore` 5685), `push*Pilot` / `push*RecordPilot` (8036, 8210, 8305, 4960…).
@@ -73,7 +73,7 @@
 - Excel: `handleImportFile` 13452, `importEnsureAccounts` 13393, `askImportNewAccounts` 13438.
 
 ## Push-сповіщення
-- Клієнт: `requestPushSubscription` 8495, `openPushActionDb` 8540, `queuePushAction` 8699, `handlePushAction` 9235, `pendingPushState` 8684. Повернення на екран: `pushResumeCheck` (Rev 2.32.531, MT-01: IndexedDB одразу й через `PUSH_IDB_RECHECK_MS` 0,5/1,5/3 с; `checkPendingPushFromIdb`). SW `notificationclick` шукає вікна з `includeUncontrolled`. Декларативний пуш іншого учасника (Rev 2.32.532): `parseActorDeepLink` + гілка в `handleMonoHash` (`#actor/<target>/<push_id>`); сервер `declarativeNavigate`, `pickFormat` (_shared/push.ts), секрет `APP_URL`.
+- Клієнт: `requestPushSubscription` 8495, `openPushActionDb` 8540, `queuePushAction` 8699, `handlePushAction` 9235, `pendingPushState` 8684. Повернення на екран: `pushResumeCheck` (Rev 2.32.531, MT-01: IndexedDB одразу й через `PUSH_IDB_RECHECK_MS` 0,5/1,5/3 с; `checkPendingPushFromIdb`). SW `notificationclick` шукає вікна з `includeUncontrolled`. Декларативний пуш іншого учасника (Rev 2.32.532): `parseActorDeepLink` + гілка в `handleMonoHash` (`#actor/<target>/<push_id>`); сервер `declarativeNavigate`, `pickFormat` (_shared/push.ts), секрет `APP_URL`. Дотик зі згорнутого застосунку (Rev 2.32.546, RESUME-TAP): SW `writeShownPush` (ключ `shown`), сторінка `pushTapGuessCheck` → `readAndClearPushShown` → `pushTapGuess` (звірка з `getNotifications`), дубль за `handledPushIds` у `queuePushAction`.
 - Service Worker `sw.js`: обробник `push` (~177), `CACHE_NAME`. Серверні функції змінює лише чат.
 - Отримання сповіщень (Rev 2.32.298, PUSH-RCPT): воркер `rcptRecord`/`rcptWrite` (черга IndexedDB `budget-app-push-receipts`), сторінка `pushReceiptTrim`, `flushPushReceipts` (виклик з `requestPushSubscription`), `pushReceiptFromTap` (з `handleMonoHash`, декларативний формат); подія `push-receipt-fail`.
 
