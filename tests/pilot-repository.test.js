@@ -94,7 +94,7 @@ const REPOSITORY_NAMES = [
   // functions (порядок не критичний — function-декларації хойстяться в
   // межах одного vm.runInContext-скрипта, лише const-const залежності вище
   // потребують порядку)
-  'isIdbLibraryReady', 'loadIdbLibrary', 'openIdbDatabase',
+  'isIdbLibraryReady', 'loadIdbLibrary', 'openIdbDatabase', 'idbWithTimeout', 'idbSafariWake', 'IDB_OPEN_TIMEOUT_MS', 'IDB_OP_TIMEOUT_MS', 'IDB_OPEN_FAIL_HOLD_MS', 'IDB_OPEN_STATE',
   'STORAGE_GATE', 'storageGateClosed', 'storageProtectedKeys', 'storageGateKind', 'storageGateRender', 'storageGateStartTimer', 'storageGateNotify', 'storageIsQuotaError', 'storageQuotaNotice', 'storageGet', 'storageGateMark', 'isDomainMigrated', 'mtHideFailScreen', 'mtShowFailScreen', 'isCloudSessionReadyRaw', 'recErr', 'idbAdapterGet', 'idbAdapterSet', 'idbAdapterRemove',
   'validateRawStorageValue', 'getMigrationStatusMap', 'isDomainMigrated', 'markDomainMigrated',
   'migrateDomainToIndexedDb', 'ensureDomainsMigrated',
