@@ -122,15 +122,21 @@ test('7. вихід за межі: iPhone 440, iPad 820, десктоп 1280 —
   }
 });
 
-// Rev 2.32.471 (SVC-SCROLL, B): «Сервіс» на 390×844 не прокручується (раніше scrollHeight 880 проти 844), «Видалити всі дані» стоїть над таббаром на тому ж місці (≈ 28 пт), футер з версією видно над таббаром.
-test('8. «Сервіс» 390×844: без зайвої прокрутки, «Видалити всі дані» й футер над таббаром @smoke', async ({ page }) => {
-  await boot(page, 390, 844); await goService(page); await page.waitForTimeout(500);
-  const m = await page.evaluate(() => {
-    const mc = document.getElementById('main-col'), tb = document.querySelector('nav.tabbar').getBoundingClientRect();
-    const del = document.querySelector('.svc-danger').getBoundingClientRect(), ft = document.querySelector('#view-service .version-footer').getBoundingClientRect();
-    return { max: mc.scrollHeight - mc.clientHeight, tabbarTop: Math.round(tb.top), delBottom: Math.round(del.bottom), footTop: Math.round(ft.top), footBottom: Math.round(ft.bottom) };
+// Rev 2.32.471 (SVC-SCROLL, B): «Сервіс» на 390×844 не прокручується (раніше scrollHeight 880 проти 844), «Видалити всі дані» стоїть над таббаром на тому ж місці (≈ 28 пт).
+// Rev 2.32.549 (MT-04, B): у кінці прокрутки футер з версією стоїть над «+» зі значком (вони виступають над капсулою на 8 пт), а не лише над капсулою; ціна — прокрутка до 16 пт на 390×844 (рішення власника 09.12). Ширини 360 і 390, висоти 740 і 844.
+for (const [w, h] of [[390, 844], [360, 740]]){
+  test('8. «Сервіс» ' + w + '×' + h + ': «Видалити всі дані» над таббаром, футер у кінці прокрутки не закритий «+» @smoke', async ({ page }) => {
+    await boot(page, w, h); await goService(page); await page.waitForTimeout(500);
+    await page.evaluate(() => { const mc = document.getElementById('main-col'); mc.scrollTop = mc.scrollHeight; });
+    await page.waitForTimeout(600);
+    const m = await page.evaluate(() => {
+      const mc = document.getElementById('main-col'), tb = document.querySelector('nav.tabbar .tabbar-glass').getBoundingClientRect();
+      let navTop = 1e9; document.querySelectorAll('nav.tabbar *').forEach((e) => { const r = e.getBoundingClientRect(); if(r.height > 0) navTop = Math.min(navTop, r.top); });
+      const del = document.querySelector('.svc-danger').getBoundingClientRect(), ft = document.querySelector('#view-service .version-footer').getBoundingClientRect();
+      return { max: mc.scrollHeight - mc.clientHeight, tabbarTop: Math.round(tb.top), navTop: Math.round(navTop), delBottom: Math.round(del.bottom), footBottom: Math.round(ft.bottom) };
+    });
+    if (w === 390) expect(m.max, 'прокрутка 390×844 не більша за 16 пт').toBeLessThanOrEqual(16);
+    expect(m.tabbarTop - m.delBottom, 'відступ «Видалити всі дані» до таббару').toBeGreaterThanOrEqual(26);
+    expect(m.footBottom, 'футер над «+» і значком: ' + JSON.stringify(m)).toBeLessThanOrEqual(m.navTop + 1);
   });
-  expect(m.max, 'scrollHeight − clientHeight').toBeLessThanOrEqual(0);
-  expect(m.tabbarTop - m.delBottom, 'відступ «Видалити всі дані» до таббару').toBeGreaterThanOrEqual(26);
-  expect(m.footBottom, 'футер над таббаром').toBeLessThanOrEqual(m.tabbarTop + 1);
-});
+}
