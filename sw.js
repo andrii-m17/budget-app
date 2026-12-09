@@ -6,7 +6,7 @@
 //
 // Версію кешу треба піднімати руками при кожному релізі HTML-файлу —
 // інакше стара закешована версія може пережити оновлення на сервері.
-const CACHE_NAME = 'budget-app-v2.32.530';
+const CACHE_NAME = 'budget-app-v2.32.531';
 // Rev 2.32.453 (OFF-1): бібліотека SheetJS (0,9 МБ) — в окремому кеші, ім'я містить версію: звичайний реліз застосунку його НЕ чіпає (activate нижче лишає лише CACHE_NAME і VENDOR_CACHE), зміна версії бібліотеки дає нове ім'я, а старі budget-vendor-* видаляються.
 const VENDOR_CACHE = 'budget-vendor-xlsx-0.18.5';
 const VENDOR_XLSX_URL = './vendor/xlsx-0.18.5.full.min.js';
@@ -390,9 +390,11 @@ self.addEventListener('notificationclick', function(event){
 
   event.waitUntil(
     persist.then(function(){
-      return self.clients.matchAll({ type: 'window' }).then(function(clientsArr){
+      // Rev 2.32.531 (MT-01): запобіжник — includeUncontrolled: вікно, яке ще не під контролем цього service worker (перший запуск після встановлення/оновлення), теж отримує push-action і фокус. Головне виправлення MT-01 — повторне читання IndexedDB на сторінці (pushResumeCheck)
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(clientsArr){
         // Rev 2.32.257 (PUSH-1): раніше фокусувалося ПЕРШЕ вікно зі списку, а якщо focus() відхилявся (згорнуте/застаріле вікно iOS) — нічого не відбувалося (ні переходу, ні нового вікна). Тепер: видимі вікна першими; дія надсилається КОЖНОМУ вікну (сторінка відсікає дублі за міткою _at); focus() пробується по черзі до першого успішного; якщо жодне не сфокусувалось — запасне openWindow з тим самим URL, що й для холодного старту. Ризик: за наявності кількох живих вікон дія надійде всім (дубль гаситься міткою). Альтернатива (лише перше вікно) лишала збій.
-        const ordered = clientsArr.filter(function(c){ return 'focus' in c; }).sort(function(x, y){ return (y.visibilityState === 'visible' ? 1 : 0) - (x.visibilityState === 'visible' ? 1 : 0); });
+        const scope = (self.registration && self.registration.scope) || ''; // Rev 2.32.531 (рев'ю): з includeUncontrolled — лише вікна в області застосунку (на спільному домені *.github.io є інші сайти)
+        const ordered = clientsArr.filter(function(c){ return 'focus' in c && (!scope || String(c.url || '').indexOf(scope) === 0); }).sort(function(x, y){ return (y.visibilityState === 'visible' ? 1 : 0) - (x.visibilityState === 'visible' ? 1 : 0); });
         if(ordered.length){
           if(notifData.type) ordered.forEach(function(c){ try{ c.postMessage({ type: 'push-action', action: notifData }); }catch(e){} });
           let idx = 0;

@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.530">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.530"><link rel="stylesheet" href="./css/app.css?v=2.32.530"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.531">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.531"><link rel="stylesheet" href="./css/app.css?v=2.32.531"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.530</div>
+  <div class="version-footer">Money Tree · Rev 2.32.531</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.530"></script>
-<script src="./js/util-date.js?v=2.32.530"></script>
-<script src="./js/util-safe.js?v=2.32.530"></script>
-<script src="./js/util-misc.js?v=2.32.530"></script>
-<script src="./js/diag.js?v=2.32.530"></script>
-<script src="./js/shell.js?v=2.32.530"></script>
-<script src="./js/structure.js?v=2.32.530"></script>
-<script src="./js/analytics.js?v=2.32.530"></script>
-<script src="./js/payments.js?v=2.32.530"></script>
-<script src="./js/income.js?v=2.32.530"></script>
-<script src="./js/sheets.js?v=2.32.530"></script>
+<script src="./js/util-format.js?v=2.32.531"></script>
+<script src="./js/util-date.js?v=2.32.531"></script>
+<script src="./js/util-safe.js?v=2.32.531"></script>
+<script src="./js/util-misc.js?v=2.32.531"></script>
+<script src="./js/diag.js?v=2.32.531"></script>
+<script src="./js/shell.js?v=2.32.531"></script>
+<script src="./js/structure.js?v=2.32.531"></script>
+<script src="./js/analytics.js?v=2.32.531"></script>
+<script src="./js/payments.js?v=2.32.531"></script>
+<script src="./js/income.js?v=2.32.531"></script>
+<script src="./js/sheets.js?v=2.32.531"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.530';
+const APP_VERSION = '2.32.531';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -8577,6 +8577,12 @@ function checkPendingPushFromIdb(reason){
     if(a && a.type && a._at && (Date.now() - Number(a._at)) <= PUSH_PENDING_TTL_MS) queuePushAction(a, 'idb-' + reason);
   }).catch(function(e){ recErr('push-pending-idb', e); });
 }
+// Rev 2.32.531 (MT-01): звіт MT-1209-9325 — дотик до пуша зі згорнутого застосунку: сторінка стала видимою, але ні повідомлення від service worker, ні запису з IndexedDB не отримала (застосунок лишився на «Аналітиці»). iOS повертає застосунок на екран РАНІШЕ, ніж notificationclick у service worker записує дію в IndexedDB, а сторінка перечитувала запис лише раз, у visibilitychange. Тепер після повернення — одразу й ще кілька разів протягом ≈ 3 с (PUSH_IDB_RECHECK_MS). Дублі гасить мітка _at (isDuplicatePushStamp), запис читається з видаленням. Ризик: до 4 читань IndexedDB на кожне повернення (дрібниця). Альтернатива (чекати лише на postMessage) не працює: повідомлення до згорнутого вікна iOS може не доставити.
+const PUSH_IDB_RECHECK_MS = [500, 1500, 3000];
+function pushResumeCheck(reason){
+  checkPendingPushFromIdb(reason);
+  PUSH_IDB_RECHECK_MS.forEach(function(ms){ setTimeout(function(){ if(document.visibilityState === 'visible') checkPendingPushFromIdb(reason + '-' + ms); }, ms); });
+}
 // Шторки/діалоги, відкриті на момент тапу, закриваємо їхніми ж кнопками (з власними запобіжниками), фокус із полів знімаємо.
 function closeOpenSheetsForPush(){
   installmentReturnToPayments = false; // Rev 2.32.170: перехід за сповіщенням скасовує «повернення на екран Платежі»
@@ -8675,8 +8681,8 @@ function pushToastReceive(msg){
   if(plan.actionLabel){ o.actionLabel = plan.actionLabel; o.onAction = function(){ return pushToastOpen(data).catch(function(e){ recErr('push-toast-open', e); }); }; }
   showToast(o);
 }
-document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ runPendingPushAction('visible'); checkPendingPushFromIdb('visible'); } if(typeof monoActiveSync === 'function') monoActiveSync(); }); // Rev 2.32.278 (PUSH-2): стан для сервера + запасне повідомлення
-window.addEventListener('pageshow', function(){ runPendingPushAction('pageshow'); checkPendingPushFromIdb('pageshow'); if(typeof monoActiveSync === 'function') monoActiveSync(); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ runPendingPushAction('visible'); pushResumeCheck('visible'); } if(typeof monoActiveSync === 'function') monoActiveSync(); }); // Rev 2.32.278 (PUSH-2): стан для сервера + запасне повідомлення
+window.addEventListener('pageshow', function(){ runPendingPushAction('pageshow'); pushResumeCheck('pageshow'); if(typeof monoActiveSync === 'function') monoActiveSync(); });
 window.addEventListener('focus', function(){ runPendingPushAction('focus'); });
 // Rev 2.32.95 (NOTIF-1 Rev 2): підсвітка рядків пачки Monobank у «Вхідних». Пачка = рядки mono_inbox з однаковим notified_at; сповіщення знає її за data.batch_ts (пуш; формат YYYY-MM-DDTHH24:MI:SS.US+00:00, чат додав 16.10) або за created_at (рядок архіву: збігається з notified_at). Мітки порівнюються за моментом часу (мс), а не рядком (мікросекунди/формат). Без мітки (старе сповіщення) підсвічуються всі нові. Пачка вже оброблена — нічого. Ризик: рядки одного мс не розрізняються (на практиці одна пачка = одна транзакція).
 function monoSameBatch(notifiedAt, batchTs){
