@@ -6,7 +6,7 @@
 //
 // Версію кешу треба піднімати руками при кожному релізі HTML-файлу —
 // інакше стара закешована версія може пережити оновлення на сервері.
-const CACHE_NAME = 'budget-app-v2.32.531';
+const CACHE_NAME = 'budget-app-v2.32.532';
 // Rev 2.32.453 (OFF-1): бібліотека SheetJS (0,9 МБ) — в окремому кеші, ім'я містить версію: звичайний реліз застосунку його НЕ чіпає (activate нижче лишає лише CACHE_NAME і VENDOR_CACHE), зміна версії бібліотеки дає нове ім'я, а старі budget-vendor-* видаляються.
 const VENDOR_CACHE = 'budget-vendor-xlsx-0.18.5';
 const VENDOR_XLSX_URL = './vendor/xlsx-0.18.5.full.min.js';
@@ -386,7 +386,8 @@ self.addEventListener('notificationclick', function(event){
   if(notifData.type) notifData._at = Date.now();
   // best-effort (приватний режим/квота IndexedDB — не критично, решта
   // (focus/openWindow) все одно має відпрацювати як і раніше).
-  const persist = notifData.type ? writePendingPushAction(notifData).catch(function(){}) : Promise.resolve();
+  // Rev 2.32.532 (MT-01): збій запису команди більше не тихий — у журнал воркера (режим розробника) подія click-persist-fail з push_id і текстом помилки
+  const persist = notifData.type ? writePendingPushAction(notifData).catch(function(err){ return diagRecord([{ ts: Date.now(), ev: 'click-persist-fail', type: diagStr(notifData.type), push_id: diagStr(notifData.push_id), error: diagStr(err && err.message ? err.message : String(err)) }], false); }) : Promise.resolve();
 
   event.waitUntil(
     persist.then(function(){

@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.531">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.531"><link rel="stylesheet" href="./css/app.css?v=2.32.531"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.532">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.532"><link rel="stylesheet" href="./css/app.css?v=2.32.532"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.531</div>
+  <div class="version-footer">Money Tree · Rev 2.32.532</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.531"></script>
-<script src="./js/util-date.js?v=2.32.531"></script>
-<script src="./js/util-safe.js?v=2.32.531"></script>
-<script src="./js/util-misc.js?v=2.32.531"></script>
-<script src="./js/diag.js?v=2.32.531"></script>
-<script src="./js/shell.js?v=2.32.531"></script>
-<script src="./js/structure.js?v=2.32.531"></script>
-<script src="./js/analytics.js?v=2.32.531"></script>
-<script src="./js/payments.js?v=2.32.531"></script>
-<script src="./js/income.js?v=2.32.531"></script>
-<script src="./js/sheets.js?v=2.32.531"></script>
+<script src="./js/util-format.js?v=2.32.532"></script>
+<script src="./js/util-date.js?v=2.32.532"></script>
+<script src="./js/util-safe.js?v=2.32.532"></script>
+<script src="./js/util-misc.js?v=2.32.532"></script>
+<script src="./js/diag.js?v=2.32.532"></script>
+<script src="./js/shell.js?v=2.32.532"></script>
+<script src="./js/structure.js?v=2.32.532"></script>
+<script src="./js/analytics.js?v=2.32.532"></script>
+<script src="./js/payments.js?v=2.32.532"></script>
+<script src="./js/income.js?v=2.32.532"></script>
+<script src="./js/sheets.js?v=2.32.532"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.531';
+const APP_VERSION = '2.32.532';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -8317,6 +8317,17 @@ async function pushReceiptFromTap(inboxId){
     await flushPushReceipts();
   }catch(e){ recErr('rcpt-tap', e); }
 }
+// Rev 2.32.532 (MT-01, рев'ю): декларативний пуш іншого учасника теж не проходить через подію push у воркері — запис отримання при дотику, одразу за push_id з адреси (app_state 'tap').
+async function pushReceiptFromTapPid(pid){
+  try{
+    if(typeof pid !== 'string' || !PUSH_RCPT_UUID_RE.test(pid)) return;
+    if(typeof awaitCloudGate === 'function' && await awaitCloudGate() !== 'ready') return;
+    if(!isCloudWriteReady() || !navigator.onLine) return;
+    const nowISO = new Date().toISOString();
+    await pushReceiptAddIfAbsent({ push_id: pid.toLowerCase(), received_at: nowISO, shown_at: nowISO, cold_start: null, idle_s: null, app_state: 'tap' });
+    await flushPushReceipts();
+  }catch(e){ recErr('rcpt-tap', e); }
+}
 // Rev #30 (6D.93) — реєструє (чи повторно використовує) PushSubscription і
 // зберігає її в push_subscriptions (upsert по endpoint — той самий фізичний
 // підпис при повторному вході НЕ повинен плодити дублікати рядків). Мовчки
@@ -8808,8 +8819,22 @@ async function routeMonoDeepLink(id){
   captureDebugGeometry('deeplink', { found: !!row, source: 'hash' });
   return { kind: 'inbox', found: !!row };
 }
+// Rev 2.32.532 (MT-01, крок 2): декларативний пуш «нові записи іншого учасника» (iOS 18.4+): notification.navigate = <адреса>#actor/<target>/<push_id>.
+// На iPhone notificationclick для згорнутого застосунку не викликався (журнал воркера: push-received і show-ok, click немає) — тепер iOS сама відкриває адресу, а сторінка розбирає хеш.
+function parseActorDeepLink(hash){
+  const m = /^#actor\/(journal|accounting|debts)\/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/.exec(String(hash || ''));
+  return m ? { target: m[1], pushId: m[2].toLowerCase() } : null;
+}
 // Хеш: старт і hashchange; адреса одразу прибирається (replaceState не викликає hashchange); дія йде через ту саму чергу, що й сповіщення (холодний старт чекає готовності).
 function handleMonoHash(){
+  const actor = parseActorDeepLink(location.hash);
+  if(actor){
+    try{ history.replaceState(history.state, '', location.pathname + location.search); }catch(e){}
+    // Rev 2.32.532 (MT-01): мітка з push_id (а не час): повторна навігація з того самого пуша (hashchange + старт) гаситься як дубль — перехід рівно один раз. Записи для підсвітки actorIdsForAction читає з user_notifications за push_id.
+    queuePushAction({ type: 'other-actor-summary', target: actor.target, push_id: actor.pushId, pushId: actor.pushId, _at: 'p:' + actor.pushId }, 'hash');
+    if(typeof pushReceiptFromTapPid === 'function') pushReceiptFromTapPid(actor.pushId);
+    return true;
+  }
   const id = parseMonoDeepLink(location.hash);
   if(!id) return false;
   try{ history.replaceState(history.state, '', location.pathname + location.search); }catch(e){}
