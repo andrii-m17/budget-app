@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.527">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.527"><link rel="stylesheet" href="./css/app.css?v=2.32.527"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.530">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.530"><link rel="stylesheet" href="./css/app.css?v=2.32.530"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.527</div>
+  <div class="version-footer">Money Tree · Rev 2.32.530</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.527"></script>
-<script src="./js/util-date.js?v=2.32.527"></script>
-<script src="./js/util-safe.js?v=2.32.527"></script>
-<script src="./js/util-misc.js?v=2.32.527"></script>
-<script src="./js/diag.js?v=2.32.527"></script>
-<script src="./js/shell.js?v=2.32.527"></script>
-<script src="./js/structure.js?v=2.32.527"></script>
-<script src="./js/analytics.js?v=2.32.527"></script>
-<script src="./js/payments.js?v=2.32.527"></script>
-<script src="./js/income.js?v=2.32.527"></script>
-<script src="./js/sheets.js?v=2.32.527"></script>
+<script src="./js/util-format.js?v=2.32.530"></script>
+<script src="./js/util-date.js?v=2.32.530"></script>
+<script src="./js/util-safe.js?v=2.32.530"></script>
+<script src="./js/util-misc.js?v=2.32.530"></script>
+<script src="./js/diag.js?v=2.32.530"></script>
+<script src="./js/shell.js?v=2.32.530"></script>
+<script src="./js/structure.js?v=2.32.530"></script>
+<script src="./js/analytics.js?v=2.32.530"></script>
+<script src="./js/payments.js?v=2.32.530"></script>
+<script src="./js/income.js?v=2.32.530"></script>
+<script src="./js/sheets.js?v=2.32.530"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.527';
+const APP_VERSION = '2.32.530';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -7792,11 +7792,22 @@ const SESSION_EXPIRED_HINT = 'Сесія для читання закінчил�
 // Умови (усі разом, інакше далі мок): origin рівно http://127.0.0.1:8936 (порт лише для цього набору; 127.0.0.1:8935 і localhost лишаються на моку, бо на них працюють E2E й preview), адреса й ключ тестового проєкту приходять ТІЛЬКИ з window.__TEST_CLOUD__ (його виставляє прогін Playwright з .env.test, у збірці на GitHub Pages їх нема й бути не може), адреса має вигляд https://<20 символів>.supabase.co і НЕ дорівнює робочій.
 // Альтернатива, що відкинута: localhost і 127.0.0.1 як тестовий проєкт (як у початковому ТЗ): зламала б мок на моєму preview й усіх E2E, які ходять на 127.0.0.1:8935.
 const TESTCLOUD_ORIGIN = 'http://127.0.0.1:8936';
-function readTestCloudConfig(){ try{ return window.__TEST_CLOUD__ || null; }catch(e){ return null; } }
+// Rev 2.32.530 (TEST-SITE): окрема тестова адреса для перевірок на iPhone (вхід, синхронізація двох користувачів, сповіщення) — Cloudflare Workers
+// mt-family-test.<субдомен>.workers.dev (субдомен акаунта в коді не пишемо: публічний репозиторій). На ній режим «testcloud» з ТЕСТОВИМ проєктом
+// Supabase і власним публічним VAPID-ключем тестової функції сповіщень. Адреса й anon-ключ тестового проєкту — публічні значення (як робочі вище),
+// доступ захищає RLS; робочий проєкт на цій адресі неможливий (isTestCloudConfigValid). Рішення TEST-SITE переглядає давнє правило E2E-CLOUD
+// «ref тестового проєкту не в збірці»: тепер він у збірці, але лише в TEST_SITE_CLOUD і діє лише на тестовій адресі (охоронний тест testcloud-env).
+// Ризик: хто завгодно може розгорнути копію під тією ж назвою на своєму акаунті — він отримає лише вхід у тестовий проєкт (як з anon-ключем напряму).
+// Альтернатива (конфіг із секретів збірки Cloudflare) відкинута: вимагала б кроку збірки й налаштувань у Cloudflare з боку власника.
+const TEST_SITE_ORIGIN_RE = /^https:\/\/mt-family-test\.[a-z0-9-]+\.workers\.dev$/;
+const TEST_SITE_CLOUD = { url: 'https://tevelbrlyemgcrzgvcem.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRldmVsYnJseWVtZ2Nyemd2Y2VtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3Nzc5MjMsImV4cCI6MjEwOTM1MzkyM30.dz-tQQkaK5_BHR2e3F8q-torj759PlmZf0kUDEVkjTQ', vapid: 'BEbxsKcSds5gofCFw9my0U9VyEV7B4OW7XhBMDYNRYSTNHfrHvUMw-qIX5e6k8e85bduxbWRW5lAyh0_Snft9cg' };
+function isTestSiteOrigin(origin){ return TEST_SITE_ORIGIN_RE.test(String(origin || '')); }
+function readTestCloudConfig(){ try{ if(isTestSiteOrigin(location.origin)) return TEST_SITE_CLOUD; return window.__TEST_CLOUD__ || null; }catch(e){ return null; } }
 function isTestCloudConfigValid(c){ return !!c && typeof c.url === 'string' && typeof c.key === 'string' && /^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(c.url) && c.url !== SUPABASE_PROJECT_URL && c.key.length > 20; }
 function detectCloudEnv(origin, realDbFlag, testCfg){
   if(WORK_ORIGINS.indexOf(origin) !== -1) return { env: 'prod', label: '' };
   if(origin === TESTCLOUD_ORIGIN && isTestCloudConfigValid(testCfg)) return { env: 'testcloud', label: 'Тестовий сервер' };
+  if(isTestSiteOrigin(origin) && isTestCloudConfigValid(testCfg)) return { env: 'testcloud', label: 'Тестовий сервер' }; // Rev 2.32.530 (TEST-SITE)
   if(realDbFlag === '1') return { env: 'readonly', label: 'Реальні дані · лише перегляд' };
   return { env: 'mock', label: 'Тестові дані' };
 }
@@ -7804,6 +7815,8 @@ function readPreviewRealDbFlag(){
   try{ return sessionStorage.getItem(SS_KEY_PREVIEW_REALDB); }catch(e){ return null; }
 }
 const CLOUD_ENV = detectCloudEnv(location.origin, readPreviewRealDbFlag(), readTestCloudConfig());
+// Rev 2.32.530 (TEST-SITE): на тестовій адресі — інша назва вкладки й іконки на головному екрані, щоб не сплутати з робочою.
+if(isTestSiteOrigin(location.origin)){ try{ document.title = 'MT Тест'; const m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if(m) m.setAttribute('content', 'MT Тест'); }catch(e){} }
 function isWriteBlocked(){ return CLOUD_ENV.env === 'readonly'; }
 // Rev 2.32.78 (KIT-1): записи поза push* (дії користувача) у режимі «лише перегляд» не йдуть на сервер: підказка замість помилки мережі; фонові (debug-логи, дата експорту, push-підписка, позначка «прочитано») — тихий пропуск. Захисник у countingFetch лишається останнім бар'єром.
 const READONLY_USER_HINT = 'Режим «Реальні дані · лише перегляд»: зміни не зберігаються';
@@ -7918,6 +7931,7 @@ function countNetRequest(url, method){
   NET_STATS.total++; NET_STATS.byType[k] = (NET_STATS.byType[k] || 0) + 1;
   return k;
 }
+function isProdProjectUrl(url){ const u = String(url || ''); return u === SUPABASE_PROJECT_URL || u.indexOf(SUPABASE_PROJECT_URL + '/') === 0; } // Rev 2.32.530 (TEST-SITE)
 function countingFetch(input, init){
   const url = typeof input === 'string' ? input : (input && input.url);
   const method = (init && init.method) || (input && input.method);
@@ -7926,6 +7940,8 @@ function countingFetch(input, init){
     const blocked = classifyBlockedRequest(url, method);
     if(blocked){ noteWriteBlocked(blocked); return Promise.reject(new TypeError(WRITE_BLOCKED_MESSAGE)); }
   }
+  // Rev 2.32.530 (TEST-SITE): у режимі testcloud жоден запит не йде на РОБОЧИЙ проєкт (запобіжник на майбутнє: зараз клієнт створюється лише з тестовою адресою).
+  if(CLOUD_ENV.env === 'testcloud' && isProdProjectUrl(url)) return Promise.reject(new TypeError('Робочий сервер недоступний у тестовому середовищі'));
   try{ countNetRequest(url, method); }catch(e){}
   // Rev 2.32.75 (K3): fail-closed — у моку запит НІКОЛИ не йде в мережу, навіть якщо емулятор не завантажився
   if(CLOUD_ENV.env === 'mock'){
@@ -8165,6 +8181,11 @@ async function applyCloudSessionImpl(session){
 // на сервері) — безпечно тримати в клієнтському коді, той самий принцип, що
 // anon-ключ Supabase вище.
 const VAPID_PUBLIC_KEY = 'BNe7PnQHTKSEzrjSnoAfvhUGB8mRzdK7pT-xxC0KP_dsJ1VMrkoSejcl-l1PitVZ9jxcY384b5BdSMnhYzbBejE';
+// Rev 2.32.530 (TEST-SITE): у режимі testcloud — публічний ключ ТЕСТОВОЇ функції сповіщень (окрема пара VAPID, приватний лише в секретах тестового проєкту), інакше робочий.
+function currentVapidPublicKey(){
+  try{ if(CLOUD_ENV.env === 'testcloud'){ const c = readTestCloudConfig(); if(c && typeof c.vapid === 'string' && c.vapid.length > 40) return c.vapid; } }catch(e){}
+  return VAPID_PUBLIC_KEY;
+}
 // ===== Rev 2.32.298 (PUSH-RCPT): отримання сповіщень → push_receipts =====
 // Воркер (sw.js) кладе запис про кожен показаний push у чергу IndexedDB 'budget-app-push-receipts' (ключ push_id); сторінка раз на старті/вході
 // відправляє чергу одним викликом report_push_receipts(p_items) (на сервері on conflict do nothing). Успішні записи прибираються, решта лишається;
@@ -8314,7 +8335,7 @@ async function requestPushSubscription(){
     if(!sub){
       sub = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        applicationServerKey: urlBase64ToUint8Array(currentVapidPublicKey())
       });
     }
     const keys = sub.toJSON().keys;
@@ -20486,7 +20507,7 @@ async function refreshPushSubscription(){
     if(old) await old.unsubscribe();
     let ok = false, after = null;
     try{
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(currentVapidPublicKey()) });
       const keys = sub.toJSON().keys;
       const r = await getSupabaseClient().rpc('claim_push_subscription', { p_endpoint: sub.endpoint, p_p256dh: keys.p256dh, p_auth: keys.auth });
       if(r && r.error) throw r.error;
@@ -21124,6 +21145,7 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
+  { rev: '2.32.530', text: 'Для перевірок зʼявилась окрема тестова версія з тестовою сімʼєю; робочих даних вона не бачить.' },
   { rev: '2.32.527', text: 'Якщо відкрито форму й натиснути на сповіщення, форма тепер закривається і відкривається потрібний екран.' },
   { rev: '2.32.524', text: 'Невнесені платежі минулого місяця тепер лишаються в «Чекає внесення» і після 1-го числа, з підписом «За листопад».' },
   { rev: '2.32.468', text: 'Сервіс і Налаштування розділено: у Сервісі лише дані й файли, у Налаштуваннях — усе про сам застосунок, зокрема «Що нового» і версія.' },
@@ -21133,7 +21155,6 @@ const WHATS_NEW = [
   { rev: '2.32.464', text: 'Блоки «Картка», «Договір» і «Умови» розгортаються без смикання.' },
   { rev: '2.32.463', text: 'У «Боргах» і «ОЧ» зʼявились підсумки зверху, а кожен рядок показує свій стан без відкриття шторки.' },
   { rev: '2.32.462', text: 'Нову ОЧ створюють у шторці: графік платежів і платіж на місяць видно одразу.' },
-  { rev: '2.32.458', text: 'Нова шторка кредитної картки: усі поля в одному місці, а «Видалити картку» — під кнопками.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
 const KB_V2_KEY = 'budget-kb-motion-v2';

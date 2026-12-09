@@ -114,7 +114,7 @@ test('refreshPushSubscription: помилка claim (supabase повертає {
   const sub = { endpoint: 'https://example.invalid/x', toJSON: () => ({ keys: { p256dh: 'a', auth: 'b' } }), unsubscribe: async () => { steps.push('unsubscribe'); } };
   const mk = (claimReply) => buildSandbox({
     showTextToast: t => toasts.push(t), isCloudSessionReady: () => true, isWriteBlocked: () => false, blockedByReadOnly: () => false,
-    Notification: { permission: 'granted' }, window: { PushManager: function(){} }, PushManager: function(){}, VAPID_PUBLIC_KEY: 'AAAA', urlBase64ToUint8Array: () => new Uint8Array(1),
+    Notification: { permission: 'granted' }, window: { PushManager: function(){} }, PushManager: function(){}, VAPID_PUBLIC_KEY: 'AAAA', currentVapidPublicKey: () => 'AAAA', urlBase64ToUint8Array: () => new Uint8Array(1),
     crypto: require('node:crypto').webcrypto, TextEncoder, document: { getElementById: id => id === 'push-diag-result' ? out : null },
     requestPushSubscription: async () => { steps.push('recover'); },
     navigator: { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub, subscribe: async () => { steps.push('subscribe'); return sub; } } }) } },
