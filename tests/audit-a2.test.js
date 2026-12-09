@@ -63,11 +63,7 @@ test('A2-10: shiftMonth/monthKey не залежать від часового �
     assert.equal(c.monthKey('2026-10-31'), '2026-10');
   });
 });
-test('A2-10: Excel-експорт рахує місяць через new Date(\'YYYY-MM-DD\') (UTC) + getMonth() (локально) — у поясах західніше за UTC перше число потрапляє у попередній місяць', { todo: true }, function(){
-  // демонстрація поведінки вираження з exportToExcel(): const d = new Date(e.date); d.getMonth()
-  const label = withTZ('America/Los_Angeles', function(){ const d = new Date('2026-10-01'); return d.getMonth() + 1; });
-  assert.equal(label, 10, 'у Los_Angeles 2026-10-01 дає місяць ' + label);
-});
+// A2-10 (Excel-експорт: місяць через new Date + getMonth) виправлено в 2.32.544 (MT-02): tests/excel-export-month.test.js
 
 // ---------- A2-11: імпорт Excel ----------
 test('A2-11: mapExcelExpenseRow — текстова сума з пробілом/комою читається як 1 (поточна поведінка)', function(){
