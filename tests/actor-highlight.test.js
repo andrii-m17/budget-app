@@ -10,7 +10,7 @@ const SRC = require('./extract').readIndexWithCss();
 const SW = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
 const j = v => JSON.parse(JSON.stringify(v));
 
-const NAMES = ['routeForPushType', 'pushApplyDiag', 'closeOpenSheetsForPush', 'ACTOR_IDS_CAP', 'actorIdsNormalize', 'actorIdsFromParam', 'otherActorPlan', 'actorIdsForAction', 'ACTOR_WATCH_TICK_MS', 'ACTOR_WATCH_MAX_MS', 'ACTOR_FLASH_MS', 'actorNow', 'actorStopWatch', 'actorIdsCount', 'actorWatchTick', 'startActorWatch', 'routeOtherActorNotification', 'handlePushAction'];
+const NAMES = ['routeForPushType', 'pushApplyDiag', 'closeOpenSheetsForPush', 'ACTOR_IDS_CAP', 'actorIdsNormalize', 'actorIdsFromParam', 'otherActorPlan', 'actorIdsForAction', 'ACTOR_WATCH_TICK_MS', 'ACTOR_WATCH_MAX_MS', 'ACTOR_FLASH_MS', 'actorNow', 'actorStopWatch', 'actorIdsCount', 'actorWatchTick', 'startActorWatch', 'actorShowScreen', 'actorLocalData', 'routeOtherActorNotification', 'handlePushAction'];
 const SRCS = [{ id: 'salary', label: 'Зарплата' }, { id: 'other', label: 'Інше' }];
 function env(data, opts){
   const o = opts || {}; const log = []; const classed = new Set();
@@ -26,8 +26,8 @@ function env(data, opts){
     actorWatch: null, document: doc, debugRecordingActive: false, setTimeout: (f, ms) => { timers.push(f); return timers.length; }, clearTimeout: () => {}, cloudAuthInitInFlight: null, safeId: String, motionReduced: () => true, requestAnimationFrame: f => f(),
     expenses: data.expenses || [], incomes: data.incomes || [], activeDebts: () => data.debts || [], bankAccounts: data.bankAccounts || [], installmentAccounts: data.installmentAccounts || [],
     INCOME_SOURCES: SRCS, sameIncomeSource: (a, b) => a === b, monthKey: d => d ? d.slice(0, 7) : '', allMonths: () => ['2026-08', '2026-09', '2026-10'], selectedMonth: o.selected || '2026-10',
-    performSwitchTab: (t, x) => log.push('tab:' + t), switchAccountingTab: t => log.push('acc:' + t), openJournal: m => { log.push('journal:' + m); if(ref.c) ref.c.journalMonth = m; }, performMonthChange: m => { log.push('month:' + m); if(ref.c) ref.c.selectedMonth = m; }, journalMonth: null, Date: { now: () => clock.t },
-    goToCardDebtsTab: () => { log.push('tab:accounting'); log.push('acc:debts'); }, latestTouchedRecordMonth: k => k === 'income' ? '2026-10' : '2026-10', openTrashScreen: () => log.push('trash'),
+    performSwitchTab: (t, x) => { log.push('tab:' + t); if(ref.c) ref.c.lastActiveTab = t === 'vytraty' ? 'vytraty' : t; }, switchAccountingTab: t => log.push('acc:' + t), openJournal: m => { log.push('journal:' + m); if(ref.c){ ref.c.journalMonth = m; ref.c.isJournalOpen = true; } }, isJournalOpen: false, lastActiveTab: 'analytics', performMonthChange: m => { log.push('month:' + m); if(ref.c) ref.c.selectedMonth = m; }, journalMonth: null, Date: { now: () => clock.t },
+    goToCardDebtsTab: () => { log.push('tab:accounting'); log.push('acc:debts'); }, latestTouchedRecordMonth: o.latest || (k => k === 'income' ? '2026-10' : '2026-10'), openTrashScreen: () => log.push('trash'),
     captureDebugGeometry(){}, captureFocusAudit(){}, highlightInstallmentRow(){}, closeAllDataStatusPopovers(){}, showTextToast: t => log.push('toast:' + t),
     awaitCloudGate: async () => o.offline ? 'offline' : 'ready',
     getSupabaseClient: () => ({ from: t => ({ select: () => ({ eq: (c, v) => ({ limit: async () => { lookups.push(t + ':' + c + ':' + v); return { data: o.lookup ? [{ data: o.lookup }] : [], error: null }; } }) }) }) }),
@@ -120,12 +120,48 @@ test('холодний старт: коротка форма з URL (e:..;i:..;d
   e = env({ expenses: [E('x1', '2026-10-02')] }, { journalRows: ['x1'], lookup: null });
   await e.c.handlePushAction({ type: 'other-actor-summary', target: 'journal', pushId: 'нема' }); assert.ok(!e.log.some(x => x.startsWith('hl:')));
 });
-test('холодний старт: запис ще не завантажено, поки йде вхід — навігація чекає cloudAuthInitInFlight', async function(){
+// Rev 2.32.549 (PUSH-FIRST-SCREEN): раніше навігація чекала вхід (cloudAuthInitInFlight) — на холодному старті весь цей час було видно «Аналітику»
+// (MT-01, власник 09.12). Тепер екран одразу, підсвітка — коли запис дійде; попередній тест фіксував саме відкинуту поведінку (log порожній під час входу).
+test('холодний старт: екран відкривається одразу, ще до завершення входу; підсвітка — коли запис дійшов', async function(){
   const data = { expenses: [] }; let release; const gate = new Promise(r => { release = r; });
   const e = env(data, { journalRows: ['x1'] }); e.c.cloudAuthInitInFlight = gate.then(() => { e.c.expenses.push(E('x1', '2026-10-02')); });
   const p = e.c.handlePushAction(sum({ expenses: ['x1'] }, 'journal'));
-  await Promise.resolve(); assert.deepEqual(e.log, []); release(); await p;
+  await Promise.resolve(); assert.deepEqual(e.log, ['tab:vytraty', 'journal:2026-10'], 'Журнал до завершення входу'); release(); await p;
   assert.ok(e.log.includes('hl:x1'));
+  assert.equal(e.log.filter(x => x.startsWith('tab:')).length, 1, 'вкладка перемикається один раз');
+});
+test('холодний старт: запис з іншого місяця дійшов після входу — Журнал переходить на його місяць', async function(){
+  const data = { expenses: [] }; let release; const gate = new Promise(r => { release = r; });
+  const e = env(data, { journalRows: ['x1'] }); e.c.cloudAuthInitInFlight = gate.then(() => { e.c.expenses.push(E('x1', '2026-09-02')); });
+  const p = e.c.handlePushAction(sum({ expenses: ['x1'] }, 'journal'));
+  await Promise.resolve(); assert.deepEqual(e.log, ['tab:vytraty', 'journal:2026-10']); release(); await p;
+  assert.deepEqual(e.log, ['tab:vytraty', 'journal:2026-10', 'journal:2026-09', 'hl:x1', 'scroll:x1']);
+});
+test('холодний старт без ids (або записів не знайдено): місяць найновішого підтягнутого запису — після входу; Журнал і «Облік»', async function(){
+  for(const [target, idsArg] of [['journal', null], ['journal', { expenses: ['нема'] }], ['accounting', null], ['accounting', { incomes: ['нема'] }]]){
+    let release; const gate = new Promise(r => { release = r; }); let pulled = false;
+    const e = env({}, { latest: k => pulled ? '2026-08' : null }); e.c.cloudAuthInitInFlight = gate.then(() => { pulled = true; });
+    const p = e.c.handlePushAction(idsArg ? sum(idsArg, target) : { type: 'other-actor-summary', target, pushId: 'p' });
+    await Promise.resolve(); release(); await p;
+    assert.ok(e.log.includes(target === 'journal' ? 'journal:2026-08' : 'month:2026-08'), target + ' ' + JSON.stringify(e.log));
+  }
+});
+test('холодний старт: користувач пішов з екрана під час входу — Журнал/«Облік» не відкриваються знову', async function(){
+  for(const target of ['journal', 'accounting']){
+    let release; const gate = new Promise(r => { release = r; }); let pulled = false;
+    const e = env({}, { latest: k => pulled ? '2026-08' : null }); e.c.cloudAuthInitInFlight = gate.then(() => { pulled = true; });
+    const p = e.c.handlePushAction({ type: 'other-actor-summary', target, pushId: 'p' });
+    await Promise.resolve(); e.c.isJournalOpen = false; e.c.lastActiveTab = 'service'; release(); await p;
+    assert.ok(!e.log.includes('journal:2026-08') && !e.log.includes('month:2026-08'), target);
+  }
+});
+test('холодний старт «Облік»/«Борги»: вкладка одразу, до входу', async function(){
+  for(const [target, first] of [['accounting', 'tab:accounting'], ['debts', 'tab:accounting']]){
+    let release; const gate = new Promise(r => { release = r; });
+    const e = env({}, {}); e.c.cloudAuthInitInFlight = gate;
+    const p = e.c.handlePushAction(sum({ incomes: ['i1'], debts: ['d1'] }, target));
+    await Promise.resolve(); assert.equal(e.log[0], first, target); release(); await p;
+  }
 });
 test('рядок журналу й системний push дають однаковий результат (handlePushAction з тими самими полями data)', async function(){
   const data = { expenses: [E('x1', '2026-09-10'), E('x2', '2026-09-11')], incomes: [E('i1', '2026-08-03', { source: 'salary' })] };
