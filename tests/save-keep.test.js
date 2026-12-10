@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 
-const HELPERS = ['SAVE_KEEP_CLOUD_MS', 'ADD_EXPENSE_RETRY', 'recInCloud', 'saveRecordSafely', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept'].filter(function(n){ return SRC.indexOf(n) !== -1; });
+const HELPERS = ['SAVE_KEEP_CLOUD_MS', 'ADD_EXPENSE_RETRY', 'recInCloud', 'saveRecordSafely', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'retryPendingExpenses'].filter(function(n){ return SRC.indexOf(n) !== -1; });
 const quotaFail = function(){ const e = new Error('The quota has been exceeded.'); e.name = 'QuotaExceededError'; return { success: false, error: e.message }; };
 
 function addSandbox(o){

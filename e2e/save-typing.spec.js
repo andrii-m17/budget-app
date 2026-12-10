@@ -88,3 +88,37 @@ test('ручна категорія попередньої витрати не �
   expect(await page.evaluate(() => document.getElementById('f-category').classList.contains('manual-flag'))).toBe(false);
   expect(await val(page, 'f-category')).not.toBe(cat);
 });
+test('подвійний збій першої, друга вже у формі: друга не змінена, «Повторити» в тості зберігає першу без дубля (SAVE-RETRY, ретест 2.32.558)', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { // запис на пристрій не вдається, поки тест не дозволить
+    window.__quota = true;
+    const slow = saveExpenses;
+    saveExpenses = function(){ return new Promise(function(r){ window.__slowSave = function(){ r(window.__quota ? { success: false, error: 'QuotaExceededError' } : slow()); }; }); };
+  });
+  await page.fill('#expfielda7', 'Тест Перша'); await page.fill('#f-amount', '150');
+  await page.evaluate(() => { // офлайн моку, як у scenarios.spec (запити авторизації не рвемо)
+    const orig = window.MockCloud.fetch; window.__offline = true;
+    window.MockCloud.fetch = function(){ const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if(window.__offline && !/\/auth\/v1\//.test(url)) return Promise.reject(new TypeError('offline')); return orig.apply(window.MockCloud, a); };
+  });
+  await tapAdd(page);
+  await page.waitForFunction(() => typeof window.__slowSave === 'function');
+  await page.fill('#expfielda7', 'Тест Друга'); await page.fill('#f-amount', '230');
+  await page.evaluate(() => window.__slowSave());
+  await page.waitForSelector('.success-toast-action, .success-toast button', { timeout: 20000 });
+  expect(await count(page, 'Тест Перша')).toBe(0);
+  expect(await val(page, 'expfielda7')).toBe('Тест Друга');
+  expect((await val(page, 'f-amount')).replace(/\s/g, '')).toBe('230');
+  const toast = await page.evaluate(() => document.getElementById('success-toast-host').textContent);
+  expect(toast).toContain('Тест Перша');
+  expect(toast).not.toContain('лишились у формі');
+  // місце з'явилось: «Повторити»
+  await page.evaluate(() => { window.__quota = false; window.__slowSave = null; });
+  await page.getByRole('button', { name: 'Повторити' }).click();
+  await page.waitForFunction(() => typeof window.__slowSave === 'function');
+  await page.evaluate(() => window.__slowSave());
+  await page.waitForFunction(() => expenses.some(e => e.name === 'Тест Перша'));
+  await page.waitForTimeout(300);
+  expect(await count(page, 'Тест Перша')).toBe(1);
+  expect(await val(page, 'expfielda7')).toBe('Тест Друга');
+  await page.evaluate(() => { window.__offline = false; });
+});

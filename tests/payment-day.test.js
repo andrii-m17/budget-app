@@ -31,7 +31,7 @@ test('форма картки: «День платежу» — числове п
   assert.ok(!/<select id="cdd-payday"|pick-box|fillPaydaySelect|updatePaydayVal/.test(SRC), 'випадаючого списку більше немає');
   const rowHtml = SRC.slice(SRC.indexOf('<label for="cdd-limit">') - 80, SRC.indexOf('id="cdd-payday"') + 400);
   assert.match(rowHtml, /<div class="cdd-pair">/); assert.ok(rowHtml.indexOf('cdd-limit') < rowHtml.indexOf('cdd-payday'));
-  const save = SRC.slice(SRC.indexOf('async function saveCardDebtDrawerCore'), SRC.indexOf('async function saveCardDebtDrawerCore') + 3200);
+  const save = SRC.slice(SRC.indexOf('async function saveCardDebtDrawerCore'), SRC.indexOf('async function saveCardDebtDrawerCore') + 4600); // Rev 2.32.560: вікно ширше — у функції додано знімок і відкіт SAVE-TERMS
   assert.match(save, /const paydayFromInput = rawPayday \? normalizePaymentDay\(rawPayday\) : null;/);
   assert.match(save, /if\(rawPayday && paydayFromInput === null\)\{ cddExpandCard\(\); cddFlash\('cdd-payday'\); return; \}/);
   assert.ok(save.indexOf('paydayFromInput === null') < save.indexOf('acc.name = newName'), 'перевірка до будь-яких змін');
