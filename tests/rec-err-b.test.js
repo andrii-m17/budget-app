@@ -30,7 +30,7 @@ test('місця виклику: кожен код `at` стоїть у потр
 });
 test('поведінкове (копії/IndexedDB): renderBackupStatus — відмова abCurrent → одна подія bk-status, текст не змінюється, виняток не пробивається', async function(){
   const ev = [], el = { textContent: '', getAttribute: () => null, removeAttribute(){} };
-  const c = buildSandbox({ document: { getElementById: () => el }, indexedDB: {}, recErr: (at, e) => ev.push([at, e.message]) }, ['renderBackupStatus']);
+  const c = buildSandbox({ document: { getElementById: () => el }, indexedDB: {}, lastRestoreSummary: null, recErr: (at, e) => ev.push([at, e.message]) }, ['renderBackupStatus']); // Rev 2.32.566 (RESTORE-COUNT): статус читає підсумок останнього відновлення
   c.abCurrent = async () => { throw new Error('IDB закрита'); }; // перекриває справжню (підтягується екстрактором)
   await c.renderBackupStatus();
   assert.deepEqual(ev, [['bk-status', 'IDB закрита']]); assert.equal(el.textContent, '');
