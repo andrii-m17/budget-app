@@ -1634,31 +1634,13 @@ const LS_KEY_CATEGORIES = 'budget_categories_v1';
 const LS_KEY_SUBCATEGORIES = 'budget_subcategories_v1';
 const LS_KEY_SUBCATEGORY_PRIORITY = 'budget_subcategory_priority_v1';
 const LS_KEY_DICTIONARY = 'budget_dictionary_v1';
-// Rev #28.C — Stage C (docs/ROADMAP.md, п.28): усі 4 нижче — РЕАЛЬНІ pilot-
-// Repository-функції. Storage-routing ("localStorage чи IndexedDB для цього
-// домену?") живе ВИКЛЮЧНО тут (isDomainMigrated(), визначена далі за
-// текстом разом з adapter'ом) — жоден інший код (exportBackup(),
-// handleRestoreBackupFile(), UI) не перевіряє isDomainMigrated() і не
-// звертається до idbAdapterGet/Set напряму: усі як і раніше кличуть
-// loadCategories()/saveCategories() тощо, не знаючи, де фізично дані.
-// Сигнатури (0 аргументів — читають/пишуть відповідний module-level масив,
-// той самий стиль, що вже саveExpenses()/saveDebts()/…) НЕ змінені порівняно
-// з Stage A/B — змінилось лише тіло (async + маршрутизація), тому кожен
-// існуючий виклик saveCategories() і т.д. лишається валідним синтаксично,
-// але тепер повертає Promise<{success, error?}> замість undefined — усі call
-// sites нижче за текстом файлу оновлені на `await` + перевірку результату.
+// Repository-функції пілотних доменів (Rev #28.C): вибір сховища (localStorage чи IndexedDB, isDomainMigrated()) живе лише тут; решта коду кличе loadX()/saveX() і не знає, де дані. Сигнатури без аргументів, але save* повертають Promise<{success, error?}>, тож виклики чекають результат.
 async function loadCategories(){
   if(isDomainMigrated('categories')){
     try{
       const raw = await storageGet('categories', LS_KEY_CATEGORIES); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       CATEGORIES = raw ? JSON.parse(raw) : DEFAULT_CATEGORIES.map(c=>({...c, seed:true}));
-      // Rev #28.C BugFix — виявлено живим тестом: на щойно мігрованому
-      // домені, у якого в IndexedDB ще НЕМАЄ значення (напр. домен був
-      // порожнім/відсутнім у localStorage ще до міграції), без цього
-      // seed-запису CATEGORIES щоразу тихо скидався б до DEFAULT_CATEGORIES
-      // при кожному наступному старті, НІКОЛИ не зберігаючись в IndexedDB —
-      // той самий "зберігаємо дефолт при першому запуску" принцип, що вже
-      // localStorage-гілка нижче, тепер симетрично і для adapter-гілки.
+      // Мігрований домен без значення в IndexedDB: зберігаємо типові категорії одразу, інакше вони скидались би при кожному старті (Rev #28.C).
       if(!raw) reportSaveResult(await saveCategories());
     }catch(e){ CATEGORIES = DEFAULT_CATEGORIES.map(c=>({...c, seed:true})); }
     return;
@@ -1740,21 +1722,7 @@ async function loadStructureRefs(){
   await loadDictionary();
   await ensureDictionaryIdentity();
 }
-// Кожна save-функція повертає { success, error? } (замість undefined, як
-// до Stage C) — саме через це значення UI (reportSaveResult(), нижче за
-// текстом біля storage-error-banner) показує явну помилку користувачу, без
-// silent retry. Гілка localStorage навмисно НЕ обгорнута в try/catch —
-// та сама межа, що вже задокументована для решти saveX() (Stage A, п.1):
-// localStorage.setItem практично не кидає в реальному використанні, і
-// додавання нового try/catch сюди було б розширенням скоупу за межі Stage C.
-// Rev #30 (6D.2) — Sync Engine v1, пілот-домен `categories`. saveCategories()
-// лишається гарантованою локальною операцією (той самий контракт
-// {success,error?}, той самий routing) — push у Cloud винесений в окрему
-// saveCategoriesLocal()+pushCategoriesPilot(), викликану ПІСЛЯ успішного
-// локального запису, БЕЗ await (не блокує UI/рендер, що викликав
-// saveCategories()). Помилка/відсутність мережі під час push НІКОЛИ не
-// впливає на результат saveCategories() — локальні дані вже в безпеці
-// до моменту виклику push.
+// save* повертає { success, error? } — за ним reportSaveResult() показує помилку, без тихих повторів; гілка localStorage свідомо без try/catch (Rev #28.C). Push у Cloud іде окремо (saveXLocal() + pushXPilot()) після успішного локального запису й без await: мережа ніколи не впливає на результат локального збереження (6D.2).
 async function saveCategories(){
   const result = await saveCategoriesLocal();
   if(result.success) pushCategoriesPilot();
@@ -1769,35 +1737,7 @@ async function saveCategoriesLocal(){
   localStorage.setItem(LS_KEY_CATEGORIES, JSON.stringify(CATEGORIES));
   return { success: true };
 }
-// Не залогінений / немає family_id / SDK не завантажений — тихий пропуск,
-// нічого не показуємо користувачу (той самий принцип, що офлайн-хвіст
-// Excel/idb вище: мовчазна недоступність мережевого шару, не помилка).
-// cloudId — НОВЕ поле на категорії (не мапінг існуючого; категорії локально
-// взагалі не мали id, 6D крок 0 pre-check) — з'являється лише після
-// першого успішного push, визначає INSERT (немає) чи UPDATE (є) для
-// наступних викликів. Мережева помилка на ОДНОМУ записі не перериває
-// прохід решти масиву (кожен try/catch — незалежний), і НІКОЛИ не
-// відкочує вже збережені локальні дані.
-//
-// BugFix (6D) — виявлено незалежною перевіркою бази: другий пристрій (та
-// сама family, окрема локальна IndexedDB, `cloudId` там ще ні на чому не
-// стоїть) без name-based reconciliation дублював би КОЖНУ категорію при
-// першому ж push (11 пар дублікатів на iPhone). Перед INSERT (як за
-// відсутності cloudId, так і коли UPDATE виявив "висячий" cloudId — рядок
-// уже видалено/не існує, 0 змінених рядків) — спершу пошук за
-// name+family_id: той самий принцип, що вже Family Bridge (name-based
-// reconciliation при об'єднанні даних з різних джерел, FINANCIAL_RULES),
-// тепер застосований до Cloud push. Перевірено (6D): `name` — гарантовано
-// унікальний локальний ключ (перевірка і при створенні, і при
-// перейменуванні), омонімії "різні локальні категорії → один Cloud-рядок"
-// не існує.
-// Rev #30 (6D.34, індикатор — стан "помилка") — `anyError` тут НЕ впливає
-// на саму reconciliation-логіку (жодна гілка вище не змінена) — лише
-// збирає, чи хоч ОДИН запис за цей прогін реально впав (мережева помилка/
-// виняток, АБО явний `error` від Supabase), щоб withSyncIndicator() міг
-// показати "помилка", а не мовчки "успіх". "Тихі пропуски" (батько ще не
-// синхронізований і т.п. в інших доменах) свідомо НЕ рахуються помилкою —
-// це очікуваний, не аварійний стан.
+// Без входу, family_id чи SDK — тихий пропуск. cloudId з'являється після першого успішного push. Помилка одного запису не перериває прохід і не відкочує локальні дані. anyError — чи впав хоч один запис (мережа, виняток, error від Supabase), щоб індикатор показав «помилка»; очікувані пропуски (батько ще не синхронізований) помилкою не вважаються (6D.34). Історія: пошук наявного рядка за назвою (проти дублів на другому пристрої, 6D) замінено ідентичністю за id (Rev 2.32.244).
 async function pushCategoriesPilot(){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('categories', 'push'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
   if(!isCloudWriteReady()) return { success: true };
@@ -1818,16 +1758,7 @@ async function pushCategoriesPilot(){
   for(const cat of plan.push){
     if(!idOf(cat)) continue; // неоднозначний запис (міграція): лишається локальним
     const shSnap = shadowSnap(cat); // Rev 2.32.192 (SHADOW-REV)
-    // Rev #30 (6D.50) — цей "already synced" шорткат ІСНУВАВ, щоб не
-    // слати зайвий UPDATE, коли справді нічого не змінилось. Rev #30
-    // (6D.125) — ВИДАЛЕНО: той самий клас бага, що вже підтверджений
-    // реальним інцидентом і виправлений для bank_accounts/installment_
-    // accounts (6D.76, докоментар над pushBankAccountsPilot()) — якщо
-    // cloudId застарів (Cloud-рядок видалено/перестворено незалежно від
-    // цього пристрою чи з відновленого бекапу), а cat.updatedAt локально
-    // не змінювався, категорія вважала себе "синхронізованою" НАЗАВЖДИ, і
-    // жоден наступний "Синхронізувати все" ніколи навіть не звертався до
-    // Cloud, щоб це виявити.
+    // Ярлика «вже синхронізовано» тут немає: при застарілому cloudId категорія інакше назавжди вважала б себе синхронізованою (6D.125, як 6D.76 для рахунків).
     const prevCloudId = cat.cloudId;
     try{
       if(taxCasEligible(cat)){ // Rev 2.32.227 (MERGE-TAXONOMY): категорія зі зліпком і незмінною назвою — умовний update зі злиттям (лише змінені поля); рядка вже нема → попередній шлях нижче; зі зміненою назвою — попередній повний update
@@ -1870,12 +1801,7 @@ async function pushCategoriesPilot(){
     }
   }
   if(localChanged) await saveCategoriesLocal();
-  // Rev #30 (6D.125) — КРИТИЧНО, той самий принцип, що pushBankAccountsPilot()
-  // (6D.76): якщо cloudId категорії ЗМІНИВСЯ, усі SUBCATEGORIES/DICTIONARY
-  // з посиланням на цю категорію (за іменем) МУСЯТЬ перепушитись — інакше
-  // вони НАЗАВЖДИ лишаться "синхронізованими" зі СТАРИМ (мертвим)
-  // category_id в Cloud, і жоден наступний "Синхронізувати все" ніколи не
-  // спробує це виправити.
+  // Якщо cloudId категорії змінився, її підкатегорії й слова словника мусять перепушитись, інакше в Cloud лишиться мертвий category_id (6D.125).
   if(reconciledNames.length){
     let subsChanged = false;
     SUBCATEGORIES.forEach(function(s){
@@ -1888,21 +1814,11 @@ async function pushCategoriesPilot(){
     });
     if(dictChanged) await saveDictionaryLocal();
   }
-  // Rev #30 (6D.49) — Pull одразу після успішного push (Варіант А):
-  // підхоплює зміни, які тим часом зробив інший пристрій, без очікування
-  // наступного ручного "Синхронізувати все"/входу. Лише при !anyError —
-  // якщо push сам частково провалився, немає сенсу одразу питати ще раз.
-  // await (не fire-and-forget) — withSyncIndicator() обгортає push і pull
-  // ОКРЕМО (той самий syncActiveOps-лічильник), тому вкладений await тут
-  // природно тримає індикатор в одному безперервному "syncing", без
-  // спецкоду для UX.
+  // Pull одразу після успішного push (6D.49): підхоплює зміни іншого пристрою; лише без помилок. await тримає індикатор в одному безперервному «syncing».
   if(!anyError && localChanged) await pullCategoriesCore(); // Rev 2.32.115 (URGENT-LOOP): завершальний pull лише якщо щось справді надсилалось (інакше push↔pull ходили б по колу без жодного запису)
   return { success: !anyError };
 }
-// Rev #30 (6D fix) — спершу шукаємо ІСНУЮЧИЙ Cloud-рядок за name+family_id
-// (coalesce з тим, що вже запушив інший пристрій), і лише за відсутності —
-// створюємо новий. Викликається і для "немає cloudId", і для "cloudId
-// виявився висячим" (той самий механізм, каузально інакший вхідний стан).
+// Спершу шукали наявний рядок Cloud за name+family_id, а вже потім створювали новий (6D fix); тепер — спільний механізм id нижче.
 // Rev 2.32.244 (ID-ALL): опис категорії для спільного механізму id (reconcileCategoryCloudId видалено). Додаткова ознака при кількох кандидатах — точна назва; seed* — назва для записів без мітки (типові категорії зі старих версій).
 function categoryIdSpec(){
   return {
@@ -1915,69 +1831,7 @@ function categoryIdSpec(){
     insertPayload: function(cat, userId, id){ return { id: id, family_id: cloudFamilyId, name: cat.name, active: cat.active, type: cat.type, created_at: cat.createdAt, updated_at: cat.updatedAt, created_by: userId, updated_by: userId }; },
   };
 }
-// Rev #30 (6D крок 9) — Pull pilot: categories. Дзеркальне до push (6D fix
-// вище) reconciliation, у зворотному напрямку. 6D крок 0 pre-check:
-// reconcileCategoryCloudId() НЕ перевикористовна напряму (вона шукає
-// Cloud-рядок ЗА локальним cat.name; тут навпаки — вже маємо Cloud-рядок і
-// шукаємо локальний відповідник), тому симетрична логіка написана окремо,
-// той самий принцип матчингу (name-based reconciliation), інший напрямок.
-// Для КОЖНОГО Cloud-рядка:
-//   1) є local з тим самим cloudId? → СПРАВЖНІЙ LWW (Rev #30, 6D Варіант А
-//      — раніше тут було спрощене "Cloud завжди перемагає", допоки в
-//      Категорії B не було updatedAt): порівняти updatedAt (Cloud) з
-//      updatedAt (локальний). Локальний СТРОГО новіший → не чіпати
-//      (наступний push сам донесе локальну версію до Cloud). Рівні,
-//      відсутні (NaN після Date.parse), чи Cloud новіший/дорівнює → Cloud
-//      перемагає (той самий fallback, що діяв раніше для ВСІХ випадків).
-//   2) немає local з ТАКИМ cloudId (ні збігом, ні взагалі), але є local з
-//      тим самим name? → зв'язати/самозцілити: прописати cloudId, оновити
-//      name/active/type з Cloud-версії. НЕ дублювати. Матчинг за іменем НЕ
-//      залежить від того, чи вже є (можливо хибний) cloudId — BugFix
-//      нижче пояснює чому.
-//   3) жодного відповідника (ні за cloudId, ні за name)? → новий запис з
-//      іншого пристрою, додати локально з cloudId, використовуючи
-//      РЕАЛЬНИЙ `type` з Cloud-рядка.
-// BugFix (6D, знайдено користувачем через реальне використання, підтверджено
-// контрольованим відтворенням у browser preview) — правило 2 раніше мало
-// умову `!c.cloudId` (лінкувати ЛИШЕ записи БЕЗ cloudId взагалі). Сценарій
-// збою: локальний запис (напр. з відновленого старого бекапу) має
-// "мертвий" cloudId — Cloud-рядок з таким id більше не існує (видалений і
-// перестворений на іншому пристрої, чи взагалі з іншої історії). byCloudId
-// не знаходить (id чужий), byName ТЕЖ не знаходив (запис technically МАЄ
-// cloudId, хоч і хибний) → падало у гілку "новий запис", утворюючи ДРУГИЙ
-// локальний об'єкт з тим самим name, лишаючи старий сиротою НАЗАВЖДИ (жоден
-// майбутній pull теж його не підхопить — той самий провал повторювався б
-// щоразу). Асиметрія з push: pushCategoriesPilot() явно скидає "висячий"
-// cloudId у null і падає на reconcile-за-іменем (self-heal) — тут такого
-// кроку не було взагалі. Виправлено: matching за іменем (правило 2)
-// спрацьовує НЕЗАЛЕЖНО від поточного cloudId, self-heal перезаписує його
-// (і name/active/type) замість дублювання.
-// BugFix (6D крок 9, знайдено користувачем ПІСЛЯ первинної реалізації) —
-// `type` (Обов'язкова/Гнучка/Скорочувана) спершу вважався суто локальним
-// полем (push його не надсилав, бо колонки не було в Cloud-схемі взагалі) —
-// новій категорії з Cloud підставлявся дефолт "Гнучка" незалежно від
-// реального значення на пристрої, що її створив. Ризик підтверджено не
-// абстрактним: mandatoryPaymentsSummary() (#26) фільтрує витрати саме за
-// getCategoryType(e.category)==="Обов'язкова" для KPI "Обов'язкові платежі"/
-// "Після обов'язкових" — категорія, що прийшла через pull з тихо неправильним
-// дефолтним type, могла б систематично приховувати витрати з "Обов'язкових"
-// на кожному пристрої, крім того, де категорію реально створили. Виправлено
-// в СХЕМІ (не костиль у коді): `categories.type` додано в Cloud (ALTER
-// TABLE + CHECK на ті самі 3 значення, що CATEGORY_TYPES), push тепер
-// надсилає `cat.type` і при update, і при insert (reconcileCategoryCloudId),
-// pull читає РЕАЛЬНЕ значення замість дефолту.
-// Видалення НЕ синхронізується (свідомо, як і push): local-запис з "висячим"
-// cloudId (Cloud-рядок видалено на іншому пристрої) тут НЕ чіпається — той
-// самий принцип, що push крок 5.
-// Пише лише через saveCategoriesLocal() (БЕЗ push-хука saveCategories()) —
-// принцип лишається: pull САМ ПО СОБІ не тригерить push для щойно
-// прийнятих із Cloud даних (зациклення тут неможливе — push ніколи не
-// викликає pull). Rev #30 (6D, push-retry) — ЄДИНИЙ свідомий виняток:
-// коли LWW визначає local-переможця (правило 1 нижче), одразу
-// викликається pushCategoriesPilot(), щоб донести цю версію до Cloud, не
-// чекаючи ручного редагування — це не "pull → push" для отриманих даних,
-// а "pull виявив, що ЛОКАЛЬНІ дані ще не дійшли до Cloud → допомагає їм
-// дійти".
+// Pull категорій (6D крок 9). Для кожного рядка Cloud: надгробок — локальне видалення гілки; рядок, чию вставку ще чекав запис (clientId), — підтвердження id; за cloudId — злиття (зліпок і mdPullDirty, NO-CLOCK, Rev 2.32.236) або прийняття серверної версії; інакше новий запис. Ідентичність лише за id (Rev 2.32.244), назва — звичайне поле. type береться з Cloud (колонка categories.type із CHECK; дефолт «Гнучка» колись ховав витрати з «Обов'язкових»). Пише через saveCategoriesLocal() без push-хука; виняток — локальна версія лишилась новішою: тоді одразу pushCategoriesPilot().
 async function pullCategoriesCore(opts){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('categories', 'pull'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
   if(!isCloudSessionReady()) return { skipped: true };
@@ -2000,14 +1854,7 @@ async function pullCategoriesCore(opts){
           const dirtyRes = mdPullDirty(MERGE_DOMAINS.categories, byCloudId, row, {}, false);
           if(dirtyRes){ if(dirtyRes.kind === 'kept') keptLocal++; else updated++; continue; }
         }
-        // Rev #30 (6D, Варіант А) — справжній LWW замість "Cloud завжди
-        // перемагає": порівнюємо updatedAt. Локальний СТРОГО новіший →
-        // НЕ чіпаємо (наступний push, ЯКИЙ ВЖЕ тригериться будь-якою
-        // локальною зміною категорій, сам донесе цю версію до Cloud —
-        // тут свідомо немає окремої черги повторних спроб, той самий
-        // принцип "тихий пропуск", що й решта Sync Engine v1). Рівні,
-        // відсутні, чи Cloud новіший/дорівнює → Cloud перемагає (той
-        // самий fallback, що діяв ДО цього Rev для всіх випадків).
+        // LWW за updatedAt (6D, Варіант А) замінено правилом без годинника пристрою (нижче).
         // Rev 2.32.236 (NO-CLOCK): рішення «чия версія новіша» за годинником пристрою прибрано. Чистий запис приймає серверний рядок; брудний (localRev > syncedRev) іде через mdPullDirty (зі зліпком — потрійне злиття; без зліпка — сервер переміг, значення користувача в політиці конфліктів домену).
         shadowNormalize(byCloudId);
         if(shadowDirtyNew(byCloudId)){ // Rev 2.32.236 (NO-CLOCK): брудний запис, якого не прийняло злиття
@@ -2040,9 +1887,7 @@ async function pullCategoriesCore(opts){
         continue;
       }
       // Rev 2.32.244 (ID-ALL): зв'язування серверного рядка з локальною категорією за назвою (byName) прибрано; ідентичність лише за id. Записи без id зіставляє idMigrateUnlinked вище (назва — лише для записів без мітки створення).
-      // row.type — NOT NULL у Cloud-схемі (DEFAULT 'Гнучка'), тому фолбек
-      // нижче недосяжний за нормальних умов; лишається як страховка на
-      // випадок старого/нестандартного рядка без явного значення.
+      // row.type у Cloud NOT NULL (DEFAULT 'Гнучка'): фолбек нижче — лише страховка для нестандартного рядка.
       // Rev #30 (6D.50) — syncedUpdatedAt: row.updated_at — щойно з Cloud, синхронізовано за визначенням.
       CATEGORIES.push({ name: row.name, type: row.type || 'Гнучка', active: row.active, cloudId: row.id, createdAt: row.created_at, updatedAt: row.updated_at, syncedUpdatedAt: row.updated_at, serverName: row.name, serverBase: MERGE_DOMAINS.categories.snapFromRow(row), serverUpdatedAt: row.updated_at });
       added++;
@@ -2087,23 +1932,7 @@ async function saveSubcategoriesLocal(){
   localStorage.setItem(LS_KEY_SUBCATEGORIES, JSON.stringify(SUBCATEGORIES));
   return { success: true };
 }
-// Rev #30 (6D.4) — той самий name-based reconciliation, що categories (6D
-// fix), плюс залежність на батьківську категорію: subcategories.category_id
-// у Cloud — NOT NULL FK на categories(id), тому підкатегорія НЕ пушиться,
-// доки категорія-батько сама не має cloudId — тихий пропуск ЦІЛОГО запису,
-// а не half-синхронізований стан із відсутнім/неправильним зв'язком.
-// Reconciliation-ключ — name+family_id (НЕ category+name — 6D крок 3
-// pre-check підтвердив: SUBCATEGORIES.some(s=>s.name===name) перевіряє
-// унікальність ГЛОБАЛЬНО, не в межах категорії, тому просто name безпечний).
-//
-// Відомий (прийнятний) edge case: editCategory() при перейменуванні
-// оновлює sub.category (локальне поле-ім'я) РАНІШЕ, ніж саму CATEGORIES[i].name
-// (порядок await saveSubcategories() → await saveCategories()) — тому
-// впродовж цього одного проміжного вікна CATEGORIES.find() тут може не
-// знайти батька за новим ім'ям і мовчки пропустити пуш. Не проблема:
-// category_id підкатегорії в Cloud не потребує зміни при рename категорії
-// (FK на id, не на name) — пропущений цикл просто нічого корисного не
-// зробив би, а наступний реальний saveSubcategories() пуштить коректно.
+// Push підкатегорій (6D.4): підкатегорія не пушиться, доки категорія-батько не має cloudId (FK category_id NOT NULL) — тихий пропуск цілого запису, а не напівзв'язаний стан. Перейменування категорії FK не зачіпає (зв'язок за id), тож пропущений у проміжку цикл нічого не втрачає.
 async function pushSubcategoriesPilot(){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('subcategories', 'push'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
   if(!isCloudWriteReady()) return { success: true };
@@ -2215,24 +2044,7 @@ async function saveDictionaryLocal(){
   localStorage.setItem(LS_KEY_DICTIONARY, JSON.stringify(DICTIONARY));
   return { success: true };
 }
-// Rev #30 (6D.4) — той самий принцип залежності, що subcategories вище:
-// dictionary.category_id є NULLABLE у Cloud-схемі, але якщо локально `cat`
-// вказано (а він завжди вказаний — обов'язкове поле форми), відповідна
-// категорія МАЄ вже мати cloudId, інакше тихий пропуск усього запису
-// словника (не пишемо частковий стан із неправильним/відсутнім зв'язком).
-// `sub` — легітимно необов'язковий локально (null дозволений формою) —
-// тоді subcategory_id теж null, це НЕ залежність, що блокує пуш.
-// Reconciliation-ключ — kw+family_id (локальне поле kw → Cloud-колонка
-// keyword, 6D крок 3 pre-check підтвердив: DICTIONARY.some(d=>d.kw===kw)
-// глобально унікальний, безпечно).
-// Rev 2.23.25 (6D.194, Ревізія F) — серіалізація push словника. Раніше кілька
-// одночасних викликів (швидкі saveDictionary(), подія online, pull, відновлення
-// з бекапу) йшли паралельно: кожен бачив запис без cloudId, обидва робили SELECT
-// "живого рядка з таким keyword" (порожньо) і обидва INSERT → два живі рядки.
-// Тепер у кожен момент виконується не більше одного push; усі виклики, що
-// прийшли під час виконання, зливаються в ОДИН наступний запуск (він стартує
-// вже після того, як перший проставив cloudId). Альтернатива — прапор без черги
-// — відкинута: пропущене збереження залишило б нову правку без push.
+// Push словника (6D.4): за вказаної категорії вона має вже мати cloudId, інакше тихий пропуск запису; sub необов'язкова (subcategory_id = null — не залежність). Push серіалізовано (Rev 2.23.25, 6D.194): одночасні виклики зливаються в один наступний запуск, інакше паралельні INSERT давали два живі рядки; прапор без черги відкинуто — загубилась би нова правка.
 // ===== Rev 2.23.26 (6D.195, G1) — "пуш лише змінених": спільний шар для name-based доменів =====
 // Після G0 (серверний тригер set_updated_at_if_changed) no-op UPDATE вже не піднімає updated_at,
 // але клієнт усе ще надсилав КОЖЕН запис щоразу (шум, вікно затирання застарілим пристроєм).
@@ -2747,46 +2559,7 @@ async function pushDictionaryPilotRun(){
         anyError = true; continue;
       }
       {
-        // Rev 2.22.80 (6D.153, Крок A2) — захист tombstone: `.is('deleted_at',
-        // null)` у WHERE цього UPDATE означає "застосувати лише якщо Cloud
-        // ЩЕ ВВАЖАЄ запис живим". Без цього пристрій зі старим локальним
-        // станом (не знає, що слово вже видалено на іншому пристрої) своїм
-        // ЗВИЧАЙНИМ bulk-push (той самий "пуш усього масиву щоразу", що й
-        // спричинив сам баг відскоку) мовчки перезаписав би чужий tombstone
-        // назад на "живий". Коли guard не пропускає (0 рядків) — окремим
-        // запитом розрізняємо дві причини: (а) рядка з таким cloudId більше
-        // НЕМАЄ — це звичайний self-heal (нижче); (б) рядок ІСНУЄ, але вже
-        // tombstone — приймаємо чужу видаленість як є (не самозцілюємось,
-        // не намагаємось реконсилити за keyword — рядок не "битий", просто
-        // видалений).
-        // Rev 2.22.89 (6D.162, Ревізія C) — deleted_via: текстовий маркер
-        // каскаду (без FK, рішення користувача) — той самий bulk-push-
-        // everything принцип, що й решта полів.
-        //
-        // Rev 2.22.90 (6D.163, Ревізія C — фікс знахідки) BugFix — живий тест
-        // restoreCategory() показав: `.is('deleted_at', null)` блокував САМЕ
-        // ВІДНОВЛЕННЯ так само, як і справжнє воскресіння застарілим
-        // пристроєм — guard не розрізняв "пристрій не знає про чуже
-        // видалення" від "користувач щойно навмисно відновив слово". Обидва
-        // виглядають однаково для SQL: UPDATE намагається зняти tombstone, а
-        // Cloud його ще має. Користувач відхилив `.lt('updated_at', ...)` —
-        // `updated_at` у Cloud чіпає КОЖЕН bulk-push (тригер set_updated_at_
-        // now(), Крок 0 підтвердив), включно з безглуздим пушем усього
-        // масиву іншим пристроєм з геть іншої причини — офлайн-правка, що
-        // повернулась онлайн пізніше, програла б цьому шуму й загубилась би.
-        // Натомість порівнюємо з `deleted_at` — це поле ставить ВИКЛЮЧНО
-        // клієнт при самому видаленні (Крок 0 підтвердив: єдиний тригер на
-        // таблиці, set_updated_at_now(), чіпає лише updated_at, ніколи
-        // deleted_at) — тому воно є надійним, "тихим" маркером моменту
-        // видалення, якого НЕ чіпає жоден сторонній bulk-push. Семантика:
-        // Cloud ще не бачив tombstone
-        // (null) АБО наша дія (updatedAt) новіша за сам момент видалення —
-        // тоді проходить: і легітимне відновлення (updatedAt="зараз" > стара
-        // deleted_at), і "правка після чужого видалення" (той самий
-        // принцип — навмисна семантика "останній, хто щось зробив,
-        // перемагає"). Справді застарілий пристрій (updatedAt старіший за
-        // САМ момент видалення) і далі програє — anti-resurrection з A2
-        // лишається чинним рівно для цього випадку.
+        // Захист від воскресіння (6D.153, 6D.163): update проходить, лише якщо Cloud ще не має надгробка або наша дія (updatedAt) новіша за deleted_at. deleted_at ставить лише клієнт при видаленні (жоден серверний тригер його не чіпає), тож це надійна мітка; updated_at не годиться — його піднімає будь-який пуш. Так проходить і навмисне відновлення, а застарілий пристрій програє. Коли захист не пропустив (0 рядків): рядка немає — самолікування; рядок уже надгробок — приймаємо чуже видалення. deleted_via — текстовий маркер каскаду (без FK, 6D.162).
         // Rev 2.32.244 (ID-ALL): update за id (з тим самим захистом від воскресіння), а нового рядка — insert з клієнтським id; пошуку за ключовим словом на відправці нема.
         // Текст слова шлеться лише якщо його справді змінено (entry.nameDirty) або зліпок показує розбіжність: застаріла копія не стирає чужу правку.
         let updErr = null, srvKw;
@@ -2867,25 +2640,7 @@ function dictionaryIdSpec(categoryId, subcategoryId){
     insertPayload: function(entry, userId, id){ return { id: id, family_id: cloudFamilyId, category_id: categoryId, subcategory_id: subcategoryId, keyword: entry.kw, deleted_at: entry.deletedAt || null, deleted_via: entry.deletedVia || null, created_at: entry.createdAt, updated_at: entry.updatedAt, created_by: userId, updated_by: userId }; },
   };
 }
-// Rev #30 (6D.28, subcategories+dictionary повний цикл) — Pull pilot,
-// написаний ОДРАЗУ у фінальному вигляді (четвертий раз той самий шаблон:
-// categories → bank_accounts → installment_accounts → subcategories/
-// dictionary), з ОДНІЄЮ новою відмінністю — FK-залежність на РОДИЧА, яку
-// pull-версії bank_accounts/installment_accounts не мали.
-//
-// Крок 0 — явно визначений edge case "батьківський запис відсутній
-// локально" (напр. категорія ще не підтягнута цим pull-циклом, або
-// втрачений зв'язок через ще не вирішене "звільнення назви"-подібне
-// майбутнє): рядок МОВЧКИ пропускається (skippedFk++, НЕ додається як
-// "осиротілий" запис з відсутнім/неправильним category_id) — той самий
-// принцип "тихий пропуск цілого запису", що вже діє у push-версії обох
-// доменів. Це НЕ втрата даних: рядок і далі існує в Cloud, наступний
-// pull (після того, як категорія лінкується) підхопить його нормально —
-// нічого не позначається як "оброблено назавжди". Категорії й ДАЛІ
-// ніколи не видаляються фізично (лише active:false, 6D.20) — тому
-// "справжнього" видаленого family_id-власника FK не буває; єдиний
-// реальний шлях сюди — порядок pull (subcategories/dictionary мусять
-// пулитись ПІСЛЯ categories, applyCloudSession() дотримується цього).
+// Pull підкатегорій і словника (6D.28) — той самий шаблон, що в категоріях, плюс FK на батька: рядок без локального батька тихо пропускається (skippedFk), а не додається сиротою. Це не втрата: рядок лишається в Cloud, наступний pull підхопить його. Тому порядок pull: categories → subcategories → dictionary (applyCloudSession).
 async function pullSubcategoriesCore(opts){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('subcategories', 'pull'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
   if(!isCloudSessionReady()) return { skipped: true };
@@ -2900,12 +2655,7 @@ async function pullSubcategoriesCore(opts){
     for(const row of data){
       if(row.deleted_at){ await pullTaxonomyTombstone('subcategory', row); continue; } // Rev 2.32.7 (T3): див. pullCategoriesCore
       const parentCat = CATEGORIES.find(function(c){ return c.cloudId === row.category_id; });
-      // Rev #30 (6D.38) — skippedFk-рядок НЕ рухає маркер: якщо маркер
-      // "перестрибне" його timestamp, цей запис ніколи більше не
-      // потрапить у наступний інкрементальний pull, навіть коли батько
-      // (категорія) зрештою синхронізується — тихий self-heal тоді
-      // назавжди зламається саме для цього запису. continue тут
-      // навмисно ПЕРЕД оновленням maxSeen нижче.
+      // Рядок skippedFk не рухає маркер (6D.38): інакше інкрементальний pull більше ніколи його не підхопив би. continue навмисно перед оновленням maxSeen.
       if(!parentCat){ skippedFk++; continue; }
       if(!maxSeen || row.updated_at > maxSeen) maxSeen = row.updated_at;
       const pendingId = SUBCATEGORIES.find(function(s){ return !s.cloudId && s.clientId === row.id; }); // Rev 2.32.244: вставка дійшла до сервера, а підтвердження на пристрої не збереглось
@@ -2965,14 +2715,7 @@ async function pullSubcategoriesCore(opts){
 async function pullSubcategoriesPilot(){
   return await pullSubcategoriesCore();
 }
-// Rev #30 (6D.37) — pullSubcategoriesPilotManual() ВИДАЛЕНА, замінена
-// syncAllPilotManual() (див. коментар біля pullCategoriesPilotManual()
-// вище).
-// Rev #30 (6D.28) — той самий FK-принцип, що pullSubcategoriesCore() вище,
-// ПОДВІЙНИЙ: category_id (обов'язковий) і subcategory_id (опціональний,
-// null — легітимний стан, НЕ помилка й НЕ причина для skippedFk). Мусить
-// пулитись ПІСЛЯ subcategories (той самий порядок, що вже діє в push,
-// застосований симетрично тут — applyCloudSession() дотримується).
+// Pull словника (6D.28): FK подвійний — category_id обов'язковий, subcategory_id може бути null (не причина для skippedFk). Пулиться після підкатегорій. (Ручні pull*PilotManual замінено syncAllPilotManual(), 6D.37.)
 async function pullDictionaryCore(opts){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('dictionary', 'pull'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
   if(!isCloudSessionReady()) return { skipped: true };
@@ -3021,13 +2764,7 @@ async function pullDictionaryCore(opts){
         continue;
       }
       // Rev 2.32.244 (ID-ALL): зв'язування серверного рядка з локальним словом за ключовим словом (byKw) прибрано; ідентичність лише за id. Слова без id зіставляє idMigrateUnlinked вище.
-      // Rev 2.22.79 (6D.152) — id одразу при створенні локального запису з
-      // Cloud-рядка — див. докоментар над ensureDictionaryIdentity().
-      // Rev 2.22.80 (6D.153) — якщо Cloud-рядок уже tombstone (видалений на
-      // іншому пристрої, якого цей пристрій ще не бачив узагалі) — створюємо
-      // ЛОКАЛЬНИЙ tombstone одразу ж, не "живий" запис: потрібно для
-      // майбутньої Корзини (Ревізія D) і щоб наступний push цього пристрою
-      // не воскресив щойно довізнаний запис.
+      // Надгробок із Cloud, якого цей пристрій ще не бачив, створюється одразу локальним надгробком, щоб наступний push не воскресив запис (6D.152–153).
       DICTIONARY.push({ id: generateUUID(), kw: row.keyword, cat: parentCat.name, sub: subName, cloudId: row.id, deletedAt: row.deleted_at || undefined, deletedVia: row.deleted_via || undefined, createdAt: row.created_at, updatedAt: row.updated_at, syncedUpdatedAt: row.updated_at, syncedCategoryId: row.category_id, syncedSubcategoryId: row.subcategory_id });
       added++;
     }
@@ -3045,47 +2782,7 @@ async function pullDictionaryCore(opts){
 async function pullDictionaryPilot(){
   return await pullDictionaryCore();
 }
-// Rev #30 (6D.37) — pullDictionaryPilotManual() ВИДАЛЕНА, замінена
-// syncAllPilotManual().
-// Rev #28.C — 4 хелпери ВИКЛЮЧНО для handleRestoreBackupFile() (нижче за
-// текстом файлу): той самий parse+fallback-на-DEFAULT_*, що вже
-// loadCategories()/…, лише джерело значення — рядок з розпарсеного файлу
-// бекапу, а не localStorage/adapter. Завершують присвоєння викликом
-// saveCategories() і т.д. (routing-aware) — тому restore для pilot-доменів
-// НІКОЛИ не пише в localStorage/IndexedDB напряму, лише через ті самі
-// Repository-функції, що й решта коду (invariant Stage C, ROADMAP п.28).
-// Rev #30 (6D, термінове розслідування — фікс подвійного push) — стемпаємо
-// createdAt/updatedAt ТУТ, ПЕРЕД єдиним saveX() нижче (не покладаємось на
-// пізніший ensureXIdentity() у loadStructureRefs()/loadAll() того самого
-// applyBackupData() — саме ЦЕЙ другий, незалежний виклик і був джерелом
-// дублікатів, dockomentar над stampMissingTimestamps() нижче за текстом
-// файлу). DEFAULT_CATEGORIES-фолбек (raw==null) синтетичний, timestamps
-// йому не потрібні — стемпаємо лише реальний парсений масив.
-// Rev #30 (6D.47) — P1.3 (переглянуто): той самий LWW-merge принцип, що
-// 6D.46 (expenses/incomes/debts), тепер для 5 name/cloudId-based доменів
-// (Категорія B). Крок 0 підтвердив: backup-запис уже несе `cloudId` (якщо
-// синхронізований) і всі локальні поля в ЛОКАЛЬНОМУ форматі (не
-// snake_case Cloud-колонки) — на відміну від pull, тут не потрібна FK-
-// резолюція (category/sub/cat зберігаються як текстові назви, не Cloud-id).
-// Ідентифікація: cloudId-first (якщо backup-запис МАЄ cloudId і він
-// збігається з локальним), інакше name-fallback (той самий принцип, що
-// pull's self-heal). НАВМИСНО НЕ переносимо cloudId із backup-запису на
-// вже існуючий local-запис, знайдений лише за name: якщо local.cloudId
-// уже є (навіть інший) — довіряємо ЙОМУ (він пройшов через реальний
-// pull/push цього сеансу, backup-копія могла застаріти й вказувати на
-// чужий/перевикористаний Cloud-рядок — ризик тихого перезапису невірного
-// запису через RLS без явного family_id-фільтра в push-update). Для
-// НОВОГО (не знайденого локально) запису — cloudId з backup теж
-// відкидається (delete), новий запис іде звичайним self-heal-шляхом
-// push'а (пошук за іменем у Cloud чи insert), а не довіряє потенційно
-// застарілому id напряму.
-// Push цих 5 доменів — bulk (увесь масив), не single-record (на відміну
-// від expenses/incomes/debts) — тому виклик pushXPilot() один раз ПІСЛЯ
-// всього циклу merge, не всередині нього.
-// raw===null (домен відсутній у файлі взагалі) — тепер НЕ скидає на
-// DEFAULT_*/видаляє ключ (стара поведінка), а трактується як порожній
-// список для merge — існуючі локальні записи не чіпаються (той самий
-// принцип DoD, що й "відсутність запису в бекапі").
+// Відновлення з копії для доменів структури (Rev #28.C, 6D.46–47): пишемо лише через saveX() (вибір сховища), push — один раз після всього циклу (ці домени пушаться масивом). Відсутній у файлі домен (raw===null) — порожній список: локальні записи не чіпаються. createdAt/updatedAt проставляються до єдиного saveX(), інакше другий незалежний виклик давав подвійний push.
 // Rev 2.32.232 (RESTORE-MERGE, клас C): відновлення з копії = звичайні локальні правки. Для кожного відстежуваного поля (dom.fields), що відрізняється від запису з копії, значення з копії ставиться як локальна правка (updatedAt = зараз, localRev зростає, serverBase лишається) і далі йде тим самим умовним update з потрійним злиттям, що й решта застосунку: якщо сервер змінив це поле після зліпка, переможе сервер, а значення з копії піде в журнал конфліктів. Порівняння «час копії <= локальний час» прибрано. Поля видалення (deletedAt, deletion, видалена частина decision) з копії не переносяться: що видалено, лишається видаленим (повернути можна з «Видалених даних»), живе не вилучається. Поле, якого в записі копії немає (старий формат), не затирає локальне. Не відновлюються назва/батько (перейменування й переміщення), createdAt та інші нетрекові поля. Повертає кількість змінених полів.
 function restoreApplyAsEdit(domKey, local, rec){
   const dom = MERGE_DOMAINS[domKey];
@@ -3192,14 +2889,7 @@ async function restoreCategoriesFromBackup(raw){
   const counts = mergeBackupRecordsByCloudIdOrName(CATEGORIES, backupList, 'name', 'categories');
   stampMissingTimestamps(CATEGORIES);
   const saveResult = await saveCategoriesLocal();
-  // Rev #30 (6D.57) — await (не fire-and-forget): термінове розслідування
-  // "restore не пушиться" виявило, що bankAccounts/installmentAccounts тут
-  // нижче НЕ чекали на завершення свого push — subcategories/dictionary
-  // (FK category_id) і, найголовніше, debts/лінковані expenses (FK
-  // bank_account_id/installment_account_id) могли побачити ще не
-  // встановлений cloudId, якщо restore встигав дійти до них ДО завершення
-  // мережевого push цього домену. Тепер уся послідовність restoreXFromBackup
-  // в applyBackupData() — суцільний await-ланцюжок від початку до кінця.
+  // Уся послідовність restoreXFromBackup — суцільний await-ланцюжок: діти (підкатегорії, слова, борги, витрати) мусять бачити вже встановлений cloudId батьків (6D.57).
   if(counts.updated || counts.added) await pushCategoriesPilot();
   return Object.assign({}, saveResult, counts);
 }
@@ -3259,15 +2949,7 @@ async function restoreBankAccountsFromBackup(raw){
   if(counts.updated || counts.added) await pushBankAccountsPilot();
   return Object.assign({}, saveResult, counts);
 }
-// Rev #30 (6D.48) — P1.3: ІСТОРИЧНО hiddenFrom не мав LWW (не було
-// per-entry timestamp) — existence-based merge (ключ відсутній локально →
-// додати з бекапу; вже є → не чіпати).
-// Rev 2.22.82 (6D.155, Ревізія B) — тепер кожен запис МАЄ updatedAt
-// (tombstone-модель) — merge переведено на той самий LWW-принцип, що
-// решта доменів: локальне лишається, якщо воно не старіше за бекап.
-// Зворотна сумісність: і БЕКАП, і (теоретично вже неможливо, але про
-// всяк випадок) локальний запис можуть лишатись у старому форматі
-// (голий рядок-місяць) — нормалізуємо обидва перед порівнянням.
+// Приховування (hiddenFrom): кожен запис має updatedAt (6D.155), тож злиття за тим самим правилом, що й решта доменів; старий формат (голий рядок-місяць) нормалізуємо з обох боків перед порівнянням.
 function normalizeHiddenFromBackupEntry(raw){
   if(typeof raw === 'string') return { month: raw, updatedAt: null };
   return raw;
@@ -3299,16 +2981,7 @@ async function restoreIgnoredDivergencesFromBackup(raw){
   catch(e){ ignoredDivergences = {}; }
   return saveIgnoredDivergences();
 }
-// Rev #30 (6D.47) — installmentAccounts тепер той самий LWW-merge
-// принцип, що решта 4 доменів Категорії B. Стара спецповедінка (raw===null
-// → ВИДАЛИТИ ключ, форсуючи реконструкцію з debts при наступному
-// loadAll()) прибрана: під новою філософією "бекап ніколи не стирає
-// наявне" примусова реконструкція з debts втратила б initialAmount/dueDay
-// уже існуючих ОЧ, яких немає серед відновлених debts-фактів (напр.
-// щойно створена ОЧ без жодного збереженого балансу). raw===null тепер —
-// просто порожній список для merge, як і решта доменів: локальний стан
-// не чіпається, природна реконструкція (loadInstallmentAccounts()) і
-// далі спрацює сама, якщо колись installmentAccounts дійсно порожній.
+// ОЧ — те саме злиття, що й решта доменів структури (6D.47): raw===null — порожній список, а не видалення ключа (примусова реконструкція з боргів втратила б initialAmount/dueDay нових ОЧ).
 async function restoreInstallmentAccountsFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
@@ -3325,22 +2998,7 @@ async function restoreInstallmentAccountsFromBackup(raw){
   if(counts.updated || counts.added) await pushInstallmentAccountsPilot();
   return Object.assign({}, saveResult, counts);
 }
-// Rev #30 (6D.46) — P1.3 (переглянуто): відновлення бекапу для 3 id-based
-// доменів (Категорія A) тепер LWW-merge, не безумовна заміна. Крок 0
-// підтвердив: бекап — буквальна серіалізація in-memory масиву, кожен запис
-// вже несе свій updatedAt (і deletedAt, якщо tombstoned) — нічого
-// перетворювати, поля ті самі, що локально (на відміну від Cloud-рядків із
-// snake_case-назвами колонок). Спершу (якщо Cloud доступний) — свіжий pull,
-// щоб порівняння відбувалось проти РЕАЛЬНО найновішого відомого стану, а не
-// потенційно застарілого local (DoD: "проти Cloud, не лише локально").
-// Далі — по кожному запису з бекапу: знайти локальний за id; відсутній →
-// додати (як новий, push); є, бекап НЕ новіший → лишити як є (locally-
-// newer/tombstone-locally-newer виграє автоматично, той самий effect, що
-// tombstone розглядався б окремо — жодного спецкоду для deletedAt не
-// знадобилось, це просто ще одне поле в порівнянні updatedAt); бекап
-// новіший → застосувати всі поля (включно з deletedAt/його відсутністю) і
-// запушити. Запис, якого нема в бекапі — не чіпається (той самий принцип,
-// що вже P1.2 для Excel-імпорту).
+// Відновлення витрат, доходів і боргів — злиття, а не заміна (6D.46): запису немає локально — додати й запушити; є — поля з копії йдуть як локальна правка (restoreApplyAsEdit, Rev 2.32.232). Записи, яких немає в копії, не чіпаються.
 async function restoreExpensesFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
@@ -3349,32 +3007,10 @@ async function restoreExpensesFromBackup(raw){
   if(isCloudSessionReady()) await pullExpensesCore();
   let added = 0, updated = 0, kept = 0;
   const toPush = [], addedRecs = [];
-  // Rev #30 (6D.57) — термінове розслідування "restore не пушиться" (реальні
-  // 3-4 місяці даних користувача лишились виключно локальними): цикл нижче
-  // РАНІШЕ запускав pushExpenseRecordPilot() як fire-and-forget для КОЖНОГО
-  // запису одразу. Rev #30 (6D.60) — тепер збираємо змінені/нові записи й
-  // пушимо їх ОДНИМ пакетним викликом (pushExpensesBatched(), чанки по 50)
-  // ПІСЛЯ всього циклу мерджу — на порядок швидше за 846 послідовних
-  // запитів, з автоматичним відкатом на перевірений по-одному шлях для
-  // будь-якого пакету, що провалиться (див. докоментар над pushExpensesBatch()).
+  // Змінені й нові записи збираються й пушаться одним пакетом після циклу (pushExpensesBatched, по 50; збійний пакет повторюється по одному), а не fire-and-forget на кожен запис (6D.57, 6D.60).
   for(const rec of backupList){
     let local = expenses.find(function(e){ return e.id === rec.id; });
-    // Rev #30 (6D.75) — КРИТИЧНИЙ фікс: реальний випадок дублювання ~1700
-    // витрат в Cloud, знайдений користувачем ("вічна синхронізація" +
-    // дублікати після "Очистити всі дані" → "Відновити"). Корінь: СТАРИЙ
-    // бекап-файл (зроблений ДО 6D.59) містить legacy-формат id для
-    // історичних витрат — той самий формат, що 6D.59 вже знайшла й
-    // виправила на цьому пристрої (ensureExpenseIdentity(), викликається
-    // ЛИШЕ з loadAll(), ПІСЛЯ цієї функції). Без фолбека нижче: legacy id
-    // з бекапу НІКОЛИ не збігається з уже-виправленим (UUID) id у Cloud —
-    // запис вважається "новим", отримує ЩЕ ОДИН СВІЖИЙ generateUUID() у
-    // наступному loadAll(), і пушиться як СПРАВЖНІЙ НОВИЙ рядок. Кожне
-    // повторне відновлення ТОГО САМОГО старого файлу (а користувач саме
-    // так і зробив, бачачи помилки) — ще один дублікат (підтверджено:
-    // group-by в Cloud показав дублі рівно кратні 3, 6, 9, 12 — по
-    // кількості спроб). Фолбек за вмістом (дата+сума+назва) ловить це
-    // ДО створення дубліката — знаходить УЖЕ ІСНУЮЧИЙ (правильний) local
-    // запис і оновлює ЙОГО, замість додавання нового.
+    // Фолбек за вмістом (дата + сума + назва) (6D.75): стара копія могла мати legacy-id, якого вже немає (на пристрої його виправлено на UUID). Без фолбека запис вважався новим і кожне повторне відновлення давало ще один дублікат у Cloud.
     if(!local && !UUID_FORMAT_RE.test(rec.id)){
       local = expenses.find(function(e){ return e.date === rec.date && e.amount === rec.amount && (e.name||'') === (rec.name||''); });
     }
@@ -3391,17 +3027,7 @@ async function restoreExpensesFromBackup(raw){
     updated++;
     toPush.push(local);
   }
-  // Rev #30 (6D.75) — нормалізація id (той самий ensureExpenseIdentity(),
-  // що вже викликається з loadAll(), просто РАНІШЕ — ДО push, не ПІСЛЯ).
-  // Мутує елементи `expenses` НА МІСЦІ (той самий об'єкт, що вже в
-  // `toPush` для щойно доданих "нових" записів), тож push нижче завжди
-  // відправляє валідний UUID, а не legacy-формат, що Postgres відхилив би
-  // (invalid input syntax for uuid — саме та помилка, що і викликала
-  // видиму "синхронізація не вдалась" петлю). Лише коли є що пушити —
-  // порожній toPush (напр. raw:null чи бекап без записів) означає
-  // СПРАВЖНЄ "нічого не змінилось", і не повинен зачіпати навіть
-  // НЕпов'язані з цим викликом старі legacy-id записи (те саме зробить
-  // наступний звичайний loadAll()).
+  // Нормалізація id (ensureExpenseIdentity) до push, а не після, щоб не відправити legacy-id, який Postgres відхилить (6D.75). Лише коли є що пушити.
   const known = await restoreDropServerKnown('expenses', expenses, addedRecs, toPush); // Rev 2.32.232: видалене на сервері лишається видаленим
   added -= known.gone + known.there; kept += known.there; const stayedDeleted = known.gone;
   if(toPush.length) await ensureExpenseIdentity();
