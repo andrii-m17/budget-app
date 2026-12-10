@@ -234,3 +234,55 @@ for (const n of [1, 4]) {
     expect(st.tab).toBe('vytraty'); expect(st.name).toMatch(/Банк А Телефон/);
   });
 }
+// Rev 2.32.570 (PAY-MONTH-WARN, клас C): «Внести» за минулий місяць, у формі дату змінено на поточний місяць → «Зберегти» не зараховує мовчки в поточний: питає «Платіж за <місяць> … зарахується в <місяць>». «Поставити <дата>» зберігає датою місяця платежу (рядок зникає з «Чекає внесення»); «Залишити <дата>» зберігає як є. До зміни: витрата мовчки йшла в поточний місяць, минулий лишався неоплаченим.
+async function prevMonthPrefill(page){
+  await openScreen(page);
+  const r = await page.evaluate(() => {
+    const cur = kyivTodayISO().slice(0, 7), prev = ppPrevMonth(cur);
+    installmentAccounts.forEach(a => debts.push({ kind: 'installment', name: a.name, month: prev, balance: 15000, monthlyPayment: 1000 }));
+    renderAll(); openPaymentsScreen(null);
+    const w = paymentsScreenModel(computeUpcomingNow(14, null), kyivTodayISO()).wait.find(x => x.month === prev);
+    return { prev, cur, today: kyivTodayISO(), w: w ? { name: w.name, date: w.date } : null };
+  });
+  await page.waitForTimeout(300);
+  await page.locator('#payments-body .pl-wait .submit-btn').first().click();
+  await page.waitForTimeout(500);
+  const formDate = await page.evaluate(() => document.getElementById('f-date').value);
+  await page.evaluate(t => { const d = document.getElementById('f-date'); d.value = t; d.dispatchEvent(new Event('input', { bubbles: true })); document.activeElement && document.activeElement.blur(); }, r.today);
+  await page.waitForTimeout(400);
+  return Object.assign(r, { formDate });
+}
+function linkedIn(page, name, month){ return page.evaluate(([n, m]) => activeExpenses().filter(e => e.linkedInstallment === n && String(e.date).slice(0, 7) === m).length, [name, month]); }
+test('PAYLIST 12. платіж за минулий місяць з датою поточного: попередження; «Поставити <дата>» зберігає в місяць платежу', async ({ page }) => {
+  const r = await prevMonthPrefill(page);
+  expect(r.w).not.toBeNull();
+  const name = await page.evaluate(() => installmentAccounts[confirmedInstallmentLinkIdx].name);
+  const before = { prev: await linkedIn(page, name, r.prev), cur: await linkedIn(page, name, r.cur) };
+  await page.locator('button.submit-btn.expense').click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#app-modal.open'), 'до зміни: збережено мовчки в поточний місяць').toHaveCount(1);
+  await expect(page.locator('#app-modal-text')).toContainText('зарахується в ' + await page.evaluate(m => UA_MONTHS[+m.slice(5, 7) - 1], r.cur));
+  await expect(page.locator('#app-modal-confirm-btn')).toHaveText('Поставити ' + await page.evaluate(d => payDateShort(d), r.formDate));
+  expect(await linkedIn(page, name, r.cur), 'до відповіді нічого не збережено').toBe(before.cur);
+  await page.locator('#app-modal-confirm-btn').click();
+  await page.waitForTimeout(800);
+  expect(await linkedIn(page, name, r.prev)).toBe(before.prev + 1);
+  expect(await linkedIn(page, name, r.cur)).toBe(before.cur);
+  const still = await page.evaluate(([n, m]) => paymentsScreenModel(computeUpcomingNow(14, null), kyivTodayISO()).wait.some(x => x.name === n && x.month === m), [name, r.prev]);
+  expect(still, 'листопадовий платіж зник з «Чекає внесення»').toBe(false);
+});
+test('PAYLIST 13. те саме, «Залишити <дата>» зберігає датою форми (поточний місяць), без другого питання', async ({ page }) => {
+  const r = await prevMonthPrefill(page);
+  expect(r.w).not.toBeNull();
+  const name = await page.evaluate(() => installmentAccounts[confirmedInstallmentLinkIdx].name);
+  const before = await linkedIn(page, name, r.cur);
+  await page.locator('button.submit-btn.expense').click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#app-modal-cancel-btn')).toHaveText('Залишити ' + await page.evaluate(d => payDateShort(d), r.today));
+  await page.locator('#app-modal-cancel-btn').click();
+  await page.waitForTimeout(800);
+  await expect(page.locator('#app-modal.open')).toHaveCount(0);
+  expect(await linkedIn(page, name, r.cur)).toBe(before + 1);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => document.getElementById('app-modal-cancel-btn').textContent), 'кнопка вікна повернулась до звичайної').toBe('Скасувати');
+});
