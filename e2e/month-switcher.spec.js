@@ -143,3 +143,21 @@ test('54. рік на пігулці: місяць не поточного ро�
   await page.click('#month-name'); await page.waitForTimeout(400);
   const heads = await page.locator('#month-menu .yh').allInnerTexts(); expect(heads[0]).toBe(ny);
 });
+// Rev 2.32.571 (MONTHS-FUTURE): витрата на далекий майбутній місяць (через 3 місяці) — місяць є в списку й відкриває свої підсумки в «Аналітиці» й «Обліку»; порожній місяць між наступним і ним не додається. До зміни список закінчувався наступним місяцем.
+test('42a. далекий майбутній місяць із витратою доступний у перемикачі', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const today = monthKey(localDateISO()), far = shiftMonth(today, 3), gap = shiftMonth(today, 2);
+    expenses.unshift({ id: 'x-far-1', name: 'Тест далекий', amount: 4321, date: far + '-01', category: (CATEGORIES.find(c => c.active) || {}).name || '', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    populateMonths(); renderAll();
+    return { far, gap, list: currentMonthList() };
+  });
+  expect(r.list).toContain(r.far); expect(r.list).not.toContain(r.gap);
+  await page.click('#month-name'); await page.waitForTimeout(400);
+  await page.click('#month-menu button[data-m="' + r.far + '"]'); await page.waitForTimeout(2500);
+  expect((await state(page)).sel).toBe(r.far);
+  expect(await page.evaluate(m => activeExpenses().filter(e => monthKey(e.date) === m).reduce((a, e) => a + e.amount, 0), r.far)).toBe(4321);
+  expect(await viewText(page, 'analytics')).toMatch(/4\s?321/);
+  expect((await state(page)).nextDis, 'далі нічого немає').toBe(true);
+});
