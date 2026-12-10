@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.567">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.567"><link rel="stylesheet" href="./css/app.css?v=2.32.567"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.568">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.568"><link rel="stylesheet" href="./css/app.css?v=2.32.568"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.567</div>
+  <div class="version-footer">Money Tree · Rev 2.32.568</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.567"></script>
-<script src="./js/util-date.js?v=2.32.567"></script>
-<script src="./js/util-safe.js?v=2.32.567"></script>
-<script src="./js/util-misc.js?v=2.32.567"></script>
-<script src="./js/diag.js?v=2.32.567"></script>
-<script src="./js/shell.js?v=2.32.567"></script>
-<script src="./js/structure.js?v=2.32.567"></script>
-<script src="./js/analytics.js?v=2.32.567"></script>
-<script src="./js/payments.js?v=2.32.567"></script>
-<script src="./js/income.js?v=2.32.567"></script>
-<script src="./js/sheets.js?v=2.32.567"></script>
+<script src="./js/util-format.js?v=2.32.568"></script>
+<script src="./js/util-date.js?v=2.32.568"></script>
+<script src="./js/util-safe.js?v=2.32.568"></script>
+<script src="./js/util-misc.js?v=2.32.568"></script>
+<script src="./js/diag.js?v=2.32.568"></script>
+<script src="./js/shell.js?v=2.32.568"></script>
+<script src="./js/structure.js?v=2.32.568"></script>
+<script src="./js/analytics.js?v=2.32.568"></script>
+<script src="./js/payments.js?v=2.32.568"></script>
+<script src="./js/income.js?v=2.32.568"></script>
+<script src="./js/sheets.js?v=2.32.568"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -4971,7 +4971,7 @@ async function pullExpensesCore(opts){
       }
       const local = expenses.find(function(e){ return e.id === row.id; });
       // Rev 2.32.193 (MERGE-EXP): запис, відкритий для редагування, не змінюється «під руками»: маркер не просувається, рядок прийде знову після закриття.
-      if(local && editingRecordKey === recordKey('expense', local.id) && local.updatedAt !== row.updated_at){ holdMarker = true; continue; }
+      if(local && editingRecordKey === recordKey('expense', local.id) && local.updatedAt !== row.updated_at){ holdMarker = true; editHeldTables.add('expenses'); continue; } // Rev 2.32.568 (EDIT-KEEP): після закриття редагування таблиця тягнеться одразу (editHeldFlush)
       if(!maxSeen || row.updated_at > maxSeen) maxSeen = row.updated_at;
       if(local){
         // Rev 2.32.193 (MERGE-EXP) / 2.32.201: «брудність» за лічильниками, злиття — спільний код mdPullDirty
@@ -5113,7 +5113,7 @@ async function pullIncomesCore(opts){
       const local = incomes.find(function(i){ return i.id === row.id; });
       if(local){
         // Rev 2.32.201 (MERGE-DOMAINS): відкритий для редагування запис не змінюється «під руками»; «брудність» за лічильниками, злиття — спільний код
-        if(editingRecordKey === recordKey('income', local.id) && local.updatedAt !== row.updated_at){ holdMarker = true; continue; }
+        if(editingRecordKey === recordKey('income', local.id) && local.updatedAt !== row.updated_at){ holdMarker = true; editHeldTables.add('incomes'); continue; } // Rev 2.32.568 (EDIT-KEEP)
         const dirtyRes = mdPullDirty(MERGE_DOMAINS.incomes, local, row, {}, hadMarker);
         if(dirtyRes){ if(dirtyRes.kind === 'kept') keptLocal++; else updated++; if(dirtyRes.authorFilled) authorFilled = true; continue; }
         const echo = mdIsEcho(local, row);
@@ -5928,7 +5928,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.567';
+const APP_VERSION = '2.32.568';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -8646,6 +8646,7 @@ function resetSyncCheckState(){
   try{ localStorage.removeItem('budget-mono-header-v1'); }catch(e){} // Rev 2.32.331 (MONO-FLOW): кеш лапки й пам'ять лічильників не переживають зміну сесії
   try{ monoState.connection = null; monoState.connectionKnown = false; monoInbox.newCount = 0; monoInbox.autoReviewCount = 0; monoInbox.countsKnown = false; monoInbox.autoRows = []; updateMonoBadges(); }catch(e){}
   syncSeenState = null; syncLastCheckAt = 0; syncRecheckPending = null; syncRtTables.clear(); rtSubscribedAt = 0;
+  if(typeof editHeldTables !== 'undefined') editHeldTables.clear(); // Rev 2.32.568 (EDIT-KEEP): утримана таблиця попередньої сесії не тягнеться в новій
   if(syncRealtimeTimer){ clearTimeout(syncRealtimeTimer); syncRealtimeTimer = null; }
 }
 // Ручна «Синхронізувати все» виконує повну звірку власним ланцюжком; тут лише фіксуємо її в «головах» (повна = усі 9 таблиць + профілі).
@@ -14116,6 +14117,71 @@ function activeEditDirty(){
   if(!editingRecordKey || !editSnapshot || editSnapshot.key !== editingRecordKey) return false;
   return editFieldsChanged(editSnapshot.fields, readEditFields(editKeyId(editingRecordKey)));
 }
+// Rev 2.32.568 (EDIT-KEEP, C): звіт власника 10.12 (2.32.563, Chromium і WebKit): поки на одному пристрої відкрито редагування витрати в Журналі, інша людина змінює БУДЬ-ЯКУ витрату місяця → синхронізація перемальовує список (renderAll → renderRecords/renderJournalView), панель редагування будується наново з моделі, і незбережена назва (сума, дата, категорія) мовчки поверталась до старої; з курсором у полі — після виходу з поля (перемальовування відкладене до focusout, Rev 2.32.206). Тепер кожне перебудування списку з відкритою панеллю переносить у нову панель поля, які користувач змінив від відкриття (порівняння з editSnapshot); незмінені поля беруться з моделі, як і раніше. Фокус і курсор повертаються в те саме поле лише на пристроях із мишею (isMouseDevice) і поза відкритою клавіатурою (з клавіатурою перемальовування й так відкладене до виходу з поля; клавіатурний модуль не чіпаємо). Підкатегорії перебудовуються під вибрану категорію, список ОЧ — під вибрану дату. Ризик: якщо категорію чи ОЧ, вибрану в формі, тим часом видалено, select не знайде значення й покаже перше; «Зберегти» це перевіряє своїми умовами. Альтернатива (не перемальовувати список, поки відкрито редагування) відкинута: інші рядки й підсумки лишались би застарілими до закриття.
+function editDraftCapture(){
+  if(!editingRecordKey || !editSnapshot || editSnapshot.key !== editingRecordKey) return null;
+  const id = editKeyId(editingRecordKey);
+  const fields = readEditFields(id);
+  if(!fields) return null;
+  const a = typeof document !== 'undefined' ? document.activeElement : null;
+  const panel = a && a.closest ? a.closest('.record-edit-panel') : null;
+  const focus = panel && a.id ? { id: a.id, s: typeof a.selectionStart === 'number' ? a.selectionStart : null, e: typeof a.selectionEnd === 'number' ? a.selectionEnd : null } : null;
+  const hint = document.getElementById('edthinta1-' + id), hintText = document.getElementById('edthintb1-' + id);
+  return { key: editingRecordKey, id: id, fields: fields, focus: focus, hint: hint ? { cls: hint.className, text: hintText ? hintText.textContent : '' } : null };
+}
+// Які поля змінено від відкриття (ті самі правила порівняння, що editFieldsChanged).
+function editDraftChangedFields(base, cur){
+  const out = [];
+  if(!base || !cur) return out;
+  ['name', 'amount', 'date', 'cat', 'sub', 'inst'].forEach(function(f){
+    const o = {}, n = {}; ['name', 'amount', 'date', 'cat', 'sub', 'inst'].forEach(function(k){ o[k] = base[k]; n[k] = base[k]; });
+    n[f] = cur[f];
+    if(editFieldsChanged(o, n)) out.push(f);
+  });
+  return out;
+}
+function editDraftRestore(d){
+  if(!d || d.key !== editingRecordKey || !editSnapshot || editSnapshot.key !== d.key) return;
+  const id = d.id, el = function(p){ return document.getElementById(p + id); };
+  if(!el('edtfielda1-')) return; // панель не перебудовано в цьому списку
+  const changed = editDraftChangedFields(editSnapshot.fields, d.fields);
+  const has = function(f){ return changed.indexOf(f) !== -1; };
+  if(has('name')) el('edtfielda1-').value = d.fields.name;
+  if(has('amount') && el('edit-amount-')) el('edit-amount-').value = d.fields.amount;
+  if(has('date') && el('edit-date-')) el('edit-date-').value = d.fields.date;
+  const cat = el('edit-cat-'), sub = el('edit-sub-');
+  if(cat && (has('cat') || has('sub'))){
+    cat.value = d.fields.cat;
+    if(sub){ sub.innerHTML = subcategoryOptionsHtml(d.fields.cat, d.fields.sub); sub.value = d.fields.sub; }
+  }
+  const inst = el('edit-installment-');
+  if(inst && (has('inst') || has('date'))){
+    inst.innerHTML = installmentLinkOptionsHtml(d.fields.inst || undefined, monthKey(d.fields.date));
+    inst.value = d.fields.inst;
+  }
+  if(d.hint && el('edthinta1-')){ el('edthinta1-').className = d.hint.cls; if(el('edthintb1-')) el('edthintb1-').textContent = d.hint.text; }
+  if(d.focus && !document.body.classList.contains('kb-open') && typeof isMouseDevice === 'function' && isMouseDevice()){ // лише миша й фізична клавіатура: на сенсорних пристроях програмний focus міг би відкрити клавіатуру чи picker
+    const f = document.getElementById(d.focus.id);
+    if(f && document.activeElement !== f){
+      try{ f.focus({ preventScroll: true }); }catch(e){}
+      try{ if(d.focus.s != null) f.setSelectionRange(d.focus.s, d.focus.e); }catch(e){}
+    }
+  }
+}
+// Перебудова списку записів (короткий список або Журнал) зі збереженням незбереженої правки відкритої панелі.
+function writeRecordsListHtml(container, html){
+  const d = editDraftCapture();
+  container.innerHTML = html;
+  editDraftRestore(d);
+}
+// Rev 2.32.568 (EDIT-KEEP, C): друга частина звіту 10.12. Рядок запису, відкритого для редагування, синхронізація свідомо пропускає (Rev 2.32.193: маркер не просувається, «рядок прийде знову після закриття»), але перевірка вже запам'ятала «голову» таблиці як побачену, тож наступна перевірка таблицю не тягнула: після «Скасувати» лишалась стара сума до «Сервіс → Оновити» чи перезапуску. Тепер таблиця з утриманим рядком запам'ятовується, і щойно редагування закрито (Скасувати, Зберегти, перехід), вона тягнеться одразу тим самим шляхом, що подія Realtime (syncRtTables: один GET своєї таблиці навіть за незміненої голови). Офлайн таблиця лишається в syncRtTables до наступної перевірки. Ризик: один додатковий запит sync_heads + GET після закриття редагування, лише якщо щось утримували.
+const editHeldTables = new Set();
+function editHeldFlush(){
+  if(editingRecordKey || !editHeldTables.size) return;
+  editHeldTables.forEach(function(t){ syncRtTables.add(t); });
+  editHeldTables.clear();
+  setTimeout(function(){ try{ syncCheck('edit-close', { force: true }); }catch(e){} }, 0);
+}
 function editGuardPending(){
   const m = document.getElementById('app-modal');
   return editGuardGen === appModalGeneration && !!m && (m.classList.contains('open') || appModalPending); // Rev 2.32.159: очікуваний показ теж «діалог відкритий» (без подвійного відкриття)
@@ -14131,6 +14197,7 @@ function closeActiveEdit(reason, dirty, opts){
   recordEditSession = { id: null, touched: false };
   recordEditSessionEvent('close', reason, dirty);
   if(!(opts && opts.noRender)) renderRecords();
+  else editHeldFlush(); // Rev 2.32.568 (EDIT-KEEP): закриття без перемальовування (перемикання вкладки, відкриття іншого запису)
 }
 // Єдина точка: закрити редагування перед іншою дією й виконати її (cont). Повертає true, якщо cont виконано одразу.
 function requestCloseEdit(trigger, cont, opts){
@@ -15351,6 +15418,7 @@ function compareRecordsForDisplay(a, b){
     || (b.id||'').localeCompare(a.id||'');
 }
 function renderRecords(){
+  editHeldFlush(); // Rev 2.32.568 (EDIT-KEEP): кожне закриття редагування (Скасувати, Зберегти, повторний дотик) перемальовує список — тут і підтягується утримана зміна
   const container = document.getElementById('records-list');
   const showJournalBtn = document.getElementById('show-journal-btn');
   // Короткий список і повний Журнал будують ті самі рядки з однаковими id полів, тож поки Журнал відкритий, короткий список не рендериться (Rev 2.18.0).
@@ -15379,7 +15447,7 @@ function renderRecords(){
     return;
   }
 
-  container.innerHTML = buildRecordGroupsHtml(combined.slice(0, SHORT_JOURNAL_LIMIT));
+  writeRecordsListHtml(container, buildRecordGroupsHtml(combined.slice(0, SHORT_JOURNAL_LIMIT))); // Rev 2.32.568 (EDIT-KEEP)
 }
 /* ============ Повноекранний Журнал усіх записів (Rev 2.18.0) ============
    Оверлей поверх поточної вкладки (не окрема вкладка bottom nav, не новий
@@ -15806,7 +15874,7 @@ function clearJournalSearchText(){
 // Навігація по місяцях видима завжди; пошук і фільтр діють у межах обраного місяця, підпис «Знайдено N» — лише коли вони активні (Rev 2.21.14).
 function setJournalListHtml(container, html, keepIfSame){
   if(keepIfSame && container._listHtml === html) return;
-  container.innerHTML = html; container._listHtml = html;
+  writeRecordsListHtml(container, html); container._listHtml = html; // Rev 2.32.568 (EDIT-KEEP): незбережена правка відкритої панелі переживає перебудову
 }
 function renderJournalView(opts){
   const keepIfSame = !!(opts && opts.keepIfSame); // Rev 2.32.224: під час набору список перебудовується лише коли результат змінився
