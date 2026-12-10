@@ -825,7 +825,13 @@ function payCardDebtIdx(list, cards, item){
   if(item.recId) return -1;
   return list.findIndex(function(d){ return live(d) && d.name === item.name; });
 }
+// Rev 2.32.568 (рев'ю): захист від другого натискання, поки перше чекає запису (до SAVE_KEEP_CLOUD_MS): інакше друга спроба знімала б знімок уже з minPaymentDone = true і відкочувала б до нього — «сплачено» без запису
 async function markCardMinPaid(item){
+  const key = 'markCardMinPaid:' + (item.recId || item.accountId || item.name) + ':' + item.month;
+  if(!actionGateEnter(key)) return;
+  try{ await markCardMinPaidCore(item); }finally{ actionGateLeave(key, false); }
+}
+async function markCardMinPaidCore(item){
   const idx = payCardDebtIdx(debts, bankAccounts, item);
   if(idx < 0){ showTextToast('Запис місяця не знайдено', 'error'); return; }
   // Rev 2.32.568 (PAY-MARK-SAVE, клас C): той самий захищений запис, що «Облік» → «Картки» (saveRecordSafely, SAVE-KEEP): позначка не збережена ні на пристрої, ні в хмарі → запис повертається до попереднього стану, шторка лишається відкритою, тост із поясненням, «Позначити сплаченим» можна натиснути знову. Раніше saveDebts() з помилкою лише показував банер, а шторка закривалась із «Позначено сплаченим» і платіж зникав зі списку до перечитування сховища.
@@ -835,7 +841,7 @@ async function markCardMinPaid(item){
   rec.updatedAt = new Date().toISOString();
   if(await saveRecordSafely(saveDebts, pushDebtRecordPilot, rec, debts, keepSnap) === 'none'){
     renderAll();
-    saveKeepNotice('Позначку не збережено');
+    showToast({ kind: 'error', title: 'Позначку не збережено', subtitle: 'Не вдалося зберегти ні на цьому пристрої, ні в хмарі. Платіж лишився невнесеним: спробуйте ще раз.' });
     return;
   }
   closePayAction();
