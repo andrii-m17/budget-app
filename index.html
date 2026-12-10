@@ -2828,6 +2828,18 @@ function restoreStripServerState(rec){
   delete rec.serverBase; delete rec.serverUpdatedAt; delete rec.syncedUpdatedAt; delete rec.localRev; delete rec.syncedRev; delete rec.revAt;
   return rec;
 }
+// Rev 2.32.566 (RESTORE-COUNT, клас C): підсумок відновлення рахує лише записи, збережені хоча б в одному місці. Раніше «Повернуто N» рахувало все злите в пам'ять: офлайн + відмова сховища (QuotaExceededError) давали «Повернуто 3», а після перезапуску лишалось 2.
+// Домен записано на пристрій — збережено все. Не записано — збережені лише ті, що дійшли в хмару (recInCloud, як у SAVE-KEEP); решта — «не збережено». Для доменів структури (категорії, картки тощо) окремої позначки хмари немає: при відмові сховища всі їхні зміни вважаються незбереженими (обережна оцінка: повтор відновлення дублів не дає).
+// Ризик: запис, що дійшов у хмару при відмові сховища, після loadAll зникає з пам'яті до наступного pull (так було й раніше); у підсумку він рахується повернутим, бо сервер його має.
+function restoreNotSaved(saveResult, toPush){
+  if(!saveResult || saveResult.success !== false) return 0;
+  return (toPush || []).filter(function(r){ return !recInCloud(r); }).length;
+}
+const RESTORE_DOMAIN_LABELS = { categories: 'категорії', subcategories: 'підкатегорії', dictionary: 'слова', bankAccounts: 'картки', installmentAccounts: 'розстрочки', hiddenFrom: 'приховування', expenses: 'витрати', incomes: 'доходи', debts: 'борги' };
+function restoreNotSavedText(sm){
+  if(!sm || !sm.notSaved) return '';
+  return 'Не збережено ' + sm.notSaved + ' ' + restoreCountWord(sm.notSaved) + ' (' + (sm.notSavedParts || []).join(', ') + '): їх не вдалося записати ні на пристрій, ні в хмару. Не видаляйте файл копії: повторіть відновлення з ним пізніше, дублів не буде.';
+}
 function restoreCountWord(n){ const m = n % 100, d = n % 10; return (m >= 11 && m <= 14) ? 'записів' : (d === 1 ? 'запис' : (d >= 2 && d <= 4 ? 'записи' : 'записів')); }
 // Rev 2.32.246 (RESTORE-ID, клас C): відновлення за правилом ідентичності 244-245. Запис копії впізнається: 1) за id (cloudId/clientId); 2) якщо id немає або він чужий — за міткою створення до мс серед ще не зіставлених локальних записів
 // (кілька — за назвою; не вибрано — нічого не робимо, лічимо як пропущений); 3) лише для записів без мітки і типових (seed) — за точною назвою, рівно один кандидат. Знайдений = звичайна правка полів з копії (включно з назвою).
@@ -3035,7 +3047,7 @@ async function restoreExpensesFromBackup(raw){
   const pushResult = await pushExpensesBatched(toPush);
   // Rev #30 (6D.58) — один pull ПІСЛЯ всього батчу (не на кожен запис) — підхоплює будь-що від інших пристроїв за час операції.
   if(pushResult.pushed) await pullExpensesCore();
-  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError });
+  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush) }); // Rev 2.32.566 (RESTORE-COUNT)
 }
 async function restoreIncomesFromBackup(raw){
   let backupList;
@@ -3075,7 +3087,7 @@ async function restoreIncomesFromBackup(raw){
   const saveResult = await saveIncomes();
   const pushResult = await pushIncomesBatched(toPush);
   if(pushResult.pushed) await pullIncomesCore();
-  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError });
+  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush) }); // Rev 2.32.566 (RESTORE-COUNT)
 }
 async function restoreDebtsFromBackup(raw){
   let backupList;
@@ -3116,7 +3128,7 @@ async function restoreDebtsFromBackup(raw){
   const saveResult = await saveDebts();
   const pushResult = await pushDebtsBatched(toPush);
   if(pushResult.pushed) await pullDebtsCore();
-  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError });
+  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush) }); // Rev 2.32.566 (RESTORE-COUNT)
 }
 
 /* ============ Стан + localStorage ============ */
@@ -6057,9 +6069,13 @@ async function applyBackupData(data){
   await loadStructureRefs();
   await loadAll();
   if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'restore-filtered', skipped: restoreFilteredCount });
-  let total = 0, gone = 0, skippedN = 0; const skipNames = [];
-  Object.keys(results).forEach(function(k){ const r = results[k]; if(r && typeof r === 'object'){ total += (r.added || 0) + (r.updated || 0); gone += r.stayedDeleted || 0; skippedN += r.skipped || 0; (r.skippedNames || []).forEach(function(n){ if(n && skipNames.length < 3) skipNames.push(n); }); } });
-  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN, skippedNames: skipNames }; // Rev 2.32.232 (RESTORE-MERGE)
+  let total = 0, gone = 0, skippedN = 0, notSaved = 0; const skipNames = [], notSavedParts = [];
+  Object.keys(results).forEach(function(k){ const r = results[k]; if(r && typeof r === 'object'){
+    const changed = (r.added || 0) + (r.updated || 0);
+    const lost = Math.min(changed, typeof r.notSaved === 'number' ? r.notSaved : (r.success === false ? changed : 0)); // Rev 2.32.566 (RESTORE-COUNT): лише збережене хоча б в одному місці
+    total += changed - lost; notSaved += lost; if(lost) notSavedParts.push((RESTORE_DOMAIN_LABELS[k] || k) + ' — ' + lost);
+    gone += r.stayedDeleted || 0; skippedN += r.skipped || 0; (r.skippedNames || []).forEach(function(n){ if(n && skipNames.length < 3) skipNames.push(n); }); } });
+  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN, skippedNames: skipNames, notSaved: notSaved, notSavedParts: notSavedParts }; // Rev 2.32.232 (RESTORE-MERGE); 2.32.566: notSaved
   return results;
 }
 // ===== Rev 2.32.235 (RESTORE-SOURCES, клас B+C): копія «Перед відновленням» і вибір джерела відновлення =====
@@ -6113,8 +6129,10 @@ async function renderBackupStatus(){
   const el = document.getElementById('backup-status');
   if(!el || typeof indexedDB === 'undefined') return;
   let cur = null; try{ cur = await abCurrent(); }catch(e){ recErr('bk-status', e); }
-  if(cur && cur.source === 'file' && cur.label){ el.textContent = 'Дані повернуто ' + cur.label + '. Стан до відновлення збережено до ' + abExpiryText(cur) + ': щоб повернутись, оберіть «Відновити» → «Повернути стан до відновлення».'; el.setAttribute('data-restore', '1'); }
-  else if(el.getAttribute('data-restore')){ if(/^Дані повернуто /.test(el.textContent)) el.textContent = ''; el.removeAttribute('data-restore'); } // текст експорту після відновлення не затираємо
+  const lostText = restoreNotSavedText(lastRestoreSummary); // Rev 2.32.566 (RESTORE-COUNT): після часткового відновлення статус каже, що не збережено (а не «Дані повернуто»)
+  if(lostText){ el.textContent = lostText; el.setAttribute('data-restore', '1'); }
+  else if(cur && cur.source === 'file' && cur.label){ el.textContent = 'Дані повернуто ' + cur.label + '. Стан до відновлення збережено до ' + abExpiryText(cur) + ': щоб повернутись, оберіть «Відновити» → «Повернути стан до відновлення».'; el.setAttribute('data-restore', '1'); }
+  else if(el.getAttribute('data-restore')){ if(/^(Дані повернуто|Не збережено) /.test(el.textContent)) el.textContent = ''; el.removeAttribute('data-restore'); } // текст експорту після відновлення не затираємо
 }
 // ---- лист вибору, підтвердження ----
 function rsLayer(){ return document.getElementById('rs-layer'); }
@@ -6200,7 +6218,10 @@ async function performRestore(data, info){
   Object.values(results).forEach(reportSaveResult);
   if(STORAGE_GATE.restoring || STORAGE_GATE.allowWrite) storageGateRestoreDone(Object.values(results).every(function(r){ return !(r && r.success === false); })); // Rev 2.32.454 (OFF-2)
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
-  showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : ''), 'success');
+  const lostText = restoreNotSavedText(sm); // Rev 2.32.566 (RESTORE-COUNT): незбережене названо прямо, тост червоний, текст лишається в статусі «Сервісу»
+  const restoreTail = (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : '');
+  if(lostText){ const all = sm.total + sm.notSaved; showToast({ kind: 'error', title: 'Повернуто ' + sm.total + ' з ' + all + ' ' + (all % 10 === 1 && all % 100 !== 11 ? 'запису' : 'записів'), subtitle: lostText + restoreTail }); } // заголовок і підпис окремо: двокрапки в тексті не ріжуть його (splitToastText)
+  else showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + restoreTail, 'success');
   if(statusEl) statusEl.textContent = '';
   try{ await renderBackupStatus(); }catch(e){}
 }
@@ -18507,10 +18528,16 @@ async function restoreTrashRecord(kind, id){
   const rec = (kind === 'expense' ? expenses : incomes).find(function(r){ return r.id === id; });
   if(!rec || !rec.deletedAt) return { success: false, error: 'запис не знайдено серед видалених' };
   const nowISO = new Date().toISOString();
+  const snap = saveKeepSnapshot(rec); // Rev 2.32.567 (TRASH-SAVE)
   delete rec.deletedAt;
   rec.updatedAt = nowISO;
-  reportSaveResult(kind === 'expense' ? await saveExpenses() : await saveIncomes());
-  if(kind === 'expense') pushExpenseRecordPilot(rec); else pushIncomeRecordPilot(rec);
+  // Rev 2.32.567 (TRASH-SAVE, клас C): «Відновити» вдається лише тоді, коли запис збережено хоча б в одному місці — та сама модель, що SAVE-KEEP/SAVE-TERMS (2.32.553, 2.32.559–560). Раніше відмова сховища офлайн давала «Запис відновлено» й закривала шторку, а запис лишався видаленим і на пристрої, і в хмарі (повертався лише на екрані).
+  // Сховище записало — як раніше: push у фоні. Не записало — чекаємо push (до SAVE_KEEP_CLOUD_MS); дійшов — успіх; ні — saveRecordSafely відкочує запис до видаленого (пізня відповідь сервера повертає його, як у SAVE-KEEP), шторка лишається відкритою з тостом помилки, «Відновити» можна натиснути ще раз. Ризик: на шляху відмови кнопка чекає відповіді сервера (до 15 с).
+  const out = await saveRecordSafely(kind === 'expense' ? saveExpenses : saveIncomes, kind === 'expense' ? pushExpenseRecordPilot : pushIncomeRecordPilot, rec, kind === 'expense' ? expenses : incomes, snap); // відкіт до видаленого й пізню відповідь сервера робить сам помічник
+  if(out === 'none'){
+    populateMonths(); renderAll();
+    return { success: false, error: 'запис не збережено ні на пристрої, ні в хмарі. Спробуйте ще раз' };
+  }
   populateMonths(); renderAll();
   return { success: true };
 }
@@ -18549,7 +18576,13 @@ async function restoreTrashWord(id){
 // (restoreCategory/restoreSubcategory/unhideEntity + зняття deletedAt) →
 // зелений тост "Запис відновлено · Назва · 74 ₴" (3 с) чи червоний "Не вдалося
 // відновити: ..." (4 с). Подія trash-restore — лише тип і ok (без назв і сум).
+// Rev 2.32.567 (TRASH-SAVE, рев'ю Р1): при відмові сховища «Відновити» чекає хмару до 15 с; другий натиск у цей час бачив би запис уже не видаленим («запис не знайдено»). Повторні натиски під час дії ігноруються (той самий actionGate, що й форми).
 async function restoreTrashItem(key){
+  if(!actionGateEnter('trashRestore')) return false;
+  try{ return await restoreTrashItemCore(key); }
+  finally{ actionGateLeave('trashRestore'); }
+}
+async function restoreTrashItemCore(key){
   const state = trashStateNow();
   const item = buildTrashItems(state).find(function(i){ return i.key === key; });
   if(!item){
