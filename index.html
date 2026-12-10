@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.565">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.565"><link rel="stylesheet" href="./css/app.css?v=2.32.565"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.568">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.568"><link rel="stylesheet" href="./css/app.css?v=2.32.568"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.565</div>
+  <div class="version-footer">Money Tree · Rev 2.32.568</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.565"></script>
-<script src="./js/util-date.js?v=2.32.565"></script>
-<script src="./js/util-safe.js?v=2.32.565"></script>
-<script src="./js/util-misc.js?v=2.32.565"></script>
-<script src="./js/diag.js?v=2.32.565"></script>
-<script src="./js/shell.js?v=2.32.565"></script>
-<script src="./js/structure.js?v=2.32.565"></script>
-<script src="./js/analytics.js?v=2.32.565"></script>
-<script src="./js/payments.js?v=2.32.565"></script>
-<script src="./js/income.js?v=2.32.565"></script>
-<script src="./js/sheets.js?v=2.32.565"></script>
+<script src="./js/util-format.js?v=2.32.568"></script>
+<script src="./js/util-date.js?v=2.32.568"></script>
+<script src="./js/util-safe.js?v=2.32.568"></script>
+<script src="./js/util-misc.js?v=2.32.568"></script>
+<script src="./js/diag.js?v=2.32.568"></script>
+<script src="./js/shell.js?v=2.32.568"></script>
+<script src="./js/structure.js?v=2.32.568"></script>
+<script src="./js/analytics.js?v=2.32.568"></script>
+<script src="./js/payments.js?v=2.32.568"></script>
+<script src="./js/income.js?v=2.32.568"></script>
+<script src="./js/sheets.js?v=2.32.568"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5916,7 +5916,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.565';
+const APP_VERSION = '2.32.568';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -9830,16 +9830,29 @@ function signOutConfirmText(){
 }
 const SIGNOUT_UNSENT_TEXT = 'Деякі зміни ще не відправлено на сервер. Якщо вийти зараз, вони зникнуть з цього телефона.';
 const SIGNOUT_OFFLINE_TEXT = 'Немає зв\'язку із сервером. Якщо вийти зараз, доступ цього телефона на сервері не буде скасовано, поки не мине термін сесії.';
-// Перед виходом: (1) автоматично досилає незбережені зміни (витрати, доходи, борги; категорії, рахунки, ОЧ і словник синхронізуються одразу при зміні, окремого списку «незбережених» для них нема — обмеження), (2) перевіряє, що сесія жива й сервер досяжний (getSession сам оновлює токен; помилка мережі = «офлайн»). Повертає { pending, offline }; нічого не показує.
+// Перед виходом: (1) автоматично досилає незбережені зміни (витрати, доходи, борги; з Rev 2.32.568 також картки, ОЧ, довідники й черга «Повторити»), (2) перевіряє, що сесія жива й сервер досяжний (getSession сам оновлює токен; помилка мережі = «офлайн»). Повертає { pending, offline }; нічого не показує.
+// Rev 2.32.568 (SIGNOUT-PENDING, клас C; ретест 2.32.564): рахувались лише витрати, доходи й борги. Правка ліміту картки, яку хмара відхилила (на пристрої є, на сервері ні), і витрата в черзі «Повторити» (ADD_EXPENSE_PENDING, лише в пам'яті) губились без попередження: вихід стирав їх. Тепер (а) «брудні» картки, ОЧ, категорії, словник і приховування (nameDomainsHaveDirty) спершу досилаються примусовою перевіркою синхронізації, (б) черга «Повторити» — повтором, обидва не довше 8 с; що лишилось — у pending і в окремих лічильниках accounts/retry для тексту попередження. Ризик: запис, що «брудний» стійко (батько без cloudId), дає попередження щоразу — воно не блокує вихід («Вийти все одно»).
 async function signOutPreflight(){
-  let pending = 0;
+  let pending = 0, accounts = false, retry = 0;
+  const wait8 = function(p){ return Promise.race([Promise.resolve(p).catch(function(){}), new Promise(function(res){ setTimeout(res, 8000); })]); };
+  const namesDirty = function(){ try{ return typeof nameDomainsHaveDirty === 'function' && nameDomainsHaveDirty(); }catch(e){ return true; } };
+  const retryLeft = function(){ try{ return typeof ADD_EXPENSE_PENDING !== 'undefined' ? ADD_EXPENSE_PENDING.length : 0; }catch(e){ return 0; } };
   try{
     const plan = autoSyncPlan({ expenses: expenses, incomes: incomes, debts: debts });
     pending = plan.pending;
-    if(pending && navigator.onLine && isCloudWriteReady()){
+    accounts = namesDirty();
+    retry = retryLeft();
+    if((pending || accounts || retry) && navigator.onLine && isCloudWriteReady()){
       try{ showTextToast('Відправляю зміни…', 'info'); }catch(e){}
-      await Promise.race([autoSyncStale('signout'), new Promise(function(res){ setTimeout(res, 8000); })]); // не довше 8 с; незавершене = попередження
+      // усі спроби паралельно й разом не довше 8 с (як і раніше); незавершене = попередження
+      await wait8(Promise.all([
+        retry && typeof retryPendingExpenses === 'function' ? Promise.resolve().then(retryPendingExpenses).catch(function(){}) : null,
+        accounts && typeof syncCheck === 'function' ? Promise.resolve().then(function(){ return syncCheck('signout', { force: true }); }).catch(function(){}) : null,
+        pending ? Promise.resolve().then(function(){ return autoSyncStale('signout'); }).catch(function(){}) : null,
+      ]));
       pending = autoSyncPlan({ expenses: expenses, incomes: incomes, debts: debts }).pending;
+      accounts = namesDirty();
+      retry = retryLeft();
     }
   }catch(e){ pending = Math.max(pending, 1); }
   let offline = !navigator.onLine;
@@ -9850,7 +9863,14 @@ async function signOutPreflight(){
       if(r && r.error && /Retryable|Fetch/i.test(String(r.error.name || ''))) offline = true;
     }catch(e){ offline = true; }
   }
-  return { pending: pending, offline: offline };
+  return { pending: pending + (accounts ? 1 : 0) + retry, offline: offline, accounts: accounts, retry: retry };
+}
+// Rev 2.32.568 (SIGNOUT-PENDING): текст попередження називає, що саме загубиться (наявний діалог, лише текст).
+function signOutUnsentText(pre){
+  const parts = [];
+  if(pre && pre.retry) parts.push(pre.retry === 1 ? 'витрата, що чекає «Повторити»' : 'витрати, що чекають «Повторити»: ' + pre.retry);
+  if(pre && pre.accounts) parts.push('зміни карток, розстрочок чи категорій');
+  return parts.length ? SIGNOUT_UNSENT_TEXT + ' Серед них: ' + parts.join('; ') + '.' : SIGNOUT_UNSENT_TEXT;
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
@@ -9938,7 +9958,7 @@ async function signOutCloudAccount(){
     const pre = await signOutPreflight();
     if(pre.pending > 0 || pre.offline){
       // одне попередження (наявний діалог): «Вийти все одно» або «Скасувати»
-      showConfirmModal(pre.pending > 0 ? SIGNOUT_UNSENT_TEXT : SIGNOUT_OFFLINE_TEXT, function(){ performSignOut(); }, 'Вийти все одно');
+      showConfirmModal(pre.pending > 0 ? signOutUnsentText(pre) : SIGNOUT_OFFLINE_TEXT, function(){ performSignOut(); }, 'Вийти все одно'); // Rev 2.32.568: текст називає картки/ОЧ і чергу «Повторити»
       return;
     }
     await performSignOut();
