@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.558">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.558"><link rel="stylesheet" href="./css/app.css?v=2.32.558"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.559">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.559"><link rel="stylesheet" href="./css/app.css?v=2.32.559"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.558</div>
+  <div class="version-footer">Money Tree · Rev 2.32.559</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.558"></script>
-<script src="./js/util-date.js?v=2.32.558"></script>
-<script src="./js/util-safe.js?v=2.32.558"></script>
-<script src="./js/util-misc.js?v=2.32.558"></script>
-<script src="./js/diag.js?v=2.32.558"></script>
-<script src="./js/shell.js?v=2.32.558"></script>
-<script src="./js/structure.js?v=2.32.558"></script>
-<script src="./js/analytics.js?v=2.32.558"></script>
-<script src="./js/payments.js?v=2.32.558"></script>
-<script src="./js/income.js?v=2.32.558"></script>
-<script src="./js/sheets.js?v=2.32.558"></script>
+<script src="./js/util-format.js?v=2.32.559"></script>
+<script src="./js/util-date.js?v=2.32.559"></script>
+<script src="./js/util-safe.js?v=2.32.559"></script>
+<script src="./js/util-misc.js?v=2.32.559"></script>
+<script src="./js/diag.js?v=2.32.559"></script>
+<script src="./js/shell.js?v=2.32.559"></script>
+<script src="./js/structure.js?v=2.32.559"></script>
+<script src="./js/analytics.js?v=2.32.559"></script>
+<script src="./js/payments.js?v=2.32.559"></script>
+<script src="./js/income.js?v=2.32.559"></script>
+<script src="./js/sheets.js?v=2.32.559"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5921,7 +5921,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.558';
+const APP_VERSION = '2.32.559';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10283,6 +10283,37 @@ function expenseFormKept(m){
     cat: touched('f-category') || touched('f-subcategory'), // лише ручний вибір (change); автокатегорія події не дає
   };
 }
+// Rev 2.32.559 (SAVE-RETRY, клас C; ретест 2.32.558): перша витрата не збереглась ні на пристрої, ні в хмарі, а у формі вже наступна. Раніше першу відкидали (тост обіцяв «Дані лишились у формі», хоча там друга). Тепер перша тримається в ADD_EXPENSE_PENDING (лише в пам'яті: сховище якраз не пише), форма не змінюється, тост помилки не зникає сам і має «Повторити» (наявний компонент: sticky-тост з actions, як картка конфлікту; нових елементів вигляду немає). Автоповтор: після вдалого збереження іншої витрати й на подію online. Повтор — той самий запис (той самий id): дубля в хмарі немає, навіть якщо попередній push дійшов із запізненням (saveKeepLate повертає запис у список — тоді повтор лише прибирає його з черги).
+// Ризики: закриття застосунку до повтору губить першу (як і до SAVE-KEEP; записати її нікуди). Тост закривається дотиком і замінюється іншим тостом — тоді лишається автоповтор, а його невдача знову показує тост із «Повторити». Повтор, що закрив ОЧ, не пропонує приховати її (offerPaidOffOnTransition лише для форми); прив'язка в записі зберігається.
+const ADD_EXPENSE_PENDING = [];
+function expensePendingNotice(){
+  const n = ADD_EXPENSE_PENDING.length;
+  if(!n) return;
+  showToast({ kind: 'error', sticky: true,
+    title: n === 1 ? 'Витрату «' + ADD_EXPENSE_PENDING[0].name + '» не збережено' : 'Не збережено витрат: ' + n,
+    subtitle: 'Не вдалося зберегти ні на цьому пристрої, ні в хмарі. Нова витрата у формі не змінена. Не закривайте застосунок і повторіть збереження.',
+    actions: [{ label: 'Повторити', onClick: function(){ return retryPendingExpenses(); } }] });
+}
+async function retryPendingExpenses(){
+  if(!ADD_EXPENSE_PENDING.length || !actionGateEnter('retryExpense')) return;
+  let saved = 0;
+  try{
+    const items = ADD_EXPENSE_PENDING.slice();
+    for(let i = 0; i < items.length; i++){
+      const rec = items[i];
+      const late = expenses.some(function(e){ return e && e.id === rec.id; }); // пізній push уже повернув запис (saveKeepLate)
+      if(!late){
+        expenses.unshift(rec);
+        if(await saveRecordSafely(saveExpenses, pushExpenseRecordPilot, rec, expenses, null) === 'none') continue;
+        saved++;
+      }
+      const k = ADD_EXPENSE_PENDING.indexOf(rec); if(k !== -1) ADD_EXPENSE_PENDING.splice(k, 1);
+    }
+  }finally{ actionGateLeave('retryExpense', false); }
+  if(saved){ populateMonths(); renderAll(); }
+  if(ADD_EXPENSE_PENDING.length) expensePendingNotice(); // і після автоповтору: інакше перша висіла б без сліду (рев'ю п.2)
+  else if(saved) showToast({ kind: 'success', title: saved === 1 ? 'Попередню витрату збережено' : 'Попередні витрати збережено' });
+}
 const ADD_EXPENSE_RETRY = { sig: '', id: '', at: 0 }; // Rev 2.32.553 (SAVE-KEEP); at — підпис повтору діє 10 хв (рев'ю Р4: пізніша однакова витрата — окремий запис)
 async function addExpense(){
   if(!actionGateEnter('addExpense')){ debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
@@ -10322,6 +10353,17 @@ async function addExpenseCore(){
   expenses.unshift(rec);
   // Rev 2.32.553 (SAVE-KEEP): локально збережено — push ОДНОГО запису не блокуючий (Rev #30, 6D.5); не збережено ніде — витрату прибрано з пам'яті, форма лишається, можна повторити
   if(await saveRecordSafely(saveExpenses, pushExpenseRecordPilot, rec, expenses, null) === 'none'){
+    const keptNew = expenseFormKept(formSent); // Rev 2.32.559 (SAVE-RETRY): у формі вже наступна витрата — першу не відкидаємо, а тримаємо для окремого повтору, форму не чіпаємо
+    if(keptNew.name || keptNew.amount || keptNew.cat){
+      ADD_EXPENSE_PENDING.push(rec);
+      ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; // рев'ю п.4: повтор першої йде з черги, не через підпис форми
+      // рев'ю п.1: прив'язка ОЧ першої не переходить на другу (інакше платіж зарахується двічі) — скидаємо, підказку перераховує onNameInput за новою назвою
+      pendingInstallmentMatchIndices = []; confirmedInstallmentLinkIdx = -1; payLinkMonth = null;
+      onNameInput(null);
+      expensePendingNotice();
+      debugAddResult('rejected', 'not-saved');
+      return false;
+    }
     ADD_EXPENSE_RETRY.sig = retrySig; ADD_EXPENSE_RETRY.id = rec.id; ADD_EXPENSE_RETRY.at = Date.now();
     saveKeepNotice('Витрату не збережено');
     debugAddResult('rejected', 'not-saved');
@@ -10332,6 +10374,7 @@ async function addExpenseCore(){
   const kept = expenseFormKept(formSent); // Rev 2.32.558 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
   if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
   populateMonths(); renderAll();
+  if(ADD_EXPENSE_PENDING.length) retryPendingExpenses(); // Rev 2.32.559 (SAVE-RETRY): запис щойно вдався — зберігаємо й попередню невдалу (без очікування)
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
   return true;
 }
@@ -10961,6 +11004,7 @@ window.addEventListener('focus', function(){ checkDayRollover('focus'); });
 setTimeout(scheduleMidnightCheck, 0);
 // ручна зміна дати в полі (пікер/клавіатура) — подія input від користувача (програмні зміни .value її не породжують)
 document.addEventListener('input', function(e){ if(e.target && e.target.id === 'f-date') rolloverState.dateManual = true; }, true);
+window.addEventListener('online', function(){ if(ADD_EXPENSE_PENDING.length) retryPendingExpenses(); }); // Rev 2.32.559 (SAVE-RETRY): з'явилась мережа — повтор невдалої витрати в хмару
 // Rev 2.32.558 (SAVE-TYPING): лічильник введення в полях форми «Витрати» (expenseFormKept)
 document.addEventListener('input', function(e){ const id = e.target && e.target.id; if(id === 'expfielda7' || id === 'f-amount') EXPENSE_FORM_EDITS[id] = (EXPENSE_FORM_EDITS[id] || 0) + 1; }, true);
 document.addEventListener('change', function(e){ const id = e.target && e.target.id; if(id === 'f-category' || id === 'f-subcategory') EXPENSE_FORM_EDITS[id] = (EXPENSE_FORM_EDITS[id] || 0) + 1; }, true);
