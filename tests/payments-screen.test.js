@@ -49,7 +49,7 @@ test('дії: ОЧ — «Внести платіж» (форма витрати)
 });
 test('upcomingPayments: undatedList містить картки без дня з сумою', function(){
   const r = j(c.upcomingPayments({ today: '2026-10-15', horizonDays: 14, installments: [], cards: [{ name: 'A' }], debtsByMonth: [{ kind: 'card', name: 'A', month: '2026-10', minPayment: 300 }], expenses: [], hidden: {} }));
-  assert.deepEqual(r.undatedList, [{ kind: 'card', name: 'A', month: '2026-10', amount: 300, date: null, accountId: null, recId: null }]); // Rev 2.32.569: id картки й запису (тут без id)
+  assert.deepEqual(r.undatedList, [{ kind: 'card', name: 'A', month: '2026-10', amount: 300, date: null, accountId: null, recId: null }]); // Rev 2.32.570: id картки й запису (тут без id)
 });
 test('«Позначити сплаченим»: лише minPaymentDone + updatedAt, збереження й push; витрата не створюється', async function(){
   const calls = [];
@@ -90,7 +90,7 @@ test('пільговий день dueDate+1: ОЧ у «Найближчих» з
   const d2 = mk('2026-10-17'); assert.equal(d2.unconfirmed.length, 1); assert.equal(d2.items.length, 0);
 });
 
-// Rev 2.32.569 (PAY-MARK-ID): сценарій власника — шторку платежу відкрито, на іншому пристрої картку перейменовано й додано нову зі старою назвою
+// Rev 2.32.570 (PAY-MARK-ID): сценарій власника — шторку платежу відкрито, на іншому пристрої картку перейменовано й додано нову зі старою назвою
 test('«Позначити сплаченим» за id: перейменована картка + нова зі старою назвою — позначається початкова', function(){
   const ctx = buildSandbox({ monthKey2: function(m){ return m; } }, ['payCardDebtIdx', 'findAccountMonthDebt']);
   const cards = [{ name: 'Тест Картка Нова назва', cloudId: 'b-1' }, { name: 'Тест Картка', cloudId: 'b-2' }];
@@ -104,7 +104,7 @@ test('«Позначити сплаченим» за id: перейменова�
   assert.equal(ctx.payCardDebtIdx(debts, cards, Object.assign({}, item, { month: '2026-11' })), -1, 'інший місяць');
 });
 
-// Rev 2.32.570 (PAY-MARK-SAVE): сценарій власника — офлайн і сховище відхилило запис
+// Rev 2.32.571 (PAY-MARK-SAVE): сценарій власника — офлайн і сховище відхилило запис
 test('«Позначити сплаченим»: не збережено ніде — позначку відкочено, шторка відкрита, без «Позначено сплаченим»', async function(){
   const calls = [];
   const debts = [{ id: 'd-1', kind: 'card', name: 'Тест Картка', month: '2026-10', minPayment: 100, minPaymentDone: false, updatedAt: 'old' }];
