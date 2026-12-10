@@ -1253,31 +1253,34 @@ function performSwitchTab(tab, opts){
 
 /* ============ "Liquid Glass" таббар: бульбашка + свайп (Rev 2.4.0) ============
    updateTabBubble() ставить плаваючу підсвітку під активну кнопку таббару, крім «Витрати» (у неї власний стиль). */
+// Rev 2.32.580 (TABBAR-BUBBLE-HIDE, B): скрін власника після 2.32.579: при виході з «Витрат» за кнопкою «+» видно зелений прямокутник — бульбашку. Причина: на «Витратах» бульбашка ховалась (opacity 0), але переїжджала під «Витрати» (snapBubbleTo); при виході вона виїжджала звідти 520 мс і за 200 мс уже ставала видимою позаду «+». Тепер: на «Витрати» бульбашка не рухається, лише згасає на місці; з прихованого стану стає під нову вкладку миттєво й лише проявляється. Чиста функція: s = { toVytraty, hidden } → { move, instant, opacity }. Альтернатива (не обрано): синхронізувати затримку opacity з рухом — прямокутник однаково проїжджав би за «+».
+function tabBubblePlan(s){
+  if(s.toVytraty) return { move: false, instant: false, opacity: '0' };
+  return { move: true, instant: !!s.hidden, opacity: '1' };
+}
+// Ставить бульбашку під кнопку btn за tabBubblePlan; skipAnimation — без руху й без появи (старт, resize).
+function placeTabBubble(bubble, btn, skipAnimation){
+  const p = tabBubblePlan({ toVytraty: !btn || btn.classList.contains('tab-vytraty'), hidden: bubble.style.opacity !== '1' });
+  if(!p.move){ bubble.style.opacity = p.opacity; return; }
+  // offsetLeft/offsetWidth (локальні координати .tabbar-glass), а не getBoundingClientRect(): той уже враховує transform:scale капсули, і бульбашка всередині неї масштабувалась би вдруге (Rev 2.4.9).
+  const instant = skipAnimation || p.instant;
+  if(instant) bubble.classList.add('no-anim');
+  bubble.style.width = btn.offsetWidth + 'px';
+  bubble.style.setProperty('--bubble-x', btn.offsetLeft + 'px');
+  if(skipAnimation) bubble.style.opacity = p.opacity;
+  if(instant){
+    // Форсуємо reflow, щоб браузер "побачив" позицію без transition ДО того, як знову дозволимо анімацію (інакше бульбашка «приїжджала» б з попереднього місця).
+    void bubble.offsetHeight;
+    bubble.classList.remove('no-anim');
+  }
+  bubble.style.opacity = p.opacity; // з прихованого стану — лише проява на новому місці (transition opacity)
+}
 function updateTabBubble(skipAnimation){
   const bar = document.querySelector('nav.tabbar');
   const bubble = document.getElementById('tabbar-bubble');
   if(!bar || !bubble) return;
-  const activeBtn = bar.querySelector('button.active:not(.tab-vytraty)');
-  if(!activeBtn){
-    // Активна вкладка — "Витрати" (або взагалі не таббар-вкладка, напр.
-    // Налаштування): бульбашці нема під чим бути, ховаємо через opacity, а
-    // не миттєве display:none — так наступна поява знову плавно виникає з
-    // тієї самої точки, а не "телепортується".
-    bubble.style.opacity = '0';
-    return;
-  }
-  // offsetLeft/offsetWidth (локальні координати .tabbar-glass), а не getBoundingClientRect(): той уже враховує transform:scale капсули, і бульбашка всередині неї масштабувалась би вдруге (Rev 2.4.9).
-  if(skipAnimation) bubble.classList.add('no-anim');
-  bubble.style.width = activeBtn.offsetWidth + 'px';
-  bubble.style.setProperty('--bubble-x', activeBtn.offsetLeft + 'px');
-  bubble.style.opacity = '1';
-  if(skipAnimation){
-    // Форсуємо reflow, щоб браузер "побачив" стиль без transition ДО того,
-    // як ми знову дозволимо анімацію — інакше перше позиціювання при
-    // завантаженні сторінки саме теж плавно "приїжджало" б з кута (0,0).
-    void bubble.offsetHeight;
-    bubble.classList.remove('no-anim');
-  }
+  // Активна «Витрати» (або не таббар-вкладка, напр. Налаштування): бульбашка згасає на місці (opacity), без переїзду (Rev 2.32.580).
+  placeTabBubble(bubble, bar.querySelector('button.active:not(.tab-vytraty)'), skipAnimation);
 }
 
 // Rev 2.32.429 (NAV-STATE п.2): повторний дотик до активної вкладки (чистий тап): розгорнуті картки ЦІЄЇ вкладки згортаються наявною анімацією згортання (інші вкладки не чіпаються; перехід між вкладками стан не скидає), і вкладка плавно (при «зменшити рух» миттєво) прокручується на початок. Уже на початку й нічого не розгорнуто — нічого не відбувається. Зараз розгортні картки є на «Аналітиці»: «Сімейний баланс» (balOpen) і друга картка балансу (balPotOpen).
