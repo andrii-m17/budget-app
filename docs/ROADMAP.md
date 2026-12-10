@@ -15684,3 +15684,9 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Тести: `tests/pay-link-id.test.js` (9) і `e2e/pay-link-id.spec.js` (3; сценарій власника падав на 2.32.561: прив'язка «Третя» замість «Друга»); нові функції додано в списки `action-gate`, `author-frame`, `save-keep`, `save-typing`, `draft-hint`, `pay-prefill`, охоронний `payments-screen`.
 - Не охоплено: відкрита шторка ОЧ (`editingInstallmentIdx`) теж тримає позицію (зберегти/видалити/«Оплатити» з шторки після видалення попередньої ОЧ на іншому пристрої) — окрема ревізія.
 - Перевірити на iPhone: див. STATUS.
+
+## 32.635. Rev 2.32.565 — OCH-SHEET-ID: відкрита шторка ОЧ діє на свою ОЧ, а не на позицію (C)
+- Факти: продовження PAY-LINK-ID (рішення власника 10.12 — окремою ревізією). Шторку 2-ї ОЧ відкрито, на іншому пристрої видалено 1-шу → `pullAccountTombstone` зсуває `installmentAccounts` → `editingInstallmentIdx` указує на 3-тю: «Оплатити» відкривав платіж 3-ї, «Зберегти» перейменовував 3-тю, «Видалити ОЧ» приховував 3-тю (усе відтворено в Chromium).
+- Що: `editingInstallmentRef` ({ acc, cloudId, clientId, name }) у `openInstallmentEditor`; `iddCurrentIdx()` перераховує позицію через `ochLinkFindIdx` (2.32.564) у `payInstallmentQuick`, `saveInstallmentDrawerCore`, `deleteInstallmentFromDrawer`, рендері шапки й `ochStartChanged`. Відкриту ОЧ видалено → `iddGoneClose()`: тост «ОЧ «…» видалено · Зміни не збережено, інші ОЧ не змінено», шторка закривається.
+- Тести: `e2e/och-sheet-id.spec.js` (4; усі падали на 2.32.564); охоронні `fix-ui-1b-cancel`, `och-close` оновлено під новий виклик.
+- Перевірити на iPhone: див. STATUS.
