@@ -52,7 +52,8 @@ test('діалог: заголовок, пояснення, кнопки без 
 });
 test('збереження редагування не змінено: saveRecordEdit лишає editingRecordKey=null і pushExpenseRecordPilot; поле назви те саме', () => {
   const i = SRC.indexOf('async function saveRecordEdit'), code = SRC.slice(i, SRC.indexOf('function categoryOptionsHtml', i));
-  assert.match(code, /pushExpenseRecordPilot\(rec\);\s*editingRecordKey = null;/);
+  assert.match(code, /saveRecordSafely\(saveExpenses, pushExpenseRecordPilot, rec, expenses, keepSnap\)/); // Rev 2.32.551 (SAVE-KEEP): push усередині saveRecordSafely
+  assert.match(code, /editingRecordKey = null;\s*populateMonths\(\); renderAll\(\);/);
   assert.match(code, /getElementById\('edtfielda1-'\+id\)/);
 });
 test('рекордер: edit-session (event/reason/dirty) у allowlist, без значень полів', () => {

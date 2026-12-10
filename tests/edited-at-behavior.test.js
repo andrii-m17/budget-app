@@ -44,7 +44,7 @@ function makeEdit(vals, over){
   const g = Object.assign({ expenses: [rec()], document: { getElementById: id => els[id] || null }, flashField: function(){},
     readPositiveAmount: el => Number(el.value), saveExpenses: async function(){}, reportSaveResult: function(){}, pushExpenseRecordPilot: function(r){ pushed.push(r.id); },
     editingRecordKey: 'x', populateMonths: function(){}, renderAll: function(){} }, over || {});
-  const c = buildSandbox(g, ['expenseEditChanged', 'saveRecordEditCore']);
+  const c = buildSandbox(g, ['expenseEditChanged', 'saveRecordEditCore', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepNotice']);
   c.__pushed = pushed; return c;
 }
 test('saveRecordEdit: зміна суми ставить editedAt і updatedAt однаковою міткою; пушить', async function(){

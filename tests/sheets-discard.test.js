@@ -31,7 +31,7 @@ test('діалог: app-modal, тексти ТЗ, без системного co
   assert.ok(/Скасувати зміни\?/.test(SHEETS) && /Внесені зміни не буде збережено\./.test(SHEETS) && /Продовжити редагування/.test(SHEETS));
   assert.ok(!/\bconfirm\(/.test(SHEETS.replace(/showSheetDiscardConfirm|sheetDiscard/g, '')));
   assert.ok(/danger-outline/.test(SHEETS) && /aria-labelledby/.test(SHEETS));
-  assert.ok(!/requestCloseSheet/.test(HTML.slice(HTML.indexOf('async function saveCardDebtDrawer'), HTML.indexOf('async function saveCardDebtDrawer') + 6000)));
+  assert.ok(!/requestCloseSheet/.test(HTML.slice(HTML.indexOf('async function saveCardDebtDrawerCore'), HTML.indexOf('async function saveCardDebtDrawerCore') + 6000)));
 });
 test('самописець: тип sheet-discard і ключ choice дозволені у REC_ALLOWED_TYPES/REC_ALLOWED_KEYS; кінцівки списків не зсунуті', () => {
   assert.ok(/const REC_ALLOWED_TYPES = \[[^\]]*'sheet-discard'[^\]]*'echo-skip', 'pull-skip', 'suggest-tap', 'push-toast'\]/.test(DIAG));
