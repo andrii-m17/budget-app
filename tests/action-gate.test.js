@@ -33,7 +33,7 @@ function addExpenseSandbox(){
     localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(){}, saveExpenses: function(){ return new Promise(function(r){ setTimeout(function(){ r({ success: true }); }, 5); }); },
     pushExpenseRecordPilot: function(){}, resetExpenseForm: function(){}, populateMonths: function(){}, renderAll: function(){}, flashField: function(){},
-  }, ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepRollback', 'saveKeepNotice']);
+  }, ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepRollback', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept']);
   return { ctx, fields };
 }
 test('addExpense: два виклики поспіль дають одну витрату', async function(){
