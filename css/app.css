@@ -38,26 +38,12 @@
      .top, що вже спільний для всіх вкладок (не по одному на вкладку). */
   .page-header-buttons-left{ position:absolute; top:calc(env(safe-area-inset-top,0px) + 12px); left:20px; display:flex; gap:var(--sp-2); z-index:2; }
   .page-header-text{ padding:0 76px; }
-  /* Rev #30 (6D.10) — BugFix структурний: .avatar-badge раніше сам ніс і
-     коло (border-radius:50%+overflow:hidden), і був контейнером
-     статус-крапки (position:absolute; bottom:-1px; right:-1px — за
-     дизайном частково ЗА межами кола). Власний overflow:hidden на тому
-     самому елементі різав крапку (скрін user, 3 місця одразу: header/
-     sidebar/картка "Сервісу"). Рішення (варіант "б" з промпту) —
-     .avatar-badge стає невидимим "холстом" без власної форми/кольору,
-     видима кругла "особа" — вкладений .avatar-face з border-radius:50%+
-     overflow:hidden, крапка — сестринський елемент .avatar-face всередині
-     .avatar-badge, поза межами обрізання. */
+  /* .avatar-badge — невидимий «холст»; кругла «особа» — вкладений .avatar-face (border-radius + overflow:hidden), а статус-крапка — його сестра поза обрізанням (6D.10). */
   .avatar-badge{ display:flex; align-items:center; justify-content:center; width:36px; height:36px; flex-shrink:0; position:relative; }
   .avatar-face.slot-pending{ opacity:0; } /* Rev 2.32.119 (PRIV-1): аватар прихований, доки невідомий колір автора (перший запуск після оновлення) */
   .avatar-face{ transition:opacity var(--t-s) ease; display:flex; align-items:center; justify-content:center; width:100%; height:100%; box-sizing:border-box; border-radius:50%; overflow:hidden; background:var(--accent); color:#fff; font-size:var(--fs-subhead); font-weight:700; }
   .avatar-face.guest{ background:var(--surface); color:var(--text-2); border:1.5px solid var(--line-strong); }
-  /* Rev #30 (6D.9→6D.10) — BugFix: #profile-btn-top обгортає .avatar-badge
-     у .gear-btn (прямокутне border-radius:var(--radius-md)) — inline-стиль
-     не перекривав його, бо .gear-btn у каскаді визначений НИЖЧЕ за файлом
-     (виграє за порядком при однаковій специфічності). Складений селектор
-     .gear-btn.profile-header-btn — вища специфічність, не залежить від
-     порядку правил. */
+  /* Складений селектор .gear-btn.profile-header-btn — вища специфічність, не залежить від порядку правил (6D.10). */
   .gear-btn.profile-header-btn{ border:none; padding:0; background:none; overflow:visible; border-radius:50%; /* Rev 2.32.353 (DS-3d): кнопка без фону й межі, її форма — коло аватара (раніше 12 при дочірньому колі 18); дочірній .avatar-face лишається колом: радіус = радіус батька − 0 */ }
   .profile-preview-icon-wrap{ display:flex; justify-content:center; margin:var(--sp-2) 0 var(--sp-4); }
   /* Rev #30 (6D.89) — за референсом користувача: заголовок "Ви не увійшли"
@@ -150,21 +136,9 @@
   .cloud-env-badge{ position:fixed; top:calc(env(safe-area-inset-top) + 2px); left:50%; transform:translateX(-50%); z-index:9999; padding:1px var(--sp-2); border-radius:var(--radius-pill, var(--r-pill)); font-size:var(--fs-caption2); line-height:14px; font-weight:600; letter-spacing:.02em; pointer-events:none; background:var(--surface-2); color:var(--text); border:1px solid var(--line, rgba(128,128,128,.4)); white-space:nowrap; }
   .cloud-env-badge.readonly{ background:#b45309; color:#fff; border-color:#b45309; }
   .cloud-env-badge.hidden{ display:none; }
-  /* Rev #28.C — компонент .status-banner (раніше й плашка #offline-banner, прибрана в 2.32.210)
-     вище (не винаходимо новий патерн повідомлень — узгоджено з користувачем
-     явним уточненням перед стартом Stage C), лише кольоровий варіант
-     .error: на відміну від офлайн-режиму (очікуваний, безпечний стан) збій
-     запису pilot-домену — це реальна проблема ("без silent retry", раніше
-     узгоджено), тому колір саме error, не warning. */
+  /* Варіант .status-banner.error — збій запису домену (реальна проблема), тому колір error, а не warning (Rev #28.C). */
   .status-banner.error{ background:var(--color-error-bg); color:var(--color-error); }
-  /* Rev 2.8.0 — "пігулка" вибору місяця: той самий native <select>, що й раніше
-     (повна доступність і нативний колесо-пікер на iOS лишаються), лише
-     обгорнутий у <label> (клік будь-де по пігулці — не тільки по вузькому
-     тексту — відкриває пікер) і стилізований через appearance:none за вже
-     усталеним у застосунку прийомом (.cat-fields-wrap select) — календар-
-     іконка зліва і шеврон справа мальуються окремими SVG, не через
-     background-image на самому select, бо тут потрібні ДВІ іконки одразу
-     по краях, а не одна. */
+  /* «Пігулка» місяця (Rev 2.8.0): нативний <select> у <label> з appearance:none; календар зліва й шеврон справа — окремі SVG. */
   /* Rev 2.32.356 (DS-3e): перемикач місяця «‹ Місяць ›» (макет analytics-ds: .mstep) замість рідного <select>; список — скляний випадний .month-menu; рядок «минулий місяць» — .month-now. Розміри з макета: пігулка h38, стрілки 34×34, назва min-w 86, список w224 max-h340 r18. */
   .month-pill{ position:relative; display:inline-flex; align-items:center; margin-top:var(--sp-4); height:38px; padding:0 2px; box-sizing:border-box; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-pill); box-shadow:var(--shadow-sm); text-align:left; }
   .month-pill .mb{ width:34px; height:34px; border:0; padding:0; background:none; border-radius:50%; display:grid; place-items:center; color:var(--text-2); cursor:pointer; transition:transform var(--t-micro) ease, opacity var(--t-s) ease; }
@@ -192,11 +166,7 @@
   .brand-logo{ width:28px; height:28px; border-radius:var(--r-xs); overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
   .brand-logo img{ width:100%; height:100%; object-fit:cover; display:block; }
   .gear-btn{ width:36px; height:36px; border-radius:var(--r-s); border:1.5px solid var(--line-strong); background:var(--surface); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-2); flex-shrink:0; }
-  /* Rev 2.21.16 — те саме "залипаюче :hover" на iOS Safari, що виправлено для
-     .submit-btn у Rev 2.21.15 (див. коментар нижче), виявилось системним:
-     будь-яка :hover-стилізація на тач-екрані лишається "приклеєною" після
-     тапу. Проходимось по всіх подібних правилах на тапабельних елементах і
-     ховаємо їх за @media (hover:hover) and (pointer:fine), як тут. */
+  /* :hover на тапабельних елементах лише в @media (hover:hover) and (pointer:fine): на iOS :hover «залипає» після тапу (Rev 2.21.15–16). */
   @media (hover:hover) and (pointer:fine){ .gear-btn:hover{ background:var(--color-hover-overlay); } }
 
   /* Rev 2.32.541 (ЧИСТ-2): прибрано ≈ 85 правил для класів, яких немає в розмітці й коді (month-picker, total-row, add-bank-row, service-*, kw-*, n-status, struct-item тощо); обчислені стилі всіх елементів до й після однакові. Список: docs/reports/CLEAN-0.md. */
@@ -212,20 +182,10 @@
   .card + .card{ margin-top:var(--sp-6); }
   /* Картки форм без кольорової лінії зверху (Rev 2.11.4); border-top не перевизначається, тож рамка 1px з усіх боків, як у .card (Rev 2.11.5). */
   .entry-title{ font-weight:600; font-size:var(--fs-subhead); line-height:20px; margin-bottom:var(--sp-4); display:flex; align-items:center; gap:var(--sp-2); }
-  /* Rev 2.21.13 — "Нова витрата" винесено ЗА межі картки-рамки .entry-card
-     (той самий принцип, що заголовки груп полів в iOS Settings — звичайний
-     заголовок розділу над карткою, без власного фону/рамки, замість
-     "друкованого" всередині картки). .vytraty-form-col — обгортка
-     title+card, потрібна лише щоб вони разом становили ОДИН grid-child
-     лівої колонки в 2-колонковому макеті ≥768px (Rev 2.21.3). */
+  /* «Нова витрата» — заголовок розділу над карткою, як в iOS Settings (Rev 2.21.13); .vytraty-form-col — обгортка заголовка й картки як один елемент сітки ≥768px. */
   .vytraty-form-col{ min-width:0; }
   .vytraty-form-title{ font-size:var(--fs-body); font-weight:800; margin-bottom:var(--sp-3); padding:0 2px; }
-  /* Rev 2.11.4 — той самий узагальнений рядок підсумку, що вже
-     використовувала лише картка ОЧ ("Разом на місяць") — перейменовано з
-     .installment-total на .total-row, бо тепер його перевикористовують і
-     "Борги по картках" ("Разом боргів"), і сама ОЧ ("Разом ОЧ"). Модифікатор
-     .warning фарбує суму в той самий приглушений warning-тон, що й бейдж
-     "станом на" — за референсом (амбер-колір для "Разом боргів"). */
+  /* Спільний рядок підсумку .total-row для ОЧ і карток (Rev 2.11.4); .warning — приглушений колір суми. */
 
   /* Rev 2.11.4 — кнопки збереження на Обліку округлені за референс-скріном.
      Rev 2.11.5 — за проханням трохи менше округлення, ніж повний "pill"
@@ -624,12 +584,7 @@
   .field label, .field .fld-label-like{ display:block; font-size:var(--fs-caption2); font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:.5px; margin-bottom:var(--sp-2); }
   .field input, .field select{ width:100%; min-width:0; max-width:100%; height:46px; padding:var(--sp-3) var(--sp-3); border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); font-size:16px; background:var(--surface); color:var(--text); box-sizing:border-box; }
   .field input:focus, .field select:focus{ outline:none; border-color:var(--accent); box-shadow:var(--shadow-sm); }
-  /* Rev #30 (6D.11) — форма входу: label над полем → іконка+placeholder
-     усередині поля (референс). Той самий технічний прийом, що вже
-     .journal-search-input-wrap (пошук у Журналі) — не новий патерн,
-     власний scoped-клас (не чіпає спільний .field, який використовує
-     кожна форма в застосунку). flashField() працює напряму через
-     el.style.borderColor, не залежить від <label> — безпечно. */
+  /* Форма входу: іконка й placeholder усередині поля (6D.11), окремий scoped-клас, спільний .field не чіпаємо. */
   .field-icon-wrap{ position:relative; }
   .field-icon-wrap > svg{ position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--text-2); pointer-events:none; }
   .field-icon-wrap input{ padding-left:var(--sp-10); }
@@ -641,11 +596,7 @@
      категорію/прив'язку, а про сам факт "тут є незбережене з минулого разу"). */
   .field.draft-hint{ display:none; font-size:var(--fs-caption1); color:var(--text-2); margin-bottom:var(--sp-4); }
   .field.draft-hint.show{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); background:var(--surface-2); padding:var(--sp-2) var(--sp-3); border-radius:var(--radius-sm); }
-  /* Rev 2.3.5 — автопідказка назви витрати за історією введень. Власний
-     DOM-компонент замість нативного <datalist> — той на iOS Safari (основний
-     пристрій тестування, див. мобільні фікси нижче) в багатьох версіях
-     взагалі не показує спадний список, тому нативний варіант ненадійний саме
-     там, де це найбільше потрібно. */
+  /* Автопідказка назви (Rev 2.3.5) — власний компонент: нативний <datalist> на iOS Safari часто не показує список. */
   .name-suggest-list{ display:none; position:absolute; left:0; right:0; top:100%; margin-top:var(--sp-1); background:var(--surface); border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); box-shadow:var(--shadow-lg); z-index:12; max-height:230px; overflow-y:auto; }
   .name-suggest-list.show{ display:block; }
   /* Rev 2.32.3 (E2): у редагуванні запису список нижчий і прокручується всередині власного max-height, щоб не перекривати «Зберегти»/«Скасувати» */
@@ -690,32 +641,16 @@
   .installment-link-candidates button{ text-decoration:none; background:var(--surface); color:var(--text-2); border:1.5px solid var(--color-border-strong); border-radius:var(--r-pill); padding:var(--sp-1) var(--sp-3); font:inherit; font-size:var(--fs-caption1); font-weight:600; white-space:normal; text-align:left; cursor:pointer; }
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
   @media (hover:hover) and (pointer:fine){ .installment-link-candidates button:hover{ background:var(--surface-2); } }
-  /* Rev 2.1.6 — за порадою поради ззовні спростили форму: категорія/підкатегорія
-     за замовчуванням приховані (щоб форма не лякала кількістю полів). Якщо
-     автопідбір спрацював — видно лише короткий напис + посилання "Змінити"
-     (розкриває поля вручну). Якщо автопідбір НЕ спрацював — поля розкриваються
-     самі, бо вибирати категорію все одно доведеться. */
+  /* Поля категорії/підкатегорії приховані за замовчуванням (Rev 2.1.6): за автопідбору видно напис і «Змінити», без нього поля розкриваються самі. */
   .cat-fields-wrap{ display:none; }
-  /* Rev 2.1.11 — BugFix: text-align-last на нативному вигляді select
-     ненадійний на iOS Safari (браузер сам малює внутрішній лейаут поля й
-     ігнорує спробу центрувати текст). Надійний крос-браузерний спосіб —
-     прибрати нативний вигляд (appearance:none) і намалювати свою стрілочку:
-     тоді браузер більше не контролює внутрішню верстку поля, і text-align
-     вже реально працює скрізь. */
+  /* appearance:none і власна стрілочка: на нативному select iOS ігнорує вирівнювання тексту (Rev 2.1.11). */
   .cat-fields-wrap select{
     appearance:none; -webkit-appearance:none; -moz-appearance:none;
     text-align:center; text-align-last:center;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
     background-repeat:no-repeat; background-position:right 12px center; background-size:16px 16px;
     padding-right:var(--sp-8);
-    /* Rev 2.1.12 — BugFix: emoji-гліфи в назвах категорій рендеряться вищими
-       за звичайний текст. Раніше нативний вигляд select сам компенсував це
-       (браузер підбирав внутрішню верстку); після appearance:none ми взяли
-       верстку на себе, і за замовчуванням тісного padding не вистачало —
-       нижня частина emoji/тексту (напр. "р" в "Транспорт") обрізалась.
-       Даємо більше вертикального простору й точний line-height, що дорівнює
-       висоті контентної області — надійний спосіб центрувати один рядок
-       незалежно від фактичної висоти конкретного гліфа. */
+    /* Висота й line-height під emoji-гліфи: після appearance:none низ тексту обрізався (Rev 2.1.12). */
     height:50px; padding-top:var(--sp-2); padding-bottom:var(--sp-2); line-height:30px;
   }
   .cat-fields-wrap.open{ display:block; }
@@ -732,13 +667,7 @@
      кнопки підтвердження в модалках і скрізь по застосунку. */
   .submit-btn.expense{ background:var(--color-error); border-radius:var(--r-m); }
   .submit-btn.secondary{ background:var(--surface); color:var(--text); border:1.5px solid var(--line-strong); }
-  /* Rev 2.21.15 BugFix — "залипаючий :hover" на iOS Safari: після тапу по
-     "Додати витрату" кнопка лишалась у світлішому :hover-кольорі, поки
-     користувач не тапав деінде — задокументована примха WebKit: сенсорний
-     тап на touch-пристрої триґерить :hover-стан, а без реальної миші його
-     нічим "зняти" назад. @media (hover:hover) and (pointer:fine) — стандартний фікс: :hover
-     застосовується лише на пристроях зі СПРАВЖНІМ hover (миша/трекпад), на
-     тач-екранах кнопка одразу повертається до звичайного кольору. */
+  /* :hover «Додати витрату» лише для справжньої миші: на iOS після тапу кнопка лишалась світлішою (Rev 2.21.15). */
   /* Rev 2.21.16 — .submit-btn.danger:hover пропущено в Rev 2.21.15: та сама
      кнопка-родина (submit-btn), той самий залипаючий :hover на iOS Safari,
      тому доносимо її в спільний блок нижче. */
@@ -814,13 +743,7 @@
   .badge.role-reducible{ background:var(--color-success-bg); color:var(--color-success); }
   .badge.hidden{ display:none; }
 
-  /* Rev #21 + #23 — Unified Data Status: замінює текстовий бейдж "Станом на
-     ..." на малопомітну status dot у кутку картки + contextual popover за
-     кліком/тапом. Якщо дані актуальні — dot взагалі не показується (картка
-     виглядає так, ніби ніякого data-status немає). Touch target (34px)
-     значно більший за видиму крапку (7px), щоб не треба було влучати
-     точно в неї на мобільному — сам wrap лишається розміру точки, тому
-     layout картки не змінюється. */
+  /* Статус даних (Rev #21, #23): малопомітна крапка в кутку картки + підказка за дотиком; актуальні дані — без крапки. Зона дотику 34px, сама крапка 7px. */
   .data-status{ position:absolute; top:12px; right:12px; z-index:3; } /* Rev 2.31.5 (B2-lite): контейнер для .data-status (абсолютна крапка) на картці «Борги по картках» */
   .data-status.hidden{ display:none; }
   .data-status-dot{ width:34px; height:34px; margin:-13.5px; padding:0; border:none; background:none; cursor:pointer; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; border-radius:50%; }
@@ -895,28 +818,13 @@
   @media (hover:hover) and (pointer:fine){ .journal-reset-btn:hover{ background:var(--surface-2); } }
   .journal-empty-reset{ margin-top:var(--sp-3); }
   .journal-search-input-wrap{ position:relative; }
-  /* Rev 2.21.13 BugFix — справжня причина зсуву іконки "×": цей селектор
-     (задуманий лише для іконки-лупи, ПРЯМОГО нащадка .journal-search-input-wrap)
-     через звичайний "нащадок будь-якого рівня" (пробіл-комбінатор) ловив і
-     SVG кнопки "×" (вкладену на 2 рівні глибше, всередині
-     .journal-search-clear) — і саме ЦЕ absolute-позиціювання
-     (left:12px відносно position:absolute кнопки-предка, не flex-центрування
-     кнопки) зсувало іконку "×" на ~6.5px, а не пробіли/padding. Замінено на
-     ">" (лише прямий нащадок) — іконку "×" більше НЕ зачіпає, вона й далі
-     центрується власним flex-правилом .journal-search-clear. */
+  /* Лише прямий нащадок (>): інакше правило лупи ловило SVG кнопки «×» і зсувало її (Rev 2.21.13). */
   .journal-search-input-wrap > svg{ position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--color-muted); pointer-events:none; }
   .journal-search-input-wrap input{ width:100%; height:44px; padding:0 var(--sp-8) 0 var(--sp-8); border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); background:var(--surface); color:var(--text); font-size:14px; box-sizing:border-box; }
   .journal-search-input-wrap input[type="search"]{ -webkit-appearance:none; appearance:none; } /* Rev 2.32.222: type=search без рідного вигляду поля й хрестика (є власний ✕) */
   .journal-search-input-wrap input::-webkit-search-cancel-button, .journal-search-input-wrap input::-webkit-search-decoration{ -webkit-appearance:none; display:none; }
   .journal-search-input-wrap input:focus{ outline:none; border-color:var(--accent); box-shadow:var(--shadow-sm); }
-  /* Rev 2.21.13 BugFix — кнопка "×" вилазила за межі свого кола: базове
-     button{...} правило (вище в файлі) не скидає padding, тому браузерний
-     UA-default padding з'їдав частину border-box (22x22, з
-     *{box-sizing:border-box}), лишаючи замало місця для 11x11 SVG. Справжня
-     ж причина ЗСУВУ (не самого "вилазіння") іконки — сусіднє правило
-     .journal-search-input-wrap svg вище виправлено на ">" (прямий нащадок):
-     воно ловило і цю вкладену SVG, абсолютно позиціюючи її на left:12px
-     відносно кнопки, а не даючи flex-центруванню тут спрацювати. */
+  /* padding кнопки «×» скинуто (UA-default з'їдав місце під 11×11 SVG) (Rev 2.21.13). */
   .journal-search-clear{ position:absolute; right:7px; top:50%; transform:translateY(-50%); width:22px; height:22px; padding:0; border:none; background:var(--surface-2); border-radius:50%; color:var(--text-2); display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .journal-search-clear.hidden{ display:none; }
   .journal-search-filters-row{ display:flex; gap:var(--sp-2); margin-bottom:var(--sp-4); }
@@ -929,10 +837,7 @@
   .journal-search-summary{ font-size:var(--fs-caption1); font-weight:700; color:var(--text-2); text-transform:uppercase; letter-spacing:.5px; margin-bottom:var(--sp-4); }
   .journal-search-summary.hidden{ display:none; }
   .journal-month-nav.hidden{ display:none; }
-  /* Rev 2.1.15 — тап по картці витрати виділяє її (з'являється олівець для
-     редагування категорії); .expense-row тепер контейнер-картка (може містити
-     інлайн-панель редагування знизу), а сам горизонтальний рядок (назва+сума+
-     кнопки) переїхав у вкладений .exp-row-top, щоб не ламати існуючий вигляд. */
+  /* .expense-row — картка-контейнер (може містити панель редагування); горизонтальний рядок — у вкладеному .exp-row-top (Rev 2.1.15). */
   .expense-row{ background:var(--surface); border-radius:var(--r-s); padding:var(--sp-3) var(--sp-4); margin-bottom:0; box-shadow:var(--shadow-sm); border:1px solid var(--line); border-left:3px solid transparent; cursor:pointer; position:relative; touch-action:pan-y; transition:background var(--duration-fast) var(--easing-standard), transform var(--duration-fast) var(--easing-standard); }
   /* Rev 2.24.0 (M1) — тінь виділення (колишній transition box-shadow) тепер ::after з opacity: shadow-md малюється один раз, анімується лише прозорість. border-color у transition прибрано: він ніде не змінюється. */
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
@@ -1707,11 +1612,7 @@
   .test-card details summary{ cursor:pointer; font-weight:600; color:var(--text); margin-bottom:var(--sp-1); }
   .test-card details ol{ margin:var(--sp-1) 0 0 var(--sp-5); padding:0; }
   .test-card-actions{ display:flex; flex-direction:column; gap:var(--sp-2); }
-  /* Rev 2.16.0 — Діагностика даних (ROADMAP п.20): той самий рядковий
-     патерн, що .struct-item/.kw-row (заголовок перевірки + статус-бейдж),
-     плюс список конкретних проблемних записів під ним, коли вони є.
-     Rev 2.16.1 — звіт тепер живе в #app-modal (тимчасове повідомлення), і
-     кожен .diag-issue — клікабельна кнопка "перейти до запису", не div. */
+  /* Діагностика даних (Rev 2.16.0–2.16.1): рядок перевірки зі статусом і список проблем; кожен .diag-issue — кнопка переходу до запису. */
   .diag-check{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-3) 0; border-bottom:1px solid var(--line); font-size:var(--fs-footnote); }
   .diag-check:last-child{ border-bottom:none; }
   .diag-check-label{ font-weight:600; }
@@ -2040,16 +1941,7 @@
 
   .empty-hint{ font-size:var(--fs-footnote); color:var(--color-muted); text-align:center; padding:var(--sp-4) var(--sp-2); }
 
-  /* Rev 2.4.4 — раніше весь візуальний вигляд (скло/padding/flex) висів
-     безпосередньо на nav.tabbar (position:fixed). Тепер, коли додається ще й
-     ефект "легкого збільшення всієї панелі при дотику" — знадобився б
-     transform:scale() САМЕ на nav.tabbar, а це знову комбінація
-     position:fixed+transform, яку ми вже виправляли як баг WebKit (Rev 2.4.1,
-     див. коментар нижче). Тому весь візуальний шар переїхав у вкладений
-     .tabbar-glass div: nav.tabbar лишається чистим "якорем" позиціювання
-     (ніколи не отримує transform), а .tabbar-glass — звичайний
-     position:relative дочірній елемент, якому transform:scale() абсолютно
-     безпечний. */
+  /* Візуальний шар таббару — у вкладеному .tabbar-glass (Rev 2.4.4): nav.tabbar (position:fixed) не отримує transform (баг WebKit з fixed+transform), а scale на .tabbar-glass безпечний. */
   /* Rev 2.32.455 (TABBAR-TOKEN): резерв під панель вкладок — токен --tabbar-h у css/tokens.css (app.css змінних на :root не оголошує). */
   nav.tabbar{
     position:fixed; left:0; right:0; margin:0 auto;
@@ -2081,22 +1973,11 @@
   html.kb-pipe.kb-sheet .app-modal.open{ transition-duration:var(--kb-pipe-ms, 280ms); }
   .tabbar-glass{
     position:relative;
-    /* Rev 2.4.11 — touch-action:manipulation: прибирає стандартну обробку
-       подвійного тапу/масштабування на цьому елементі й сигналізує браузеру,
-       що дотики тут — цілеспрямована дія, а не частина довільного жесту.
-       ЕКСПЕРИМЕНТАЛЬНО щодо основної скарги (затримка початку дотику по
-       капсулі, поки на сторінці ще триває інерційний доскрол) — це рішення
-       WebKit на рівні системи (навмисна затримка доставки НОВИХ touch-подій
-       іншим елементам, поки триває "розгін" скролу), тому гарантії немає, але
-       це безпечна зміна, варта перевірки. */
+    /* touch-action:manipulation — без подвійного тапу й масштабування на панелі (Rev 2.4.11). */
     touch-action:manipulation;
     /* Розмиття 16px (менше = стабільніший кадр, Rev 2.4.22) і власний композитний шар (will-change, translateZ) проти мигтіння backdrop-filter у WebKit. */
     will-change:transform, backdrop-filter;
-    /* Rev 2.4.22 — пасивна непрозорість трохи піднята назад (.41 → .52) —
-       менше "сирого" контенту видно крізь скло під час швидкого скролу,
-       тому залишкові артефакти розмиття менш помітні. Це часткова поступка
-       від попередньої вимоги "-40% прозоріше" заради стабільності картинки;
-       якщо це замало прозоро — скажи, підберемо інше число. */
+    /* Непрозорість скла піднята (.41 → .52), щоб артефакти розмиття під час прокрутки були менш помітні (Rev 2.4.22). */
     background:var(--glass);
     -webkit-backdrop-filter:blur(24px) saturate(180%);
     backdrop-filter:blur(24px) saturate(180%);
@@ -2114,31 +1995,16 @@
      бульбашки, керує і цим. */
   nav.tabbar.pressed .tabbar-glass{ transform:scale(1.035) translateZ(0); background:var(--glass-press); transition:transform .22s cubic-bezier(.22,1,.36,1), background .22s cubic-bezier(.22,1,.36,1); }
   nav.tabbar button{ position:relative; z-index:1; background:none; border:none; color:var(--text-2); /* Rev 2.32.362 (DS-3b4): колір невибраних іконок і підписів — --text-2, як у макеті (світла #475467), було --color-muted */ cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; font-size:var(--fs-caption2); font-weight:600; padding:8px 4px; border-radius:var(--r-m); flex-basis:20%; flex-grow:0; flex-shrink:0; min-width:44px; min-height:44px; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  /* Rev 2.4.0 — "бульбашка" вибору: один плаваючий елемент замість статичного
-     background на кожній .active кнопці (як було раніше) — саме це дає ефект
-     плавного КОВЗАННЯ між вкладками замість миттєвого перемикання кольору.
-     Позиція/ширина рахуються в JS (updateTabBubble) через getBoundingClientRect,
-     а не в CSS-відсотках — так бульбашка завжди влучає точно під кнопку,
-     незалежно від фактичної ширини екрана. transition з "пружним" cubic-bezier
-     (легкий перескок за ціль і назад) — та сама "живість", що й у нативних
-     iOS-переходах, а не лінійний рух. */
+  /* «Бульбашка» вибору — один плаваючий елемент, що ковзає між вкладками (Rev 2.4.0); позицію й ширину рахує JS (updateTabBubble), перехід — пружний cubic-bezier. */
   .tabbar-bubble{
     position:absolute; top:6px; left:0; height:calc(100% - 12px);
-    /* Rev 2.4.2 — попередній --color-primary-bg (#EAFBF1) майже зливався з
-       напівпрозорим білим склом панелі — "мало помітно, де вибір" (скарга
-       користувача). Насиченіший фон + тонка рамка + власна легка тінь дають
-       чіткий контур бульбашки незалежно від того, що саме видно крізь
-       розмиття позаду панелі в конкретний момент. */
+    /* Насиченіший фон, рамка й тінь — бульбашку видно на будь-якому тлі під склом (Rev 2.4.2). */
     background:var(--accent-bg);
     border:1px solid var(--accent-line);
     box-shadow:0 2px 8px rgba(34,197,94,.22);
     border-radius:var(--r-m);
     z-index:0; opacity:0; pointer-events:none;
-    /* Rev 2.4.3 — позиція/масштаб через CSS custom properties, а не прямий
-       рядок transform у JS: дозволяє окремо (і одночасно) керувати
-       ПОЗИЦІЄЮ (оновлюється щокадру під час перетягування) і МАСШТАБОМ
-       (перемикається класом .pressed на нажатті) без взаємного конфлікту —
-       обидва пишуться в один спільний transform нижче. */
+    /* Позиція й масштаб — окремі змінні (--bubble-x, --bubble-scale) в одному transform: позиція оновлюється щокадру, масштаб — класом .pressed (Rev 2.4.3). */
     --bubble-x:0px; --bubble-scale:1;
     transform:translateX(var(--bubble-x)) scale(var(--bubble-scale));
     transform-origin:center;
@@ -2150,11 +2016,7 @@
     overflow:hidden;
   }
   .tabbar-bubble.no-anim{ transition:none; }
-  /* Rev 2.4.3 — стилізований "скляний" відблиск під час утримання дотику
-     (не буквальна хроматична аберація Apple Liquid Glass — це вимагає
-     апаратного рендеру заломлення, недосяжного звичайним CSS — а стилізоване
-     наближення: бульбашка трохи збільшується + м'яке світлове "мазання"
-     рухається по ній по колу, поки палець утримується). */
+  /* Стилізований «скляний» відблиск під час утримання (Rev 2.4.3): бульбашка трохи збільшується, світлове «мазання» рухається по колу. */
   /* Rev 2.24.0 (M1) — шиммер: замість анімації background-position (перемальовування щокадру) — псевдоелемент 240%×240% зі зсувом top:-70%,
      що рухається через transform:translateX (еквівалент background-size:240% + position 0%→100%: зсув = 1.4 ширини батька = 58.33% власної ширини).
      Батько має overflow:hidden (радіус клипує шиммер, як раніше inset:0 + border-radius:inherit). */
@@ -2229,12 +2091,7 @@
     cursor:pointer;
     opacity:0; pointer-events:none;
     transform:translateY(40px) scale(.94);
-    /* Rev 2.21.20 — за проханням: трохи стишена (менша дистанція/масштаб:
-       60px→40px, .9→.94) і трохи довша, м'якіша крива зникнення (замість
-       "механічного" material-easing) — щоб було видно, як бульбашка
-       liquid-glass справді плавно згасає, а не різко "виїжджає" за межі
-       екрана одночасно з тим, як гасне сама зелена підсвітка (.scrolling
-       нижче). */
+    /* Зникнення м'якше й коротше за дистанцією (60px → 40px, .9 → .94) (Rev 2.21.20). */
     transition:opacity .38s ease, transform .42s cubic-bezier(.22,1,.36,1), background var(--t-s) ease, border-color var(--t-s) ease, color var(--t-s) ease;
   }
   .scroll-top-btn.visible{
@@ -2242,15 +2099,7 @@
     transform:translateY(0) scale(1);
     transition:opacity .35s ease, transform .6s cubic-bezier(.34,1.56,.64,1), background .22s cubic-bezier(.22,1,.36,1), border-color .22s ease;
   }
-  /* Rev 2.21.15 — за проханням: натиск мав бути ПОМІТНО довшим, щоб було
-     видно, як зелена бульбашка справді виходить ЗА контури самої кнопки
-     (1.15 замало помітно, підняли до 1.35), а тоді плавно "стискається"
-     назад до форми кнопки. .pressed задає ВЛАСНИЙ transform-transition
-     (0.32s) — швидший за entrance/exit криві вище, тому натиск відчувається
-     чіткіше й окремо від появи/зникнення. Коли .pressed знімається
-     (відпускання пальця), transform далі керується .visible (0.6s, пружна
-     крива) — саме та "плавна" частина "стиснулась назад" з запиту, перш ніж
-     сама кнопка (окремо, за scrollTop) почне зникати. */
+  /* .pressed: бульбашка помітно виходить за контури кнопки (1.35) з власним швидшим transition (0.32s); після відпускання transform знову веде .visible (Rev 2.21.15). */
   .scroll-top-btn.pressed{
     transform:translateY(0) scale(1.35);
     background:var(--accent-bg);
@@ -2292,11 +2141,7 @@
      колір, що й справжня .active, щоб live-прев'ю виглядало як реальний
      вибір, а не окремий незрозумілий стан. */
   nav.tabbar button.active, nav.tabbar button.preview-active{ color:var(--accent-text); } /* Rev 2.32.361 (DS-3b4): колір вибраного (заливка й підпис) — --accent-text, як у макеті (було --color-primary-hover) */
-  /* Rev 2.4.3 — під час перетягування (.pressed) стара .active вкладка не
-     повинна лишатись підсвіченою одночасно з новою .preview-active під
-     пальцем — інакше видно два "вибори" одночасно. Поки триває жест,
-     пригашуємо стару до нейтрального кольору; сама бульбашка вже й так
-     переїхала до нової позиції. */
+  /* Під час жесту стара .active вкладка пригашується, щоб не було двох виборів одночасно (Rev 2.4.3). */
   nav.tabbar.tb-down button.active:not(.preview-active){ color:var(--text-2); }
   /* Rev 2.32.352 (DS-3a): залита іконка вибраної вкладки (SVG і правила з макета analytics-ds). Невибрані лишаються контурними. Без анімацій: рух (пружина, натиск) це DS-3b. Під час перетягування (.pressed) стара .active знову контурна, як і її колір. «Витрати» не змінено. */
   nav.tabbar svg .f, .side svg .f{ fill:currentColor; fill-opacity:0; }
@@ -2421,24 +2266,10 @@
   /* ---- Mobile (<768px): права колонка kpi-strip не потребує padding-right (вона й так
      має 24px padding від картки) - прибираємо, щоб "Обов'язкові платежі" влізло в один рядок ---- */
   @media (max-width:767px){
-    /* Rev 2.21.12 — на mobile (одна колонка) "ОСТАННІ ЗАПИСИ" йде одразу під
-       карткою "Нова витрата" — стандартного margin-top:26px (.section-label)
-       виявилось замало, підпис читався як "приклеєний" до картки над ним.
-       Rev 2.21.13 BugFix — 34px виявилось забагато В ІНШИЙ бік (підпис
-       "опустився" далеко від картки, тоді як знизу до "Сьогодні" лишався
-       стандартний 10px) — тепер однакові відступи зверху й знизу, підпис
-       читається по центру проміжку між карткою й першим записом. */
+    /* На mobile підпис «Останні записи» — з однаковими відступами до картки й до першого запису (Rev 2.21.12–13). */
     #vytraty-default-view .vytraty-recent-col .section-label{ margin-top:var(--sp-5); margin-bottom:var(--sp-5); }
   }
-  /* BugFix Rev 2.0.7: справжня причина того, що <input type="date" autocomplete="off"> вилазив
-     за межі картки — iOS Safari в певних версіях ІГНОРУЄ width:100% для цього
-     типу поля й рендерить його за внутрішнім мінімальним розміром незалежно
-     від контейнера (документована примха WebKit). Прийом "width:1px +
-     min-width:100%" змушує браузер рахувати ширину через min-width (який
-     WebKit таки поважає) — підтверджено, що вирішує проблему на реальному
-     пристрої, тому костиль з окремим рядком (Rev 2.0.6) більше не потрібен —
-     поле дати повернулось у спільний рядок із сумою (Rev 2.0.8).
-     overflow:hidden на обгортці лишається як остання лінія оборони. */
+  /* iOS ігнорує width:100% для input[type=date]: width:1px + min-width:100% змушує рахувати ширину через min-width; overflow:hidden на обгортці — запас (Rev 2.0.7). */
   input[type="date"]{ width:1px; min-width:100%; box-sizing:border-box; }
   .field-date{ overflow:hidden; }
   /* Rev 2.1.3 — стрілочки ±1 день біля поля дати. Дата винесена з "Сума"
@@ -2450,11 +2281,7 @@
   @media (hover:hover) and (pointer:fine){ .date-nav-btn:hover{ background:var(--color-hover-overlay); color:var(--text); } }
   .date-nav-btn:active{ background:var(--color-active-overlay); }
   .date-input-wrap{ flex:1 1 auto; min-width:0; overflow:hidden; }
-  /* Rev 2.1.7 — нативний input[type=date] не можна надійно змусити показувати
-     довільний формат ("14 серпня 2026") — це керується браузером/ОС, і спроби
-     це обійти оверлеєм ризикують зламати вже існуючий iOS-фікс вище. Замість
-     цього — окремий підпис під полем з повною українською датою, який просто
-     читається, а сам контрол лишається нативним і надійним. */
+  /* Повна українська дата — окремим підписом під нативним полем дати, формат якого не керується (Rev 2.1.7). */
   .date-caption{ margin-top:var(--sp-2); font-size:var(--fs-footnote); font-weight:600; color:var(--text-2); text-align:center; }
   /* BugFix Rev 2.0.2: на вузькому екрані назва банку обрізалась ("Приват Б...")
      — 130px-поле суми + дві іконки з тими самими зазорами, що на desktop,
@@ -2471,14 +2298,7 @@
     /* Rev 2.32.153 (DESK-FORM-TOP): колонка «Нова витрата» не розтягується на висоту правої колонки (align-self:start) і картка не центрується в ній (було margin:auto): коли справа розгорнуто редагування витрати чи список довгий, форма лишається біля верхнього краю, а не з'їжджає вниз. Заголовок «Нова витрата» як і раніше зверху на одному рівні з «Останні записи». Лише ≥768px; мобільна розкладка (одна колонка) не змінена. Ризик: при короткому списку під формою порожнє місце (до Rev 2.21.14 було так само). */
     #vytraty-default-view .vytraty-form-col{ display:flex; flex-direction:column; align-self:start; }
     #vytraty-default-view .vytraty-form-col .entry-card{ margin-top:0; margin-bottom:0; }
-    /* Rev 2.21.14 пробувало "спарувати" "Нова витрата" зі стилем
-       .section-label (11px, uppercase, "ОСТАННІ ЗАПИСИ") — за проханням
-       (Rev 2.21.15) повернено ОДИН спільний стиль для mobile ТА desktop:
-       базове правило .vytraty-form-title (17px/800, вище у файлі) тепер
-       діє на ВСІХ ширинах без перевизначень тут — той самий вигляд
-       заголовка, що на mobile, а не окремий "спарований" варіант лише для
-       ≥768px. Позиція (зверху колонки) лишається — просто без вирівнювання
-       з .section-label по шрифту/регістру. */
+    /* Заголовок «Нова витрата» має один стиль на всіх ширинах, без перевизначень тут (Rev 2.21.15). */
     #vytraty-default-view .vytraty-recent-col{ min-width:0; }
     /* Rev 2.21.13 (кнопка "Показати весь журнал" третім grid-child, під
        обома колонками) відкочено в Rev 2.21.14 за проханням користувача —
@@ -2492,13 +2312,7 @@
     #vytraty-default-view .vytraty-recent-col .jdh-net{ font-size:var(--fs-caption1); }
     #vytraty-default-view .vytraty-recent-col .expense-row{ padding:var(--sp-2) var(--sp-3); margin-bottom:var(--sp-2); }
     #vytraty-default-view .vytraty-recent-col .expense-row .exp-name{ font-size:var(--fs-footnote); }
-    /* .vytraty-form-spacious — Rev 2.21.12: символічне збільшення (не для
-       підгонки під висоту списку — це тепер робить align-items:center вище)
-       — трохи просторіші відступи між полями/кнопкою, щоб форма не
-       виглядала надто стиснутою поруч із центрованим положенням. Rev
-       2.21.13 — .entry-title винесено ЗА межі .entry-card (нижче), тому цей
-       конкретний рядок прибрано звідси — відступ заголовка тепер керується
-       .vytraty-form-title margin-bottom (теж нижче). */
+    /* .vytraty-form-spacious — трохи просторіші відступи полів (Rev 2.21.12); відступ заголовка — у .vytraty-form-title. */
     #vytraty-default-view .entry-card.vytraty-form-spacious .field{ margin-bottom:var(--sp-6); }
     #vytraty-default-view .entry-card.vytraty-form-spacious .submit-btn{ margin-top:var(--sp-3); padding-top:var(--sp-4); padding-bottom:var(--sp-4); }
   }
@@ -2591,32 +2405,16 @@
     #view-vytraty .entry-card{ max-width:420px; padding:var(--sp-5) var(--sp-5); }
     #view-vytraty .vytraty-form-col{ max-width:420px; }
     #view-vytraty .entry-title{ font-size:var(--fs-footnote); margin-bottom:var(--sp-3); }
-    /* Rev 2.21.15 — .vytraty-form-title має лишатись ОДНАКОВОГО вигляду
-       на mobile й desktop (17px/800, базове правило) — рядок ВИЩЕ
-       (#view-vytraty .entry-title) з тією самою специфічністю (обидва
-       #view-vytraty + один клас) інакше перекрив би font-size/margin-bottom
-       на ≥1280px через порядок у файлі (та сама колізія класів, що вже
-       задокументована при базовому правилі .vytraty-form-title). */
+    /* Перевизначення, щоб .vytraty-form-title на ≥1280px мав той самий вигляд: правило вище з тією ж специфічністю перекрило б його (Rev 2.21.15). */
     #view-vytraty .vytraty-form-title{ font-size:var(--fs-body); margin-bottom:var(--sp-3); }
     #view-vytraty .field{ margin-bottom:var(--sp-3); }
     #view-vytraty .field label, #view-vytraty .field .fld-label-like{ font-size:var(--fs-caption2); margin-bottom:var(--sp-1); }
     #view-vytraty .field input, #view-vytraty .field select{ height:38px; padding:var(--sp-2) var(--sp-3); font-size:13.5px; }
-    /* Rev 2.21.11 — #journal-date-input не всередині .field (див. коментар
-       біля основного правила вище), тому потребує окремого дзеркального
-       перевизначення тут, інакше на ≥1280px лишався б 46px заввишки, поки
-       #f-date/стрілки-.date-nav-btn (останні — вже й так спільні для обох,
-       бо просто #view-vytraty .date-nav-btn) зменшуються до 38px. */
+    /* #journal-date-input поза .field, тому висоту 38px на ≥1280px задаємо окремо (Rev 2.21.11). */
     #view-vytraty #journal-date-input{ height:38px; padding:var(--sp-2) var(--sp-3); font-size:13.5px; }
     #view-vytraty .cat-fields-wrap select{ height:42px; padding-top:var(--sp-2); padding-bottom:var(--sp-2); line-height:26px; }
 
-    /* Rev 2.21.13 пробувало 44px — відкочено. Rev 2.21.14, за проханням:
-       стрілки вдвічі ШИРШІ за початковий (до Rev 2.21.13) стан 38px → 76px.
-       Висота НЕ чіпалась (лишається 38px, як і рядок/поле поруч) — саме
-       "ширша", не "більша" загалом; .date-nav-row/.date-input-wrap й далі
-       flex:1 1 auto (не чіпали вище), тому поле дати автоматично звужується
-       рівно на стільки, на скільки стрілки "забрали" собі ширини — довжина
-       всього ряду (стрілки+поле) лишається тією самою, що й решта 3 полів
-       картки. */
+    /* Стрілки дати 76px завширшки (висота 38px), поле дати звужується саме, довжина ряду незмінна (Rev 2.21.14). */
     #view-vytraty .date-nav-btn{ width:76px; height:38px; }
     #view-vytraty .date-caption{ font-size:var(--fs-caption2); margin-top:var(--sp-1); }
     #view-vytraty .field.auto-hint{ font-size:var(--fs-caption2); margin-top:var(--sp-1); }
@@ -2719,12 +2517,7 @@
      100%" саме тому, що найважливіший момент для мітки — це й є момент із
      відкритою клавіатурою. */
   #debug-record-indicator{ position:fixed; top:calc(max(12px, env(safe-area-inset-top)) + var(--vv-offset-top, 0px)); right:12px; z-index:97; display:flex; align-items:center; gap:var(--sp-2); background:var(--surface); border:1px solid var(--line-strong); border-radius:var(--r-pill); padding:var(--sp-2) var(--sp-3); box-shadow:var(--shadow-md); font-size:var(--fs-caption1); font-family:'JetBrains Mono',monospace; }
-  /* Rev 2.22.91 (6D.164) BugFix — живий тест: у цьому файлі НЕМАЄ глобального
-     .hidden{display:none} — кожен компонент визначає свій .hidden-варіант
-     окремо (.view.hidden, .status-banner.hidden тощо, той самий принцип по
-     всьому файлу) — bare "hidden" без власного правила нічого не ховає.
-     Індикатор показувався одразу при завантаженні сторінки, хоча запис ще
-     не починався. */
+  /* Глобального .hidden у файлі немає, кожен компонент має свій — тож для індикатора запису окреме правило (6D.164). */
   #debug-record-indicator.hidden{ display:none; }
   #debug-record-form.hidden, #debug-record-stop-actions.hidden{ display:none; }
   #debug-record-indicator button{ border:none; background:var(--surface-2); color:var(--text); border-radius:var(--r-pill); padding:var(--sp-1) var(--sp-3); font-size:var(--fs-caption1); font-family:inherit; cursor:pointer; }
