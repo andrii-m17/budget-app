@@ -83,3 +83,17 @@ test('самописець: тип tab-anim і ключі трасування �
   const ki = SRC.indexOf('const REC_ALLOWED_KEYS = ['); const keys = SRC.slice(ki, SRC.indexOf('];', ki));
   ['via', 'started', 'ran', 'finished', 'why', 'cutAfterMs', 'cutBy', 'lagMs', 'anims', 'from', 'to', 'frames', 'maxGapMs', 'ms'].forEach(function(k){ assert.ok(keys.indexOf("'" + k + "'") !== -1, k); });
 });
+// Rev 2.32.580 (TABBAR-BUBBLE-HIDE): бульбашка не видна позаду «+» при виході з «Витрат»
+const cb = buildSandbox({}, ['tabBubblePlan']);
+test('tabBubblePlan: на «Витрати» — лише згасання на місці; з прихованого стану — миттєво на місце й проява', function(){
+  assert.deepEqual(JSON.parse(JSON.stringify(cb.tabBubblePlan({ toVytraty: true, hidden: false }))), { move: false, instant: false, opacity: '0' });
+  assert.deepEqual(JSON.parse(JSON.stringify(cb.tabBubblePlan({ toVytraty: false, hidden: true }))), { move: true, instant: true, opacity: '1' });
+  assert.deepEqual(JSON.parse(JSON.stringify(cb.tabBubblePlan({ toVytraty: false, hidden: false }))), { move: true, instant: false, opacity: '1' });
+});
+test('бульбашка: touchstart тапу не показує її на старому місці; snapBubbleTo і updateTabBubble — через placeTabBubble', function(){
+  const fs = require('node:fs'), path = require('node:path');
+  const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), SH = fs.readFileSync(path.join(__dirname, '..', 'js', 'shell.js'), 'utf8');
+  assert.ok(/if\(hasMoved\) bubble\.style\.opacity = /.test(HTML), 'opacity у setPreview лише під час перетягування');
+  assert.ok(/function snapBubbleTo\(btn\)\{\s*placeTabBubble\(bubble, btn, false\);/.test(HTML));
+  assert.ok(/placeTabBubble\(bubble, bar\.querySelector\('button\.active:not\(\.tab-vytraty\)'\), skipAnimation\);/.test(SH));
+});
