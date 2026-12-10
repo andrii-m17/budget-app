@@ -15697,3 +15697,9 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Що: `editingInstallmentRef` ({ acc, cloudId, clientId, name }) у `openInstallmentEditor`; `iddCurrentIdx()` перераховує позицію через `ochLinkFindIdx` (2.32.564) у `payInstallmentQuick`, `saveInstallmentDrawerCore`, `deleteInstallmentFromDrawer`, рендері шапки й `ochStartChanged`. Відкриту ОЧ видалено → `iddGoneClose()`: тост «ОЧ «…» видалено · Зміни не збережено, інші ОЧ не змінено», шторка закривається.
 - Тести: `e2e/och-sheet-id.spec.js` (4; усі падали на 2.32.564); охоронні `fix-ui-1b-cancel`, `och-close` оновлено під новий виклик.
 - Перевірити на iPhone: див. STATUS.
+
+## 32.637. Rev 2.32.567 — PAY-MARK-ID: «Позначити сплаченим» у «Платежах» — за id запису й картки, не за назвою (C)
+- Факти: ретест власника 2.32.564 (Chromium і WebKit) — шторку платежу картки (400 ₴) відкрито; на іншому пристрої картку перейменовано й додано нову зі старою назвою (777 ₴) → «Позначити сплаченим» позначило нову (`markCardMinPaid` шукав `debts` за назвою), на початковій 400 ₴ лишились невнесеними.
+- Що: пункти карток у `upcomingPayments` несуть `accountId` (cloudId картки) і `recId` (id запису місяця); `payCardDebtIdx(list, cards, item)`: за `recId`, далі за `accountId` через `findAccountMonthDebt`; назва лише для пункту без жодного id. Запис чи картку з id не знайдено — «Запис місяця не знайдено», нічого не позначається.
+- Тести: `tests/payments-screen.test.js` +1 (сценарій власника й межі), оновлено очікування `undatedList`; `e2e/pay-mark.spec.js` (сценарій власника падав: рядок екрана `payRowModel` не передавав id у шторку — тепер передає).
+- Перевірити на iPhone: див. STATUS.
