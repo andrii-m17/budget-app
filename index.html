@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.554">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.554"><link rel="stylesheet" href="./css/app.css?v=2.32.554"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.558">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.558"><link rel="stylesheet" href="./css/app.css?v=2.32.558"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.554</div>
+  <div class="version-footer">Money Tree · Rev 2.32.558</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.554"></script>
-<script src="./js/util-date.js?v=2.32.554"></script>
-<script src="./js/util-safe.js?v=2.32.554"></script>
-<script src="./js/util-misc.js?v=2.32.554"></script>
-<script src="./js/diag.js?v=2.32.554"></script>
-<script src="./js/shell.js?v=2.32.554"></script>
-<script src="./js/structure.js?v=2.32.554"></script>
-<script src="./js/analytics.js?v=2.32.554"></script>
-<script src="./js/payments.js?v=2.32.554"></script>
-<script src="./js/income.js?v=2.32.554"></script>
-<script src="./js/sheets.js?v=2.32.554"></script>
+<script src="./js/util-format.js?v=2.32.558"></script>
+<script src="./js/util-date.js?v=2.32.558"></script>
+<script src="./js/util-safe.js?v=2.32.558"></script>
+<script src="./js/util-misc.js?v=2.32.558"></script>
+<script src="./js/diag.js?v=2.32.558"></script>
+<script src="./js/shell.js?v=2.32.558"></script>
+<script src="./js/structure.js?v=2.32.558"></script>
+<script src="./js/analytics.js?v=2.32.558"></script>
+<script src="./js/payments.js?v=2.32.558"></script>
+<script src="./js/income.js?v=2.32.558"></script>
+<script src="./js/sheets.js?v=2.32.558"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5921,7 +5921,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.554';
+const APP_VERSION = '2.32.558';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10267,7 +10267,7 @@ function actionGateEnter(key, now){
 function actionGateLeave(key, hold, now){
   actionGateState[key] = { running: false, doneAt: hold === false ? 0 : (now == null ? Date.now() : now) };
 }
-// Rev 2.32.554 (SAVE-TYPING, клас C): поки зберігається попередня витрата (повільний запис на пристрій або очікування хмари SAVE-KEEP до 15 с), користувач уже вводить наступну, а resetExpenseForm() після збереження стирала нове введення. Тепер після збереження очищаються лише поля, яких після натискання «Зберегти» не торкались. «Торкались» = була подія input/change (лічильник EXPENSE_FORM_EDITS: та сама назва, введена знову, не стирається) або значення відрізняється від надісланого (вибір підказки назви змінює значення без input). Групи: «назва», «сума» (порівняння без пробілів: форматування на blur не є введенням), «категорія» = ручний вибір категорії/підкатегорії (рев'ю Р2: окремо від назви).
+// Rev 2.32.558 (SAVE-TYPING, клас C): поки зберігається попередня витрата (повільний запис на пристрій або очікування хмари SAVE-KEEP до 15 с), користувач уже вводить наступну, а resetExpenseForm() після збереження стирала нове введення. Тепер після збереження очищаються лише поля, яких після натискання «Зберегти» не торкались. «Торкались» = була подія input/change (лічильник EXPENSE_FORM_EDITS: та сама назва, введена знову, не стирається) або значення відрізняється від надісланого (вибір підказки назви змінює значення без input). Групи: «назва», «сума» (порівняння без пробілів: форматування на blur не є введенням), «категорія» = ручний вибір категорії/підкатегорії (рев'ю Р2: окремо від назви).
 // Ризики: прив'язка ОЧ скидається й тоді, коли користувач уже встиг підтвердити її для нової витрати під час збереження (рев'ю Р4): лишається підказка, мовчазної прив'язки немає. Якщо збереження зрештою не вдалося (SAVE-KEEP 'none'), а користувач уже ввів нову витрату, у формі лишається нова (тост «не збережено» є). Альтернатива «блокувати форму на час збереження» відкинута: на шляху SAVE-KEEP це до 15 с без введення.
 const EXPENSE_FORM_EDITS = {};
 function expenseFormMark(){
@@ -10298,7 +10298,7 @@ async function addExpenseCore(){
   const category = document.getElementById('f-category').value;
   const subcategory = document.getElementById('f-subcategory').value;
   if(!name || !amount || amount<=0){ flashField(!name ? 'expfielda7' : 'f-amount'); debugAddResult('rejected', !name ? 'name-empty' : 'amount-invalid'); return false; }
-  const formSent = expenseFormMark(); // Rev 2.32.554 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
+  const formSent = expenseFormMark(); // Rev 2.32.558 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
   const isManual = !auto || auto.cat !== category;
   // Rev 2.11.2 — стабільний UUID (generateUUID(), не Date.now()+random) і
@@ -10329,7 +10329,7 @@ async function addExpenseCore(){
   }
   ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = '';
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
-  const kept = expenseFormKept(formSent); // Rev 2.32.554 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
+  const kept = expenseFormKept(formSent); // Rev 2.32.558 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
   if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
   populateMonths(); renderAll();
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
@@ -10899,7 +10899,7 @@ function resetExpenseForm(){
   if(draftHint) draftHint.classList.remove('show');
   hideNameSuggestions();
 }
-// Rev 2.32.554 (SAVE-TYPING): часткове очищення після збереження — поля, які користувач уже змінив для наступної витрати, лишаються (і в чернетці). Категорія/підкатегорія попередньої витрати (зокрема вибрана вручну) не переходить на нову, якщо їх не вибирали знову (рев'ю Р1); прив'язка ОЧ попередньої витрати скидається завжди, підказка перераховується за назвою. Решту (автокатегорія, підказка, розкриття блоку категорій, ОЧ, чернетка) перераховує onNameInput — той самий шлях, що й введення назви.
+// Rev 2.32.558 (SAVE-TYPING): часткове очищення після збереження — поля, які користувач уже змінив для наступної витрати, лишаються (і в чернетці). Категорія/підкатегорія попередньої витрати (зокрема вибрана вручну) не переходить на нову, якщо їх не вибирали знову (рев'ю Р1); прив'язка ОЧ попередньої витрати скидається завжди, підказка перераховується за назвою. Решту (автокатегорія, підказка, розкриття блоку категорій, ОЧ, чернетка) перераховує onNameInput — той самий шлях, що й введення назви.
 function resetExpenseFormKeepingNew(kept){
   if(!kept.amount) document.getElementById('f-amount').value = '';
   pendingInstallmentMatchIndices = []; confirmedInstallmentLinkIdx = -1; payLinkMonth = null;
@@ -10961,7 +10961,7 @@ window.addEventListener('focus', function(){ checkDayRollover('focus'); });
 setTimeout(scheduleMidnightCheck, 0);
 // ручна зміна дати в полі (пікер/клавіатура) — подія input від користувача (програмні зміни .value її не породжують)
 document.addEventListener('input', function(e){ if(e.target && e.target.id === 'f-date') rolloverState.dateManual = true; }, true);
-// Rev 2.32.554 (SAVE-TYPING): лічильник введення в полях форми «Витрати» (expenseFormKept)
+// Rev 2.32.558 (SAVE-TYPING): лічильник введення в полях форми «Витрати» (expenseFormKept)
 document.addEventListener('input', function(e){ const id = e.target && e.target.id; if(id === 'expfielda7' || id === 'f-amount') EXPENSE_FORM_EDITS[id] = (EXPENSE_FORM_EDITS[id] || 0) + 1; }, true);
 document.addEventListener('change', function(e){ const id = e.target && e.target.id; if(id === 'f-category' || id === 'f-subcategory') EXPENSE_FORM_EDITS[id] = (EXPENSE_FORM_EDITS[id] || 0) + 1; }, true);
 // Rev 2.1.7 — підпис під полем дати з повною українською датою ("14 серпня
@@ -11068,13 +11068,7 @@ function updateInstallmentSummary(){
 function populateInstallmentTable(){
   const el = document.getElementById('installment-table');
   if(!el || !selectedMonth) return;
-  // Rev 2.3.8 — рахуємо лише ВИДИМІ для цього місяця записи (не приховані
-  // через isHiddenForMonth) для порожнього стану; сам масив installmentAccounts
-  // і далі містить усі записи (включно з прихованими для майбутніх місяців),
-  // бо видалення більше не стирає їх фізично (див. BugFix у removeInstallmentAccount).
-  // Rev 2.11.9 (Баг #5) — тепер isInstallmentVisibleForMonth() враховує ще й
-  // acc.firstMonth: щойно створена ОЧ більше не показується як порожній
-  // рядок "на заповнення" в місяцях ДО того, як вона взагалі виникла.
+  // Порожній стан — за записами, видимими в цьому місяці (isInstallmentVisibleForMonth: hiddenFrom і firstMonth); масив і далі містить усі ОЧ, бо приховування їх не стирає (Rev 2.3.8, 2.11.9).
   const visible = installmentAccounts
     .map(function(acc, i){ return { acc, i }; })
     .filter(function(x){ return isInstallmentVisibleForMonth(x.acc, selectedMonth); });
@@ -11199,10 +11193,7 @@ function updateInstallmentTotal(){
 // Rev 2.32.463 (LIST-1): «Загальний залишок ОЧ» тепер рахує updateInstallmentSummary (одна модель рядка); функція лишається для наявних викликів
 function updateInstallmentBalanceTotal(){ /* див. updateInstallmentSummary */ }
 let editingInstallmentIdx = -1;
-// Rev 2.16.6 — тап по компактній ОЧ відкриває шторку з полями, заповненими
-// збереженим фактом або "очікуваним" значенням (той самий carry-forward, що
-// раніше в інлайн-полях) — і з тією самою живою перевіркою розбіжності
-// (checkInstallmentDivergence нижче), яку користувач попросив зберегти.
+// Дотик до ОЧ відкриває шторку з полями, заповненими фактом або очікуваним значенням, і з живою перевіркою розбіжності (Rev 2.16.6).
 // Rev 2.32.171 (OCH-MODEL): допоміжні функції форми ОЧ. ochPayManual — користувач сам змінив «Платіж/міс» (інакше він підставляється як сума ÷ місяці й у модель не записується, payment = null).
 const FIELD_HINT_MS = 6000;
 function clearFieldHint(el){
@@ -11883,14 +11874,7 @@ function removeInstallmentAccount(i, onDone){
       // показували назад).
       hideEntityFromMonth(hideKey(name,'installment'), fromMonth, hideKeyLegacy(name,'installment'), name);
       reportSaveResult(await saveHiddenFrom()); // (Rev 2.32.69: той самий механізм використовує applyHideInstallmentFrom)
-      // Rev 2.3.8 BugFix — раніше тут ще й installmentAccounts.splice(i,1)
-      // видаляв конфігурацію ОЧ ПОВНІСТЮ з масиву, тому запис зникав з
-      // Обліку для УСІХ місяців (включно з тими, що ДО обраного "Приховати
-      // з"), хоча hiddenFrom мав ховати лише починаючи з нього. Масив більше
-      // не чіпаємо — приховування працює виключно через isHiddenForMonth()
-      // у populateInstallmentTable() (той самий принцип, що вже коректно
-      // діяв в Аналітиці, яка бере дані напряму з debts[], а не з цього
-      // масиву, тому там цього бага не було).
+      // Масив installmentAccounts не чіпаємо: приховування лише через hiddenFrom/isHiddenForMonth(), інакше ОЧ зникала з усіх місяців, а не з обраного (Rev 2.3.8).
       renderAll();
       if(onDone) onDone(); // Rev 2.32.87 (FIX-UI-1b)
     }
@@ -11902,12 +11886,7 @@ function removeInstallmentAccount(i, onDone){
    доходів): повторне збереження оновлює існуючий запис за цей місяць, а не
    додає новий поверх. Список банків окремо зберігається в LS_KEY_BANKS і
    можна редагувати (додати/перейменувати/видалити), не втрачаючи історію. */
-// Rev 2.16.5 — компактний список карток (схвалений "Варіант A" з демо-
-// прев'ю): іконка/назва/борг/мін.платіж/стрілка, тап відкриває шторку
-// #card-debt-drawer з повним редагуванням (openCardDebtEditor нижче). Немає
-// більше інлайн-полів/dirty-стану в самому списку — рендер завжди вільний
-// (renderAll() більше не ризикує затерти щось "напівзаповнене", бо
-// редагування живе ізольовано в шторці, а не в цьому списку).
+// Компактний список карток (Rev 2.16.5): дотик відкриває шторку #card-debt-drawer; редагування живе в шторці, тож renderAll() нічого не затре.
 // Rev 2.32.139 (EMPTY-1): порожній стан списку (іконка в колі, заголовок, пояснення, кнопка на всю ширину). Тексти — константи; перемикає клас .is-empty на панелі (ховає підсумкову картку, підпис розділу й нижню кнопку).
 const EMPTY_STATE_ICONS = {
   card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M6 15h4"/></svg>',
@@ -11945,12 +11924,7 @@ function populateBankDebtTable(){
     const acc = x.acc, i = x.i, name = acc.name;
     // Rev #30 (6D.44) — activeDebts(): tombstoned факт цього місяця показує 0, не своє старе значення.
     const existing = findAccountMonthDebt(activeDebts(), acc, selectedMonth, 'card'); // Rev 2.32.237 (CARD-BY-ID)
-    // Rev 2.1.0 — Debt Data Integrity: якщо за цей місяць ще немає факту,
-    // показуємо останній відомий баланс як орієнтир (не 0) — сама шторка
-    // при відкритті так само підставить це значення в поле для підтвердження.
-    // Rev 2.17.0 BugFix — картки БІЛЬШЕ не переносять борг/мін.платіж з
-    // минулого місяця (0, якщо за цей місяць ще немає факту) — на відміну від
-    // ОЧ, це не оцінне значення, а щомісячний факт з виписки.
+    // Картки не переносять борг і мін. платіж з минулого місяця (Rev 2.17.0): без факту за місяць — 0, бо це щомісячний факт з виписки, а не оцінка.
     const balance = existing ? existing.balance : 0;
     const minPayment = (existing && existing.minPayment != null) ? existing.minPayment : 0;
     const paid = !!(existing && existing.minPaymentDone);
@@ -12039,10 +12013,7 @@ function updateBankDebtTotal(){
 // в решті коду рахується з дати 'YYYY-MM-DD' через .slice(0,7) — для d.month
 // (вже 'YYYY-MM') просто повертаємо як є, окрема функція для ясності.
 let editingBankIdx = -1;
-// Rev 2.16.5 — тап по компактній картці відкриває шторку з усіма полями
-// одразу заповненими (карт-форвард з минулого місяця так само, як раніше в
-// інлайн-полях, лише без "dashed = ще не підтверджено": сам факт тапу
-// "Зберегти" в шторці — і є підтвердження, окремий dirty-стан не потрібен).
+// Дотик до картки відкриває шторку з заповненими полями; «Зберегти» в шторці і є підтвердженням (Rev 2.16.5).
 // Rev 2.32.458 (FORM-1): чисті функції стану шторки картки (юніт-тести tests/form-1.test.js). Ліміт необов'язковий (рішення чату): без ліміту картка — «Кредитна картка» і без смуги.
 function cardSheetSub(entered, limit, day){
   const d = Number(day) > 0 ? ' · платіж до ' + Number(day) + ' числа' : '';
@@ -12465,16 +12436,7 @@ function removeBankAccount(i, onDone){
 }
 // Залишок кожного рахунку "станом на" обраний місяць = останній відомий
 // запис із місяцем <= обраного (те саме правило, що в аркуші "Історія" Excel)
-// BugFix (термінове розслідування, вересень 2026) — ключ мапи дедуплікації
-// був лише `d.name`, БЕЗ `d.kind`: якщо картка й ОЧ мають однакову назву
-// (легітимний стан, не форсуємо перейменування), записи різних kind з тим
-// самим/пізнішим місяцем тихо перезаписували один одного в byName —
-// installment-запис зникав із dashboard-агрегації (populateInstallmentTable()
-// в "Обліку" НЕ постраждала, вона й так фільтрує за name+kind разом).
-// Ключ тепер `kind:name` (той самий hideKey()-патерн, що вже в коді) —
-// суто внутрішня зміна: Object.values(byName) нижче однаково відкидає
-// ключі, жоден виклик цієї функції їх не читає. Фінансові формули
-// (totalCard/totalInstallment/totalMonthlyInstallment) не змінені.
+// Ключ дедуплікації — kind:name, а не лише назва: картка й ОЧ з однаковою назвою інакше перезаписували одна одну в агрегації дашборду (вересень 2026). Формули підсумків не змінювались.
 function debtTotalsForMonth(month){
   const byKindName = {};
   // Rev #30 (6D.44) — activeDebts() вставлено ПЕРЕД hideKey-дедуп циклом
@@ -12555,18 +12517,7 @@ function debtUiStatus(asOfInfo, month, kind){
   if(kindHasActualForMonth(kind, month)) return { status:'incomplete', asOfMonth: asOfInfo.asOfMonth };
   return { status:'last-known', asOfMonth: asOfInfo.asOfMonth };
 }
-// Rev #30 (6D.91) — за проханням користувача: конкретний список карток без
-// ФАКТИЧНОГО запису (kind:'card') саме за "month" — той самий natural-key
-// принцип, що вже debtAsOfInfo()/kindHasActualForMonth() вище (жодної нової
-// логіки статусу, лише читання bankAccounts проти вже наявних activeDebts()).
-// Крок 0 підтвердив: і "Борг" (kpi-debt-asof), і "Скорочення боргу"
-// (debt-donut-asof) рахують ЛИШЕ kind:'card' (один debtAsOfInfo(month,'card')
-// на обидві картки, докоментар над renderDataStatusDot() нижче) — тому
-// список тут теж лише bankAccounts, без installmentAccounts (ОЧ).
-// isHiddenForMonth() — той самий фільтр, що вже debtTotalsForMonth()/
-// debtAsOfInfo() застосовують до ІСНУЮЧИХ записів: прихована з цього місяця
-// картка не повинна з'являтись як "не внесено", і не з'являється — перевірено
-// живо (Крок 0 п.1).
+// Картки без фактичного запису за місяць (6D.91) — для списку в підказці «станом на». Лише bankAccounts: і «Борг», і «Скорочення боргу» рахують тільки kind 'card'. Приховані з цього місяця (isHiddenForMonth) не показуються.
 function missingCardDebtsForMonth(month){
   return bankAccounts
     .map(function(acc, i){ return { name: acc.name, i: i }; })
@@ -12593,14 +12544,7 @@ function renderDataStatusDot(elId, uiStatus, month){
   const textEl = wrap.querySelector('.dsp-text');
   const hintEl = wrap.querySelector('.dsp-hint');
   const actionEl = wrap.querySelector('.dsp-action');
-  // Rev #30 (6D.91) — за проханням користувача: попап тепер дієвий, не лише
-  // інформативний. 'incomplete' — конкретний список карток без запису за
-  // "month" (максимум 5, далі "ще N"), кожна назва — tappable-посилання, що
-  // відкриває вже наявну шторку редагування (openMissingCardDebtFromPopover()
-  // нижче); 'last-known' — джерело значення + кнопка переходу в
-  // Облік→Борги (goToCardDebtsTab() нижче, той самий місяць — selectedMonth
-  // спільний для дашборду й Обліку, перемикати місяць НЕ треба, Крок 0
-  // підтвердив).
+  // Дієва підказка (6D.91): 'incomplete' — до 5 карток без запису за місяць (далі «ще N»), кожна відкриває шторку редагування; 'last-known' — джерело значення й перехід у «Облік → Борги» того самого місяця.
   if(uiStatus.status==='incomplete'){
     btn.setAttribute('aria-label', 'Стан даних: неповні дані за цей місяць');
     titleEl.textContent = 'Інформація неповна';
@@ -12872,33 +12816,7 @@ function updateExcelAvailabilityUI(failed){
   if(importTile) importTile.disabled = false;
   if(notice) notice.classList.toggle('hidden', failed !== true);
 }
-// Rev #30 (6D, push-retry) — перевикористано ТОЙ САМИЙ 'online'-детектор,
-// що вже updateOnlineStatusUI() вище (Rev 2.11.1; Rev 2.32.453: tryLoadExcelLibrary прибрано) —
-// не новий незалежний слухач мережі. pushCategoriesPilot() має власний
-// guard clause (не залогінений/немає family_id → одразу return) — тому
-// виклик тут БЕЗУМОВНИЙ, "тихий пропуск" спрацьовує сам, без додаткової
-// перевірки cloudSession в цьому обробнику. Ризик "подвійного push" з
-// Частиною 1 (pullCategoriesCore() нижче теж може викликати
-// pushCategoriesPilot() для того самого запису) — НЕ шкідливий: upsert за
-// cloudId ідемпотентний (повторний UPDATE тим самим значенням — зайвий
-// мережевий виклик, не псує дані), явно перевірено живою перевіркою.
-// ВІДОМЕ ОБМЕЖЕННЯ (задокументовано і в ROADMAP): подія 'online' у PWA на
-// iOS Safari має історію ненадійності (той самий клас WebKit-специфіки,
-// що вже не раз спливав у цьому проєкті, напр. status-bar bug) — це
-// ДОДАТКОВИЙ шлях відновлення, не єдиний (pull при вході/вручну лишається
-// основним), тому відсутність спрацювання на iOS не є критичною, лише
-// звужує вікно "застряглих" офлайн-змін менше, ніж очікувалось.
-// Rev #30 (6D, bank_accounts повний цикл) — розширено на другий домен, той
-// самий listener (крок 0 підтвердив: попередній виклик БУВ захардкоджений
-// лише на pushCategoriesPilot(), не generic-цикл по доменах — явно додано
-// другий виклик тут, не написано новий listener).
-// Rev #30 (6D.37) — expenses/incomes/debts НЕ мають аналога "push весь
-// масив" (push тут одиничний, за конкретним записом, немає retry-черги
-// непротовлених редагувань — свідомо прийнятий компроміс ще з 6D.5).
-// Замість цього тут на reconnect викликається PULL (не push) — той самий
-// ефект з іншого боку: pull підхопить усе, що Cloud накопичив, поки
-// пристрій був офлайн, а вбудований push-retry всередині pull (keptLocal)
-// сам донесе локально-новіші записи назад.
+// Подія online (6D, push-retry): повторний push структури (pushCategoriesPilot, картки; без входу — тихий пропуск, повторний upsert за id ідемпотентний) і pull витрат, доходів і боргів, який сам донесе локально новіші записи. online на iOS ненадійна, тож це додатковий шлях відновлення, не єдиний.
 // Rev 2.32.21 (O, A1-6) — автосинхронізація записів, створених/змінених/видалених без мережі. Раніше addExpense() пушив один раз і мовчав при невдачі, а `online`-обробник лише тягнув (pull): офлайн-витрата лишалась лише на пристрої до ручного «Синхронізувати все». Тепер при поверненні мережі (`online`), при вході/старті сесії і при поверненні з фону стале (syncedUpdatedAt !== updatedAt) надсилається автоматично. Безпека: (1) спершу pull домену — записи, де Cloud новіший, оновлюються локально й більше не stale, тож застарілий локальний варіант не перезапише новіший чужий; (2) push — пакетний upsert за `id` (ідемпотентний, дублів немає); (3) single-flight (autoSyncRunning); (4) при помилці — повтор із наростаючою паузою (AUTOSYNC_RETRY_MS), далі чекаємо наступної події. Записи з ОЧ без cloudId пропускаються без помилки (лишаються stale до синхронізації ОЧ). Альтернатива — окрема черга операцій: складніша й дублювала б syncedUpdatedAt, який уже є джерелом істини.
 const AUTOSYNC_RETRY_MS = [15000, 60000, 300000];
 function isStaleRecord(r){ return r.syncedUpdatedAt !== r.updatedAt; }
@@ -12955,15 +12873,7 @@ function sheetOrPlaceholder(data, emptyMessage){
   if(!data.length) return XLSX.utils.aoa_to_sheet([[emptyMessage]]);
   return XLSX.utils.json_to_sheet(data);
 }
-// Rev 2.1.29 — BugFix: дата в експорті писалась у внутрішньому форматі
-// застосунку "YYYY-MM-DD" (наприклад "2026-07-30").
-// Rev 2.1.30 — за проханням формат змінено на "30 липня" (день + місяць у
-// родовому відмінку, без року) — саме такий формат очікує основний Excel-
-// файл користувача; той самий monthGenitive(), що вже використовується для
-// підписів дати в застосунку (форма "Нова витрата", заголовки днів журналу).
-// Rev 2.1.31 — за фінальним рішенням: просто "30.07.2026" (текст), без
-// експериментів з форматуванням клітинок Excel — найпростіший і найнадійніший
-// варіант, сумісний з основним файлом користувача.
+// Дата в експорті — текст «ДД.ММ.РРРР» (Rev 2.1.31), сумісний з основним файлом власника.
 // Rev 2.32.544 (MT-02): «Місяць» рахувався через new Date('YYYY-MM-DD') (північ UTC) + getMonth() (локальний час),
 // тож у поясах західніше за UTC (America/Los_Angeles) витрата 01.12 потрапляла в «листопад». Тепер рік і місяць беруться
 // прямо з рядка дати (як у monthKey і колонці «Дата»), без перерахунку часу; невалідна або порожня дата дає порожній місяць
@@ -12993,6 +12903,16 @@ function isMoneyTreeExcelExport(sheetNames){
   const names = Array.isArray(sheetNames) ? sheetNames : [];
   return EXCEL_EXPORT_SHEETS.every(function(n){ return names.indexOf(n) !== -1; }) && names.indexOf('Історія') === -1 && names.indexOf('Фінанси') === -1;
 }
+// Rev 2.32.557 (XLS-BROKEN): зрозумілі повідомлення замість технічного тексту бібліотеки («Помилка при читанні файлу: Unsupported ZIP file»)
+// і замість «Готово. Імпортовано: 0 …» для файлу, де немає жодного аркуша бюджету (текст чи порожній файл бібліотека читає як «Sheet1»).
+// В обох випадках дані не змінюються; технічна причина нечитабельного файлу йде в самописець (recErr 'import-read').
+const EXCEL_IMPORT_UNREADABLE = 'Не вдалося відкрити файл: можливо, він пошкоджений або це не таблиця Excel. Відкрийте його в Excel, збережіть ще раз у форматі .xlsx і спробуйте знову. Дані в застосунку не змінено.';
+const EXCEL_IMPORT_NO_SHEETS = 'У файлі немає аркушів бюджету («Витрати», «Історія» чи «Фінанси»), тож нічого не імпортовано. Перевірте, що обрано потрібний файл.';
+// Чиста: '' — у книзі є хоч один аркуш бюджету; інакше текст для користувача
+function excelImportProblemText(sheetNames){
+  const names = Array.isArray(sheetNames) ? sheetNames : [];
+  return ['Витрати', 'Історія', 'Фінанси'].some(function(n){ return names.indexOf(n) !== -1; }) ? '' : EXCEL_IMPORT_NO_SHEETS;
+}
 function importSheetsNote(sheetNames, missingSheets){
   const missing = Array.isArray(missingSheets) ? missingSheets : [];
   if(isMoneyTreeExcelExport(sheetNames)){
@@ -13016,13 +12936,7 @@ async function exportToExcel(){
     if(statusEl) statusEl.textContent = 'Excel-функції зараз недоступні — бібліотеку не вдалося отримати (немає в кеші й немає інтернету).';
     return;
   }
-  // Rev #30 (6D.44) — Самокорекція: grep у 6D.42-6D.44 шукав лише `.find(`/
-  // `.filter(` тощо, пропустивши `.slice()` — Excel-експорт досі читав сирі
-  // масиви для всіх трьох доменів. Видалений (tombstoned) запис не мав би
-  // потрапляти у файл, який користувач забирає з собою — activeExpenses()/
-  // activeIncomes()/activeDebts() замість .slice() на сирому масиві (той
-  // самий .sort()-безпечний clone-ефект, .slice() тут був не для копіювання
-  // per se, а щоб не мутувати оригінал сортуванням — filter() і так повертає новий масив).
+  // У файл ідуть лише живі записи: activeExpenses()/activeIncomes()/activeDebts() замість сирих масивів (6D.44).
   const expData = activeExpenses().sort((a,b)=>a.date.localeCompare(b.date)).map(excelExpenseExportRow);
   const incData = activeIncomes().sort((a,b)=>a.date.localeCompare(b.date)).map(e=>({
     'Дата': isoToUaDateText(e.date), 'Джерело': incomeSourceDisplay(e.source), 'Сума': e.amount
@@ -13045,26 +12959,10 @@ async function exportToExcel(){
 }
 
 /* ============ Імпорт з Excel ============ */
-// BugFix 1.5.2-01: SheetJS (cellDates:true) конструює Date-об'єкт так, що його
-// ЛОКАЛЬНІ компоненти (getFullYear/getMonth/getDate) відповідають календарній даті
-// з Excel (тобто "01.05.2026" стає локальною північчю 1 травня). val.toISOString()
-// натомість завжди повертає час у UTC — а локальна північ у часовому поясі з
-// позитивним зсувом (Київ/Рівне, +2/+3) відповідає ще ПОПЕРЕДНЬОМУ дню в UTC.
-// Тому виклик .toISOString().slice(0,10) систематично зсував будь-яку дату на
-// один день назад (01.05 → "2026-04-30" → показувалось як квітень).
-// Єдине коректне джерело року/місяця/дня для такого Date-об'єкта — саме локальні
-// getter'и, а не UTC-представлення.
+// Дата з SheetJS (cellDates:true): рік/місяць/день — з локальних getter'ів, а не toISOString() (UTC зсував дату на день назад у Києві) (BugFix 1.5.2-01).
 function excelDateToISO(val){
   if(val instanceof Date && !isNaN(val)){
-    // BugFix 1.5.2-02: SheetJS-функція numdate() (основа для cellDates:true) рахує
-    // Date як 1899-12-30-базу + N діб. Ця база іноді на кілька секунд не дотягує
-    // до точної локальної півночі — через дробову різницю часового зсуву між
-    // поточною датою й 1899 роком у tz-даних (задокументований прецедент SheetJS,
-    // напр. Корея -52с; для Києва спостерігалось ~-4с). Пряме читання
-    // getFullYear/getMonth/getDate такого об'єкта (виправлення 1.5.2-01) все ще
-    // могло "зіскочити" на попередню добу саме в ці кілька секунд.
-    // Фікс: округлюємо мітку часу до найближчої календарної доби (у локальному
-    // часовому поясі) ПЕРЕД читанням року/місяця/дня, замість читати їх напряму.
+    // База numdate() SheetJS іноді на кілька секунд не дотягує до локальної півночі (≈−4 с для Києва), тож мітку часу спершу округлюємо до найближчої доби (BugFix 1.5.2-02).
     const oneDay = 86400000;
     const localTs = val.getTime() - val.getTimezoneOffset()*60000;
     const rounded = new Date(Math.round(localTs / oneDay) * oneDay);
@@ -13093,15 +12991,7 @@ function excelDateToISO(val){
   }
   return null;
 }
-// Rev #26.4 — Stage 5, п.26.4 (Відокремити Financial Logic, останній пункт
-// зі списку): чиста трансформація "рядок Excel (аркуш 'Витрати') →
-// внутрішній об'єкт витрати", винесена з циклу парсингу handleImportFile()
-// нижче. Приймає вже прочитаний рядок (як його віддає
-// XLSX.utils.sheet_to_json з defval:null) — НЕ звертається ні до document,
-// ні до XLSX-об'єкта напряму. Повертає null, якщо рядок невалідний (нема
-// назви/суми, або дата не розпізналась excelDateToISO) — виклик сам
-// вирішує, як порахувати "пропущено". Мапінг колонок за точним ім'ям і
-// нормалізація значень — ті самі, що були інлайн, формула не змінена.
+// Чиста трансформація «рядок аркуша «Витрати» → об'єкт витрати» (Rev #26.4), без document і XLSX. Повертає null для невалідного рядка (нема назви, суми чи дати).
 function mapExcelExpenseRow(r){
   const name = r['Витрата'];
   const amount = r['Сума'];
@@ -13132,12 +13022,7 @@ function mapExcelIncomeRow(row, monthKeyVal){
   }
   return out;
 }
-// Rev #26.4 — те саме, для колонок банківських карток аркуша "Історія"
-// (debtCols — фіксований список {idx, name, kind}, будується в
-// handleImportFile()). Повертає масив кандидатів {name, kind, month,
-// balance, idx} — idx історично використовувався caller'ом для побудови
-// id-рядка (imp-debt-i-idx-...), з Rev #30 (6D.7) той id — generateUUID(),
-// idx у самому збереженому запису боргу й далі не з'являється.
+// Те саме для колонок карток аркуша «Історія» (Rev #26.4): debtCols = [{idx, name, kind}] → кандидати {name, kind, month, balance, idx}; id запису боргу — generateUUID() (6D.7).
 // Rev 2.32.136: стовпці банків аркуша «Історія» (P:V). Назви нейтральні (раніше з емодзі й іменами членів родини): такі самі картки з'являються після імпорту, якщо їх ще немає (importEnsureAccounts).
 // Ризик: повторний імпорт СТАРОГО файлу створить картки «Приват Банк 2»/«Моно Банк 2» замість раніше імпортованих під іншими назвами (дублікат за назвою не збігається).
 const EXCEL_DEBT_COLUMNS = [
@@ -13171,15 +13056,7 @@ function mapExcelDebtColumnsRow(row, monthKeyVal, debtCols){
   }
   return out;
 }
-// Rev #26.4 — те саме, для лівої таблиці "Оплати Частинами" аркуша
-// "Фінанси" (детальний знімок ОЧ). Лише сама трансформація значень рядка
-// (Залишок/Сума кредиту/Платіж у місяць, з фолбеком на creditSum, якщо
-// Залишок порожній — Rev 2.1.36) — рішення "зупинити цикл" (порожня колонка
-// "Банк"/рядок "Загалом") і другий прохід (унікальні label з дедуп
-// лічильником по ВСЬОМУ масиву записів, не одному рядку) лишаються в
-// handleImportFile(), бо це не "рядок → об'єкт", а керування циклом і
-// пакетна обробка. Повертає null, якщо в рядку немає ні залишку, ні суми
-// кредиту (нема що імпортувати).
+// Те саме для таблиці «Оплати Частинами» аркуша «Фінанси» (Rev #26.4): залишок, сума кредиту, платіж; порожній залишок — сума кредиту (Rev 2.1.36). Керування циклом і унікальні назви — у handleImportFile(). null, якщо нема ні залишку, ні суми.
 function mapExcelInstallmentDetailRow(row){
   const monthlyPay = Math.round(parseFloat(row[5]));   // "Сума в місяць"
   const creditSum = Math.round(parseFloat(row[6]));    // "Сума кредиту"
@@ -13231,7 +13108,11 @@ async function handleImportFile(event){
   const reader = new FileReader();
   reader.onload = async (e) => {
     try{
-      const wb = XLSX.read(e.target.result, {type:'array', cellDates:true});
+      let wb;
+      try{ wb = XLSX.read(e.target.result, {type:'array', cellDates:true}); } // Rev 2.32.557 (XLS-BROKEN): нечитабельний файл — зрозумілий текст замість повідомлення бібліотеки
+      catch(readErr){ statusEl.textContent = EXCEL_IMPORT_UNREADABLE; recErr('import-read', readErr); console.error(readErr); return; }
+      const problem = excelImportProblemText(wb && wb.SheetNames);
+      if(problem){ statusEl.textContent = problem; return; } // Rev 2.32.557: жодного аркуша бюджету — нічого не зберігаємо й не пишемо «Готово»
       let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0;
       const importedDebtRefs = [], importedInstRefs = []; // Rev 2.32.246 (IMPORT-ASK): записи, додані цим імпортом, — щоб за відмови прибрати борги нових карток/ОЧ
       let finDebugLines = []; // Rev 2.1.37 — діагностика по кожному рядку аркуша "Фінанси"
@@ -13242,15 +13123,7 @@ async function handleImportFile(event){
       let skippedDuplicateExpenses = 0;
       if(wsExp){
         const rows = XLSX.utils.sheet_to_json(wsExp, {defval:null});
-        // Rev 2.9.0 — дедублікація: природного унікального ключа у витрати
-        // немає (це просто список транзакцій), тому дедублікуємо за
-        // "відбитком" дата+назва+сума. Спершу парсимо ВСІ валідні рядки з
-        // файлу окремо (без запису в expenses), рахуємо скільки разів кожен
-        // відбиток зустрічається у файлі — і порівнюємо з тим, скільки таких
-        // самих відбитків УЖЕ є серед поточних витрат. Довантажуємо лише
-        // різницю (Math.max(0, файл−наявні)). Це навмисно дозволяє законні
-        // повтори (дві кави по 65₴ в один день не "з'їдять" одна одну), але
-        // повторний імпорт того самого файлу після цього додасть 0 записів.
+        // Дедублікація за відбитком дата+назва+сума (Rev 2.9.0): додаємо лише різницю між кількістю у файлі й серед наявних витрат, тож законні повтори (дві кави за день) лишаються, а повторний імпорт того самого файлу додає 0.
         function expenseFingerprint(iso, name, amount){
           return iso + '|' + String(name).trim().toLowerCase() + '|' + Math.round(amount);
         }
@@ -13317,13 +13190,7 @@ async function handleImportFile(event){
             // правку, зроблену після попереднього імпорту).
             const alreadyExists = incomes.some(inc => sameIncomeSource(inc.source, c.source) && monthKey(inc.date)===monthKeyVal);
             if(alreadyExists){ skippedDuplicateIncomes++; continue; }
-            // Rev #30 (6D.8) — той самий момент для обох полів, що вже
-            // addExpense()/saveIncomeDrawer(): createdAt/updatedAt були
-            // відсутні тут узагалі (6D крок 6 pre-check), через що чесний
-            // LWW для Excel-імпортованих записів був неможливий. Дублікат
-            // (alreadyExists вище) НІКОЛИ не потрапляє в цю гілку — існуючий
-            // запис і його updatedAt тут не чіпаються, лише НОВІ записи
-            // отримують timestamp моменту імпорту.
+            // createdAt/updatedAt — момент імпорту, лише для нових записів; дублікати сюди не потрапляють (6D.8).
             const importNowIso = new Date().toISOString();
             incomes.push({
               // Rev #30 (6D.7) — generateUUID() одразу при імпорті, не
@@ -13381,23 +13248,7 @@ async function handleImportFile(event){
       }
 
       // --- ОЧ, детально (аркуш "Фінанси", ліва таблиця "Оплати Частинами") ---
-      // Rev 2.0.4: замість одного сумарного числа з "Історії" — по кожній позиції
-      // окремо: банк, сума кредиту (для унікальної назви, банки повторюються),
-      // залишок і сума платежу в місяць. Місяць знімку береться з комірки
-      // "Сьогодні:" (той самий рядок, колонка з датою), а не з "Історії".
-      // Rev 2.1.35 — BugFix: раніше сума кредиту дописувалась у назву ЗАВЖДИ,
-      // навіть коли базова назва (банк/продавець) і так була унікальною. Якщо
-      // у двох різних покупок випадково збігалась і назва, і "розрахована"
-      // сума (або в обох не було "Суми кредиту" — тоді фолбек на залишок, який
-      // теж міг збігтись) — другий запис МОВЧКИ переписував installmentAccounts-
-      // конфіг першого (той самий label!), і одна ОЧ фактично зникала з
-      // таблиці, хоча сам debts-запис технічно лишався в даних, просто ставав
-      // недосяжним через колізію назва+місяць. Тепер: двопрохідний алгоритм —
-      // спершу рахуємо, скільки разів трапляється кожна базова назва, і суму
-      // дописуємо ЛИШЕ якщо вона справді дублюється; унікальні назви (як
-      // "Dyson") лишаються без дописаної суми. Плюс лічильник-підстраховка:
-      // якщо навіть після цього label все одно збігся вдруге — дописуємо
-      // "(2)", щоб гарантовано не втратити жодного запису.
+      // Окремо кожна ОЧ (Rev 2.0.4): банк, сума кредиту, залишок, платіж; місяць знімку — з комірки «Сьогодні:». Сума кредиту дописується до назви лише за дубля базової назви, а за повторного збігу — «(2)», щоб жодна ОЧ не загубилась (Rev 2.1.35).
       if(wsFin){
         const finRows = XLSX.utils.sheet_to_json(wsFin, {header:1, defval:null});
         let finMonth = selectedMonth || monthKey(localDateISO());
@@ -13408,15 +13259,7 @@ async function handleImportFile(event){
             break;
           }
         }
-        // Rev 2.1.38 — BugFix: раніше цикл починався з ЖОРСТКО зашитого i=3
-        // (припущення "рівно 3 службові рядки над таблицею: порожній, заголовок
-        // 'Оплати Частинами', рядок колонок"). Діагностика Rev 2.1.37 показала,
-        // що це припущення хибне для реального файлу — перший оброблений рядок
-        // фактично містив дані ДРУГОГО запису таблиці, тобто справжній перший
-        // рядок (2000 / 28 119) губився ще до старту циклу. Тепер замість
-        // здогадки про конкретний номер шукаємо рядок заголовків (де в колонці
-        // B буквально написано "Банк") і починаємо обробку одразу після
-        // нього — незалежно від того, скільки службових рядків над таблицею.
+        // Початок таблиці — рядок, де в колонці B написано «Банк», а не жорсткий i=3: у реальному файлі перший запис губився (Rev 2.1.38).
         let finDataStart = -1;
         for(let i=0; i<finRows.length; i++){
           const cellB = finRows[i] && finRows[i][1];
@@ -13430,13 +13273,7 @@ async function handleImportFile(event){
           if(!bank){ finDebugLines.push(`рядок ${i+1}: порожня колонка "Банк" — зупинка циклу`); break; }
           if(String(bank).trim()==='Загалом'){ finDebugLines.push(`рядок ${i+1}: "Загалом" — зупинка циклу (підсумковий рядок)`); break; }
           const rawDump = `[C=${JSON.stringify(row[2])}, D=${JSON.stringify(row[3])}, E=${JSON.stringify(row[4])}, F=${JSON.stringify(row[5])}, G=${JSON.stringify(row[6])}, H=${JSON.stringify(row[7])}, I=${JSON.stringify(row[8])}]`;
-          // Rev 2.1.36 — BugFix: якщо "Залишок" порожній (напр. ОЧ щойно
-          // почалась і клітинку ще не заповнили вручну), рядок раніше
-          // пропускався ПОВНІСТЮ — весь запис зникав з імпорту без сліду.
-          // Тепер: якщо залишку нема, але є сума кредиту — вважаємо, що
-          // залишок дорівнює повній сумі кредиту (розумне припущення для
-          // щойно початої розстрочки). Пропускаємо рядок лише якщо ОБИДВА
-          // числа відсутні — тоді дійсно нема що імпортувати.
+          // Порожній «Залишок» за наявної суми кредиту = сума кредиту (щойно почата ОЧ); рядок пропускається, лише коли немає обох (Rev 2.1.36).
           const mapped = mapExcelInstallmentDetailRow(row);
           if(!mapped){
             finDebugLines.push(`✗ рядок ${i+1} "${String(bank).trim()}" ПРОПУЩЕНО — немає ні залишку, ні суми кредиту. ${rawDump}`);
@@ -13500,12 +13337,7 @@ async function handleImportFile(event){
       reportSaveResult(await saveExpenses());
       reportSaveResult(await saveIncomes());
       reportSaveResult(await saveDebts());
-      // Rev 2.0.3: якщо імпорт приніс борг/ОЧ з назвою, якої ще нема в
-      // керованих списках (bankAccounts/installmentAccounts), додаємо її туди
-      // автоматично — інакше імпортований запис існує в даних, але не показаний
-      // у таблиці (немає рядка форми для нього). Для ОЧ без "Фінанси" (старіший
-      // фолбек-шлях через "Історія") initialAmount лишається невідомою (null) —
-      // її можна буде дописати вручну через ✎.
+      // Відсутні в керованих списках картки й ОЧ з імпорту додаються автоматично, інакше запис є в даних, але не показаний (Rev 2.0.3). ОЧ без «Фінансів» — initialAmount = null.
       const ensured = importEnsureAccounts(debts, bankAccounts, installmentAccounts, new Date().toISOString()); // Rev 2.32.136
       // Rev 2.11.9 (Баг #5) — щойно авто-створені вище записи (initialAmount:
       // null) ще не мають firstMonth; довизначаємо його одразу тут-таки за
@@ -13544,6 +13376,7 @@ async function handleImportFile(event){
       console.error(err);
     }finally{
       inputEl.disabled = false;
+      inputEl.value = ''; // Rev 2.32.557 (XLS-BROKEN, рев'ю): той самий файл можна обрати ще раз (після «збережіть ще раз і спробуйте знову» change інакше не спрацює)
     }
   };
   reader.onerror = () => { statusEl.textContent = 'Не вдалося прочитати файл.'; inputEl.disabled = false; };
@@ -13551,15 +13384,7 @@ async function handleImportFile(event){
 }
 
 /* ============ Місяці ============ */
-// Rev 2.1.5 — BugFix: майже всюди в коді "сьогодні" рахувалось через
-// `new Date().toISOString().slice(0,10)`. toISOString() завжди повертає
-// UTC-дату — в часовому поясі з позитивним зсувом (Київ, +2/+3) це виглядає
-// правильно вдень, але пізно ввечері (прибл. після 21:00 за Києвом) UTC-доба
-// вже перескакує на завтра, і застосунок міг мовчки підставити "завтрашню"
-// дату як "сьогодні" (дефолт у формі витрати, визначення поточного місяця
-// тощо). Той самий клас багу, що вже виправлявся в excelDateToISO і
-// shiftDate() — рішення те саме: рахувати рік/місяць/день з ЛОКАЛЬНИХ
-// getFullYear/getMonth/getDate поточного моменту, а не через toISOString().
+// «Сьогодні» — з локальних getFullYear/getMonth/getDate, а не toISOString(): після ≈21:00 за Києвом UTC уже «завтра» (Rev 2.1.5).
 // Rev 2.32.349 (STRUCT-3): область «shell» — 101 функцій, 38 const, 10 let — перенесено дослівно в js/shell.js (підключено перед основним скриптом); тут лишились лише оператори верхнього рівня цієї області.
 document.addEventListener('input', function(e){
   const el = e.target;
@@ -16034,7 +15859,8 @@ function renderJournalView(opts){
     const icon = searchActive
       ? `<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>`
       : `<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/>`;
-    container.innerHTML = `<div class="empty-state"><div class="glyph"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div><div class="es-title">${title}</div><div class="es-sub">${sub}</div>${searchActive ? '<button type="button" class="submit-btn secondary journal-empty-reset" onclick="resetJournalFilters()">Скинути фільтри</button>' : ''}</div>`;
+    // Rev 2.32.555 (SEARCH-CLEAR): порожній стан теж через setJournalListHtml (без keepIfSame), щоб кеш _listHtml відповідав DOM. Раніше innerHTML писався напряму, кеш лишався від попереднього списку, і після «×» (чи стертого поля) той самий список вважався «без змін» — Журнал лишався порожнім до повторного відкриття. Ризик: немає, порожній стан і далі малюється щоразу.
+    setJournalListHtml(container, `<div class="empty-state"><div class="glyph"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon}</svg></div><div class="es-title">${title}</div><div class="es-sub">${sub}</div>${searchActive ? '<button type="button" class="submit-btn secondary journal-empty-reset" onclick="resetJournalFilters()">Скинути фільтри</button>' : ''}</div>`, false);
     updateJournalResetButton(); // Rev 2.23.33 (6D.202)
     return;
   }
@@ -20421,6 +20247,9 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
+  { rev: '2.32.557', text: 'Якщо файл Excel пошкоджений або це не таблиця бюджету, застосунок пояснює це звичайними словами й нічого не змінює.' },
+  { rev: '2.32.556', text: 'Якщо закрити шторку клавішею Escape, фокус повертається на кнопку, якою її відкрили.' },
+  { rev: '2.32.555', text: 'Після пошуку, що нічого не знайшов, кнопка «×» знову показує всі записи Журналу.' },
   { rev: '2.32.553', text: 'Якщо витрату чи інший запис не вдалося зберегти ні на телефоні, ні в хмарі, форма більше не очищається: дані лишаються, і можна натиснути «Зберегти» ще раз.' },
   { rev: '2.32.530', text: 'Для перевірок зʼявилась окрема тестова версія з тестовою сімʼєю; робочих даних вона не бачить.' },
   { rev: '2.32.527', text: 'Якщо відкрито форму й натиснути на сповіщення, форма тепер закривається і відкривається потрібний екран.' },
@@ -20428,9 +20257,6 @@ const WHATS_NEW = [
   { rev: '2.32.468', text: 'Сервіс і Налаштування розділено: у Сервісі лише дані й файли, у Налаштуваннях — усе про сам застосунок, зокрема «Що нового» і версія.' },
   { rev: '2.32.467', text: 'Блоки в шторках картки й ОЧ розгортаються плавно, навіть коли відкрита клавіатура.' },
   { rev: '2.32.466', text: 'У шторці ОЧ дата завжди виглядає як «15 гру 2026», суми пишуться з пробілами, а «Оплатити» — зелена кнопка.' },
-  { rev: '2.32.465', text: 'Шторка з клавіатурою стала вищою й завжди лишає трохи місця зверху.' },
-  { rev: '2.32.464', text: 'Блоки «Картка», «Договір» і «Умови» розгортаються без смикання.' },
-  { rev: '2.32.463', text: 'У «Боргах» і «ОЧ» зʼявились підсумки зверху, а кожен рядок показує свій стан без відкриття шторки.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
 const KB_V2_KEY = 'budget-kb-motion-v2';
@@ -20519,7 +20345,7 @@ function closeSettings(){
   restoreFocus();
   if(wasOpen) unlockBackgroundScroll();
 }
-document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ if(closeTopSheet()) return; /* Rev 2.32.371 (DS-4a): Esc закриває лише верхню шторку чи діалог (раніше всі разом, а п'ять шторок — жодну); решта — як було */ closeNotificationsDrawer(); closeTrashDetail(); closeTrashScreen(); closeTestingDrawer(); closeSettings(); closeProfileMenu(); closeProfileLoginDrawer(); closeStructForm(); closeAppModal(); closeCardDebtEditor(); closeInstallmentEditor(); closeIncomeEditor(); closeJournal(); closeAllDataStatusPopovers(); } });
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ withKeyboardFocusReturn(function(){ if(closeTopSheet()) return; /* Rev 2.32.371 (DS-4a): Esc закриває лише верхню шторку чи діалог (раніше всі разом, а п'ять шторок — жодну); решта — як було */ closeNotificationsDrawer(); closeTrashDetail(); closeTrashScreen(); closeTestingDrawer(); closeSettings(); closeProfileMenu(); closeProfileLoginDrawer(); closeStructForm(); closeAppModal(); closeCardDebtEditor(); closeInstallmentEditor(); closeIncomeEditor(); closeJournal(); closeAllDataStatusPopovers(); }); } }); // Rev 2.32.556 (ESC-FOCUS): закриття за Escape повертає фокус на кнопку, що відкрила шторку
 
 // Rev 2.32.370 (DS-4a0): жест шторок (initDrawerSwipeToDismiss) перенесено дослівно в js/sheets.js (підключено перед основним скриптом).
 
