@@ -793,7 +793,7 @@ function payApplyPrefill(item, i){
   document.getElementById('f-date').value = date; rolloverState.dateManual = date !== localDateISO(); updateDateCaption();
   const ochCat = CATEGORIES.find(function(c){ return c.active && c.name === '🏦 Оплати Частинами'; });
   if(ochCat){ setCategorySelect(ochCat.name, true); }
-  confirmedInstallmentLinkIdx = i;
+  rememberInstallmentLink(i); // Rev 2.32.564 (PAY-LINK-ID): прив'язка за самою ОЧ, не за позицією
   pendingInstallmentMatchIndices = [];
   payLinkMonth = item.month || String(item.date || date).slice(0, 7); // Rev 2.32.449 (OCH-LINK-TOKEN): місяць платежу береться з «Платежів»
   renderInstallmentLinkHint();

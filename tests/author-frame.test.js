@@ -12,13 +12,13 @@ function addSandbox(extra){
   const saved = [];
   const ctx = buildSandbox(Object.assign({
     actionGateState: {}, debugRecordingActive: false, document: { getElementById: function(id){ return fields[id]; } },
-    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1,
+    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '',
     readPositiveAmount: function(el){ return parseFloat(el.value); }, autocategorize: function(){ return null; },
     generateUUID: function(){ return 'id-1'; }, localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(){}, saveExpenses: function(){ saved.push(JSON.stringify(ctxRef.expenses)); return Promise.resolve({ success: true }); },
     resetExpenseForm: function(){}, populateMonths: function(){}, renderAll: function(){}, flashField: function(){},
     pushExpenseRecordPilot: function(){},
-  }, extra || {}), ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepRollback', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'retryPendingExpenses']);
+  }, extra || {}), ['ACTION_GATE_HOLD_MS', 'accountNameKey', 'stripLeadingEmoji', 'ochLinkFindIdx', 'rememberInstallmentLink', 'resolveInstallmentLink', 'installmentLinkLostNotice', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepRollback', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'retryPendingExpenses']);
   const ctxRef = ctx;
   return { ctx, saved };
 }

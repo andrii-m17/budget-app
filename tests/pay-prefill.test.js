@@ -66,8 +66,8 @@ test('підстановка: дата, ціла сума, прив\'язка, �
     const els = { expfielda7: { value: '' }, 'f-amount': { value: '' }, 'f-date': { value: '' }, 'auto-hint': { classList: { toggle(){} } }, 'auto-hint-text': { textContent: '' } };
     const log = { expenses: 0, links: [] };
     const ctx = buildSandbox({ installmentAccounts: [{ name: 'Банк А Телефон' }], document: { getElementById: id => els[id] || null }, closePaymentsScreen(){}, switchTab(){}, kyivTodayISO: () => today, localDateISO: () => today, rolloverState: { dateManual: false }, updateDateCaption(){},
-      CATEGORIES: [{ active: true, name: '🏦 Оплати Частинами' }], setCategorySelect(){}, confirmedInstallmentLinkIdx: -1, pendingInstallmentMatchIndices: [1], renderInstallmentLinkHint(){}, activeExpenses: () => [], formatThousands: n => String(n), stripLeadingEmoji: x => x,
-      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['payFormDate', 'payPrefillAmount', 'payFindSimilar', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
+      CATEGORIES: [{ active: true, name: '🏦 Оплати Частинами' }], setCategorySelect(){}, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [1], renderInstallmentLinkHint(){}, activeExpenses: () => [], formatThousands: n => String(n), stripLeadingEmoji: x => x,
+      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['rememberInstallmentLink', 'payFormDate', 'payPrefillAmount', 'payFindSimilar', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
     return { ctx, els, log };
   };
   let t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-10', date: '2026-10-10', amount: 999.5, k: 6, n: 10 }, 0);

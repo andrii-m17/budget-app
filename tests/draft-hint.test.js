@@ -13,8 +13,8 @@ function makeDoc(fields) {
   const el = id => id === 'draft-restored-hint' ? hint : { value: fields[id] || '', classList: { contains: () => false } };
   return { doc: { getElementById: el }, shown: () => cls.has('show') };
 }
-const NAMES = ['LS_KEY_DRAFT', 'DRAFT_MAX_AGE_MS', 'draftExpired', 'draftHintText', 'kyivTodayISO', 'shiftDate', 'formatTrashShortDate', 'TRASH_MONTHS_SHORT', 'collectExpenseDraft', 'hideDraftHint', 'saveExpenseDraft', 'clearExpenseDraft', 'hasExpenseDraft'];
-const mk = (fields) => { const d = makeDoc(fields); return { d, c: ex.buildSandbox({ localStorage: ls, document: d.doc, confirmedInstallmentLinkIdx: -1 }, NAMES) }; };
+const NAMES = ['LS_KEY_DRAFT', 'DRAFT_MAX_AGE_MS', 'draftExpired', 'draftHintText', 'kyivTodayISO', 'shiftDate', 'formatTrashShortDate', 'TRASH_MONTHS_SHORT', 'collectExpenseDraft', 'draftLinkRef', 'hideDraftHint', 'saveExpenseDraft', 'clearExpenseDraft', 'hasExpenseDraft'];
+const mk = (fields) => { const d = makeDoc(fields); return { d, c: ex.buildSandbox({ localStorage: ls, document: d.doc, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '' }, NAMES) }; };
 const UTC = (y, m, d, h, mi) => Date.UTC(y, m - 1, d, h, mi);
 
 test('текст плашки: сьогодні; без savedAt; учора з годиною за Києвом; старше — «Д міс.»', () => {
@@ -84,7 +84,7 @@ function mkUndo(o) {
     successToastActive: null,
   };
   let setActive;
-  const c = ex.buildSandbox(g, ['DRAFT_UNDO_MS', 'collectExpenseDraft', 'draftUndoDismissToast', 'draftUndoInvalidate', 'undoDiscardExpenseDraft', 'discardExpenseDraft']);
+  const c = ex.buildSandbox(g, ['DRAFT_UNDO_MS', 'collectExpenseDraft', 'draftLinkRef', 'draftUndoDismissToast', 'draftUndoInvalidate', 'undoDiscardExpenseDraft', 'discardExpenseDraft']);
   ex.evalInSandbox(c, 'var draftUndoSnapshot = null, draftUndoTimer = null;');
   setActive = v => { c.__active = v; ex.evalInSandbox(c, 'successToastActive = __active'); };
   g.setActive = setActive;
@@ -126,7 +126,7 @@ test('порожня форма: «Очистити» не створює коп
   ex.evalInSandbox(c, 'void 0');
   // порожні поля: підміняємо значення через новий документ
   const m = mkUndo(); m.g.document.getElementById = id => ({ value: '', classList: { contains: () => false } });
-  const c2 = ex.buildSandbox(Object.assign({}, m.g, { document: m.g.document }), ['DRAFT_UNDO_MS', 'collectExpenseDraft', 'draftUndoDismissToast', 'draftUndoInvalidate', 'undoDiscardExpenseDraft', 'discardExpenseDraft']);
+  const c2 = ex.buildSandbox(Object.assign({}, m.g, { document: m.g.document }), ['DRAFT_UNDO_MS', 'collectExpenseDraft', 'draftLinkRef', 'draftUndoDismissToast', 'draftUndoInvalidate', 'undoDiscardExpenseDraft', 'discardExpenseDraft']);
   ex.evalInSandbox(c2, 'var draftUndoSnapshot = null, draftUndoTimer = null;');
   c2.discardExpenseDraft();
   assert.equal(m.log.toasts.length, 0); assert.equal(c2.undoDiscardExpenseDraft(), false);

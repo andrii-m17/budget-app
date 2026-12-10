@@ -15,7 +15,7 @@ function slowSandbox(local, push){
   const gate = new Promise(function(r){ release = r; });
   const ctx = buildSandbox({
     actionGateState: {}, debugRecordingActive: false, document: { getElementById: function(id){ return fields[id]; } },
-    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1, cloudSession: { user: { id: 'user-A' } },
+    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', cloudSession: { user: { id: 'user-A' } },
     readPositiveAmount: function(el){ return parseFloat(String(el.value).replace(/\s/g, '')); }, autocategorize: function(){ return null; },
     generateUUID: function(){ n++; return 'id-' + n; }, localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(r){ return r; }, showStorageErrorBanner: function(){}, hideStorageErrorBanner: function(){},
@@ -27,7 +27,7 @@ function slowSandbox(local, push){
     draftUndoInvalidate: function(){}, installmentPaidOffNow: function(){ return true; }, offerPaidOffOnTransition: function(){},
     onNameInput: function(){ log.onName = (log.onName || 0) + 1; }, pendingInstallmentMatchIndices: [], payLinkMonth: null,
     showToast: function(t){ log.toasts.push(t); }, recErr: function(){}, idbWithTimeout: function(p){ return p; },
-  }, ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'saveRecordSafely', 'recInCloud', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'SAVE_KEEP_CLOUD_MS'].concat(NEW));
+  }, ['ACTION_GATE_HOLD_MS', 'accountNameKey', 'stripLeadingEmoji', 'ochLinkFindIdx', 'rememberInstallmentLink', 'resolveInstallmentLink', 'installmentLinkLostNotice', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'saveRecordSafely', 'recInCloud', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'SAVE_KEEP_CLOUD_MS'].concat(NEW));
   // Введення користувача: значення поля + подія input (як у браузері; лічильник веде слухач документа)
   function type(id, value){ fields[id].value = value; if(NEW.length) evalInSandbox(ctx, 'EXPENSE_FORM_EDITS[' + JSON.stringify(id) + '] = (EXPENSE_FORM_EDITS[' + JSON.stringify(id) + '] || 0) + 1'); }
   return { ctx, log, fields, release: function(){ release(); }, type };
@@ -98,10 +98,10 @@ function partialSandbox(){
   const log = { manual: [], sub: [], onName: 0, hideSug: 0, draftHint: 0 };
   const ctx = buildSandbox({
     document: { getElementById: function(id){ return fields[id]; } },
-    pendingInstallmentMatchIndices: [2], confirmedInstallmentLinkIdx: 2, payLinkMonth: '2026-10',
+    pendingInstallmentMatchIndices: [2], confirmedInstallmentLinkIdx: 2, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', installmentAccounts: [], payLinkMonth: '2026-10',
     populateSubcategorySelect: function(c){ fields['f-subcategory'].value = ''; }, markManual: function(v){ log.manual.push(v); }, markSubManual: function(v){ log.sub.push(v); },
     onNameInput: function(ev){ log.onName++; }, hideNameSuggestions: function(){ log.hideSug++; }, hideDraftHint: function(){ log.draftHint++; },
-  }, ['resetExpenseFormKeepingNew']);
+  }, ['resetExpenseFormKeepingNew', 'rememberInstallmentLink']);
   return { ctx, fields, log };
 }
 test('часткове очищення: категорія попередньої (і ручна) скидається, прив\'язка ОЧ скинута, автокатегорію перераховує onNameInput', function(){
