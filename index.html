@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.550">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.550"><link rel="stylesheet" href="./css/app.css?v=2.32.550"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.552">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.552"><link rel="stylesheet" href="./css/app.css?v=2.32.552"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -447,7 +447,7 @@
           <div class="field installment-link-hint" id="installment-link-hint"></div>
           <div class="field installment-link-hint pay-similar-hint" id="pay-similar-hint" role="status"></div><!-- «Схожа витрата вже є: дата · сума» — підказка, збереження не блокує -->
         </div>
-        <div class="field"><label for="f-amount">Сума, ₴</label><input type="text" id="f-amount" placeholder="0" inputmode="numeric" oninput="saveExpenseDraft(); renderInstallmentLinkHint()" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="f-amount">Сума, ₴</label><input type="text" id="f-amount" placeholder="0" inputmode="numeric" oninput="saveExpenseDraft(); renderInstallmentLinkHint()" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
         <div class="field field-date">
           <label for="f-date">Дата</label>
           <div class="date-nav-row">
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.550</div>
+  <div class="version-footer">Money Tree · Rev 2.32.552</div>
 </div>
   </div>
 </div>
@@ -1307,8 +1307,8 @@
   <div class="cdd-month" id="cdd-month">
     <div class="cdd-month-lbl" id="cdd-month-lbl">Місяць</div>
     <div class="cdd-pair">
-      <div class="ff e"><label for="cdd-balance">Борг по картці</label><input type="text" inputmode="numeric" class="mono" id="cdd-balance" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" oninput="cddUi(true)" autocomplete="off" spellcheck="false"></div>
-      <div class="ff e"><label for="cdd-minpay">Мін. платіж</label><input type="text" inputmode="numeric" class="mono" id="cdd-minpay" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
+      <div class="ff e"><label for="cdd-balance">Борг по картці</label><input type="text" inputmode="numeric" class="mono" id="cdd-balance" onblur="formatAmountBlur(this)" oninput="cddUi(true)" autocomplete="off" spellcheck="false"></div>
+      <div class="ff e"><label for="cdd-minpay">Мін. платіж</label><input type="text" inputmode="numeric" class="mono" id="cdd-minpay" onblur="formatAmountBlur(this)" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
     </div>
     <button type="button" class="cdd-chip hidden" id="cdd-nodebt" onclick="cddNoDebt()">Боргу немає</button>
     <div class="cdd-paid-row hidden" id="cdd-paid-row"><span>Мін. платіж внесено</span><button type="button" class="mono-switch" id="cdd-paid" role="switch" aria-checked="false" aria-label="Мінімальний платіж внесено" onclick="cddTogglePaid()"><span></span></button></div>
@@ -1317,7 +1317,7 @@
   <div class="fold-body" id="cdd-cf"><div class="fold-in"><div class="cdd-cardfields" id="cdd-cardfields">
     <div class="ff e"><label for="cddfielda1">Назва картки</label><input type="text" id="cddfielda1" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
     <div class="cdd-pair">
-      <div class="ff e"><label for="cdd-limit">Кредитний ліміт</label><input type="text" inputmode="numeric" class="mono" id="cdd-limit" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
+      <div class="ff e"><label for="cdd-limit">Кредитний ліміт</label><input type="text" inputmode="numeric" class="mono" id="cdd-limit" onblur="formatAmountBlur(this)" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
       <div class="ff e cdd-day"><label for="cdd-payday">День платежу</label><input type="text" inputmode="numeric" class="mono" id="cdd-payday" maxlength="2" oninput="cddUi()" autocomplete="off" spellcheck="false"></div>
     </div>
   </div></div></div>
@@ -1358,11 +1358,11 @@
     <div class="fold-body" id="idd-contract"><div class="fold-in"><div class="idd-fields">
       <div class="ff e"><label for="iddfielda1">Назва</label><input type="text" id="iddfielda1" oninput="iddUi()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" onkeydown="ochEnterNext(event, 'idd-initial')"></div>
       <div class="idd-pair">
-        <div class="ff e"><label for="idd-initial">Загальна сума</label><input type="text" inputmode="numeric" class="mono" id="idd-initial" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="amountLiveFormat(this); ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-term')" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+        <div class="ff e"><label for="idd-initial">Загальна сума</label><input type="text" inputmode="numeric" class="mono" id="idd-initial" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-term')" onblur="formatAmountBlur(this)"></div>
         <div class="ff e idd-term"><label for="idd-term">Місяців</label><input type="text" inputmode="numeric" class="mono" id="idd-term" maxlength="3" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" oninput="ochAutoPay(); iddUi()" onkeydown="ochEnterNext(event, 'idd-pay')"></div>
       </div>
       <div class="idd-pair">
-        <div class="ff e"><label for="idd-pay" id="idd-pay-lbl">Платіж/міс · авто</label><input type="text" inputmode="numeric" class="mono" id="idd-pay" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="amountLiveFormat(this); ochPayTouched(); iddUi()" onkeydown="ochEnterNext(event, null)" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+        <div class="ff e"><label for="idd-pay" id="idd-pay-lbl">Платіж/міс · авто</label><input type="text" inputmode="numeric" class="mono" id="idd-pay" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="ochPayTouched(); iddUi()" onkeydown="ochEnterNext(event, null)" onblur="formatAmountBlur(this)"></div>
         <div class="ff idd-start"><label for="idd-start">Дата</label><span class="idd-date-txt" id="idd-date-txt" aria-hidden="true"></span><input type="date" id="idd-start" aria-label="Дата оформлення" onchange="ochStartChanged(); iddUi()" autocomplete="off"></div>
       </div>
       <div class="och-hint" id="idd-due-hint"></div>
@@ -1384,7 +1384,7 @@
           <button type="button" class="struct-tab-btn active" role="radio" aria-checked="true" data-v="manual" onclick="ochSegPick('idd-mode', 'manual')">Вношу вручну</button>
         </div>
       </div>
-      <div class="ff e idd-bal"><label for="idd-balance">Залишок за банком до платежу</label><input type="text" inputmode="numeric" class="mono" id="idd-balance" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="checkInstallmentDivergence()" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)"></div>
+      <div class="ff e idd-bal"><label for="idd-balance">Залишок за банком до платежу</label><input type="text" inputmode="numeric" class="mono" id="idd-balance" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" oninput="checkInstallmentDivergence()" onblur="formatAmountBlur(this)"></div>
       <span class="bdr-diff-warning" id="idd-balance-diff"></span>
     </div></div></div>
     <div class="bdr-init-amount" id="idd-linked-note"></div>
@@ -1413,7 +1413,7 @@
   </div>
   <div class="inc-field" id="ind-amount-box">
     <label for="ind-amount">Сума</label>
-    <div class="inc-field-row"><input type="text" inputmode="numeric" class="inc-input" id="ind-amount" placeholder="0" onfocus="unformatAmountFocus(this); incSheetFocusChange()" onblur="formatAmountBlur(this); incSheetFocusChange()" oninput="incSheetInput()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span class="inc-cur" aria-hidden="true">₴</span></div>
+    <div class="inc-field-row"><input type="text" inputmode="numeric" class="inc-input" id="ind-amount" placeholder="0" onfocus="incSheetFocusChange()" onblur="formatAmountBlur(this); incSheetFocusChange()" oninput="incSheetInput()" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span class="inc-cur" aria-hidden="true">₴</span></div>
   </div>
   <div class="inc-added hidden" id="ind-added-row"><span>Уже внесено</span><span class="mono" id="ind-added-val">0 ₴</span></div>
   <div class="inc-field hidden" id="ind-add-box">
@@ -1445,7 +1445,7 @@
   </div>
   <div class="app-modal-amount-wrap" id="app-modal-amount-wrap">
     <label for="app-modal-amount-input" id="app-modal-amount-label">Початкова сума</label>
-    <input type="text" id="app-modal-amount-input" inputmode="numeric" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false">
+    <input type="text" id="app-modal-amount-input" inputmode="numeric" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false">
   </div>
   <div class="app-modal-select-wrap" id="app-modal-select-wrap">
     <label id="app-modal-select-label" for="app-modal-select">Приховати з місяця</label>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.550"></script>
-<script src="./js/util-date.js?v=2.32.550"></script>
-<script src="./js/util-safe.js?v=2.32.550"></script>
-<script src="./js/util-misc.js?v=2.32.550"></script>
-<script src="./js/diag.js?v=2.32.550"></script>
-<script src="./js/shell.js?v=2.32.550"></script>
-<script src="./js/structure.js?v=2.32.550"></script>
-<script src="./js/analytics.js?v=2.32.550"></script>
-<script src="./js/payments.js?v=2.32.550"></script>
-<script src="./js/income.js?v=2.32.550"></script>
-<script src="./js/sheets.js?v=2.32.550"></script>
+<script src="./js/util-format.js?v=2.32.552"></script>
+<script src="./js/util-date.js?v=2.32.552"></script>
+<script src="./js/util-safe.js?v=2.32.552"></script>
+<script src="./js/util-misc.js?v=2.32.552"></script>
+<script src="./js/diag.js?v=2.32.552"></script>
+<script src="./js/shell.js?v=2.32.552"></script>
+<script src="./js/structure.js?v=2.32.552"></script>
+<script src="./js/analytics.js?v=2.32.552"></script>
+<script src="./js/payments.js?v=2.32.552"></script>
+<script src="./js/income.js?v=2.32.552"></script>
+<script src="./js/sheets.js?v=2.32.552"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6284,7 +6284,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.550';
+const APP_VERSION = '2.32.552';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -14078,6 +14078,8 @@ async function handleImportFile(event){
 document.addEventListener('input', function(e){
   const el = e.target;
   if(!isAmountField(el)) return;
+  // Rev 2.32.552 (AMOUNT-EDIT): поля суми — лише цифри з пробілами тисяч одразу (amountTypedState); під час складання тексту клавіатурою (Android) не чіпаємо, форматування — на compositionend. Нижче — старий фільтр лише для «Місяців» і «Дня платежу».
+  if(isMoneyField(el)){ if(!e.isComposing) amountApplyTyped(el); return; }
   // Rev 2.32.23 (N): під час набору лишаємо цифри, пробіли, кому, крапку й ведучий мінус (щоб «-5» не ставало «5» мовчки, а давало помилку при нормалізації); літери/решта прибираються. Нормалізація — на blur/збереженні.
   const cleaned = el.value.replace(/(?!^)[-\u2212]/g, '').replace(/[^\d\s\u00A0,.\-\u2212]/g, '');
   if(cleaned !== el.value){
@@ -14088,17 +14090,35 @@ document.addEventListener('input', function(e){
   }
 }, true);
 // Rev 2.32.23 (N): вставка в поле суми нормалізується одразу — «99.99» стає 100, нечислове/від'ємне/завелике відхиляється з повідомленням.
+// Rev 2.32.552 (AMOUNT-EDIT): вставка зважає на курсор і виділення (amountPasteResult): цифри без пробілів вставляються в позицію курсора, повна сума замінює поле. Раніше будь-яка вставка замінювала все поле («12» + «00» → 0).
 document.addEventListener('paste', function(e){
   const el = e.target;
   if(!isAmountField(el)) return;
   const text = (e.clipboardData && e.clipboardData.getData('text')) || '';
   if(!text) return;
   e.preventDefault();
+  if(isMoneyField(el)){
+    const r = amountPasteResult(el.value, el.selectionStart, el.selectionEnd, text);
+    if(!r.ok){ noteAmountRejected(r.reason); if(typeof showTextToast === 'function') showTextToast(r.error, 'error'); return; }
+    el.value = r.value;
+    try{ el.setSelectionRange(r.caret, r.caret); }catch(err){}
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
   const r = normalizeAmount(text, { allowZero: true });
   if(!r.ok){ noteAmountRejected(r.reason); if(typeof showTextToast === 'function') showTextToast(r.error, 'error'); return; }
   el.value = String(r.value);
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }, true);
+// Rev 2.32.552 (AMOUNT-EDIT): літера з фізичної клавіатури не друкується взагалі (інакше при виділеній сумі вона б її стерла, а потім сама відсіялась фільтром). Де beforeinput не скасовується (складання тексту), спрацює фільтр input вище.
+document.addEventListener('beforeinput', function(e){ if(isMoneyField(e.target) && e.inputType === 'insertText' && e.data && !/^[\d\s\u00A0,.\-\u2212]+$/.test(e.data)) e.preventDefault(); }, true);
+// Rev 2.32.552 (AMOUNT-EDIT): складання тексту клавіатурою завершено — тепер форматуємо (input під час складання пропущено).
+document.addEventListener('compositionend', function(e){ const el = e.target; if(isMoneyField(el) && amountApplyTyped(el)) el.dispatchEvent(new Event('input', { bubbles: true })); }, true); // змінене значення — повторний input, щоб обробники форми (чернетка, авто-платіж) побачили його
+document.addEventListener('selectionchange', function(){ const el = document.activeElement; if(isMoneyField(el)) amountReselect(el); });
+// Rev 2.32.552 (AMOUNT-EDIT): відкриття поля з сумою — уся сума виділена, значення не переписується (раніше unformatAmountFocus на кожному полі).
+document.addEventListener('focusin', function(e){ if(isMoneyField(e.target)) amountFocusSelect(e.target); }, true);
+// Клік мишею одразу після фокуса не має знімати виділення всієї суми (десктоп); дотик на iOS повторно виділяє amountFocusSelect.
+document.addEventListener('mouseup', function(e){ const el = e.target; if(isMoneyField(el) && el.__amtSelPending !== false && el.__amtSelPending != null && el.selectionStart === el.selectionEnd){ e.preventDefault(); amountSelectAll(el); } }, true);
 function keyboardFieldActive(){
   if(typeof document === 'undefined' || !document.body || !document.body.classList) return false;
   const a = document.activeElement;
@@ -15910,7 +15930,7 @@ function buildRecordGroupsHtml(items){
               <div class="name-suggest-list edit-suggest-list" id="edtlista1-${safeId(e.id)}"></div>
             </div></div>
           <div class="record-edit-row">
-            <div class="field"><label for="edit-amount-${safeId(e.id)}">Сума, ₴</label><input type="text" id="edit-amount-${safeId(e.id)}" value="${formatThousands(e.amount)}" inputmode="numeric" onfocus="unformatAmountFocus(this)" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
+            <div class="field"><label for="edit-amount-${safeId(e.id)}">Сума, ₴</label><input type="text" id="edit-amount-${safeId(e.id)}" value="${formatThousands(e.amount)}" inputmode="numeric" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
             <div class="field"><label for="edit-date-${safeId(e.id)}">Дата</label><input type="date" id="edit-date-${safeId(e.id)}" value="${e.date}" autocomplete="off"></div>
           </div>
           <select id="edit-cat-${safeId(e.id)}" aria-label="Категорія" onchange="onRecordCategoryChange('${safeId(e.id)}')">${categoryOptionsHtml(e.category)}</select>
