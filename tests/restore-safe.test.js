@@ -64,3 +64,28 @@ test('охоронне: перевірка стоїть ДО застосува�
   assert.ok(body.indexOf("recErr('restore-no-backup', e)") < body.indexOf('applyBackupData(data)'));
   assert.match(body, /showTextToast\('Не вдалося зробити страхову копію\. Відновлення скасовано, дані не змінені\.', 'error'\);\s*return;/);
 });
+
+// ----- Rev 2.32.566 (RESTORE-COUNT) -----
+function mkSum(sum){
+  const t = mk(); t.c.lastRestoreSummary = sum; const shown = [];
+  t.c.showToast = (o) => shown.push(o);
+  return { t, shown };
+}
+test('частково збережено: червоний тост «Повернуто 2 з 3 записів» з переліком незбереженого, без зеленого «Повернуто 3»', async function(){
+  const { t, shown } = mkSum({ total: 2, serverNewer: 0, notSaved: 1, notSavedParts: ['витрати — 1'] });
+  await t.c.performRestore({ k: 1 }, { source: 'file', label: 'x' });
+  assert.equal(t.toasts.length, 0, 'зеленого тосту немає');
+  assert.equal(shown.length, 1); assert.equal(shown[0].kind, 'error'); assert.equal(shown[0].title, 'Повернуто 2 з 3 записів');
+  assert.match(shown[0].subtitle, /^Не збережено 1 запис \(витрати — 1\): їх не вдалося записати ні на пристрій, ні в хмару\. Не видаляйте файл копії/);
+});
+test('усе збережено: тост як раніше', async function(){
+  const { t, shown } = mkSum({ total: 3, serverNewer: 0, notSaved: 0, notSavedParts: [] });
+  await t.c.performRestore({ k: 1 }, { source: 'file', label: 'x' });
+  assert.equal(shown.length, 0); assert.match(t.toasts[0][0], /^Повернуто 3 записи\./); assert.equal(t.toasts[0][1], 'success');
+});
+test('restoreNotSaved: сховище записало — 0; не записало — лише ті, що не дійшли в хмару', function(){
+  const c = buildSandbox({}, ['restoreNotSaved', 'recInCloud']);
+  const inCloud = { updatedAt: 'a', syncedUpdatedAt: 'a' }, local = { updatedAt: 'b' };
+  assert.equal(c.restoreNotSaved({ success: true }, [local]), 0);
+  assert.equal(c.restoreNotSaved({ success: false, error: 'QuotaExceededError' }, [inCloud, local, { updatedAt: 'c', syncedUpdatedAt: 'x' }]), 2);
+});
