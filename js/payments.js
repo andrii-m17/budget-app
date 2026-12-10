@@ -1,5 +1,5 @@
 // Найближчі платежі: чиста логіка, картка на «Аналітиці», екран «Платежі» і дії, модель ОЧ
-// Перенесено з index.html дослівно, без змін (Rev 2.32.350, STRUCT-3). Звичайний скрипт: функції й const/let лишаються глобальними; підключається в index.html перед основним <script>; оператори верхнього рівня цієї області лишились в основному скрипті.
+// Перенесено з index.html (Rev 2.32.350, STRUCT-3). Звичайний скрипт: функції й const/let глобальні; підключається перед основним <script>.
 
 function ppModeAmount(values){
   const list = values.slice(-6);
@@ -35,8 +35,7 @@ function installmentPaidFull(linked, expected){
   const tol = Math.max(2, expected * 0.01);
   return { paid: l >= expected - tol, more: l > expected + tol };
 }
-// Rev 2.32.152 (OCH-DUE, рішення чату; Rev 2.32.524: пільговий день і через межу місяця, див. нижче): ЄДИНЕ визначення «дата платежу минула» для рядка ОЧ («!») і для «Найближчі платежі» («N без позначки»): попередній (чи старший) місяць — завжди; поточний — сьогодні пізніше за дату платежу + 1 день (пільговий день: у dueDate+1 ще «скоро»). Раніше «Найближчі» вважали минулою вже дату < сьогодні (на день раніше за «!»).
-// Rev 2.32.524 (PAY-PREV, рішення власника 06.12): пільговий день діє й через межу місяця. Раніше попередній місяць був «минулим завжди», тож платіж 30/31 числа ставав «!» уже 1-го (а на екрані «Платежі» 1-го взагалі зникав). Тепер одне правило для будь-якої дати: минула, коли сьогодні пізніше за дату + 1 день. Для старших місяців результат той самий (дата + 1 завжди в минулому). Ризик: 1-го числа рядок «Обліку» для платежу 30/31 числа показує «скоро», а не «!» (як пільговий день усередині місяця).
+// Rev 2.32.152 / 2.32.524: ЄДИНЕ визначення «дата платежу минула» для рядка ОЧ («!») і для «Найближчих платежів»: минула, коли сьогодні пізніше за дату платежу + 1 день (пільговий день, діє й через межу місяця; рішення власника 06.12). Ризик: 1-го числа платіж 30/31 числа ще «скоро».
 function installmentDuePassed(month, dueDate, today){
   if(!month || !dueDate || !today) return false;
   if(month > today.slice(0, 7)) return false;
@@ -251,7 +250,7 @@ function upcomingPayments(opts){
       const startM = installmentStartMonth(inst, debts, expenses); // Rev 2.32.179 (OCH-START)
       if(startM && month < startM) return;
       const hist = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month; }).sort(function(a, b){ return a.month.localeCompare(b.month); });
-      // Rev 2.32.199 (PAY-CLOSED): завершеність — з обчисленого ланцюжка (залишок на початок місяця 0), а не з поля balance останнього запису (воно показує залишок НА ПОЧАТОК місяця, тож в останньому платежі дорівнює платежу). Ланцюжок без записів і витрат дає before з початкової суми, нуль не вигадується.
+      // Завершеність — з обчисленого ланцюжка (залишок на початок місяця 0), а не з поля balance останнього запису (Rev 2.32.199).
       const chainSpec = { initial: inst.initialAmount, firstMonth: inst.firstMonth || null, std: installmentStandardPayment(inst), termMonths: inst.termMonths, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), linked: expenses.reduce(function(a, e){ if(e.linkedInstallment === inst.name){ const k = String(e.date).slice(0, 7); a[k] = (a[k] || 0) + (Number(e.amount) || 0); } return a; }, {}) };
       const chainBefore = installmentChainCalc(chainSpec, month).before;
       if(chainBefore === 0) return; // завершена: ні в «Потребує уваги», ні в «Найближчі», ні в «Пізніше»
@@ -260,8 +259,7 @@ function upcomingPayments(opts){
       const rec = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month === month && d.monthlyPayment != null; })[0];
       // Rev 2.32.151 (OCH-STATE): «сплачено» = сума прив'язаних витрат ≥ очікуваного (допуск max(2 ₴, 1%)), а не будь-яка витрата; часткові лишаються в списку (сума й оцінка без змін)
       const linkedSum = expenses.filter(function(e){ return e.linkedInstallment === inst.name && String(e.date).slice(0, 7) === month; }).reduce(function(a, e){ return a + (Number(e.amount) || 0); }, 0);
-      // Rev 2.32.183 (PAY-CARD-FIX): залишок на початок місяця потрібен і поза гілкою «є прив'язана витрата» (сума платежу ОЧ зі стандартним платежем) — раніше змінна була оголошена лише всередині гілки, тож без прив'язаних витрат кидалось ReferenceError і картка «Найближчі платежі» зникала.
-        // Rev 2.32.164 (OCH-CHAIN): попередній залишок — з обчисленого ланцюжка (а не останній збережений запис): той самий розрахунок, що в «Обліку», таблиці й кільці
+      // Залишок на початок місяця потрібен і без прив'язаних витрат (Rev 2.32.183); попередній залишок — з обчисленого ланцюжка, як в «Обліку» (Rev 2.32.164).
       if(linkedSum > 0){
         const lastRec = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month && d.monthlyPayment > 0; }).sort(function(a, b){ return a.month.localeCompare(b.month); }).pop();
         const expected = installmentExpectedPayment({ monthPay: rec ? rec.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: chainBefore });
@@ -272,7 +270,7 @@ function upcomingPayments(opts){
       if(rec){ amount = rec.monthlyPayment; }
       else if(stdPay != null){ amount = installmentPayAmount(stdPay, chainBefore); }
       else{
-        // Rev 2.32.396 (FIX-PAY): очікуваний платіж — ТИМ САМИМ правилом, що в «Обліку» (typicalMonthlyPayment: мода всіх попередніх платежів, при рівності новіший). Раніше expectedPaymentForCard (два найновіші однакові → вони) давав «≈ 5 000 ₴» там, де «Облік» показував 6 000 ₴. expectedPaymentForCard лишається (тести, інші виклики не змінено).
+        // Очікуваний платіж — тим самим правилом, що в «Обліку» (typicalMonthlyPayment), щоб суми збігались (Rev 2.32.396).
         const mode = installmentTypicalPay(debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), month);
         if(mode != null && mode > 0){ amount = mode; estimated = true; }
       }
@@ -382,7 +380,7 @@ function paymentsCardModel(r, today, hasAccounts){
     m.totalShort = (r.load.total === 0 && r.load.unknown > 0) ? m.total : (r.load.estimated ? '≈ ' : '') + payCompactAmount(r.load.total) + ' ₴';
     const f = r.items[0];
     const dp = payDow(f.date) + ' ' + (+f.date.slice(8, 10));
-    // Rev 2.32.410 (FIX-1119 п.4): кілька платежів одного дня — рядок «Наступний · Пт 20 · 2 платежі» із сумою ВСІХ платежів дня (≈, якщо хоч одна очікувана чи невідома), дотик відкриває екран «Платежі» на цій даті; раніше показувався лише перший («… Ноутбук 1»)
+    // Кілька платежів одного дня — один рядок «Наступний · Пт 20 · 2 платежі» із сумою всіх (≈, якщо хоч одна очікувана чи невідома); дотик відкриває «Платежі» на цій даті (Rev 2.32.410).
     const same = r.items.filter(function(x){ return x.date === f.date; });
     const nameTxt = same.length > 1 ? same.length + ' ' + payPlural(same.length) : f.name;
     const sumItem = same.length > 1 ? paySameDaySum(same) : f;
@@ -880,69 +878,29 @@ function typicalMonthlyPayment(name, kind, beforeMonth){
   });
   return best;
 }
-// Rev 2.2.2 — Модель C (FINANCIAL_RULES §4): сума ВИТРАТ, явно прив'язаних
-// (через автозв'язок, метод C) до конкретної ОЧ за конкретний місяць. Коли
-// така сума є — вона точніша основа для "очікуваного залишку", ніж
-// typicalMonthlyPayment() вище (той лише статистична здогадка за відсутності
-// реальних прив'язаних даних цього місяця).
-// Rev #30 (6D.44) — Самокорекція: activeExpenses() замість сирого expenses
-// — знайдено ПІД ЧАС 6D.44, хоча зачіпає 6D.42/expenses (переніс сюди, а не
-// назад у 6D.42, бо саме зараз наскрізна перевірка debts-carry-forward
-// (estimateInstallment→linkedExpensesSum) це виявила). Видалена витрата не
-// мала б і надалі "рахуватись оплатою" ОЧ цього місяця (paid-бейдж,
-// estimateInstallment) — той самий grep-розрив, що й пропущені .findIndex(/
-// .slice()/.length раніше: `expenses` і `.filter(` тут на РІЗНИХ рядках,
-// рядковий grep їх не бачив разом.
+// Сума витрат, явно прив'язаних до ОЧ за місяць (FINANCIAL_RULES §4, модель C, Rev 2.2.2): точніша основа очікуваного залишку, ніж typicalMonthlyPayment. Видалені витрати не рахуються (activeExpenses, 6D.44).
 function linkedExpensesSum(installmentName, month){
   return activeExpenses()
     .filter(e => e.linkedInstallment===installmentName && monthKey(e.date)===month)
     .reduce((s,e)=>s+e.amount, 0);
 }
 
-// Rev #30 (6D.39) — Sync Safety Patch P1.1: текст попередження уточнено —
-// раніше формулювання "видалити... з цього браузера" вже натякало на
-// локальність, але не пояснювало явно, що станеться з Cloud-копією. Хибне
-// враження "це видалить усе назавжди, разом з Cloud" могло зупинити
-// користувача від корисної дії (напр. очистити тестові дані локально) або,
-// навпаки, налякати "а раптом і Family-дані на іншому пристрої зникнуть?".
-// Сама функціональність clearAllData() — без жодної зміни, лише текст.
+// Текст попередження прямо каже, що очищення локальне й Cloud-копію не чіпає (6D.39); сама clearAllData() без змін.
 function clearAllData(){
   showConfirmModal('Очистити дані на цьому пристрої (витрати, доходи, борги, картки/ОЧ)? Це не зачіпає Cloud-копію — якщо синхронізація увімкнена, дані повернуться з Cloud при наступній синхронізації. Локальні незбережені зміни буде втрачено.', async function(){
     expenses = []; incomes = []; debts = [];
-    // Rev 2.3.8 BugFix — раніше тут скидались лише expenses/incomes/debts, а
-    // керовані списки bankAccounts/installmentAccounts і hiddenFrom лишались
-    // висіти "привидами" з порожніми/застарілими значеннями (симптом:
-    // "порожні" ОЧ далі показувались в Обліку після очищення). Це також
-    // могло створювати дублікати при повторному імпорті Excel: якщо ОЧ була
-    // раніше перейменована в застосунку, стара (перейменована) конфігурація
-    // лишалась в installmentAccounts, а новий імпорт зі свіжого Excel-файлу
-    // (де назва й досі оригінальна) створював ДРУГИЙ запис під оригінальною
-    // назвою — дедуплікація імпорту звіряється з уже "забрудненим" списком.
-    // Повне очищення тепер справді повне — банки/ОЧ теж скидаються до стану
-    // "як після першого запуску" (bankAccounts — дефолтний набір, той самий,
-    // що на чистій інсталяції; installmentAccounts — порожній, бо дефолтного
-    // набору ОЧ немає).
+    // Повне очищення скидає й банки/ОЧ/приховування до стану першого запуску: інакше лишались «привиди» ОЧ і дублікати при повторному імпорті Excel (Rev 2.3.8).
     bankAccounts = []; // Rev 2.32.136: «як після першого запуску» = порожньо (стандартних карток нема)
     installmentAccounts = [];
     hiddenFrom = {};
     ignoredDivergences = {}; // Rev 2.16.2 — той самий принцип: без боргів ігноровані розбіжності теж втрачають сенс
-    // Rev #30 (6D.63) — КРИТИЧНИЙ фікс: clearAllData() ніколи не скидала
-    // lastSyncMarker (6D.38, інкрементальний pull) — після очищення
-    // локальних масивів наступний pull все одно фільтрував за СТАРИМ
-    // маркером (`updated_at >= маркер`), тихо ігноруючи ВСЮ історію,
-    // старішу за нього. Локальні дані щойно стерті, а маркер "думає", що
-    // вони й досі там — інкрементальний pull повертав лише кілька
-    // найновіших рядків замість повної історії. Знайдено користувачем:
-    // "видалив всі дані... з хмари тягнеться лише невелика частина".
+    // Маркери синхронізації скидаються разом із даними: інакше інкрементальний pull після очищення тягнув лише найновіші рядки (6D.63).
     clearSyncMarkers();
     // Rev #28.D2 — 3 нижче тепер теж routing-aware (той самий принцип, що 4 D1 нижче).
     reportSaveResult(await saveExpenses());
     reportSaveResult(await saveIncomes());
     reportSaveResult(await saveDebts());
-    // Rev #28.D1 — 4 нижче тепер routing-aware: для мігрованого домену
-    // пишуть в IndexedDB, не в localStorage — clearAllData() коректно
-    // очищує ОБИДВА можливі сховища через ту саму saveX(), не знаючи, де
-    // саме дані фізично лежать (invariant, ROADMAP п.28).
+    // saveX() самі вибирають сховище (IndexedDB чи localStorage), тож очищення покриває обидва (Rev #28.D1).
     reportSaveResult(await saveBankAccounts());
     reportSaveResult(await saveInstallmentAccounts());
     reportSaveResult(await saveHiddenFrom());

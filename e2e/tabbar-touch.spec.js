@@ -75,7 +75,9 @@ test('51. свайп пальцем по таббару: анімація зап
   await tap(page, 'accounting'); await page.waitForTimeout(1200);
   const fails = [];
   for (const [from, to] of [['accounting', 'structure'], ['structure', 'service'], ['service', 'analytics'], ['analytics', 'structure']]){
-    await reset(page); await swipe(page, from, to); await page.waitForTimeout(200);
+    // Rev 2.32.550+ (MT-05, тест): headless WebKit на завантаженій машині міг не встигнути запустити анімацію за фіксовані 200 мс (2 з 4 порожні, повтор із самописцем 4/4 started:true) — чекаємо першу анімацію цільової вкладки до 1 с; свайп без анімації й далі валить тест.
+    await reset(page); await swipe(page, from, to);
+    await page.waitForFunction((n) => window.__anim.indexOf(n) !== -1, NAME[to], { timeout: 1000 }).catch(() => {});
     const act = await active(page), got = await seen(page);
     if(act !== to || got.indexOf(NAME[to]) === -1) fails.push(from + '→' + to + ': активна=' + act + ', анімації=' + JSON.stringify(got));
     await page.waitForTimeout(900);

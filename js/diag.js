@@ -1,5 +1,5 @@
 // Діагностика: журнал JS-помилок, діагностика даних, «чорна скринька», бортовий самописець (білі списки REC_ALLOWED_*)
-// Перенесено з index.html дослівно, без змін (Rev 2.32.351, STRUCT-3). Звичайний скрипт: функції й const/let лишаються глобальними; підключається в index.html перед основним <script>; оператори верхнього рівня цієї області лишились в основному скрипті.
+// Перенесено з index.html (Rev 2.32.351, STRUCT-3). Звичайний скрипт: функції й const/let глобальні; підключається перед основним <script>; оператори верхнього рівня лишились в основному скрипті.
 
 /* ============ Помилки JavaScript у рекордері (Rev 2.32.53, J) ============
    Причина: виняток kbMode/focusCardField на iPhone довго лишався непомітним — рекордер не записував винятки. Тепер window.onerror і unhandledrejection фіксуються: повідомлення (≤160 символів, без довгих чисел і email), джерело без параметрів запиту, назви 3 перших кадрів стека, вкладка, лічильник повторів. Значень користувача немає. Однакові помилки (повідомлення + джерело) зливаються в одну з count. До старту запису — буфер до 20 унікальних, при старті виводиться як js-error-backlog. */
@@ -188,11 +188,7 @@ function jsErrorBacklogLines(list){ return (list || []).map(function(r){ return 
 function findExpenseIdIssues(){
   const issues = [];
   const seen = new Map();
-  // Rev #30 (6D.42) — activeExpenses(): видалений (tombstoned) запис
-  // недосяжний із Журналу, тож "перейти до нього" (goToDiagnosticIssue)
-  // однаково нікуди не веде — і, критичніше, idx тут має відповідати ТОМУ
-  // САМОМУ __srcIdx, що будує Журнал (renderRecords/renderJournalView) —
-  // обидва мають фільтруватись однаково, інакше idx розійдеться.
+  // Лише activeExpenses() (без надгробків), як у Журналі: idx має збігатися з __srcIdx Журналу, інакше перехід до запису веде не туди (6D.42).
   activeExpenses().forEach(function(e, idx){
     if(!e.id || typeof e.id !== 'string'){
       issues.push({ label: e.name || '(без назви)', date: e.date || '—', reason: 'відсутній або невалідний UUID', target: { type:'expense', idx: idx } });
@@ -253,15 +249,7 @@ function findDuplicateAccountNames(){
   });
   return out;
 }
-// Rev #30 (6D.61) — термінове питання користувача після 6D.57-60: "що робити
-// з даними, які не пройшли push?" — автоматичний retry вже є (запис без
-// syncedUpdatedAt===updatedAt пробується знову при кожному "Синхронізувати
-// все"), але без ЦІЄЇ перевірки не було способу побачити, ЯКІ САМЕ записи
-// застрягли, якщо збій постійний (не тимчасова мережа). syncedUpdatedAt
-// (6D.57/6D.50) — єдине надійне джерело "чи справді дійшло до Cloud", той
-// самий принцип, що вже findExpenseIdIssues()/findTimestampIssues() вище.
-// Лише коли Cloud-сесія взагалі активна — без неї "не синхронізовано" не
-// проблема, а очікуваний стан (синхронізація вимкнена).
+// Які саме записи не дійшли до Cloud (syncedUpdatedAt ≠ updatedAt), щоб побачити постійний збій push, а не лише тимчасовий (6D.61). Лише за активної Cloud-сесії: без неї це очікуваний стан.
 function findUnsyncedRecordsIssues(){
   if(!isCloudSessionReady()) return [];
   const issues = [];
@@ -285,15 +273,7 @@ function findUnsyncedRecordsIssues(){
 // Rev 2.16.2 — ключ ігнорування розбіжності: та сама пара "назва+місяць", що
 // вже природно ідентифікує конкретний запис боргу (debts[].name+.month).
 function divergenceKey(name, month){ return name + '|' + month; }
-// Розбіжність факт/очікування по ОЧ понад поріг 5% (Модель C, FINANCIAL_RULES
-// §4) — той самий розрахунок, що checkInstallmentDivergence() в Обліку
-// (lastKnownBalance + typicalMonthlyPayment/linkedExpensesSum), але
-// застосований до КОЖНОГО факту в історії боргів, а не лише до відкритого
-// зараз місяця/рядка форми.
-// Rev 2.16.2 — не кожна розбіжність понад 5% є помилкою (напр. свідома
-// переплата: заплановано 2000, а фактично внесено 3000) — записи, позначені
-// через "Ігнорувати" (ignoreDiagnosticDivergence нижче), сюди більше не
-// потрапляють.
+// Розбіжність факт/очікування по ОЧ понад 5% (модель C, FINANCIAL_RULES §4) — той самий розрахунок, що checkInstallmentDivergence() в «Обліку», але для кожного факту в історії боргів. Записи, позначені «Ігнорувати» (свідома переплата), пропускаються (Rev 2.16.2).
 function findInstallmentDivergences(){
   const issues = [];
   // Rev #30 (6D.44) — activeDebts(): видалений (tombstoned) факт більше не "факт", нема що звіряти з очікуванням.
@@ -318,14 +298,9 @@ function findInstallmentDivergences(){
   });
   return issues;
 }
-// Rev 2.16.1 — заповнюється заново при кожній побудові звіту: індекс у
-// масиві = номер кнопки-проблеми в модалці, звідки onclick="goToDiagnosticIssue(N)"
-// бере, куди саме переходити.
+// Індекс = номер кнопки-проблеми в звіті; goToDiagnosticIssue(N) бере звідси, куди переходити. Заповнюється при кожній побудові звіту (Rev 2.16.1).
 let diagnosticIssueTargets = [];
-// Rev 2.16.2 — винесено з runDataDiagnostics() в окрему функцію: потрібно
-// перебудовувати HTML звіту ПОВТОРНО, не закриваючи модалку (після кліку
-// "Ігнорувати" — див. ignoreDiagnosticDivergence), а не лише один раз при
-// першому відкритті.
+// Окрема функція, щоб перебудувати звіт на місці після «Ігнорувати», не закриваючи модалку (Rev 2.16.2).
 function buildDiagnosticsReport(){
   const checks = [
     { title: 'Витрати: UUID (унікальність)', issues: findExpenseIdIssues() },
@@ -334,9 +309,7 @@ function buildDiagnosticsReport(){
     { title: 'ОЧ: розбіжність факт/очікування (>5%)', issues: findInstallmentDivergences() },
     { title: 'Картки й ОЧ: однакові назви', issues: findDuplicateAccountNames() },
   ];
-  // Rev #30 (6D.61) — перевірка додається лише якщо Cloud-сесія активна —
-  // без синхронізації "не запушено" не проблема, а очікуваний стан, не варто
-  // показувати як псевдо-"OK" рядок серед реальних перевірок цілісності.
+  // Перевірка незапушених записів — лише за активної Cloud-сесії (6D.61).
   if(isCloudSessionReady()) checks.push({ title: 'Синхронізація: незапушені записи', issues: findUnsyncedRecordsIssues() });
   diagnosticIssueTargets = [];
   const totalIssues = checks.reduce(function(s,c){ return s+c.issues.length; }, 0);
@@ -354,14 +327,7 @@ function buildDiagnosticsReport(){
           const targetIdx = diagnosticIssueTargets.length;
           diagnosticIssueTargets.push(i.target);
           const issueBtn = `<button type="button" class="diag-issue" onclick="goToDiagnosticIssue(${targetIdx})"><b>${escapeHtml(i.label)}</b> (${escapeHtml(i.date)}) — ${escapeHtml(i.reason)}</button>`;
-          // Rev 2.16.2 — кнопка "Ігнорувати" лише для розбіжностей (installment-month):
-          // єдиний тип перевірки тут, де високий шанс хибного спрацювання
-          // (свідома переплата), на відміну від UUID/timestamp/полів ОЧ, де
-          // "проблема" завжди справжня.
-          // Rev 2.16.2 BugFix — передаємо targetIdx (число), а не назву ОЧ
-          // напряму в onclick: назва може містити апостроф (укр. назви
-          // банків/карток), що зламало б лапки в onclick-рядку. Той самий
-          // прийом, що вже в issueBtn вище — пошук через diagnosticIssueTargets.
+          // «Ігнорувати» лише для розбіжностей ОЧ (можлива свідома переплата). В onclick — номер, а не назва ОЧ: апостроф у назві зламав би лапки (Rev 2.16.2).
           const ignoreBtn = i.target.type === 'installment-month'
             ? `<button type="button" class="diag-issue-ignore" onclick="ignoreDiagnosticDivergence(${targetIdx})">Ігнорувати</button>`
             : '';
@@ -701,10 +667,7 @@ function captureDebugGeometry(type, extra){
   const barRect = bar ? bar.getBoundingClientRect() : null;
   const active = document.activeElement;
   const safe = debugSafeAreaInsets();
-  // Rev 2.22.92 (6D.165) — .drawer-backdrop окремо від .drawer: живий лог
-  // (kb-full-scenario) показав дотик, що влучив у backdrop замість картки
-  // в landscape — потрібні ОБИДВА прямокутники, щоб бачити, чи вони взагалі
-  // не збігаються з тим, де користувач очікує побачити саму картку.
+  // Прямокутники шторки й підложки окремо: дотик у landscape влучав у підложку замість картки (6D.165).
   const openDrawer = document.querySelector('.drawer.open');
   const openBackdrop = document.querySelector('.drawer-backdrop.open');
   const drawerRect = openDrawer ? openDrawer.getBoundingClientRect() : null;
@@ -718,10 +681,7 @@ function captureDebugGeometry(type, extra){
     vvScale: vv ? vv.scale : null,
     scrollY: window.scrollY, docClientH: document.documentElement.clientHeight,
     bodyClasses: document.body.className,
-    // Rev 2.23.9 (6D.178) — --kb-inset видалено (замінено --kb-h, єдиний
-    // контролер) — kbInset лишається тим самим ПОЛЕМ (не ламаємо старі SQL-
-    // запити користувача по історичних логах), просто тепер читає нове
-    // джерело з тим самим сенсом (висота клавіатури, px).
+    // kbInset — старе ім'я поля для сумісності зі старими запитами; тепер читає --kb-h (6D.178).
     kbInset: getComputedStyle(document.documentElement).getPropertyValue('--kb-h'),
     activeElementTag: active ? active.tagName : null,
     activeElementId: active ? (active.id || null) : null,
@@ -736,33 +696,15 @@ function captureDebugGeometry(type, extra){
     backdropId: openBackdrop ? (openBackdrop.id || null) : null,
     backdropTop: backdropRect ? Math.round(backdropRect.top) : null, backdropBottom: backdropRect ? Math.round(backdropRect.bottom) : null,
     backdropHeight: backdropRect ? Math.round(backdropRect.height) : null,
-    // Rev 2.22.96 (6D.167) — scrollHeight/clientHeight розрізняють "контенту
-    // справді забагато" від "max-height занадто обережний"; maxHeight читаємо
-    // з РЕЗОЛЬВЛЕНОЇ computed style самого елемента (реальна CSS-властивість,
-    // завжди в px), а не з custom property --drawer-max-height напряму (та
-    // лишається нерозв'язаним текстом calc(), той самий нюанс, що й
-    // --drawer-bottom-base, 6D.166 докоментар).
+    // scrollHeight/clientHeight відрізняють «контенту забагато» від «max-height замалий»; maxHeight — з обчисленого стилю (px), не з --drawer-max-height (там нерозв'язаний calc()) (6D.167).
     drawerScrollHeight: openDrawer ? openDrawer.scrollHeight : null,
     drawerClientHeight: openDrawer ? openDrawer.clientHeight : null,
     drawerMaxHeightPx: openDrawer ? parseFloat(getComputedStyle(openDrawer).maxHeight) : null,
     baseVh: getComputedStyle(document.documentElement).getPropertyValue('--base-vh'),
-    // Rev 2.23.5 (6D.174) — скарга користувача: фон і далі скролиться на
-    // iPhone, попри 6D.173 (inert на #main-col при фокусі поля в шторці).
-    // mainColInert/mainColScrollTop — щоб бачити НАПРЯМУ: чи inert взагалі
-    // СТАВИТЬСЯ (можливий збій у нашій логіці) і чи РЕАЛЬНО змінюється
-    // scrollTop ПОКИ inert встановлено (можлива причина — inert на iOS
-    // Safari/WKWebView не гарантовано блокує touch-scroll, лише клік/фокус
-    // — потребує підтвердження живими даними перед новим фіксом, а не
-    // повторного вгадування). drawerKeyboardLockActive (внутрішній JS-
-    // прапорець, 6D.173) НЕ читаємо тут — він живе всередині окремої IIFE
-    // (initApp), недоступний із цієї, глобальної функції; mainColInert —
-    // те саме, але через зовнішньо спостережуваний DOM-стан, якого досить.
+    // Чи ставиться inert на #main-col і чи змінюється scrollTop під ним (фон прокручувався попри 6D.173). Прапорець drawerKeyboardLockActive живе в IIFE initApp і звідси недосяжний, тому читаємо стан DOM (6D.174).
     mainColInert: (function(){ const mc = document.getElementById('main-col'); return mc ? mc.hasAttribute('inert') : null; })(),
     mainColScrollTop: (function(){ const mc = document.getElementById('main-col'); return mc ? mc.scrollTop : null; })(),
-    // Rev 2.23.9 (6D.178) — єдиний контролер клавіатури: activeRectTop/
-    // activeRectBottom (критерій C ревізії — чи видиме сфокусоване поле),
-    // kbH (--kb-h, те саме число, що kbInset вище, але під НОВИМ ім'ям для
-    // нових запитів).
+    // Видимість сфокусованого поля (activeRect*) і kbH — те саме число, що kbInset, під новим ім'ям (6D.178).
     activeRectTop: active && typeof active.getBoundingClientRect === 'function' ? Math.round(active.getBoundingClientRect().top) : null,
     activeRectBottom: active && typeof active.getBoundingClientRect === 'function' ? Math.round(active.getBoundingClientRect().bottom) : null,
     kbH: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb-h')) || 0,
@@ -771,9 +713,7 @@ function captureDebugGeometry(type, extra){
 function onDebugWindowResize(){ captureDebugGeometry('resize'); }
 function onDebugVvResize(){ captureDebugGeometry('vv-resize'); }
 function onDebugVvScroll(){ captureDebugGeometry('vv-scroll'); }
-// Rev 2.22.91 — коалесценція ~30мс: trailing-debounce, той самий принцип,
-// що scroll-throttling деінде в коді; лише ОСТАННЯ подія в межах вікна
-// фіксується як знімок, не кожен проміжний кадр скролу.
+// Коалесценція ~30 мс (trailing-debounce): фіксується лише остання подія прокрутки у вікні.
 function onDebugScroll(){
   if(debugScrollCoalesceTimer) clearTimeout(debugScrollCoalesceTimer);
   debugScrollCoalesceTimer = setTimeout(function(){
@@ -805,9 +745,7 @@ function onDebugTouchEnd(e){
     targetTag: ti.targetTag, targetId: ti.targetId, targetClasses: ti.targetClasses, targetRect: ti.targetRect }, pf));
 }
 function onDebugBodyClassChange(){ captureDebugGeometry('kb-open-class-changed'); }
-// Rev 2.22.91 — attach/detach через спільний debugListenerHandles — одна
-// петля прибирання гарантовано знімає РІВНО те, що було додано, без ризику
-// забути якийсь слухач при stop() (symmetric by construction).
+// Слухачі додаються й знімаються через спільний debugListenerHandles, тож stop() знімає рівно те, що додано.
 // ===== Rev 2.29.1 — діагностика стрілок клавіатури на формі «Витрати» (лише запис у рекордер; форма й поведінка не змінюються) =====
 // Симптом: з «Назви» (expfielda7) на панелі над клавіатурою немає стрілки вниз, після тапу по «Сумі» (f-amount) стрілки є. iOS визначає «є наступне поле» за порядком і доступністю
 // елементів у розмітці. Подія expense-focus-neighbors пише на кожному focusin у формі: хто попередній/наступний за РЕАЛЬНИМ порядком фокусу, їхній стан, і контекст переходу вкладки.
@@ -1051,19 +989,13 @@ function stopDebugRecording(){
   if(summary) summary.textContent = `Зібрано подій: ${debugEventBuffer.length}. Сценарій: ${debugRecordingScenario || '(не вказано)'}.`;
   const backdrop = document.getElementById('debug-record-backdrop');
   const drawer = document.getElementById('debug-record-drawer');
-  // Rev 2.23.7 (6D.176) — stopDebugRecording() може викликатись і коли
-  // шторка вже відкрита (стоп-кнопка ВСЕРЕДИНІ неї), і коли закрита (стоп із
-  // плаваючого індикатора) — лочимо фон лише в ДРУГОМУ випадку, інакше
-  // лічильник openOverlayCount розбалансується.
+  // Фон блокуємо, лише якщо шторка була закрита (стоп із плаваючого індикатора), інакше розбалансується openOverlayCount (6D.176).
   const wasOpen = drawer && drawer.classList.contains('open');
   if(backdrop){ backdrop.removeAttribute('inert'); backdrop.classList.add('open'); }
   if(drawer){ drawer.removeAttribute('inert'); drawer.classList.add('open'); }
   if(!wasOpen) lockBackgroundScroll();
 }
-// Rev 2.22.92 (6D.165) BugFix — живий тест: "не зрозуміло чи натиснулась
-// Мітка, немає жодного сигналу та візуалу" — короткий, суто косметичний
-// відгук на самій кнопці (текст+деактивація на 700мс), жодного впливу на
-// геометрію/фокус/те, що вимірюється (явна вимога ТЗ рекордера).
+// Короткий відгук на кнопці «Мітка» (текст і деактивація на 700 мс); геометрію й фокус не змінює (6D.165).
 function markDebugEvent(){
   captureDebugGeometry('mark');
   if(typeof recordFieldsSnapshot === 'function') recordFieldsSnapshot('mark'); // Rev 2.32.217 (FIELDS-SNAP)
@@ -1105,9 +1037,7 @@ function closeDebugRecordDrawer(){
   restoreFocus();
   if(wasOpen) unlockBackgroundScroll();
 }
-// Rev 2.23.21 (6D.190) — resolveDebugScenario: порожній сценарій більше не
-// надсилається — підставляється назва поточного контексту (відкрита шторка,
-// крім самого запису діагностики, інакше активна вкладка, інакше 'manual').
+// Порожній сценарій не надсилається: підставляється відкрита шторка (крім самого запису), інакше вкладка, інакше 'manual' (6D.190).
 function resolveDebugScenario(raw, fallbackName){
   const trimmed = (raw || '').trim();
   if(trimmed) return trimmed.slice(0, 120);
@@ -1499,10 +1429,7 @@ function discardDebugLog(){
 function runDataDiagnostics(){
   showDiagnosticsModal(buildDiagnosticsReport());
 }
-// Rev 2.16.2 — позначає конкретну розбіжність (назва ОЧ + місяць) як свідомо
-// прийнятну (напр. переплата) і одразу перебудовує вміст УЖЕ ВІДКРИТОЇ
-// модалки на місці (без закриття/повторного відкриття — інакше користувач
-// щоразу губив би позицію прокрутки серед інших проблем).
+// Позначає розбіжність (ОЧ + місяць) як прийнятну й перебудовує відкриту модалку на місці, без втрати прокрутки (Rev 2.16.2).
 async function ignoreDiagnosticDivergence(targetIdx){
   const target = diagnosticIssueTargets[targetIdx];
   if(!target || target.type !== 'installment-month') return;
@@ -1510,10 +1437,7 @@ async function ignoreDiagnosticDivergence(targetIdx){
   reportSaveResult(await saveIgnoredDivergences());
   document.getElementById('app-modal-text').innerHTML = buildDiagnosticsReport();
 }
-// Rev 2.16.1 — звіт діагностики тепер у #app-modal (тимчасове повідомлення,
-// а не постійний блок на сторінці): той самий модал, що й showConfirmModal,
-// але з innerHTML (потрібні клікабельні кнопки-проблеми) і без кнопки "Так"
-// — це інформаційний звіт, єдиний вихід — "Закрити" (перейменована "Скасувати").
+// Звіт у #app-modal через innerHTML (клікабельні проблеми), без «Так»; єдина кнопка — «Закрити» (Rev 2.16.1).
 function showDiagnosticsModal(html){
   document.getElementById('app-modal-text').innerHTML = html;
   document.getElementById('app-modal-confirm-btn').style.display = 'none';
@@ -1521,9 +1445,7 @@ function showDiagnosticsModal(html){
   if(cancelBtn) cancelBtn.textContent = 'Закрити';
   presentAppModal();
 }
-// Rev 2.16.1 — клік по конкретній проблемі в модалці діагностики: закриває
-// звіт і веде до самого запису для виправлення (Журнал для витрат, Облік для
-// ОЧ — за потреби перемикаючи місяць на той, де сталась розбіжність).
+// Дотик до проблеми закриває звіт і веде до запису: Журнал для витрат, «Облік» для ОЧ (з перемиканням місяця) (Rev 2.16.1).
 function goToDiagnosticIssue(i){
   const target = diagnosticIssueTargets[i];
   if(!target) return;
