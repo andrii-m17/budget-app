@@ -19,7 +19,11 @@ test('tabAnimBlockReason: анімація лише за реальної змі
 test('бульбашка: 520 мс, крива макета, без старої пружини; will-change таббару не знято', function(){
   assert.ok(/\.tabbar-bubble\{[^}]*transition:transform 520ms cubic-bezier\(\.3,1\.12,\.5,1\)/.test(CSS));
   assert.ok(!/\.tabbar-bubble\{[^}]*cubic-bezier\(\.34,1\.56,\.64,1\)/.test(CSS));
-  assert.ok(/will-change:transform, backdrop-filter;/.test(CSS));
+  // Rev 2.32.579 (TABBAR-PLUS-GHOST): backdrop-filter переїхав на .tabbar-glass::before; will-change:transform на капсулі лишається
+  assert.ok(/\.tabbar-glass\{[^}]*will-change:transform;/.test(CSS));
+  assert.ok(/\.tabbar-glass::before\{[^}]*backdrop-filter:blur\(24px\) saturate\(180%\)/.test(CSS));
+  assert.ok(!/\.tabbar-glass\{[^}]*backdrop-filter/.test(CSS), 'кнопки (і «+») не нащадки елемента з backdrop-filter');
+  assert.ok(/nav\.tabbar\.pressed \.tabbar-glass::before\{ background:var\(--glass-press\)/.test(CSS), 'фон натиску на шарі скла');
 });
 test('keyframes макета дослівно й анімації лише за класом .tb-anim.active', function(){
   assert.ok(CSS.indexOf('@keyframes tbSlice{ 0%{ transform:scale(1); } 45%{ transform:scale(1.16); } 100%{ transform:scale(1); } }') !== -1);
