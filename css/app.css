@@ -2,20 +2,7 @@
   /* Rev 2.32.407 (UI-SELECT, B; повернення Rev 2.32.312, відкоченого в 2.32.320): довгий дотик по картках (список ОЧ, рядки, таббар) виділяв текст і показував системне меню iOS «Скопіювати / Переклад». Текст інтерфейсу не виділяється; поля введення лишають виділення й вставку (input, textarea, [contenteditable]). Код звіту «MT-…» копіюється кнопкою (#rec-report-copy), не виділенням. Підозра, що це ламало Face ID (2.32.320), не підтвердилась (запис на дошці), вхід відтоді переробили (LOGIN-FORM-3, 2.32.329). Проксі-поле клавіатури — input, тож лишається з user-select:text (user-select:none на iOS ламає фокус input). */
   body{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
   input, textarea, [contenteditable]{ -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
-  /* Rev 2.22.87 (6D.160) BugFix — живий тест (Web Inspector, числове
-     підтвердження): getComputedStyle(.submit-btn).fontSize сам звітував
-     "22px" при задекларованих 15px, одразу після повороту в landscape, і
-     ЗАЛИШАВСЯ 22px навіть після повороту НАЗАД у portrait (той самий
-     клас "застряглої" WebKit-геометрії, що й 6D.53/6D.158, лише цього
-     разу для шрифту, не позиції). Корінь — WebKit-евристика авто-
-     збільшення тексту (-webkit-text-size-adjust:auto, дефолт), яка
-     підважує, що колонка тексту "завузька" для читання, і піднімає
-     COMPUTED font-size понад CSS-декларацію — спостережуване "картка
-     масштабується", "шрифт/кнопки збільшуються", і навіть "картка стала
-     вищою" (вищий текст → вищий рядок → вища кнопка → вища шторка при
-     тій самій bottom-прив'язці) — ОДИН ефект, не три окремі баги.
-     text-size-adjust:100% вимикає цю евристику повністю — застосунок сам
-     керує власною типографікою, адаптивний авто-зум тексту тут зайвий. */
+  /* text-size-adjust:100% вимикає авто-збільшення тексту WebKit: після повороту computed font-size «застрягав» (15px → 22px), і росли шрифт, кнопки й висота шторки (6D.160). */
   html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; background:var(--bg); min-height:100%; }
   html,body{ margin:0; padding:0; height:100%; overflow:hidden; position:fixed; inset:0; width:100%; overscroll-behavior:none; background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased; }
   .mono{ font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums; }
@@ -40,18 +27,7 @@
      відступ від нижнього краю екрана (safe-area + невеликий буфер), а не
      притиснута впритул — тому резервний простір під неї збільшено, інакше
      контент журналу/карток міг би ховатись під панеллю в самому кінці скролу. */
-  /* Rev #30 (6D.122) — 1a: в альбомній орієнтації Dynamic Island/чілка
-     опиняється збоку екрана, не зверху — той самий контейнер, що вже має
-     verhній safe-area (.top, padding-top) через env(safe-area-inset-top),
-     тепер отримує і лівий/правий (той самий патерн: env(...,0px), щоб у
-     портреті, де insets завжди 0, нічого візуально не змінилось). Свідомо
-     на .app-shell (кореневий контейнер контенту), а не окремо на .top/.view
-     — одна точка, а не дублювання в кожному з них. width:auto на .app-shell
-     означає, що padding НЕ спричиняє overflow (браузер сам звужує
-     обчислювану ширину) — max-width:980px/margin:0 auto тут не заважають.
-     Таббар (окрема історія — 1b/фікс клікабельності) свідомо НЕ чіпається
-     тут: він поза .app-shell (сам собі position:fixed елемент), і вже має
-     власний відступ через width:calc(100% - 28px); margin:0 auto. */
+  /* Бічні safe-area для landscape (Dynamic Island збоку) — одна точка на .app-shell, у портреті insets = 0 (6D.122). Таббар поза .app-shell має власний відступ. */
   .app-shell{ max-width:980px; margin:0 auto; height:100vh; height:100dvh; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); }
   .side{ display:none; }
   .main-col{ flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain; padding-bottom:var(--tabbar-h); }
@@ -97,17 +73,7 @@
   .avatar-status-dot.online{ background:var(--accent); }
   .avatar-status-dot.offline{ background:var(--color-error); }
   .avatar-status-dot.hidden{ display:none; }
-  /* Rev #30 (6D, індикатор синхронізації; 6D.34 — редизайн за референсом) —
-     4 тимчасові/фінальні стани поверх online/offline: "syncing" (синій,
-     іконка обертових стрілок, безперервне обертання) → "done" (зелений
-     ✓, короткий "pop") або, новий у 6D.34, "error" (червоний !, той самий
-     "pop", коли push/pull реально провалився — не плутати зі статичним
-     "offline"). Іконка — той самий inline SVG (70% розміру крапки, білий
-     stroke), що вже "Синхронізувати X"-кнопки/CHECK-гліф деінде в файлі,
-     вставляється/прибирається в renderProfileUI() через dot.innerHTML —
-     .profile-status-dot (7px, popover) СВІДОМО без іконки (замало місця
-     для читабельного гліфа навіть на 70%), лишається color+анімація-only,
-     той самий принцип, що вже був. */
+  /* Індикатор синхронізації (6D, 6D.34): syncing (синій, обертання) → done (зелена ✓, pop) або error (червоний !). Іконку вставляє renderProfileUI(); .profile-status-dot (7px) — без іконки, лише колір і анімація. */
   .avatar-status-dot svg{ width:70%; height:70%; color:#fff; display:block; }
   .avatar-status-dot.syncing{ background:var(--color-info); }
   .avatar-status-dot.syncing svg{ animation:syncSpin .9s linear infinite; }
@@ -244,17 +210,7 @@
   .view.acct-seg-transition{ position:relative; }
   .card{ background:var(--surface); border-radius:var(--radius-lg); padding:var(--sp-6); box-shadow:var(--shadow-md); border:1px solid var(--line); }
   .card + .card{ margin-top:var(--sp-6); }
-  /* Rev 2.11.4 — за референс-скріном користувача: картки "Дохід за місяць",
-     "Борги по картках", "Оплати частинами" й "Нова витрата" більше НЕ мають
-     кольорової лінії зверху (раніше .expense-entry/.income-entry/.debt-entry
-     фарбували border-top у червоний/зелений/помаранчевий) — плоский,
-     однорідний вигляд картки ближчий до референсу.
-     Rev 2.11.5 BugFix — попередня версія лишала border-top:3px solid
-     transparent на .entry-card: цей товщий (3px, не 1px) прозорий бордер
-     ПЕРЕКРИВАВ звичайний border:1px solid var(--color-border) від .card,
-     тому зверху рамка виглядала відсутньою, хоча зліва/справа/знизу
-     лишався звичний 1px контур. Просто прибираємо перевизначення border-top
-     — картка успадковує суцільний 1px бордер з усіх чотирьох боків, як .card. */
+  /* Картки форм без кольорової лінії зверху (Rev 2.11.4); border-top не перевизначається, тож рамка 1px з усіх боків, як у .card (Rev 2.11.5). */
   .entry-title{ font-weight:600; font-size:var(--fs-subhead); line-height:20px; margin-bottom:var(--sp-4); display:flex; align-items:center; gap:var(--sp-2); }
   /* Rev 2.21.13 — "Нова витрата" винесено ЗА межі картки-рамки .entry-card
      (той самий принцип, що заголовки груп полів в iOS Settings — звичайний
@@ -911,20 +867,7 @@
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
   @media (hover:hover) and (pointer:fine){ .show-journal-link:hover{ background:var(--surface-2); } }
   .show-journal-link.hidden{ display:none; }
-  /* Rev 2.18.0 — Журнал усіх записів (не нова вкладка bottom nav — їх і так
-     5, і не новий елемент switchTab()'s фіксованого списку view'ів).
-     Rev 2.21.0 — БУВ fixed-оверлеєм на весь viewport (position:fixed;
-     inset:0; z-index:93) поверх усього, включно з бічною панеллю (ПК) і
-     нижньою панеллю-навігацією (телефон). Тепер #journal-overlay — другий
-     стан вкладки "Витрати" (перемикається з #vytraty-default-view простим
-     .hidden-тоглом, як і решта .view), тому: (а) нав-панель лишається
-     видимою й клікабельною, поки Журнал відкритий; (б) ширина природно
-     обмежена тим самим контейнером (.app-shell/.main-col), що й решта
-     вкладок — більше не "розповзається" по всьому viewport при зменшенні
-     масштабу сторінки; (в) performSwitchTab() явно закриває Журнал при
-     переході на будь-яку іншу вкладку. app-modal/його backdrop лишаються
-     position:fixed (z-index 95-96) — підтвердження видалення й далі коректно
-     лягає поверх Журналу незалежно від його власного стекінгу. */
+  /* Журнал — другий стан вкладки «Витрати», а не fixed-оверлей (Rev 2.18.0, 2.21.0): таббар лишається видимим, ширина — як у решти вкладок; app-modal (fixed, z 95–96) лягає поверх. */
   .journal-overlay{ display:flex; flex-direction:column; }
   .journal-overlay.hidden{ display:none; }
   /* Rev 2.21.0 — .hidden у цьому проєкті завжди СКОПОВАНИЙ під конкретний
@@ -938,27 +881,7 @@
   .journal-overlay-title{ font-size:var(--fs-body); font-weight:800; color:var(--text); }
   .journal-body{ padding:0 0 calc(env(safe-area-inset-bottom,0px) + 24px); }
   .journal-month-nav{ margin-bottom:var(--sp-5); }
-  /* Rev 2.21.1 — перехід на дату: БУВ декоративною 48x48px кнопкою-іконкою з
-     невидимим (opacity:0) #journal-date-input-оверлеєм поверх, окремо від
-     ряду стрілок+підпису місяця (Rev 2.19.0-2.20.2, костиль, щоб зберегти
-     компактний вигляд іконки, водночас тримаючи справжній нативний інпут для
-     надійного тапу на реальному iPhone). Тепер — той самий #journal-date-input,
-     але СПРАВДІ видимий, у спільному .date-nav-row зі стрілками (той самий
-     .date-input-wrap/input[type=date], що вже надійно працює в #f-date, без
-     жодних оверлей-хитрощів) — простіше й візуально узгоджено з карткою
-     "Нова витрата". Дружній підпис місяця (.journal-month-label) переїхав під
-     ряд, той самий принцип, що .date-caption під #f-date.
-     Rev 2.21.11 BugFix — "узгоджено з #f-date" вище було НЕПРАВДОЮ: #f-date
-     виглядає, як виглядає, через .field input (border/background/radius/
-     висота/padding) — правило застосовується лише всередині .field, а
-     #journal-date-input лежить прямо в .date-input-wrap, БЕЗ обгортки
-     .field, тому фактично рендерився за майже "голим" нативним стилем
-     браузера (звідси "пігулкоподібний" вигляд на скріні користувача замість
-     рамки/фону, як у кнопок-стрілок поруч). Явно копіюємо той самий набір
-     властивостей (з тим самим width:1px/min-width:100% з Safari-фіксу
-     input[type=date] нижче) — тепер поле й кнопки-стрілки використовують
-     той самий border/border-radius/background/висоту, справді ідентичний
-     вигляд, а не лише "той самий клас-обгортка". */
+  /* #journal-date-input — видимий нативний input[type=date] у ряду зі стрілками (Rev 2.21.1); він поза .field, тому стиль .field input скопійовано явно (Rev 2.21.11). */
   #journal-date-input{ width:1px; min-width:100%; max-width:100%; height:46px; padding:var(--sp-3) var(--sp-3); border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); font-size:16px; background:var(--surface); color:var(--text); box-sizing:border-box; }
   .journal-month-label{ text-align:center; margin-top:var(--sp-2); font-size:var(--fs-footnote); font-weight:600; color:var(--text-2); }
   /* Rev 2.20.2 — пошук/фільтр Журналу: окремий рядок для поля пошуку (на всю
@@ -1074,20 +997,7 @@
      "відредаговано". */
   .exp-edited-badge{ display:inline-flex; color:var(--text-3); flex-shrink:0; }
   .exp-edited-badge svg{ display:block; }
-  /* Rev #30 (6D.69) — Cloud Sync UI, Крок 3 (2-ге уточнення користувача):
-     картки, щойно ОТРИМАНІ через Cloud Pull —
-     recentlyPulledExpenseState/hadMarker (докоментар у pullExpensesCore()).
-     Дві послідовні фази, ЗА JS-таймером (той самий принцип, що
-     syncOpBegin()/scheduleSyncSettle() індикатора синхронізації нижче —
-     НЕ одна суцільна CSS-анімація): "syncing" — миготить ВСЯ картка
-     (opacity 100%→50%→100%, РІВНО 3 рази — "ніби вона зникає і
-     з'являється, ще підтягується з хмари", явна вимога користувача, НЕ
-     лише іконка) + ледь помітна синя підсвітка картки, ~2.4с
-     (RECORD_SYNC_PULSE_MS×RECORD_SYNC_PULSE_COUNT); потім "done" — та сама
-     зелена галочка (SYNC_DONE_ICON_SVG), зелена підсвітка картки, короткий
-     "pop" (~0.6с, RECORD_SYNC_DONE_MS), і плавний перехід назад до
-     звичайного стану картки. Разом ≈3с — той самий порядок величини, що
-     SYNC_MIN_SYNCING_MS індикатора зверху зліва. */
+  /* Картки, щойно отримані через pull (6D.69): фаза syncing — картка блимає 3 рази з синюватою підсвіткою (≈2,4 с), далі done — зелена галочка й pop (≈0,6 с). Фази веде JS-таймер. */
   .expense-row.just-synced{ background:var(--color-info-bg); animation:cardBlink var(--t-count) ease-in-out 3; }
   .expense-row.just-notified{ background:var(--color-info-bg); animation:cardBlink var(--t-count) ease-in-out 3; } /* Rev 2.32.95 (NOTIF-1 Rev 2): підсвітка рядків пачки Monobank у «Вхідних» зі сповіщення (як для ОЧ) */
   .expense-row.just-synced.just-synced-done{ background:var(--color-success-bg); transition:background var(--t-m) ease; }
@@ -2180,18 +2090,7 @@
        іншим елементам, поки триває "розгін" скролу), тому гарантії немає, але
        це безпечна зміна, варта перевірки. */
     touch-action:manipulation;
-    /* Rev 2.4.22 BugFix — попередня зміна (Rev 2.4.21: 22px→32px) насправді
-       ПОГІРШИЛА мигтіння: сильніше розмиття = більше обчислень на кадр = ще
-       складніше встигати за швидким скролом, а не легше. Правильний напрям —
-       ЗМЕНШИТИ навантаження, а не збільшити. Тепер 16px (менше за навіть
-       оригінальні 22px) — менше обчислень, стабільніший кадр.
-       will-change + translateZ(0) — класичний прийом проти мигтіння
-       backdrop-filter у WebKit: примусово виносить елемент на власний
-       апаратно-композитний шар, замість перераховувати розмиття відносно
-       контенту, що скролиться, щокадру наново. Референс: Telegram/нативні
-       iOS-панелі використовують апаратно-оптимізований UIVisualEffectView
-       (недоступний звичайному вебу) — ідеальної паритетності через
-       backdrop-filter не буде, це наближення, а не точна копія. */
+    /* Розмиття 16px (менше = стабільніший кадр, Rev 2.4.22) і власний композитний шар (will-change, translateZ) проти мигтіння backdrop-filter у WebKit. */
     will-change:transform, backdrop-filter;
     /* Rev 2.4.22 — пасивна непрозорість трохи піднята назад (.41 → .52) —
        менше "сирого" контенту видно крізь скло під час швидкого скролу,
@@ -2305,33 +2204,8 @@
      клавіатура відкрита, і не видимий над шторкою під час відкриття) — БЕЗ
      display:none, тож розмітка не перераховується. Шторка внизу зупиняється
      на ~780, верх таббара ~798 — не перетинаються. */
-  /* Rev 2.21.7 — кнопка "Прокрутити до початку": той самий "ліквід глас"
-     стиль (background/backdrop-filter/border/shadow), що .tabbar-glass, але
-     власна кругла кнопка ПОЗА системою .tabbar-bubble (не переїжджає між
-     вкладками). bottom — над капсулою таббару (той самий відступ від низу +
-     висота капсули ≈56px + проміжок); ≥1280px таббару вже немає (sidebar-
-     макет), тому там просто звичайний відступ від низу екрана. Ховається й
-     показується через .visible (updateScrollTopBtn, JS) залежно від
-     #main-col.scrollTop — не через сам факт існування, щоб не займати місце
-     заради самої появи/зникнення (opacity+transform, той самий підхід, що
-     .tabbar-bubble).
-     Rev 2.21.13 — за проханням, ще ближче до "ліквід глас" таббару: (а)
-     .pressed (JS нижче, pointerdown/up) вмикає той самий shimmer-відблиск +
-     збільшення масштабу, що nav.tabbar.pressed .tabbar-bubble (::before з
-     tabbarBubbleShimmer, той самий keyframes, не дублюємо); (б) поява тепер
-     "виринає" здалеку знизу екрана (translateY(60px), було 8px) — більш
-     виражений ефект "спливання", а не просто легке зміщення+fade. */
-  /* Rev 2.21.14 — за проханням: (а) довша й плавніша поява (0.45s→0.6s,
-     пружний cubic-bezier лишається — саме він і дає ефект "виринання"), АЛЕ
-     ОКРЕМА, спокійніша крива для зникнення (без пружного перескоку — той
-     виглядав дивно "у зворотному напрямку"). CSS-трюк: transition, який
-     реально застосовується при зміні стилю, береться зі СТАНУ, В ЯКИЙ
-     елемент переходить — тому entrance-transition (пружна, довша) живе в
-     .visible, а exit-transition (спокійна, коротша) — у базовому правилі
-     тут; (б) на .pressed — той самий зелений акцент, що бульбашка вибору в
-     таббарі (.tabbar-bubble: rgba(34,197,94,...) фон/рамка/тінь), разом із
-     ліквід-глас розмиттям, що вже було — "рідний" елемент таббару, а не
-     просто прозоре скло без кольору. */
+  /* Кнопка «Прокрутити до початку» (Rev 2.21.7): скло як у таббара, кругла, над капсулою (≥1280px — просто від низу). Показ через .visible (updateScrollTopBtn); .pressed — шимер і масштаб, як бульбашка таббару; поява знизу (translateY 60px) (Rev 2.21.13). */
+  /* Перехід береться зі стану, в який елемент переходить: пружна довша поява — у .visible, спокійне зникнення — тут; на .pressed — зелений акцент бульбашки таббару (Rev 2.21.14). */
   /* Rev 2.32.365 (DS-3f): капсула «Аналітика · місяць · залишок» (макет analytics-ds .mini-head: h40, відступи 0 16, --r-pill, gap 8). Закріплена зверху по центру основної колонки під safe-area; лише opacity/transform (перехід --t-s / --t-m); backdrop-filter лише у видимому стані (єдиний новий шар розмиття); .mh-noblur — запасний варіант без розмиття. Розмір тексту --fs-subhead (15; макет 14 → за шкалою DS). */
   .mini-head{ position:fixed; z-index:18; top:calc(env(safe-area-inset-top, 0px) + 10px); left:50%; height:40px; box-sizing:border-box; padding:0 var(--sp-4); border:0; border-radius:var(--r-pill); display:flex; align-items:center; gap:var(--sp-2); font:inherit; font-size:var(--fs-subhead); font-weight:600; color:var(--text); white-space:nowrap; cursor:pointer; background:var(--glass); /* Rev 2.32.409 (FIX-1119 п.2): повернено звичайне скло таббара (.82), як у DS-3f до правки 2.32.367: «просвічування» на знімках давала відсутність розмиття в headless WebKit, на iPhone розмиття є */ box-shadow:var(--glass-shadow), inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-edge-2), inset 0 0 0 1px var(--glass-edge-2); opacity:0; visibility:hidden; transform:translate(-50%, -14px) scale(.94); pointer-events:none; transition:opacity var(--t-s) var(--ease-standard), transform var(--t-m) var(--ease-out), visibility 0s linear var(--t-m); -webkit-tap-highlight-color:transparent; touch-action:manipulation; }
   .mini-head.on{ opacity:1; visibility:visible; transform:translate(-50%, 0) scale(1); pointer-events:auto; transition:opacity var(--t-s) var(--ease-standard), transform var(--t-m) var(--ease-out), visibility 0s; }
@@ -2385,43 +2259,7 @@
     color:var(--color-primary-hover);
     transition:transform var(--t-m) cubic-bezier(.34,1.56,.64,1), background .18s ease, border-color .18s ease, color .18s ease;
   }
-  /* Rev 2.21.20 — за проханням: не лише колір стрілки (Rev 2.21.19), а й уся
-     "бульбашка" (масштаб + зелений liquid-glass фон/рамка/тінь + шиммер)
-     тепер тримається ВЕСЬ час, поки контент реально гортається до початку
-     (.scrolling — JS керує у scrollTopBtnClick()/onDone нижче), а не лише
-     під час самого дотику (.pressed вище). opacity/pointer-events:auto тут
-     явно перекривають "приховану" базову стилізацію — інакше кнопка почала
-     б зникати ще ДО завершення скролу, щойно scrollTop перетне поріг
-     видимості (updateScrollTopBtn(), 240px), хоча анімація ще триває.
-     Rev 2.21.21 — за проханням: бульбашка більше НЕ тримає фіксований
-     збільшений масштаб (1.35) весь час скролу, а поступово зменшується до
-     звичайного розміру кнопки (scale(1)) — transform-transition тут (.38s,
-     та сама тривалість/крива, що й у smoothScrollToTop(380,...) з
-     scrollTopBtnClick()) синхронізує "стиснення" з фактичною тривалістю
-     скрол-анімації, тож бульбашка приймає розмір кнопки САМЕ до моменту,
-     коли скрол завершується — чистий CSS, без ручного rAF-трекінгу
-     прогресу. Фон/рамка/тінь/колір лишаються зеленими (активними) весь цей
-     час — це і є "звичайний розмір, але ще активний стан". Лише коли
-     .scrolling знімається (скрол дійсно завершився) — .visible на цей
-     момент вже знято раніше (тим самим порогом), тому кнопка одразу
-     переходить на базовий "прихований" стан: САМЕ тоді, коли вона починає
-     зникати, і колір/фон повертаються до звичайного (неактивного) —
-     транзиції на це є у базовому правилі вище (.2s/.38s/.42s).
-     Rev #26.2 — за проханням: раніше кнопка починала ховатись лише ПІСЛЯ
-     завершення скролу (onDone) — на екрані спочатку скрол повністю
-     зупинявся, і лише тоді кнопка починала зникати, з відчутною затримкою.
-     Rev #26.3 — за проханням: "ховається" мало бути саме зсувом ВНИЗ
-     (translateY), а не фейдом (перша спроба — opacity — свідомо замінена).
-     В останній фазі самого скролу (останні ~40% прогресу) `transform` веде
-     напряму JS через inline style (onProgress у scrollTopBtnClick() нижче,
-     разом із тимчасовим `transitionProperty` без transform — щоб inline-
-     значення з кожного кадру застосовувались напряму, без "відставання" за
-     CSS-transition тут). Опасіті/scale лишаються як були (scale вже майже
-     scale(1) до старту цієї фази — Rev 2.21.21). Коли .scrolling знімається
-     (скрол дійсно завершився) — .visible на цей момент вже знято раніше,
-     кнопка одразу переходить на базовий "прихований" стан: САМЕ тоді
-     колір/фон повертаються до звичайного (неактивного) — транзиції на це
-     є у базовому правилі вище (.2s/.38s/.42s). */
+  /* .scrolling (Rev 2.21.20–21): поки триває прокрутка до початку, кнопка лишається видимою й зеленою, а масштаб плавно сходить до 1 за .38s (у такт smoothScrollToTop). В останні ~40 % прокрутки transform веде JS (inline, без transition), кнопка з'їжджає вниз (Rev #26.2–26.3). */
   .scroll-top-btn.scrolling{
     opacity:1; pointer-events:auto;
     transform:translateY(0) scale(1);
@@ -2627,36 +2465,7 @@
     .bdr-icon-btn svg{ width:13px; height:13px; }
   }
 
-  /* Rev 2.21.3 — "Витрати" на ≥768px: форма "Нова витрата" і короткий список
-     "Останні записи" поруч у 2 колонки (форма зліва, список справа), а не
-     одне під одним на всю ширину, як на mobile (<768px, лишається без змін).
-     Rev 2.21.4/2.21.10 пробували вирівняти висоту через розтягування
-     колонки (align-items:stretch) + компактні рядки/margin:auto на кнопці —
-     відкочено в Rev 2.21.11 (align-items:start + збільшені відступи форми,
-     щоб "наздогнати" найгірший випадок списку — 6 записів різних днів
-     ≈700px проти форми ≈320-396px) — та відкочено ЩЕ РАЗ у Rev 2.21.12,
-     за остаточним рішенням користувача: замість намагання зрівняти висоти
-     впритул (що вимагало б майже подвоїти відступи форми — виглядало б
-     зламано), форма лишається БЛИЗЬКОЮ до стандартного розміру (лише
-     символічно більша, .vytraty-form-spacious нижче — суто естетична
-     "легкість", а не спроба досягти конкретної висоти), а сама ПОЗИЦІЯ
-     форми в рядку тепер по ВЕРТИКАЛЬНОМУ ЦЕНТРУ висоти правої колонки
-     (align-items:center, було start) — права колонка (список) лишається
-     природної висоти (з поміркованим стисканням рядків нижче, суто
-     естетичним, не для підгонки висот), а форма просто центрується поруч із
-     нею, а не притискається до верхнього краю з порожнечею знизу.
-     Rev 2.21.14 — align-items:center (весь .vytraty-form-col як один блок)
-     замінено на align-items:stretch + внутрішнє центрування картки: за
-     проханням, заголовок "Нова витрата" має "сидіти на рівні" підпису
-     "Останні записи" (одна умовна лінія заголовків над обома колонками), а
-     не спливати кудись у середину разом з усією формою. Тепер
-     .vytraty-form-col — flex-колонка на всю висоту рядка (stretch): заголовок
-     лишається зверху (природний потік, збігається по Y з "Останні записи",
-     бо обидві колонки тепер РІВНОЇ висоти й починаються з тієї самої точки),
-     а картка з полями центрується (margin:auto) у РЕШТІ висоти під ним —
-     той самий трюк, що вже використовувався для кнопки "Показати весь
-     журнал" у Rev 2.21.10 (fallback), лише тепер для картки.
-     Rev 2.32.153: ЗАМІНЕНО — колонка форми align-self:start, картка без margin:auto (див. правило нижче). */
+  /* «Витрати» на ≥768px: форма й «Останні записи» у дві колонки (Rev 2.21.3; кілька спроб вирівняти висоти відкочено). Поточне розміщення колонки форми — правило нижче (Rev 2.32.153). */
   @media (min-width:768px){
     #vytraty-default-view{ display:grid; grid-template-columns:minmax(280px,420px) 1fr; gap:var(--sp-6); align-items:stretch; }
     /* Rev 2.32.153 (DESK-FORM-TOP): колонка «Нова витрата» не розтягується на висоту правої колонки (align-self:start) і картка не центрується в ній (було margin:auto): коли справа розгорнуто редагування витрати чи список довгий, форма лишається біля верхнього краю, а не з'їжджає вниз. Заголовок «Нова витрата» як і раніше зверху на одному рівні з «Останні записи». Лише ≥768px; мобільна розкладка (одна колонка) не змінена. Ризик: при короткому списку під формою порожнє місце (до Rev 2.21.14 було так само). */
@@ -2675,16 +2484,7 @@
        обома колонками) відкочено в Rev 2.21.14 за проханням користувача —
        кнопка знову звичайний потік усередині .vytraty-recent-col, під
        останнім записом (як до Rev 2.21.13). */
-    /* Rev 2.21.13 звужувало поле дати (flex:0 1 140px) + центрувало весь
-       ряд (justify-content:center) — відкочено в Rev 2.21.14 за проханням:
-       ряд стрілки+поле знову flex:1 1 auto (як до Rev 2.21.13, довжина всього
-       ряду = довжина решти 3 полів картки), text-align:center на самому
-       інпуті ЛИШИЛИ (окремий, раніше підтверджений фікс — на ПК текст
-       раніше йшов зліва, а на mobile центрувався). Замість звуження поля —
-       розширення СТРІЛОК (нижче, ≥1280px-компактний блок): бокс звужується
-       сам собою, бо й далі flex:1 1 auto й "віддає" стрілкам рівно стільки,
-       скільки вони забрали своєю новою шириною — той самий загальний
-       розмір ряду, просто інший розподіл між стрілками й полем усередині. */
+    /* Текст у полі дати по центру; ширину ряду не звужуємо, ширші стрілки (≥1280px) самі звужують поле (Rev 2.21.14). */
     #view-vytraty input[type="date"]{ text-align:center; }
     #vytraty-default-view .vytraty-recent-col .journal-day-group{ margin-bottom:var(--sp-3); }
     #vytraty-default-view .vytraty-recent-col .journal-day-head{ padding:0 2px var(--sp-2); margin-bottom:var(--sp-2); }
@@ -2787,16 +2587,7 @@
        навіть шкодить — прибрати. */
     .drawer-handle{ display:none; }
 
-    /* Rev 2.1.2 — картка "Нова витрата" на desktop розтягувалась на всю
-       ширину колонки (>1000px) — форма з 4-5 полів у такій ширині виглядає
-       порожньо й непропорційно. Обмежуємо ширину (компактна форма введення,
-       не дашборд-картка) + трохи зменшуємо поля/шрифти, щоб картка не займала
-       пів екрана по вертикалі. Ліве вирівнювання (не по центру) — узгоджено
-       з рештою карток застосунку, які завжди починаються від лівого краю.
-       Rev 2.21.4 тимчасово міняв 420px → 460px (узгоджено з ширшою
-       grid-колонкою) — відкочено в Rev 2.21.11 за проханням користувача:
-       420px мало лишатись оригінальним розміром форми, замість "чекати" на
-       ширину списку. */
+    /* Картка «Нова витрата» на desktop — max-width 420px, ліве вирівнювання, трохи компактніші поля (Rev 2.1.2, 2.21.11). */
     #view-vytraty .entry-card{ max-width:420px; padding:var(--sp-5) var(--sp-5); }
     #view-vytraty .vytraty-form-col{ max-width:420px; }
     #view-vytraty .entry-title{ font-size:var(--fs-footnote); margin-bottom:var(--sp-3); }
