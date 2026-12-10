@@ -30,7 +30,7 @@ test('вигляд: радіус 22 px, відступ 12 px, скло (backdrop
   assert.match(panel, /backdrop-filter:blur\(14px\) saturate\(160%\)/); assert.match(panel, /background:var\(--glass\)/);
   assert.match(panel, /border:1px solid var\(--glass-edge\)/); assert.match(panel, /box-shadow:var\(--glass-shadow\)/);
   assert.match(navBlock, /html\{ --side-w:240px; \}/); assert.match(navBlock, /html\.side-collapsed\{ --side-w:62px; \}/);
-  const tb = CSS.match(/\.tabbar-glass\{[\s\S]*?\n  \}/)[0];
+  const tb = CSS.match(/\.tabbar-glass\{[\s\S]*?\n  \}/)[0] + CSS.match(/\.tabbar-glass::before\{[\s\S]*?\n  \}/)[0]; // Rev 2.32.579: фон і розмиття скла — на ::before
   assert.match(tb, /var\(--glass\)/); assert.match(tb, /var\(--glass-edge\)/); assert.match(tb, /var\(--glass-shadow\)/);
   assert.equal((CSS.match(/backdrop-filter\s*:/g) || []).length - (CSS.match(/-webkit-backdrop-filter\s*:/g) || []).length > 0, true);
   assert.equal((navBlock.match(/backdrop-filter/g) || []).length, 2, 'у блоці панелі лише одне скло (разом із -webkit-)');
