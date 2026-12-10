@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { buildSandbox, evalInSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 
-const NEW = ['EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'retryPendingExpenses'].filter(function(n){ return SRC.indexOf(n) !== -1; });
+const NEW = ['EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'RETRY_PENDING_AGAIN', 'retryPendingExpenses'].filter(function(n){ return SRC.indexOf(n) !== -1; });
 
 function slowSandbox(local, push){
   const fields = { expfielda7: { value: 'Кава' }, 'f-amount': { value: '50' }, 'f-date': { value: '2026-10-10' }, 'f-category': { value: '' }, 'f-subcategory': { value: '' } };
@@ -222,5 +222,26 @@ test('пізній push повернув першу в список: повто�
   evalInSandbox(s.ctx, 'expenses.unshift(ADD_EXPENSE_PENDING[0])');
   await evalInSandbox(s.ctx, 'retryPendingExpenses()');
   assert.equal(s.ctx.expenses.length, 1);
+  assert.equal(evalInSandbox(s.ctx, 'ADD_EXPENSE_PENDING.length'), 0);
+});
+
+// Rev 2.32.563 (RETRY-AGAIN; ретест 2.32.561): мережа повернулась, поки триває «Повторити» — автоповтор (online) не губиться, а йде після поточної спроби
+test('повтор під час повтору: друга спроба запланована після першої й зберігає запис один раз', async function(){
+  const st = { local: quota, push: offlinePush };
+  const s = slowSandbox(function(){ return st.local(); }, function(r){ return st.push(r); });
+  const p = s.ctx.addExpense();
+  await tick();
+  s.type('expfielda7', 'Таксі');
+  s.release(); await p;
+  // «Повторити»: push повільний, поки він триває, мережа повертається
+  let failPush; st.push = function(){ return new Promise(function(res){ failPush = function(){ res({ success: false, error: 'TypeError: Failed to fetch' }); }; }); };
+  const first = evalInSandbox(s.ctx, 'retryPendingExpenses()');
+  await tick();
+  st.local = function(){ return { success: true }; }; st.push = function(){ return new Promise(function(){}); };
+  const second = evalInSandbox(s.ctx, 'retryPendingExpenses()'); // подія online під час повтору
+  failPush();
+  await first; await second;
+  for(let i = 0; i < 10; i++) await tick();
+  assert.equal(s.ctx.expenses.filter(function(e){ return e.name === 'Кава'; }).length, 1, 'збережено один раз');
   assert.equal(evalInSandbox(s.ctx, 'ADD_EXPENSE_PENDING.length'), 0);
 });
