@@ -18,7 +18,7 @@ function addSandbox(extra){
     reportSaveResult: function(){}, saveExpenses: function(){ saved.push(JSON.stringify(ctxRef.expenses)); return Promise.resolve({ success: true }); },
     resetExpenseForm: function(){}, populateMonths: function(){}, renderAll: function(){}, flashField: function(){},
     pushExpenseRecordPilot: function(){},
-  }, extra || {}), ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult']);
+  }, extra || {}), ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepRollback', 'saveKeepNotice']);
   const ctxRef = ctx;
   return { ctx, saved };
 }

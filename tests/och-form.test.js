@@ -109,7 +109,7 @@ test('«Зберегти» неактивна без змін (SAVE-DIRTY): у �
   assert.match(SRC, /inst: \[\['name', 'iddfielda1', 'txt'\], \['initial', 'idd-initial', 'amt'\], \['term', 'idd-term', 'txt'\], \['start', 'idd-start', 'txt'\], \['pay', 'idd-pay', 'amt'\], \['first', 'idd-first', 'seg'\], \['mode', 'idd-mode', 'seg'\], \['balance', 'idd-balance', 'amt'\]\]/);
   assert.match(SRC, /f\[2\] === 'seg' \? el\.getAttribute\('data-value'\)/);
   assert.match(SRC, /beginSaveGate\('inst', false\)/);
-  const save = SRC.slice(SRC.indexOf('async function saveInstallmentDrawer'), SRC.indexOf('function deleteInstallmentFromDrawer'));
+  const save = SRC.slice(SRC.indexOf('async function saveInstallmentDrawerCore'), SRC.indexOf('function deleteInstallmentFromDrawer'));
   assert.match(save, /acc\.payment = ochPayManual && stdPayVal > 0 \? stdPayVal : null;/);
   assert.match(save, /if\(rawStart\) acc\.dueDay = ochDueDayFor\(rawStart, acc\.dueDay\);/);
   assert.match(save, /const monthlyPayment = existingIdx>=0 \? debts\[existingIdx\]\.monthlyPayment : undefined;/);
