@@ -271,7 +271,7 @@ function upcomingPayments(opts){
       const rec = findAccountMonthDebt(debts, card, month, 'card'); // Rev 2.32.237 (CARD-BY-ID): за id, запасний варіант — назва
       if(!rec || !(rec.minPayment > 0) || rec.minPaymentDone) return;
       if(!card.paymentDay){ if(month === m0){ result.undatedCards.count++; result.undatedCards.total += rec.minPayment; result.undatedList.push({ kind: 'card', name: card.name, month: month, amount: rec.minPayment, date: null, accountId: card.cloudId || null, recId: rec.id || null }); } return; }
-      place({ kind: 'card', name: card.name, date: ppClampDate(month, card.paymentDay), month: month, amount: rec.minPayment, estimated: false, accountId: card.cloudId || null, recId: rec.id || null }); // Rev 2.32.572 (PAY-MARK-ID): id картки й запису місяця — «Позначити сплаченим» шукає саме їх, не назву
+      place({ kind: 'card', name: card.name, date: ppClampDate(month, card.paymentDay), month: month, amount: rec.minPayment, estimated: false, accountId: card.cloudId || null, recId: rec.id || null }); // Rev 2.32.573 (PAY-MARK-ID): id картки й запису місяця — «Позначити сплаченим» шукає саме їх, не назву
     });
   });
   const byDate = function(a, b){ return a.date.localeCompare(b.date) || a.name.localeCompare(b.name); };
@@ -520,7 +520,7 @@ function payRowModel(it, today){
   const amt = it.amount == null ? null : Math.round(it.amount);
   const kn = isInst && it.k > 0 && it.n > 0 ? ' · ' + it.k + ' з ' + it.n : '';
   return { kind: it.kind, name: it.name, month: it.month, date: it.date, amount: amt, estimated: !!it.estimated, k: it.k || null, n: it.n || null,
-    accountId: it.accountId || null, recId: it.recId || null, // Rev 2.32.572 (PAY-MARK-ID): id картки й запису доходять до «Позначити сплаченим»
+    accountId: it.accountId || null, recId: it.recId || null, // Rev 2.32.573 (PAY-MARK-ID): id картки й запису доходять до «Позначити сплаченим»
     amountPlain: amt == null ? 'сума невідома' : payFmt(amt), approx: amt != null && !!it.estimated, amountText: amt == null ? 'сума невідома' : (it.estimated ? '≈ ' : '') + payFmt(amt),
     sub: isInst ? 'ОЧ' + kn : (it.date ? 'Кредитка · мінімальний платіж' : 'Мінімальний платіж'), day: it.date ? +it.date.slice(8, 10) : null, mon: it.date ? PAY_MONTHS_SHORT[+it.date.slice(5, 7) - 1] : null };
 }
@@ -829,7 +829,7 @@ function payInstallmentPrefill(item){
   const cancelBtn = document.getElementById('app-modal-cancel-btn'); if(cancelBtn) cancelBtn.textContent = 'Ні';
 }
 // «Позначити сплаченим» для картки: min_payment_done = true у записі місяця (витрата не створюється).
-// Rev 2.32.572 (PAY-MARK-ID, клас C): запис місяця шукаємо за його id (recId), далі за id картки (accountId); назва — лише для пунктів без жодного id. Баг: шторку платежу відкрито, на іншому пристрої картку перейменовано й додано нову зі старою назвою → пошук за назвою позначав сплаченою нову картку. Запис/картку з id не знайдено — нічого не позначаємо (іншу не підставляємо).
+// Rev 2.32.573 (PAY-MARK-ID, клас C): запис місяця шукаємо за його id (recId), далі за id картки (accountId); назва — лише для пунктів без жодного id. Баг: шторку платежу відкрито, на іншому пристрої картку перейменовано й додано нову зі старою назвою → пошук за назвою позначав сплаченою нову картку. Запис/картку з id не знайдено — нічого не позначаємо (іншу не підставляємо).
 function payCardDebtIdx(list, cards, item){
   const live = function(d){ return d && !d.deletedAt && d.kind === 'card' && monthKey2(d.month) === item.month; };
   if(item.recId){ const i = list.findIndex(function(d){ return d && d.id === item.recId; }); if(i !== -1 && live(list[i])) return i; }
@@ -842,7 +842,7 @@ function payCardDebtIdx(list, cards, item){
   if(item.recId) return -1;
   return list.findIndex(function(d){ return live(d) && d.name === item.name; });
 }
-// Rev 2.32.573 (рев'ю): захист від другого натискання, поки перше чекає запису (до SAVE_KEEP_CLOUD_MS): інакше друга спроба знімала б знімок уже з minPaymentDone = true і відкочувала б до нього — «сплачено» без запису
+// Rev 2.32.574 (рев'ю): захист від другого натискання, поки перше чекає запису (до SAVE_KEEP_CLOUD_MS): інакше друга спроба знімала б знімок уже з minPaymentDone = true і відкочувала б до нього — «сплачено» без запису
 async function markCardMinPaid(item){
   const key = 'markCardMinPaid:' + (item.recId || item.accountId || item.name) + ':' + item.month;
   if(!actionGateEnter(key)) return;
@@ -851,7 +851,7 @@ async function markCardMinPaid(item){
 async function markCardMinPaidCore(item){
   const idx = payCardDebtIdx(debts, bankAccounts, item);
   if(idx < 0){ showTextToast('Запис місяця не знайдено', 'error'); return; }
-  // Rev 2.32.573 (PAY-MARK-SAVE, клас C): той самий захищений запис, що «Облік» → «Картки» (saveRecordSafely, SAVE-KEEP): позначка не збережена ні на пристрої, ні в хмарі → запис повертається до попереднього стану, шторка лишається відкритою, тост із поясненням, «Позначити сплаченим» можна натиснути знову. Раніше saveDebts() з помилкою лише показував банер, а шторка закривалась із «Позначено сплаченим» і платіж зникав зі списку до перечитування сховища.
+  // Rev 2.32.574 (PAY-MARK-SAVE, клас C): той самий захищений запис, що «Облік» → «Картки» (saveRecordSafely, SAVE-KEEP): позначка не збережена ні на пристрої, ні в хмарі → запис повертається до попереднього стану, шторка лишається відкритою, тост із поясненням, «Позначити сплаченим» можна натиснути знову. Раніше saveDebts() з помилкою лише показував банер, а шторка закривалась із «Позначено сплаченим» і платіж зникав зі списку до перечитування сховища.
   const rec = debts[idx];
   const keepSnap = saveKeepSnapshot(rec);
   rec.minPaymentDone = true;
