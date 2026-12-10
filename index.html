@@ -9852,16 +9852,29 @@ function signOutConfirmText(){
 }
 const SIGNOUT_UNSENT_TEXT = 'Деякі зміни ще не відправлено на сервер. Якщо вийти зараз, вони зникнуть з цього телефона.';
 const SIGNOUT_OFFLINE_TEXT = 'Немає зв\'язку із сервером. Якщо вийти зараз, доступ цього телефона на сервері не буде скасовано, поки не мине термін сесії.';
-// Перед виходом: (1) автоматично досилає незбережені зміни (витрати, доходи, борги; категорії, рахунки, ОЧ і словник синхронізуються одразу при зміні, окремого списку «незбережених» для них нема — обмеження), (2) перевіряє, що сесія жива й сервер досяжний (getSession сам оновлює токен; помилка мережі = «офлайн»). Повертає { pending, offline }; нічого не показує.
+// Перед виходом: (1) автоматично досилає незбережені зміни (витрати, доходи, борги; з Rev 2.32.569 також картки, ОЧ, довідники й черга «Повторити»), (2) перевіряє, що сесія жива й сервер досяжний (getSession сам оновлює токен; помилка мережі = «офлайн»). Повертає { pending, offline }; нічого не показує.
+// Rev 2.32.569 (SIGNOUT-PENDING, клас C; ретест 2.32.564): рахувались лише витрати, доходи й борги. Правка ліміту картки, яку хмара відхилила (на пристрої є, на сервері ні), і витрата в черзі «Повторити» (ADD_EXPENSE_PENDING, лише в пам'яті) губились без попередження: вихід стирав їх. Тепер (а) «брудні» картки, ОЧ, категорії, словник і приховування (nameDomainsHaveDirty) спершу досилаються примусовою перевіркою синхронізації, (б) черга «Повторити» — повтором, обидва не довше 8 с; що лишилось — у pending і в окремих лічильниках accounts/retry для тексту попередження. Ризик: запис, що «брудний» стійко (батько без cloudId), дає попередження щоразу — воно не блокує вихід («Вийти все одно»).
 async function signOutPreflight(){
-  let pending = 0;
+  let pending = 0, accounts = false, retry = 0;
+  const wait8 = function(p){ return Promise.race([Promise.resolve(p).catch(function(){}), new Promise(function(res){ setTimeout(res, 8000); })]); };
+  const namesDirty = function(){ try{ return typeof nameDomainsHaveDirty === 'function' && nameDomainsHaveDirty(); }catch(e){ return true; } };
+  const retryLeft = function(){ try{ return typeof ADD_EXPENSE_PENDING !== 'undefined' ? ADD_EXPENSE_PENDING.length : 0; }catch(e){ return 0; } };
   try{
     const plan = autoSyncPlan({ expenses: expenses, incomes: incomes, debts: debts });
     pending = plan.pending;
-    if(pending && navigator.onLine && isCloudWriteReady()){
+    accounts = namesDirty();
+    retry = retryLeft();
+    if((pending || accounts || retry) && navigator.onLine && isCloudWriteReady()){
       try{ showTextToast('Відправляю зміни…', 'info'); }catch(e){}
-      await Promise.race([autoSyncStale('signout'), new Promise(function(res){ setTimeout(res, 8000); })]); // не довше 8 с; незавершене = попередження
+      // усі спроби паралельно й разом не довше 8 с (як і раніше); незавершене = попередження
+      await wait8(Promise.all([
+        retry && typeof retryPendingExpenses === 'function' ? Promise.resolve().then(retryPendingExpenses).catch(function(){}) : null,
+        accounts && typeof syncCheck === 'function' ? Promise.resolve().then(function(){ return syncCheck('signout', { force: true }); }).catch(function(){}) : null,
+        pending ? Promise.resolve().then(function(){ return autoSyncStale('signout'); }).catch(function(){}) : null,
+      ]));
       pending = autoSyncPlan({ expenses: expenses, incomes: incomes, debts: debts }).pending;
+      accounts = namesDirty();
+      retry = retryLeft();
     }
   }catch(e){ pending = Math.max(pending, 1); }
   let offline = !navigator.onLine;
@@ -9872,7 +9885,14 @@ async function signOutPreflight(){
       if(r && r.error && /Retryable|Fetch/i.test(String(r.error.name || ''))) offline = true;
     }catch(e){ offline = true; }
   }
-  return { pending: pending, offline: offline };
+  return { pending: pending + (accounts ? 1 : 0) + retry, offline: offline, accounts: accounts, retry: retry };
+}
+// Rev 2.32.569 (SIGNOUT-PENDING): текст попередження називає, що саме загубиться (наявний діалог, лише текст).
+function signOutUnsentText(pre){
+  const parts = [];
+  if(pre && pre.retry) parts.push(pre.retry === 1 ? 'витрата, що чекає «Повторити»' : 'витрати, що чекають «Повторити»: ' + pre.retry);
+  if(pre && pre.accounts) parts.push('зміни карток, розстрочок чи категорій');
+  return parts.length ? SIGNOUT_UNSENT_TEXT + ' Серед них: ' + parts.join('; ') + '.' : SIGNOUT_UNSENT_TEXT;
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
@@ -9960,7 +9980,7 @@ async function signOutCloudAccount(){
     const pre = await signOutPreflight();
     if(pre.pending > 0 || pre.offline){
       // одне попередження (наявний діалог): «Вийти все одно» або «Скасувати»
-      showConfirmModal(pre.pending > 0 ? SIGNOUT_UNSENT_TEXT : SIGNOUT_OFFLINE_TEXT, function(){ performSignOut(); }, 'Вийти все одно');
+      showConfirmModal(pre.pending > 0 ? signOutUnsentText(pre) : SIGNOUT_OFFLINE_TEXT, function(){ performSignOut(); }, 'Вийти все одно'); // Rev 2.32.569: текст називає картки/ОЧ і чергу «Повторити»
       return;
     }
     await performSignOut();
