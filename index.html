@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.553">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.553"><link rel="stylesheet" href="./css/app.css?v=2.32.553"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.554">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.554"><link rel="stylesheet" href="./css/app.css?v=2.32.554"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.553</div>
+  <div class="version-footer">Money Tree · Rev 2.32.554</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.553"></script>
-<script src="./js/util-date.js?v=2.32.553"></script>
-<script src="./js/util-safe.js?v=2.32.553"></script>
-<script src="./js/util-misc.js?v=2.32.553"></script>
-<script src="./js/diag.js?v=2.32.553"></script>
-<script src="./js/shell.js?v=2.32.553"></script>
-<script src="./js/structure.js?v=2.32.553"></script>
-<script src="./js/analytics.js?v=2.32.553"></script>
-<script src="./js/payments.js?v=2.32.553"></script>
-<script src="./js/income.js?v=2.32.553"></script>
-<script src="./js/sheets.js?v=2.32.553"></script>
+<script src="./js/util-format.js?v=2.32.554"></script>
+<script src="./js/util-date.js?v=2.32.554"></script>
+<script src="./js/util-safe.js?v=2.32.554"></script>
+<script src="./js/util-misc.js?v=2.32.554"></script>
+<script src="./js/diag.js?v=2.32.554"></script>
+<script src="./js/shell.js?v=2.32.554"></script>
+<script src="./js/structure.js?v=2.32.554"></script>
+<script src="./js/analytics.js?v=2.32.554"></script>
+<script src="./js/payments.js?v=2.32.554"></script>
+<script src="./js/income.js?v=2.32.554"></script>
+<script src="./js/sheets.js?v=2.32.554"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5921,7 +5921,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.553';
+const APP_VERSION = '2.32.554';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10406,6 +10406,22 @@ function actionGateEnter(key, now){
 function actionGateLeave(key, hold, now){
   actionGateState[key] = { running: false, doneAt: hold === false ? 0 : (now == null ? Date.now() : now) };
 }
+// Rev 2.32.554 (SAVE-TYPING, клас C): поки зберігається попередня витрата (повільний запис на пристрій або очікування хмари SAVE-KEEP до 15 с), користувач уже вводить наступну, а resetExpenseForm() після збереження стирала нове введення. Тепер після збереження очищаються лише поля, яких після натискання «Зберегти» не торкались. «Торкались» = була подія input/change (лічильник EXPENSE_FORM_EDITS: та сама назва, введена знову, не стирається) або значення відрізняється від надісланого (вибір підказки назви змінює значення без input). Групи: «назва», «сума» (порівняння без пробілів: форматування на blur не є введенням), «категорія» = ручний вибір категорії/підкатегорії (рев'ю Р2: окремо від назви).
+// Ризики: прив'язка ОЧ скидається й тоді, коли користувач уже встиг підтвердити її для нової витрати під час збереження (рев'ю Р4): лишається підказка, мовчазної прив'язки немає. Якщо збереження зрештою не вдалося (SAVE-KEEP 'none'), а користувач уже ввів нову витрату, у формі лишається нова (тост «не збережено» є). Альтернатива «блокувати форму на час збереження» відкинута: на шляху SAVE-KEEP це до 15 с без введення.
+const EXPENSE_FORM_EDITS = {};
+function expenseFormMark(){
+  const v = function(id){ const el = document.getElementById(id); return el ? String(el.value) : ''; };
+  return { name: v('expfielda7'), amount: v('f-amount').replace(/\s/g, ''), edits: Object.assign({}, EXPENSE_FORM_EDITS) };
+}
+function expenseFormKept(m){
+  const touched = function(id){ return (EXPENSE_FORM_EDITS[id] || 0) !== (m.edits[id] || 0); };
+  const v = function(id){ const el = document.getElementById(id); return el ? String(el.value) : ''; };
+  return {
+    name: touched('expfielda7') || v('expfielda7') !== m.name,
+    amount: touched('f-amount') || v('f-amount').replace(/\s/g, '') !== m.amount,
+    cat: touched('f-category') || touched('f-subcategory'), // лише ручний вибір (change); автокатегорія події не дає
+  };
+}
 const ADD_EXPENSE_RETRY = { sig: '', id: '', at: 0 }; // Rev 2.32.553 (SAVE-KEEP); at — підпис повтору діє 10 хв (рев'ю Р4: пізніша однакова витрата — окремий запис)
 async function addExpense(){
   if(!actionGateEnter('addExpense')){ debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
@@ -10421,6 +10437,7 @@ async function addExpenseCore(){
   const category = document.getElementById('f-category').value;
   const subcategory = document.getElementById('f-subcategory').value;
   if(!name || !amount || amount<=0){ flashField(!name ? 'expfielda7' : 'f-amount'); debugAddResult('rejected', !name ? 'name-empty' : 'amount-invalid'); return false; }
+  const formSent = expenseFormMark(); // Rev 2.32.554 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
   const isManual = !auto || auto.cat !== category;
   // Rev 2.11.2 — стабільний UUID (generateUUID(), не Date.now()+random) і
@@ -10451,7 +10468,9 @@ async function addExpenseCore(){
   }
   ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = '';
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
-  resetExpenseForm(); populateMonths(); renderAll();
+  const kept = expenseFormKept(formSent); // Rev 2.32.554 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
+  if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
+  populateMonths(); renderAll();
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
   return true;
 }
@@ -11038,6 +11057,16 @@ function resetExpenseForm(){
   if(draftHint) draftHint.classList.remove('show');
   hideNameSuggestions();
 }
+// Rev 2.32.554 (SAVE-TYPING): часткове очищення після збереження — поля, які користувач уже змінив для наступної витрати, лишаються (і в чернетці). Категорія/підкатегорія попередньої витрати (зокрема вибрана вручну) не переходить на нову, якщо їх не вибирали знову (рев'ю Р1); прив'язка ОЧ попередньої витрати скидається завжди, підказка перераховується за назвою. Решту (автокатегорія, підказка, розкриття блоку категорій, ОЧ, чернетка) перераховує onNameInput — той самий шлях, що й введення назви.
+function resetExpenseFormKeepingNew(kept){
+  if(!kept.amount) document.getElementById('f-amount').value = '';
+  pendingInstallmentMatchIndices = []; confirmedInstallmentLinkIdx = -1; payLinkMonth = null;
+  if(!kept.cat){ document.getElementById('f-category').value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); }
+  if(!kept.name) document.getElementById('expfielda7').value = '';
+  hideDraftHint();
+  onNameInput(null);
+  if(!kept.name) hideNameSuggestions();
+}
 // Rev 2.1.3 — стрілочки ±1 день біля поля дати; використовує той самий
 // shiftDate(), що й групування журналу по днях.
 function shiftExpenseDate(delta){
@@ -11090,6 +11119,9 @@ window.addEventListener('focus', function(){ checkDayRollover('focus'); });
 setTimeout(scheduleMidnightCheck, 0);
 // ручна зміна дати в полі (пікер/клавіатура) — подія input від користувача (програмні зміни .value її не породжують)
 document.addEventListener('input', function(e){ if(e.target && e.target.id === 'f-date') rolloverState.dateManual = true; }, true);
+// Rev 2.32.554 (SAVE-TYPING): лічильник введення в полях форми «Витрати» (expenseFormKept)
+document.addEventListener('input', function(e){ const id = e.target && e.target.id; if(id === 'expfielda7' || id === 'f-amount') EXPENSE_FORM_EDITS[id] = (EXPENSE_FORM_EDITS[id] || 0) + 1; }, true);
+document.addEventListener('change', function(e){ const id = e.target && e.target.id; if(id === 'f-category' || id === 'f-subcategory') EXPENSE_FORM_EDITS[id] = (EXPENSE_FORM_EDITS[id] || 0) + 1; }, true);
 // Rev 2.1.7 — підпис під полем дати з повною українською датою ("14 серпня
 // 2026, пт"). Викликається і при ручному наборі/виборі в нативному пікері
 // (oninput на #f-date), і після будь-якої програмної зміни значення — зміна
