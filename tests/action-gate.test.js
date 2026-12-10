@@ -27,13 +27,13 @@ function addExpenseSandbox(){
   const fields = { expfielda7: { value: 'Кава' }, 'f-amount': { value: '50' }, 'f-date': { value: '2026-10-10' }, 'f-category': { value: '' }, 'f-subcategory': { value: '' } };
   const ctx = buildSandbox({
     actionGateState: {}, debugRecordingActive: false, document: { getElementById: function(id){ return fields[id]; } },
-    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1,
+    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '',
     readPositiveAmount: function(el){ const n = parseFloat(el.value); return isNaN(n) ? NaN : n; }, autocategorize: function(){ return null; },
     generateUUID: (function(){ let n = 0; return function(){ return 'id-' + (++n); }; })(),
     localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(){}, saveExpenses: function(){ return new Promise(function(r){ setTimeout(function(){ r({ success: true }); }, 5); }); },
     pushExpenseRecordPilot: function(){}, resetExpenseForm: function(){}, populateMonths: function(){}, renderAll: function(){}, flashField: function(){},
-  }, ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepRollback', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'RETRY_PENDING_AGAIN', 'retryPendingExpenses']);
+  }, ['ACTION_GATE_HOLD_MS', 'accountNameKey', 'stripLeadingEmoji', 'ochLinkFindIdx', 'rememberInstallmentLink', 'resolveInstallmentLink', 'installmentLinkLostNotice', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult', 'ADD_EXPENSE_RETRY', 'SAVE_KEEP_CLOUD_MS', 'recInCloud', 'saveRecordSafely', 'saveKeepRollback', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'RETRY_PENDING_AGAIN', 'retryPendingExpenses']);
   return { ctx, fields };
 }
 test('addExpense: два виклики поспіль дають одну витрату', async function(){

@@ -170,7 +170,8 @@ test('за рев\'ю: «Внести платіж» з картки ОЧ і в�
   // м'яко видалена ОЧ не показується як прив'язана
   await page.evaluate(() => { installmentAccounts[0].deletedAt = new Date().toISOString(); renderInstallmentLinkHint(); });
   expect(await page.evaluate(() => document.getElementById('installment-link-hint').classList.contains('linked'))).toBe(false);
-  await page.evaluate(() => { delete installmentAccounts[0].deletedAt; });
+  // Rev 2.32.564 (PAY-LINK-ID): видалення знімає прив'язку назавжди (іншу ОЧ не підставляємо) — після повернення ОЧ прив'язуємо знову
+  await page.evaluate(() => { delete installmentAccounts[0].deletedAt; confirmInstallmentLink(0); installmentLinkLostName = ''; });
   // нечіткий збіг лише за назвою: нейтральний рядок «Схожа витрата вже є»
   await page.evaluate((m) => { const now = new Date().toISOString(); expenses.push({ id: 'sim2', name: 'Телефон Pro частина', amount: 777, date: m + '-03', category: '', subcategory: '', createdAt: now, updatedAt: now }); renderInstallmentLinkHint(); }, m0);
   const near = await page.evaluate(() => { const s = document.getElementById('pay-similar-hint'); return { show: s.classList.contains('show'), neutral: s.classList.contains('neutral'), text: (s.querySelector('.ilh-text') || {}).textContent }; });

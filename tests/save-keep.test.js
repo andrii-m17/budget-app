@@ -15,7 +15,7 @@ function addSandbox(o){
   let n = 0;
   const ctx = buildSandbox({
     actionGateState: {}, debugRecordingActive: false, document: { getElementById: function(id){ return fields[id]; } },
-    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1, cloudSession: { user: { id: 'user-A' } },
+    expenses: [], installmentAccounts: [], confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', cloudSession: { user: { id: 'user-A' } },
     readPositiveAmount: function(el){ return parseFloat(el.value); }, autocategorize: function(){ return null; },
     generateUUID: function(){ n++; return 'id-' + n; }, localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(r){ log.banner.push(r && r.success === false ? 'show' : 'hide'); return r; },
@@ -26,7 +26,7 @@ function addSandbox(o){
     draftUndoInvalidate: function(){}, installmentPaidOffNow: function(){ return true; }, offerPaidOffOnTransition: function(){},
     showToast: function(t){ log.toasts.push(t); }, recErr: function(){},
     idbWithTimeout: function(p){ return p; },
-  }, ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult'].concat(HELPERS));
+  }, ['ACTION_GATE_HOLD_MS', 'accountNameKey', 'stripLeadingEmoji', 'ochLinkFindIdx', 'rememberInstallmentLink', 'resolveInstallmentLink', 'installmentLinkLostNotice', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult'].concat(HELPERS));
   return { ctx, log, fields };
 }
 const offline = function(){ return Promise.resolve({ success: false, error: 'TypeError: Failed to fetch' }); };
