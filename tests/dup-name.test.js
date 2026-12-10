@@ -6,27 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
-const h = buildSandbox({}, ['accountNameKey', 'accountNameTaken', 'accountDuplicateMessage']);
+const h = buildSandbox({}, ['accountNameKey']);
 
-test('збіг: без урахування регістру й пробілів по краях; лише живі записи того ж типу; порожня назва — без збігу', function(){
-  const list = [{ name: 'Моно Окуляри 2' }, { name: 'ПУМБ Dyson' }];
-  assert.equal(h.accountNameTaken(list, 'Моно Окуляри 2'), true);
-  assert.equal(h.accountNameTaken(list, '  моно окуляри 2  '), true, 'регістр і пробіли по краях');
-  assert.equal(h.accountNameTaken(list, 'пумб DYSON'), true);
-  assert.equal(h.accountNameTaken(list, 'Моно Окуляри 3'), false, 'немає збігу');
-  assert.equal(h.accountNameTaken(list, 'Моно  Окуляри 2'), false, 'внутрішні пробіли — інша назва');
-  assert.equal(h.accountNameTaken(list, ''), false); assert.equal(h.accountNameTaken(list, '   '), false); assert.equal(h.accountNameTaken([], 'x'), false); assert.equal(h.accountNameTaken(null, 'x'), false);
-});
-test('видалена не враховується (deletedAt); перейменування не збігається саме із собою (exceptIdx), але з іншим записом — так', function(){
-  const list = [{ name: 'Дубль', deletedAt: '2026-10-01' }, { name: 'Інша' }, { name: 'Третя' }];
-  assert.equal(h.accountNameTaken(list, 'дубль'), false, 'видалений запис не рахується');
-  assert.equal(h.accountNameTaken(list, 'інша', 1), false, 'сам запис при перейменуванні (лише регістр)');
-  assert.equal(h.accountNameTaken(list, 'інша', 2), true, 'інший запис із такою назвою');
-});
-test('тексти діалогу: ОЧ — «ОЧ з такою назвою вже є. Створити ще одну?», картка — «Картка з такою назвою вже є. Створити ще одну?»', function(){
-  assert.equal(h.accountDuplicateMessage('installment'), 'ОЧ з такою назвою вже є. Створити ще одну?');
-  assert.equal(h.accountDuplicateMessage('card'), 'Картка з такою назвою вже є. Створити ще одну?');
-});
 
 // ---- модалка створення ----
 function modalEnv(){

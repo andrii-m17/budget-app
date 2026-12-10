@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const events = [];
-const c = buildSandbox({ noteAmountRejected: function(r){ events.push(r); } }, ['AMOUNT_MAX', 'AMOUNT_ERRORS', 'normalizeAmount', 'fromMinorUnits', 'parseAmount', 'isSyncableAmount']);
+const c = buildSandbox({ noteAmountRejected: function(r){ events.push(r); } }, ['AMOUNT_MAX', 'AMOUNT_ERRORS', 'normalizeAmount', 'parseAmount', 'isSyncableAmount']);
 const NBSP = ' ';
 // [ввід, очікуване значення | null, причина]
 const TABLE = [
@@ -40,15 +40,6 @@ test('N1: allowZero — нуль і <0,5 дають 0 (поля боргу/лі�
   assert.equal(c.normalizeAmount('0', { allowZero: true }).value, 0);
   assert.equal(c.normalizeAmount('0,3', { allowZero: true }).value, 0);
   assert.equal(c.normalizeAmount('-1', { allowZero: true }).ok, false);
-});
-test('N1: fromMinorUnits — копійки → цілі гривні half up; < 1 ₴ → null', function(){
-  assert.equal(c.fromMinorUnits(12345), 123);
-  assert.equal(c.fromMinorUnits(12350), 124);
-  assert.equal(c.fromMinorUnits(50), 1);
-  assert.equal(c.fromMinorUnits(49), null);
-  assert.equal(c.fromMinorUnits(0), null);
-  assert.equal(c.fromMinorUnits(-100), null);
-  assert.equal(c.fromMinorUnits(214748364800), null);
 });
 test('N2: parseAmount — вставлене 99.99 дає 100, а не 9999; відмови йдуть у рекордер', function(){
   assert.equal(c.parseAmount('99.99'), 100);

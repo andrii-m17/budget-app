@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
-const c = buildSandbox({}, ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'ppModeAmount', 'expectedPaymentForCard', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ppPad', 'ppNextMonth', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'PAY_MONTHS_GEN', 'payDow', 'payDateShort', 'payFmt', 'payAmountText', 'payPlural', 'pickCardVariant', 'payCompactAmount', 'payAmountShortText', 'payNextLadder', 'payNamesParts', 'payPartsText', 'payUnconfirmedParts', 'payUnconfirmedLadder', 'payNoDayParts', 'paySameDaySum', 'paymentsCardModel']);
+const c = buildSandbox({}, ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ppPad', 'ppNextMonth', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'PAY_MONTHS_GEN', 'payDow', 'payDateShort', 'payFmt', 'payAmountText', 'payPlural', 'pickCardVariant', 'payCompactAmount', 'payAmountShortText', 'payNextLadder', 'payNamesParts', 'payPartsText', 'payUnconfirmedParts', 'payNoDayParts', 'paySameDaySum', 'paymentsCardModel']);
 const I = function(name, dueDay){ return { name: name, dueDay: dueDay }; };
 const D = function(name, month, extra){ return Object.assign({ kind: 'installment', name: name, month: month }, extra || {}); };
 function model(o){
@@ -110,8 +110,8 @@ test('CARD-1 R2: драбина «Наступний» — повна, «Дал�
   assert.ok(m.next.ladder.every(function(x){ return !/…/.test(x); }));
 });
 test('CARD-1 R3: драбина «без позначки» для N = 1 і N > 1 (назва, «Назва +K», «з дати», лише кількість)', function(){
-  assert.deepEqual(Array.from(c.payUnconfirmedLadder(['Розстрочка А'])), ['1 без позначки · Розстрочка А', '1 без позначки']);
-  assert.deepEqual(Array.from(c.payUnconfirmedLadder(['А', 'Б', 'В'])), ['3 без позначки · А, Б, В', '3 без позначки · А, Б +1', '3 без позначки · А +2', '3 без позначки']);
+  assert.deepEqual(Array.from(c.payUnconfirmedParts(['Розстрочка А']).map(c.payPartsText)), ['1 без позначки · Розстрочка А', '1 без позначки']);
+  assert.deepEqual(Array.from(c.payUnconfirmedParts(['А', 'Б', 'В']).map(c.payPartsText)), ['3 без позначки · А, Б, В', '3 без позначки · А, Б +1', '3 без позначки · А +2', '3 без позначки']);
   const m = model({ installments: [I('Стара А', 4), I('Стара Б', 5), I('Ок', 17)], debtsByMonth: [D('Стара А', '2026-10', { monthlyPayment: 1, balance: 9 }), D('Стара Б', '2026-10', { monthlyPayment: 1, balance: 9 }), D('Ок', '2026-10', { monthlyPayment: 5, balance: 9 })] });
   assert.deepEqual(m.messages[0].ladder, ['2 без позначки · Стара А, Стара Б', '2 без позначки · Стара А +1', '2 без позначки']);
 });

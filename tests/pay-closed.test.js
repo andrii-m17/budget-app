@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = v => JSON.parse(JSON.stringify(v));
-const BASE_NAMES = ['upcomingPayments', 'findAccountMonthDebt', 'ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'expectedPaymentForCard', 'installmentChainCalc', 'installmentDuePassed', 'installmentStartMonth',
+const BASE_NAMES = ['upcomingPayments', 'findAccountMonthDebt', 'ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentChainCalc', 'installmentDuePassed', 'installmentStartMonth',
   'installmentPayAmount', 'installmentExpectedPayment', 'installmentPaidFull', 'isHiddenForMonth', 'hiddenEntryFor', 'hiddenEntryKey', 'hideKey', 'hideKeyLegacy', 'hideKeyForAccount', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind'];
 function sandbox(globals){
   let miss = [];

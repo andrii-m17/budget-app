@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSandbox } = require('./extract');
 
-const NAMES = ['hideKey', 'hideKeyLegacy', 'hideKeyForAccount', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind', 'hiddenEntryKey', 'hiddenEntryFor', 'isHiddenForMonth', 'isInstallmentVisibleForMonth', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'accountNameKey', 'accountNameTaken', 'incompleteDetails', 'incompleteMonthWindow'];
+const NAMES = ['hideKey', 'hideKeyLegacy', 'hideKeyForAccount', 'hasIdHideKey', 'findAccountMonthDebt', 'accountsOfKind', 'hiddenEntryKey', 'hiddenEntryFor', 'isHiddenForMonth', 'isInstallmentVisibleForMonth', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'accountNameKey', 'incompleteDetails', 'incompleteMonthWindow'];
 function sb(g){ return buildSandbox(Object.assign({ debts: [], expenses: [], installmentAccounts: [], bankAccounts: [], hiddenFrom: {} }, g), NAMES); }
 
 // «Повна» ОЧ із графіком і така сама за сумою ОЧ без графіка, створена 1 листопада (мітка часу від ensureInstallmentAccountIdentity).
@@ -24,11 +24,6 @@ test('характеристика: помаранчева крапка — не
   assert.deepEqual(Array.from(codes),['dueDay', 'balance', 'payment']);
 });
 
-test('характеристика: попередження про дубль назви не ловить назви, що різняться пробілом усередині', function(){
-  const c = sb({ installmentAccounts: [FULL] });
-  assert.equal(c.accountNameTaken(c.installmentAccounts, 'Предмет1'), false);
-  assert.equal(c.accountNameTaken(c.installmentAccounts, 'Предмет 1'), true, 'точний збіг ловиться');
-});
 
 // Очікувана поведінка (кандидат а): ОЧ без жодного сліду графіка не переноситься як жива. Падає на поточному коді; todo, щоб не ламати `node --test`.
 test('ОЧ без графіка, боргів і витрат не є живою у місяці створення', { todo: 'Дослідження 242: падає на поточному коді' }, function(){

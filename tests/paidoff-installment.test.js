@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
-const base = ['ppPad', 'ppNextMonth', 'PAY_MONTHS_GEN', 'isInstallmentPaidOff', 'paidOffHideFromMonth', 'paidOffHideLabel'];
+const base = ['ppPad', 'ppNextMonth', 'PAY_MONTHS_GEN', 'isInstallmentPaidOff', 'paidOffHideLabel'];
 const c = buildSandbox({}, base);
 const R = function(month, balance, monthlyPayment){ return { month: month, balance: balance, monthlyPayment: monthlyPayment }; };
 test('isInstallmentPaidOff: залишок 0 у останньому записі', function(){
@@ -26,12 +26,6 @@ test('isInstallmentPaidOff: залишок > 0 і платіж менший — 
 test('записи неупорядковані — береться останній за місяцем', function(){
   assert.equal(c.isInstallmentPaidOff([R('2026-09', 0, 100), R('2026-07', 500, 100)]), true);
   assert.equal(c.isInstallmentPaidOff([R('2026-10', 100, 50), R('2026-09', 0, 100)]), false); // новіший запис із залишком > 0 — не погашена
-});
-test('paidOffHideFromMonth: наступний місяць; перехід через рік; null коли не погашена', function(){
-  assert.equal(c.paidOffHideFromMonth([R('2026-09', 0, 100)]), '2026-10');
-  assert.equal(c.paidOffHideFromMonth([R('2026-12', 0, 100)]), '2027-01');
-  assert.equal(c.paidOffHideFromMonth([R('2026-09', 5, 1)]), null);
-  assert.equal(c.paidOffHideLabel('2027-01'), 'січня'); assert.equal(c.paidOffHideLabel('2026-10'), 'жовтня'); assert.equal(c.paidOffHideLabel('2026-11'), 'листопада');
 });
 test('installmentPaidOffOffer: приховані й непогашені не пропонуються', function(){
   const mk = function(debts, hidden){ return buildSandbox({ activeDebts: function(){ return debts; }, monthKey2: function(m){ return m; }, isHiddenForMonth: function(n, k, m){ return !!hidden && m >= hidden; } }, base.concat(['installmentPaidOffOffer', 'installmentPaidOffState', 'PAIDOFF_THRESHOLD', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc'])); };

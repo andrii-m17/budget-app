@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const ex = require('./extract');
 const SRC = ex.readIndexWithCss();
-const c = ex.buildSandbox({}, ['ppPad', 'ppNextMonth', 'PAY_MONTHS_GEN', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'isInstallmentPaidOff', 'paidOffHideFromMonth', 'paidOffHideLabel', 'PAIDOFF_THRESHOLD', 'installmentPaidOffState']);
+const c = ex.buildSandbox({}, ['ppPad', 'ppNextMonth', 'PAY_MONTHS_GEN', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'isInstallmentPaidOff', 'paidOffHideLabel', 'PAIDOFF_THRESHOLD', 'installmentPaidOffState']);
 const ACC = { name: 'ОЧ-тест', initialAmount: 1000, firstMonth: '2026-06' };
 const E = (m, amount, d) => ({ id: 'e' + m + amount, date: m + '-' + (d || '10'), amount: amount, linkedInstallment: 'ОЧ-тест' });
 const D = (m, balance, pay) => ({ name: 'ОЧ-тест', kind: 'installment', month: m, balance: balance, monthlyPayment: pay });

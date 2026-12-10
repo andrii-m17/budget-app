@@ -154,17 +154,6 @@ function jsErrLogView(diagOn, rows){
   const list = (Array.isArray(rows) ? rows : []).slice(-30).reverse();
   return list.length ? { message: '', rows: list } : { message: 'Помилок немає', rows: [] };
 }
-// Rev 2.32.189 (CHECKS-1): рядок «Журнал помилок JS» з лічильником сам відкриває журнал (раніше окрема кнопка «Показати журнал помилок JS»): при увімкненій розширеній діагностиці — кільцевий журнал (до 30, новіші вгорі), інакше помилки цього сеансу (showJsErrors).
-async function showJsErrorsLog(){
-  const list = document.getElementById('js-errors-list'); const btn = document.getElementById('js-errors-btn');
-  if(!list) return;
-  if(list.childNodes.length){ list.textContent = ''; if(btn) btn.setAttribute('aria-expanded', 'false'); return; }
-  if(!(await readPushDiagFlag())){ showJsErrors(); return; }
-  const view = jsErrLogView(true, await jsErrReadAll());
-  if(btn) btn.setAttribute('aria-expanded', 'true');
-  if(view.message){ list.textContent = view.message; return; }
-  view.rows.forEach(function(e){ const row = document.createElement('div'); row.className = 'n-diag-row'; const sp = document.createElement('span'); sp.textContent = jsErrEntryLine(e); row.appendChild(sp); list.appendChild(row); });
-}
 function jsErrClear(){
   return jsErrOpen().then(function(db){
     return new Promise(function(resolve){

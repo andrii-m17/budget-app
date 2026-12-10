@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
-const c = buildSandbox({}, ['incompleteMonthWindow', 'incompleteDetails', 'incompleteReasons']);
+const c = buildSandbox({}, ['incompleteMonthWindow', 'incompleteDetails']);
 const NOW = '2026-10', PREV = '2026-09', OLD = '2026-08', FUT = '2026-11';
 const R = function(e, r, m, hidden, now){ return JSON.parse(JSON.stringify(c.incompleteDetails(e, r, m || NOW, !!hidden, now === undefined ? NOW : now).map(function(d){ return d.code; }))); };
 const CARD = { name: 'A', creditLimit: 50000, paymentDay: null };

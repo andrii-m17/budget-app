@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
-const names = ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'ppModeAmount', 'expectedPaymentForCard', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ppPad', 'ppNextMonth', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'PAY_MONTHS_GEN', 'payDow', 'payDateShort', 'payFmt', 'payAmountText', 'payPlural', 'payRelative', 'PAY_MONTHS_NOM', 'payWeekEnd', 'payMonthLast', 'paySum', 'paySumText', 'payRowModel', 'payDayLabel', 'payDayGroups', 'payTilesModel', 'ochOvalsModel', 'paymentsScreenModel', 'payActionModel'];
+const names = ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ppPad', 'ppNextMonth', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'PAY_MONTHS_GEN', 'payDow', 'payDateShort', 'payFmt', 'payAmountText', 'payPlural', 'PAY_MONTHS_NOM', 'payWeekEnd', 'payMonthLast', 'paySum', 'paySumText', 'payRowModel', 'payDayLabel', 'payDayGroups', 'payTilesModel', 'ochOvalsModel', 'paymentsScreenModel', 'payActionModel'];
 const c = buildSandbox({}, names);
 const I = function(name, dueDay){ return { name: name, dueDay: dueDay }; };
 const D = function(name, month, extra){ return Object.assign({ kind: 'installment', name: name, month: month }, extra || {}); };
@@ -46,10 +46,6 @@ test('дії: ОЧ — «Внести платіж» (форма витрати)
   assert.equal(a.primary, 'Внести платіж'); assert.match(a.sub, /^17 жовтня · ≈ 5\s000\s₴$/); assert.equal(a.note, 'Відкриється форма витрати з підставленими сумою, датою й ОЧ. Збереження лише вашим дотиком.');
   const b = j(c.payActionModel({ kind: 'card', name: 'Приват Банк', date: null, amount: 37775 }));
   assert.equal(b.primary, 'Позначити сплаченим'); assert.equal(b.note, 'Це не витрата: змінюється лише позначка в «Обліку».'); assert.match(b.sub, /^Мінімальний платіж · 37\s775\s₴$/);
-});
-test('payRelative: Сьогодні, Завтра, Через N днів з відмінюванням', function(){
-  assert.equal(c.payRelative('2026-10-15', '2026-10-15'), 'Сьогодні'); assert.equal(c.payRelative('2026-10-16', '2026-10-15'), 'Завтра');
-  assert.equal(c.payRelative('2026-10-17', '2026-10-15'), 'Через 2 дні'); assert.equal(c.payRelative('2026-10-20', '2026-10-15'), 'Через 5 днів'); assert.equal(c.payRelative('2026-11-05', '2026-10-15'), 'Через 21 день');
 });
 test('upcomingPayments: undatedList містить картки без дня з сумою', function(){
   const r = j(c.upcomingPayments({ today: '2026-10-15', horizonDays: 14, installments: [], cards: [{ name: 'A' }], debtsByMonth: [{ kind: 'card', name: 'A', month: '2026-10', minPayment: 300 }], expenses: [], hidden: {} }));

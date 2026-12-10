@@ -7,9 +7,9 @@ const path = require('node:path');
 const ex = require('./extract');
 
 const SRC = require('./extract').readIndexWithCss();
-const ctx = ex.buildSandbox({}, ['incompleteMonthWindow', 'incompleteDetails', 'incompleteReasons']);
+const ctx = ex.buildSandbox({}, ['incompleteMonthWindow', 'incompleteDetails']);
 const j = code => JSON.parse(ex.evalInSandbox(ctx, 'JSON.stringify(' + code + ')'));
-const R = (e, r, h) => j(`incompleteReasons(${JSON.stringify(e)},${JSON.stringify(r)},"2026-10",${!!h})`);
+const R = (e, r, h) => j(`incompleteDetails(${JSON.stringify(e)},${JSON.stringify(r)},"2026-10",${!!h}).map(function(d){ return d.code; })`);
 const MOD = SRC.slice(SRC.indexOf('// ===== Rev 2.31.3 (B)'), SRC.indexOf('// ===== Rev 2.28.1 (C) — аудит id/name'));
 
 // Rev 2.32.135 (INCOMPLETE-2): причини незалежні; умовні (мін. платіж / платіж ОЧ) показуються й при невідомому борзі/залишку з dependent: true.
@@ -53,7 +53,7 @@ test('ОЧ із залишком без платежу: payment (не залеж
 test('прихована картка/ОЧ — без крапки; порожня сутність — []', () => {
   assert.deepEqual(R({ name: 'A', creditLimit: null }, null, true), []);
   assert.deepEqual(R({ name: 'x', initialAmount: null, dueDay: null }, { balance: 5 }, true), []);
-  assert.deepEqual(j('incompleteReasons(null,null,"2026-10",false)'), []);
+  assert.deepEqual(R(null, null, false), []);
 });
 
 test('крапки не дублюють наявні місячні статуси: окремий клас .cdr-dot, не .data-status; KPI-логіка (renderDataStatusDot/missingCardDebtsForMonth) не чіпалась', () => {
