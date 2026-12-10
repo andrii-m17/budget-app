@@ -37,7 +37,7 @@ function sandbox(){
   } } };
   return buildSandbox({ XLSX }, [
     'excelDateToISO', 'parseUaMonth', 'UA_MONTHS', 'AMOUNT_MAX', 'AMOUNT_ERRORS', 'normalizeAmount', 'noteAmountRejected',
-    'SALARY_ICON', 'COINS_ICON', 'INCOME_SOURCES', 'mapExcelExpenseRow', 'mapExcelIncomeRow', 'mapExcelDebtColumnsRow', 'mapExcelInstallmentDetailRow'
+    'SALARY_ICON', 'COINS_ICON', 'INCOME_SOURCES', 'mapExcelExpenseRow', 'mapExcelIncomeRow', 'mapExcelDebtColumnsRow', 'mapExcelInstallmentDetailRow', 'excelImportAmount'
   ]);
 }
 

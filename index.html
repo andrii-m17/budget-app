@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.575">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.575"><link rel="stylesheet" href="./css/app.css?v=2.32.575"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.576">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.576"><link rel="stylesheet" href="./css/app.css?v=2.32.576"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.575</div>
+  <div class="version-footer">Money Tree · Rev 2.32.576</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.575"></script>
-<script src="./js/util-date.js?v=2.32.575"></script>
-<script src="./js/util-safe.js?v=2.32.575"></script>
-<script src="./js/util-misc.js?v=2.32.575"></script>
-<script src="./js/diag.js?v=2.32.575"></script>
-<script src="./js/shell.js?v=2.32.575"></script>
-<script src="./js/structure.js?v=2.32.575"></script>
-<script src="./js/analytics.js?v=2.32.575"></script>
-<script src="./js/payments.js?v=2.32.575"></script>
-<script src="./js/income.js?v=2.32.575"></script>
-<script src="./js/sheets.js?v=2.32.575"></script>
+<script src="./js/util-format.js?v=2.32.576"></script>
+<script src="./js/util-date.js?v=2.32.576"></script>
+<script src="./js/util-safe.js?v=2.32.576"></script>
+<script src="./js/util-misc.js?v=2.32.576"></script>
+<script src="./js/diag.js?v=2.32.576"></script>
+<script src="./js/shell.js?v=2.32.576"></script>
+<script src="./js/structure.js?v=2.32.576"></script>
+<script src="./js/analytics.js?v=2.32.576"></script>
+<script src="./js/payments.js?v=2.32.576"></script>
+<script src="./js/income.js?v=2.32.576"></script>
+<script src="./js/sheets.js?v=2.32.576"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5928,7 +5928,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.575';
+const APP_VERSION = '2.32.576';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -13266,20 +13266,32 @@ function importEnsureAccounts(debtList, banks, installments, nowISO){
   });
   return { addedCards: addedCards, addedInstallments: addedInstallments };
 }
+// Rev 2.32.576 (XLS-AMOUNT, клас C): суми боргів і ОЧ з Excel — той самий розбір, що й суми витрат (normalizeAmount). Раніше parseFloat обрізав текст «1 250,50» до 1 (запис 1 ₴ замість 1 251 ₴) без попередження.
+// Нуль допускається (борг погашено); від'ємний залишок, як і раніше (Rev 2.32.23 свідомо лишив його для цих стовпців), імпортується зі знаком: мінус знімаємо, решту розбирає normalizeAmount. Нечислове й завелике — клітинку пропущено, як рядок витрат. NaN = «значення немає».
+// Альтернатива parseAmount відкинута: від'ємне вона відхиляє, а це змінило б поведінку для наявних файлів.
+function excelImportAmount(val){
+  if(val == null || (typeof val === 'string' && val.trim() === '')) return NaN;
+  let neg = false, v = val;
+  if(typeof v === 'number' && v < 0){ neg = true; v = -v; }
+  else if(typeof v === 'string'){ const t = v.trim(); if(t[0] === '-' || t[0] === '\u2212'){ neg = true; v = t.slice(1); } }
+  const n = normalizeAmount(v, { allowZero: true });
+  if(!n.ok){ noteAmountRejected(n.reason); return NaN; }
+  return neg && n.value ? -n.value : n.value;
+}
 function mapExcelDebtColumnsRow(row, monthKeyVal, debtCols){
   const out = [];
   for(const dc of debtCols){
-    const val = row[dc.idx];
-    if(val==null || val==='' || isNaN(parseFloat(val))) continue;
-    out.push({ name: dc.name, kind: dc.kind, month: monthKeyVal, balance: Math.round(parseFloat(val)), idx: dc.idx });
+    const balance = excelImportAmount(row[dc.idx]);
+    if(isNaN(balance)) continue;
+    out.push({ name: dc.name, kind: dc.kind, month: monthKeyVal, balance: balance, idx: dc.idx });
   }
   return out;
 }
 // Те саме для таблиці «Оплати Частинами» аркуша «Фінанси» (Rev #26.4): залишок, сума кредиту, платіж; порожній залишок — сума кредиту (Rev 2.1.36). Керування циклом і унікальні назви — у handleImportFile(). null, якщо нема ні залишку, ні суми.
 function mapExcelInstallmentDetailRow(row){
-  const monthlyPay = Math.round(parseFloat(row[5]));   // "Сума в місяць"
-  const creditSum = Math.round(parseFloat(row[6]));    // "Сума кредиту"
-  const balanceRaw = Math.round(parseFloat(row[8]));   // "Залишок"
+  const monthlyPay = excelImportAmount(row[5]);   // "Сума в місяць" (Rev 2.32.576: розбір як у витратах)
+  const creditSum = excelImportAmount(row[6]);    // "Сума кредиту"
+  const balanceRaw = excelImportAmount(row[8]);   // "Залишок"
   if(isNaN(balanceRaw) && isNaN(creditSum)) return null;
   const balance = isNaN(balanceRaw) ? creditSum : balanceRaw;
   return { baseName: String(row[1]).trim(), monthlyPay, creditSum, balance };
@@ -20295,6 +20307,7 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
+  { rev: '2.32.576', text: 'Імпорт Excel правильно читає суми боргів і оплат частинами, записані в клітинці текстом (наприклад, «1 250,50»).' },
   { rev: '2.32.557', text: 'Якщо файл Excel пошкоджений або це не таблиця бюджету, застосунок пояснює це звичайними словами й нічого не змінює.' },
   { rev: '2.32.556', text: 'Якщо закрити шторку клавішею Escape, фокус повертається на кнопку, якою її відкрили.' },
   { rev: '2.32.555', text: 'Після пошуку, що нічого не знайшов, кнопка «×» знову показує всі записи Журналу.' },
@@ -20304,7 +20317,6 @@ const WHATS_NEW = [
   { rev: '2.32.524', text: 'Невнесені платежі минулого місяця тепер лишаються в «Чекає внесення» і після 1-го числа, з підписом «За листопад».' },
   { rev: '2.32.468', text: 'Сервіс і Налаштування розділено: у Сервісі лише дані й файли, у Налаштуваннях — усе про сам застосунок, зокрема «Що нового» і версія.' },
   { rev: '2.32.467', text: 'Блоки в шторках картки й ОЧ розгортаються плавно, навіть коли відкрита клавіатура.' },
-  { rev: '2.32.466', text: 'У шторці ОЧ дата завжди виглядає як «15 гру 2026», суми пишуться з пробілами, а «Оплатити» — зелена кнопка.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
 const KB_V2_KEY = 'budget-kb-motion-v2';
