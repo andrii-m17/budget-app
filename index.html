@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.576">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.576"><link rel="stylesheet" href="./css/app.css?v=2.32.576"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.577">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.577"><link rel="stylesheet" href="./css/app.css?v=2.32.577"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.576</div>
+  <div class="version-footer">Money Tree · Rev 2.32.577</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.576"></script>
-<script src="./js/util-date.js?v=2.32.576"></script>
-<script src="./js/util-safe.js?v=2.32.576"></script>
-<script src="./js/util-misc.js?v=2.32.576"></script>
-<script src="./js/diag.js?v=2.32.576"></script>
-<script src="./js/shell.js?v=2.32.576"></script>
-<script src="./js/structure.js?v=2.32.576"></script>
-<script src="./js/analytics.js?v=2.32.576"></script>
-<script src="./js/payments.js?v=2.32.576"></script>
-<script src="./js/income.js?v=2.32.576"></script>
-<script src="./js/sheets.js?v=2.32.576"></script>
+<script src="./js/util-format.js?v=2.32.577"></script>
+<script src="./js/util-date.js?v=2.32.577"></script>
+<script src="./js/util-safe.js?v=2.32.577"></script>
+<script src="./js/util-misc.js?v=2.32.577"></script>
+<script src="./js/diag.js?v=2.32.577"></script>
+<script src="./js/shell.js?v=2.32.577"></script>
+<script src="./js/structure.js?v=2.32.577"></script>
+<script src="./js/analytics.js?v=2.32.577"></script>
+<script src="./js/payments.js?v=2.32.577"></script>
+<script src="./js/income.js?v=2.32.577"></script>
+<script src="./js/sheets.js?v=2.32.577"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5928,7 +5928,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.576';
+const APP_VERSION = '2.32.577';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -13317,6 +13317,22 @@ function askImportNewAccounts(names){
     }, 300);
   });
 }
+// Rev 2.32.577 (XLS-SAVED): записати домен імпорту; за збою (результат success:false або виняток localStorage) прибрати з list нові записи added. Повертає {ok, saved, failed, error}.
+async function importSaveDomain(save, list, added){
+  let res;
+  try{ res = await save(); }catch(e){ res = { success: false, error: e && e.message ? e.message : String(e) }; }
+  const n = (added || []).length;
+  if(!res || res.success !== false) return { ok: true, saved: n, failed: 0, error: null };
+  (added || []).forEach(function(rec){ const i = list.indexOf(rec); if(i !== -1) list.splice(i, 1); });
+  return { ok: false, saved: 0, failed: n, error: res.error || null };
+}
+// Rev 2.32.577 (XLS-SAVED): перший рядок підсумку імпорту. «Готово» — лише коли все додане записано.
+function importSummaryText(saved, failed){
+  const lost = failed.expenses + failed.incomes + failed.debts;
+  if(!lost) return `Готово. Імпортовано: ${saved.expenses} витрат, ${saved.incomes} доходів, ${saved.debts} записів боргів.`;
+  return `Імпорт не завершено: сховище на пристрої відхилило частину записів.\nЗбережено: ${saved.expenses} витрат, ${saved.incomes} доходів, ${saved.debts} записів боргів.` +
+    `\nНе збережено на пристрої: ${failed.expenses} витрат, ${failed.incomes} доходів, ${failed.debts} записів боргів. Імпортуйте цей файл ще раз пізніше: дублів не буде.`;
+}
 async function handleImportFile(event){
   const file = event.target.files[0];
   if(!file) return;
@@ -13345,6 +13361,7 @@ async function handleImportFile(event){
       const problem = excelImportProblemText(wb && wb.SheetNames);
       if(problem){ statusEl.textContent = problem; return; } // Rev 2.32.557: жодного аркуша бюджету — нічого не зберігаємо й не пишемо «Готово»
       let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0;
+      const importedExpRefs = [], importedIncRefs = []; // Rev 2.32.577 (XLS-SAVED): нові витрати й доходи цього імпорту — щоб за збою сховища прибрати їх із пам'яті
       const importedDebtRefs = [], importedInstRefs = []; // Rev 2.32.246 (IMPORT-ASK): записи, додані цим імпортом, — щоб за відмови прибрати борги нових карток/ОЧ
       let finDebugLines = []; // Rev 2.1.37 — діагностика по кожному рядку аркуша "Фінанси"
       const missingSheets = [];
@@ -13389,12 +13406,13 @@ async function handleImportFile(event){
             // від дати транзакції (точний момент імпорту невідомий і не
             // важливий — важлива саме дата самої витрати).
             const importedAt = row.date + 'T00:00:00.000Z';
-            expenses.push({
+            const impExp = {
               id: generateUUID(),
               date: row.date, name: row.name, amount: row.amount,
               category: row.category, subcategory: row.subcategory, manual: row.manual,
               createdAt: importedAt, updatedAt: importedAt
-            });
+            };
+            expenses.push(impExp); importedExpRefs.push(impExp);
             addedExpenses++;
           }else{
             skippedDuplicateExpenses++;
@@ -13423,7 +13441,7 @@ async function handleImportFile(event){
             if(alreadyExists){ skippedDuplicateIncomes++; continue; }
             // createdAt/updatedAt — момент імпорту, лише для нових записів; дублікати сюди не потрапляють (6D.8).
             const importNowIso = new Date().toISOString();
-            incomes.push({
+            const impInc = {
               // Rev #30 (6D.7) — generateUUID() одразу при імпорті, не
               // покладаючись на post-factum виправлення ensureIncomeIdentity()
               // при наступному loadAll(): якщо push (6D.5) станеться ДО
@@ -13433,7 +13451,8 @@ async function handleImportFile(event){
               id: generateUUID(),
               date: c.date, source: c.source, amount: c.amount,
               createdAt: importNowIso, updatedAt: importNowIso
-            });
+            };
+            incomes.push(impInc); importedIncRefs.push(impInc);
             addedIncomes++;
           }
         }
@@ -13565,9 +13584,17 @@ async function handleImportFile(event){
           importedInstRefs.forEach(function(a){ if(skip.has('installment|' + a.name)){ const i = installmentAccounts.indexOf(a); if(i !== -1) installmentAccounts.splice(i, 1); } });
         }
       }
-      reportSaveResult(await saveExpenses());
-      reportSaveResult(await saveIncomes());
-      reportSaveResult(await saveDebts());
+      // Rev 2.32.577 (XLS-SAVED, клас C): підсумок рахує лише те, що справді записано на пристрій. Раніше результат saveExpenses/saveIncomes/saveDebts ішов лише в банер,
+      // а текст казав «Імпортовано» за всі додані записи; незбережені лишались у пам'яті, і повтор того самого файлу звав їх дублікатами, хоча після перезапуску їх не було.
+      // Тепер за збою домену його нові записи прибираються з пам'яті (importSaveDomain), підсумок без «Готово» називає, скільки не збережено. Інші домени, що записались, лишаються (як і раніше, імпорт не атомарний).
+      // Ризик: записи цього домену не з'являться до наступного імпорту; повтор того самого файлу їх додасть без дублів (відбиток/ключ рахується лише зі збереженого). Альтернатива «відкотити весь імпорт» відкинута: збережені на диску домени довелося б переписувати при тому самому збої.
+      const savedExp = await importSaveDomain(saveExpenses, expenses, importedExpRefs);
+      const savedInc = await importSaveDomain(saveIncomes, incomes, importedIncRefs);
+      const savedDebt = await importSaveDomain(saveDebts, debts, importedDebtRefs.filter(function(d){ return debts.indexOf(d) !== -1; }));
+      if(!savedDebt.ok) importedInstRefs.forEach(function(a){ const i = installmentAccounts.indexOf(a); if(i !== -1) installmentAccounts.splice(i, 1); }); // нові ОЧ з «Фінансів» без своїх боргів не лишаємо
+      const saveFail = [savedExp, savedInc, savedDebt].filter(function(r){ return !r.ok; })[0];
+      reportSaveResult(saveFail ? { success: false, error: saveFail.error } : { success: true });
+      if(saveFail){ try{ recErr('import-save', new Error(saveFail.error || 'not-saved')); }catch(e){} }
       // Відсутні в керованих списках картки й ОЧ з імпорту додаються автоматично, інакше запис є в даних, але не показаний (Rev 2.0.3). ОЧ без «Фінансів» — initialAmount = null.
       const ensured = importEnsureAccounts(debts, bankAccounts, installmentAccounts, new Date().toISOString()); // Rev 2.32.136
       // Rev 2.11.9 (Баг #5) — щойно авто-створені вище записи (initialAmount:
@@ -13576,6 +13603,7 @@ async function handleImportFile(event){
       await ensureInstallmentFirstMonth();
       reportSaveResult(await saveBankAccounts());
       reportSaveResult(await saveInstallmentAccounts());
+      if(saveFail) reportSaveResult({ success: false, error: saveFail.error }); // Rev 2.32.577 (рев'ю В1): успішні записи рахунків вище (і ensureInstallmentFirstMonth) ховали банер — повертаємо його, поки частину імпорту не збережено
       if(ensured.addedCards > 0){ try{ await pushBankAccountsPilot(); }catch(e){ recErr('import-bank-push', e); } } // Rev 2.32.136: нові картки з імпорту одразу йдуть у Cloud (дані місячних боргів пушаться окремо, як раніше)
       populateMonths();
 
@@ -13600,7 +13628,7 @@ async function handleImportFile(event){
         ? `\nПропущено дублікатів (уже були в застосунку): ${skippedDuplicateExpenses} витрат, ${skippedDuplicateIncomes} доходів, ${skippedDuplicateDebts} боргів.`
         : '';
 
-      statusEl.textContent = `Готово. Імпортовано: ${addedExpenses} витрат, ${addedIncomes} доходів, ${addedDebts} записів боргів.` +
+      statusEl.textContent = importSummaryText({ expenses: savedExp.saved, incomes: savedInc.saved, debts: savedDebt.saved }, { expenses: savedExp.failed, incomes: savedInc.failed, debts: savedDebt.failed }) +
         (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
     }catch(err){
       statusEl.textContent = 'Помилка при читанні файлу: ' + err.message;
@@ -20307,6 +20335,7 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
+  { rev: '2.32.577', text: 'Якщо телефон не зміг зберегти частину записів з Excel, підсумок імпорту чесно каже, скільки не збережено, а повторний імпорт додає їх без дублів.' },
   { rev: '2.32.576', text: 'Імпорт Excel правильно читає суми боргів і оплат частинами, записані в клітинці текстом (наприклад, «1 250,50»).' },
   { rev: '2.32.557', text: 'Якщо файл Excel пошкоджений або це не таблиця бюджету, застосунок пояснює це звичайними словами й нічого не змінює.' },
   { rev: '2.32.556', text: 'Якщо закрити шторку клавішею Escape, фокус повертається на кнопку, якою її відкрили.' },
@@ -20316,7 +20345,6 @@ const WHATS_NEW = [
   { rev: '2.32.527', text: 'Якщо відкрито форму й натиснути на сповіщення, форма тепер закривається і відкривається потрібний екран.' },
   { rev: '2.32.524', text: 'Невнесені платежі минулого місяця тепер лишаються в «Чекає внесення» і після 1-го числа, з підписом «За листопад».' },
   { rev: '2.32.468', text: 'Сервіс і Налаштування розділено: у Сервісі лише дані й файли, у Налаштуваннях — усе про сам застосунок, зокрема «Що нового» і версія.' },
-  { rev: '2.32.467', text: 'Блоки в шторках картки й ОЧ розгортаються плавно, навіть коли відкрита клавіатура.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
 const KB_V2_KEY = 'budget-kb-motion-v2';

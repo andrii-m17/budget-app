@@ -23,7 +23,7 @@ function run(bytes){
     mapExcelExpenseRow(){ return null; }, parseUaMonth(){ return null; }, askImportNewAccounts: async function(){ return 'add'; },
     importEnsureAccounts(){ return { addedCards: 0 }; }, ensureInstallmentFirstMonth: async function(){}, saveBankAccounts: async function(){}, saveInstallmentAccounts: async function(){},
     populateMonths(){}, renderAll(){},
-  }, ['isMoneyTreeExcelExport', 'importSheetsNote', 'EXCEL_IMPORT_UNREADABLE', 'EXCEL_IMPORT_NO_SHEETS', 'excelImportProblemText', 'handleImportFile']);
+  }, ['isMoneyTreeExcelExport', 'importSheetsNote', 'EXCEL_IMPORT_UNREADABLE', 'EXCEL_IMPORT_NO_SHEETS', 'excelImportProblemText', 'importSaveDomain', 'importSummaryText', 'handleImportFile']);
   return ctx.handleImportFile({ target: input }).then(function(){ return finished; }).then(function(){ return { status, input, saves, errs }; });
 }
 function xlsx(sheets){
