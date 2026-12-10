@@ -66,3 +66,16 @@ test('рев\'ю В1: чернетка прив\'язаного платежу, 
   expect(await page.evaluate(() => expenses.length)).toBe(0);
   await expect(page.getByText(/ОЧ «Тест ОЧ Друга» видалено/)).toBeVisible();
 });
+
+// Rev 2.32.569 (OLD-DRAFT-LINK): ретест власника — чернетка з 2.32.563 (лише позиція ОЧ) після зміни списку прив'язувалась до іншої ОЧ
+test('стара чернетка без id ОЧ після зміни списку: прив\'язку не відновлено за позицією, просимо вибрати ОЧ заново', async ({ page }) => {
+  await boot(page);
+  await deleteOnOtherDevice(page, 'c-1');
+  await page.evaluate(() => applyExpenseDraft({ name: 'Тест ОЧ Друга', amount: '1000', date: localDateISO(), category: '', subcategory: '', manualCat: false, manualSub: false, linkedInstallmentIdx: 1 }, 'Відновлено', Date.now()));
+  expect(await page.evaluate(() => confirmedInstallmentLinkIdx)).toBe(-1);
+  await expect(page.getByText('Виберіть ОЧ заново')).toBeVisible();
+  expect(await page.evaluate(() => document.getElementById('installment-link-hint').classList.contains('suggest'))).toBe(true); // «Прив'язати» за назвою
+  await save(page);
+  const recs = await page.evaluate(() => expenses.map(e => ({ name: e.name, link: e.linkedInstallment || null })));
+  expect(recs).toEqual([{ name: 'Тест ОЧ Друга', link: null }]);
+});

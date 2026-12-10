@@ -160,7 +160,7 @@ test('за рев\'ю: «Внести платіж» з картки ОЧ і в�
   expect(await page.evaluate(() => payLinkMonth)).not.toBe(null);
   await page.evaluate(() => { confirmedInstallmentLinkIdx = -1; document.getElementById('idd-pay'); });
   // відновлення чернетки з прив'язкою не тримає старий місяць «Платежів»
-  await page.evaluate(() => { payLinkMonth = '2020-01'; applyExpenseDraft({ name: 'Телефон', amount: '1000', date: localDateISO(), category: '', subcategory: '', manualCat: false, manualSub: false, linkedInstallmentIdx: 0 }, 'Відновлено', Date.now()); });
+  await page.evaluate(() => { payLinkMonth = '2020-01'; applyExpenseDraft({ name: 'Телефон', amount: '1000', date: localDateISO(), category: '', subcategory: '', manualCat: false, manualSub: false, linkedInstallmentIdx: 0, linkedInstallmentId: 'c-1', linkedInstallmentName: 'Телефон' }, 'Відновлено', Date.now()); }); // Rev 2.32.569: чернетка нового формату (стара без id прив'язку не відновлює)
   expect(await page.evaluate(() => payLinkMonth)).toBe(null);
   expect((await rowInfo(page)).text).toMatch(/^Платіж \d+ з 10$/);
   // перейменування в картці ОЧ → після закриття рядок оновився

@@ -15709,3 +15709,9 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Що: `markCardMinPaid` — знімок запису, `saveRecordSafely(saveDebts, pushDebtRecordPilot, rec, debts, snap)`; `'none'` → запис відкочено, `renderAll`, `saveKeepNotice('Позначку не збережено')`, шторка не закривається.
 - Тести: `tests/payments-screen.test.js` +1, `e2e/pay-mark.spec.js` +1 (офлайн + квота → без успіху, повтор зберігає).
 - Перевірити на iPhone: див. STATUS.
+
+## 32.639. Rev 2.32.569 — OLD-DRAFT-LINK: стара чернетка без id ОЧ не прив'язується за позицією (C)
+- Факти: ретест власника 2.32.564 (WebKit, підтверджено в Chromium) — чернетку платежу з 2.32.563 (лише `linkedInstallmentIdx`) відновлено після зміни списку ОЧ → платіж прив'язався до іншої ОЧ.
+- Що: `applyExpenseDraft` — чернетка без `linkedInstallmentId/Name` прив'язку не відновлює; тост «Виберіть ОЧ заново»; підказку «Прив'язати» за назвою перераховує `onNameInput`. Ризик: стара чернетка без зміни списку теж просить один дотик.
+- Тести: `e2e/pay-link-id.spec.js` +1; `e2e/och-link-token.spec.js` — відновлення чернетки в новому форматі.
+- Перевірити на iPhone: див. STATUS.
