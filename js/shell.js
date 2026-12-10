@@ -195,29 +195,94 @@ function formatAmountBlur(el){
   }
   el.value = formatThousands(n);
 }
-// Rev 2.32.466 (FORM-2B): пробіли тисяч під час набору («69753» → «69 753»). Чиста частина: digits перед курсором зберігаються, курсор ставиться після того ж числа цифр. Значення з комою, крапкою чи мінусом не чіпаємо (їх оцінює normalizeAmount).
-function amountGroupLive(value, caret){
+// Rev 2.32.552 (AMOUNT-EDIT): amountGroupLive/amountLiveFormat (FORM-2B, лише поля ОЧ) замінено на amountTypedState для всіх полів суми — нижче.
+// Rev 2.32.552 (AMOUNT-EDIT, MT-03): модель «як калькулятор» для полів суми. Раніше unformatAmountFocus переписувала значення на фокусі («1 477» → «1477»): браузер скидав виділення, курсор ставав у кінець, і автозаповнення, Tab на десктопі чи підказка клавіатури дописували нову суму до старої (1 477 + 1484 = 14 771 484). Тепер значення на фокусі не змінюється ніколи; пробіли тисяч ставляться під час набору (amountTypedState), уся сума виділяється при відкритті поля (amountFocusSelect), вставка зважає на курсор (amountPasteResult). Ризики: на iOS програмне виділення може показати меню «Скопіювати» — перевірити на пристрої; клавіатури Android під час складання тексту (isComposing) не форматуються, щоб не дублювати введене. Альтернатива «власна цифрова клавіатура» відкинута: ламає перевірену роботу шторок із системною клавіатурою.
+const AMOUNT_MAX_DIGITS = 10;
+// Поле грошової суми: цифрове текстове поле без maxlength (поля «Місяців» і «День платежу» мають maxlength і не форматуються).
+function isMoneyField(el){
+  return isAmountField(el) && !el.hasAttribute('maxlength');
+}
+// Чиста частина набору: лишає цифри (кома, крапка й мінус на початку лишаються — їх оцінює normalizeAmount на виході з поля, щоб «12,50» не стало 1 250, а «-5» дало помилку), ставить пробіли тисяч; курсор — після тієї ж кількості цифр. Нулі на початку прибираються лише тоді, коли курсор у кінці (правка «1 000» → Backspace першої цифри не губить нулі). over — понад 10 значущих цифр (такий набір відкидається).
+function amountTypedState(value, caret){
   const v = String(value == null ? '' : value);
-  if(/[,.\-\u2212]/.test(v)) return { value: v, caret: caret };
+  const c = caret == null ? v.length : Math.max(0, Math.min(caret, v.length));
+  if(/[,.\-\u2212]/.test(v)){
+    const kept = v.replace(/(?!^)[-\u2212]/g, '').replace(/[^\d\s\u00A0\u202F,.\-\u2212]/g, '');
+    const back = kept.length - (v.length - c);
+    return { value: kept, caret: Math.max(0, Math.min(back, kept.length)), over: false };
+  }
   const digits = v.replace(/\D/g, '');
-  if(!digits || digits.length > 15) return { value: v, caret: caret };
-  const before = v.slice(0, caret == null ? v.length : caret).replace(/\D/g, '').length;
+  if(!digits) return { value: '', caret: 0, over: false };
+  if(digits.replace(/^0+(?=\d)/, '').length > AMOUNT_MAX_DIGITS) return { value: v, caret: c, over: true };
+  const before = v.slice(0, c).replace(/\D/g, '').length;
+  if(/^0\d/.test(digits) && before < digits.length) return { value: digits, caret: before, over: false }; // правка посередині: нулі на початку лишаємо до виходу з поля
   const out = formatThousands(Number(digits));
-  let n = 0, pos = out.length;
-  if(before === 0) pos = 0;
-  else for(let i = 0; i < out.length; i++){ if(/\d/.test(out[i]) && ++n === before){ pos = i + 1; break; } }
-  return { value: out, caret: pos };
+  const lead = digits.length - out.replace(/\D/g, '').length;
+  const b = Math.max(0, before - lead);
+  let pos = b === 0 ? 0 : out.length, n = 0;
+  if(b > 0) for(let i = 0; i < out.length; i++){ if(/\d/.test(out[i]) && ++n === b){ pos = i + 1; break; } }
+  return { value: out, caret: pos, over: false };
 }
-function amountLiveFormat(el){
-  const r = amountGroupLive(el.value, el.selectionStart);
-  if(r.value === el.value) return;
-  el.value = r.value;
-  if(document.activeElement === el){ try{ el.setSelectionRange(r.caret, r.caret); }catch(err){} }
+// Чиста частина вставки. Лише цифри без пробілів при курсорі/частковому виділенні — вставляються в позицію («12» + «00» = 1 200). Усе інше (повна сума з пробілами, комою, «₴», «грн») або вставка в порожнє/повністю виділене поле — нормалізується й замінює поле. Помилка — поле не змінюється.
+function amountPasteResult(value, selStart, selEnd, text){
+  const v = String(value == null ? '' : value);
+  const t = String(text == null ? '' : text).trim();
+  const s = selStart == null ? v.length : selStart, e = selEnd == null ? s : selEnd;
+  const whole = v.trim() === '' || (Math.min(s, e) === 0 && Math.max(s, e) >= v.length);
+  if(/^\d+$/.test(t) && !whole){
+    const a = Math.min(s, e), b = Math.max(s, e);
+    const r = amountTypedState(v.slice(0, a) + t + v.slice(b), a + t.length);
+    if(r.over) return { ok: false, reason: 'too-big', error: AMOUNT_ERRORS['too-big'] };
+    return { ok: true, value: r.value, caret: r.caret };
+  }
+  const n = normalizeAmount(t, { allowZero: true });
+  if(!n.ok) return { ok: false, reason: n.reason, error: n.error };
+  const out = formatThousands(n.value);
+  return { ok: true, value: out, caret: out.length };
 }
-function unformatAmountFocus(el){
-  if(String(el.value).trim() === ''){ el.value = ''; return; }
-  const n = parseAmount(el.value);
-  if(!isNaN(n)) el.value = String(Math.round(n));
+// Застосовує amountTypedState до поля після введення. Понад 10 цифр — повертає попереднє значення (якщо нове — це вставка в нього), інакше лишає перші 10 цифр; поле блимає. true — значення змінено.
+function amountFlash(el){
+  const ff = el.closest ? el.closest('.ff') : null;
+  if(ff){ ff.classList.add('err'); setTimeout(function(){ ff.classList.remove('err'); }, 900); return; }
+  if(el.id && typeof flashField === 'function') flashField(el.id);
+}
+function amountApplyTyped(el){
+  const focused = document.activeElement === el;
+  const end = el.selectionEnd != null ? el.selectionEnd : el.value.length;
+  const r = amountTypedState(el.value, end);
+  const before = el.value;
+  if(r.over){
+    const prev = el.__amtPrev;
+    let back;
+    if(prev != null && el.value.length > prev.length && amountTypedState(prev, prev.length).over === false){
+      back = Math.max(0, end - (el.value.length - prev.length)); el.value = prev;
+    }else{
+      const t = amountTypedState(el.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, AMOUNT_MAX_DIGITS), null);
+      el.value = t.value; back = t.value.length;
+    }
+    if(focused){ try{ el.setSelectionRange(back, back); }catch(err){} }
+    amountFlash(el);
+  }else if(r.value !== el.value){
+    el.value = r.value;
+    if(focused){ try{ el.setSelectionRange(r.caret, r.caret); }catch(err){} }
+  }
+  el.__amtPrev = el.value;
+  return el.value !== before;
+}
+// Відкриття поля з сумою: уся сума виділена, перша цифра її замінює. Повтор у наступному завданні — бо iOS ставить курсор дотику вже після focus; другий дотик (поле вже у фокусі, focus не настає) дає звичайний курсор.
+function amountSelectAll(el){ try{ el.setSelectionRange(0, el.value.length); }catch(err){} }
+function amountFocusSelect(el){
+  el.__amtPrev = el.value;
+  if(String(el.value).trim() === '') return;
+  amountSelectAll(el);
+  const v = el.value;
+  el.__amtSelPending = v;
+  setTimeout(function(){ amountReselect(el); }, 0);
+  setTimeout(function(){ el.__amtSelPending = false; }, 350);
+}
+// Повторне виділення, поки не минуло 350 мс після фокуса: курсор від дотику (iOS ставить його пізніше за focus) не має знімати виділення всієї суми. Викликається з setTimeout і з selectionchange.
+function amountReselect(el){
+  if(el && el.__amtSelPending !== false && el.__amtSelPending != null && document.activeElement === el && el.value === el.__amtSelPending && el.selectionStart === el.selectionEnd) amountSelectAll(el);
 }
 // Фільтр вводу сум: лише цифри й пробіли (вставка чи зовнішня клавіатура можуть принести «100.50»). Слухач на document у capture-фазі спрацьовує раніше за inline oninput поля, тож логіка поля читає вже очищене значення (Rev 2.10.3).
 function isAmountField(el){

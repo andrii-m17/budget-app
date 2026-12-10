@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
-const raw = buildSandbox({}, ['ochDateLong', 'ochDateShort', 'ochDateFull', 'PAY_MONTHS_SHORT', 'amountGroupLive', 'ochContractSummary', 'ochScheduleDates', 'ochScheduleSummary', 'ochProgressView', 'ochMonthBlock', 'ochNewSaveEnabled', 'ochCalcAutoPay', 'formatThousands', 'ppClampDate', 'ppDaysInMonth', 'ppPad', 'PAY_MONTHS_GEN', 'ochOvalsModel', 'ochOvalsHtml', 'installmentPaymentsLeft', 'OCH_OVALS_MAX', 'parseAmount', 'normalizeAmount', 'AMOUNT_MAX']);
+const raw = buildSandbox({}, ['ochDateLong', 'ochDateShort', 'ochDateFull', 'PAY_MONTHS_SHORT', 'ochContractSummary', 'ochScheduleDates', 'ochScheduleSummary', 'ochProgressView', 'ochMonthBlock', 'ochNewSaveEnabled', 'ochCalcAutoPay', 'formatThousands', 'ppClampDate', 'ppDaysInMonth', 'ppPad', 'PAY_MONTHS_GEN', 'ochOvalsModel', 'ochOvalsHtml', 'installmentPaymentsLeft', 'OCH_OVALS_MAX', 'parseAmount', 'normalizeAmount', 'AMOUNT_MAX']);
 // formatThousands ставить нерозривний пробіл: у порівняннях нормалізуємо до звичайного
 const norm = function(v){ return v == null || typeof v !== 'object' ? (typeof v === 'string' ? v.replace(/[\u00a0\u202f]/g, ' ') : v) : JSON.parse(JSON.stringify(v, function(k, x){ return typeof x === 'string' ? x.replace(/[\u00a0\u202f]/g, ' ') : x; })); };
 const c = new Proxy(raw, { get: function(t, k){ const f = t[k]; return typeof f === 'function' ? function(){ return norm(f.apply(t, arguments)); } : f; } });
@@ -90,12 +90,4 @@ test('підпис дати оформлення: «15 гру 2026» завжд�
   assert.equal(c.ochDateFull('15.12.2026'), '');
 });
 
-test('суми з пробілами під час набору: «69753» → «69 753», курсор лишається після тієї ж цифри; кома/мінус не чіпаються', function(){
-  assert.deepEqual(j(c.amountGroupLive('69753', 5)), { value: '69 753', caret: 6 });
-  assert.deepEqual(j(c.amountGroupLive('6 9753', 3)), { value: '69 753', caret: 2 }, 'курсор після «69»');
-  assert.deepEqual(j(c.amountGroupLive('1234', 1)), { value: '1 234', caret: 1 }, 'курсор після першої цифри');
-  assert.deepEqual(j(c.amountGroupLive('12 3456', 0)), { value: '123 456', caret: 0 });
-  assert.deepEqual(j(c.amountGroupLive('', 0)), { value: '', caret: 0 });
-  assert.equal(c.amountGroupLive('69 753,50', 9).value, '69 753,50', 'з комою — лишаємо normalizeAmount');
-  assert.equal(c.amountGroupLive('-5', 2).value, '-5');
-});
+// Rev 2.32.552 (AMOUNT-EDIT): пробіли тисяч під час набору тепер для всіх полів суми — тести в tests/amount-edit.test.js (amountTypedState).
