@@ -27,8 +27,9 @@ function journal(){
     filterJournalRecords(list, q){ return list.filter(function(r){ return r.name.toLowerCase().indexOf(String(q).trim().toLowerCase()) !== -1; }); },
     compareRecordsForDisplay(){ return 0; },
     monthLabel(){ return 'Вересень 2026'; },
+    editingRecordKey: null, editSnapshot: null, // Rev 2.32.566 (EDIT-KEEP): без відкритого редагування перенос правки нічого не робить
     buildRecordGroupsHtml(list){ return '<ul>' + list.map(function(r){ return '<li>' + r.name + '</li>'; }).join('') + '</ul>'; },
-  }, ['setTextIfChanged', 'isJournalSearchActive', 'setJournalListHtml', 'renderJournalView', 'onJournalSearchChange', 'clearJournalSearchText']);
+  }, ['setTextIfChanged', 'isJournalSearchActive', 'writeRecordsListHtml', 'editDraftCapture', 'editDraftRestore', 'setJournalListHtml', 'renderJournalView', 'onJournalSearchChange', 'clearJournalSearchText']);
   return { ctx, els };
 }
 
