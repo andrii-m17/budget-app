@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.571">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.571"><link rel="stylesheet" href="./css/app.css?v=2.32.571"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.575">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.575"><link rel="stylesheet" href="./css/app.css?v=2.32.575"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.571</div>
+  <div class="version-footer">Money Tree · Rev 2.32.575</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.571"></script>
-<script src="./js/util-date.js?v=2.32.571"></script>
-<script src="./js/util-safe.js?v=2.32.571"></script>
-<script src="./js/util-misc.js?v=2.32.571"></script>
-<script src="./js/diag.js?v=2.32.571"></script>
-<script src="./js/shell.js?v=2.32.571"></script>
-<script src="./js/structure.js?v=2.32.571"></script>
-<script src="./js/analytics.js?v=2.32.571"></script>
-<script src="./js/payments.js?v=2.32.571"></script>
-<script src="./js/income.js?v=2.32.571"></script>
-<script src="./js/sheets.js?v=2.32.571"></script>
+<script src="./js/util-format.js?v=2.32.575"></script>
+<script src="./js/util-date.js?v=2.32.575"></script>
+<script src="./js/util-safe.js?v=2.32.575"></script>
+<script src="./js/util-misc.js?v=2.32.575"></script>
+<script src="./js/diag.js?v=2.32.575"></script>
+<script src="./js/shell.js?v=2.32.575"></script>
+<script src="./js/structure.js?v=2.32.575"></script>
+<script src="./js/analytics.js?v=2.32.575"></script>
+<script src="./js/payments.js?v=2.32.575"></script>
+<script src="./js/income.js?v=2.32.575"></script>
+<script src="./js/sheets.js?v=2.32.575"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5928,7 +5928,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.571';
+const APP_VERSION = '2.32.575';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10985,7 +10985,10 @@ function applyExpenseDraft(draft, hintText, keepAt){
     if(draft.manualSub) markSubManual(true);
   }
   // Rev 2.32.564 (PAY-LINK-ID): нова чернетка — за id/назвою ОЧ (позиція могла змінитись); стара (лише індекс) — як раніше
-  const draftLinkIdx = (draft.linkedInstallmentId || draft.linkedInstallmentName) ? ochLinkFindIdx(installmentAccounts, { cloudId: draft.linkedInstallmentId || '', name: draft.linkedInstallmentName || '' }) : draft.linkedInstallmentIdx;
+  // Rev 2.32.575 (OLD-DRAFT-LINK, клас C): чернетка без id/назви ОЧ (до 2.32.564) має лише позицію в списку, а список міг змінитись (ретест власника: WebKit і Chromium — прив'язка до іншої ОЧ). Позицію не беремо: прив'язку не відновлюємо, просимо вибрати ОЧ заново (підказку «Прив'язати» за назвою вже перерахував onNameInput вище). Ризик: стара чернетка, де список не змінювався, теж потребує одного дотику.
+  const draftOldIdx = !(draft.linkedInstallmentId || draft.linkedInstallmentName) && draft.linkedInstallmentIdx != null && draft.linkedInstallmentIdx !== -1;
+  const draftLinkIdx = (draft.linkedInstallmentId || draft.linkedInstallmentName) ? ochLinkFindIdx(installmentAccounts, { cloudId: draft.linkedInstallmentId || '', name: draft.linkedInstallmentName || '' }) : -1;
+  if(draftOldIdx) showToast({ kind: 'info', title: 'Виберіть ОЧ заново', subtitle: 'Чернетку збережено попередньою версією: прив\'язку до ОЧ не відновлено, щоб не прив\'язати платіж до іншої ОЧ.' });
   if(draftLinkIdx === -1 && (draft.linkedInstallmentId || draft.linkedInstallmentName)) installmentLinkLostName = draft.linkedInstallmentName || ''; // Rev 2.32.564: ОЧ чернетки видалено — «Зберегти» пояснить, а не збереже мовчки без прив'язки
   if(draftLinkIdx != null && draftLinkIdx !== -1 && installmentAccounts[draftLinkIdx]){
     rememberInstallmentLink(draftLinkIdx); payLinkMonth = null; // Rev 2.32.449 (рев'ю): відновлена чернетка — місяць за датою
@@ -11355,6 +11358,23 @@ function updateInstallmentTotal(){
 // Rev 2.32.463 (LIST-1): «Загальний залишок ОЧ» тепер рахує updateInstallmentSummary (одна модель рядка); функція лишається для наявних викликів
 function updateInstallmentBalanceTotal(){ /* див. updateInstallmentSummary */ }
 let editingInstallmentIdx = -1;
+// Rev 2.32.572 (OCH-SHEET-ID, клас C): відкрита шторка ОЧ тримає саму ОЧ (об'єкт, cloudId, clientId, назва — той самий ochLinkFindIdx, що й форма витрати з 2.32.564), а позицію лише перераховує. Баг: шторку 2-ї ОЧ відкрито, на іншому пристрої видалено 1-шу → синхронізація зсунула список → «Оплатити», «Зберегти» (перейменування, умови, залишок) і «Видалити ОЧ» діяли на 3-тю. Якщо видалено саму відкриту ОЧ, іншої не чіпаємо: тост і шторка закривається (зберігати нікуди). Альтернатива — закривати шторку з синхронізації при зміні списку: зачіпає шар синхронізації й губить введене без пояснення.
+let editingInstallmentRef = null;
+function iddCurrentIdx(){
+  if(!editingInstallmentRef) return editingInstallmentIdx;
+  const i = ochLinkFindIdx(installmentAccounts, editingInstallmentRef);
+  if(i !== -1){ const a = installmentAccounts[i]; editingInstallmentIdx = i; editingInstallmentRef.acc = a; editingInstallmentRef.name = a.name; if(a.cloudId) editingInstallmentRef.cloudId = a.cloudId; }
+  return i;
+}
+// Відкрита ОЧ зникла (видалено на іншому пристрої чи в кошику): пояснення, шторка закривається; повертає true, якщо так сталося
+function iddGoneClose(){
+  if(!editingInstallmentRef || iddCurrentIdx() !== -1) return false;
+  const name = editingInstallmentRef.name || '';
+  editingInstallmentRef = null; editingInstallmentIdx = -1;
+  closeInstallmentEditor();
+  showToast({ kind: 'warning', title: 'ОЧ «' + stripLeadingEmoji(name) + '» видалено', subtitle: 'Зміни не збережено, інші ОЧ не змінено.' });
+  return true;
+}
 // Дотик до ОЧ відкриває шторку з полями, заповненими фактом або очікуваним значенням, і з живою перевіркою розбіжності (Rev 2.16.6).
 // Rev 2.32.171 (OCH-MODEL): допоміжні функції форми ОЧ. ochPayManual — користувач сам змінив «Платіж/міс» (інакше він підставляється як сума ÷ місяці й у модель не записується, payment = null).
 const FIELD_HINT_MS = 6000;
@@ -11452,7 +11472,7 @@ function ochPayTouched(){ // Rev 2.32.463 (FORM-2): ручна правка пл
   if(!ochPayManual){ ochAutoPay(); return; }
   if(typeof refreshSaveGates === 'function') refreshSaveGates();
 }
-function ochStartChanged(){ ochUpdateDueHint(installmentAccounts[editingInstallmentIdx]); if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
+function ochStartChanged(){ ochUpdateDueHint(installmentAccounts[iddCurrentIdx()]); /* Rev 2.32.572 */ if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
 // День платежу: число дати створення; для старої ОЧ без дати створення — збережений dueDay.
 function ochDueDayFor(startDate, savedDueDay){
   const m = /^\d{4}-\d{2}-(\d{2})$/.exec(String(startDate || ''));
@@ -11536,7 +11556,7 @@ function iddUi(){
     iddEl('idd-sum').textContent = ochScheduleSummary(total, term, payRaw, iddRaw('idd-start'), iddEl('idd-first').getAttribute('data-value'), kyivTodayISO().slice(0, 4));
     return;
   }
-  const acc = installmentAccounts[editingInstallmentIdx]; if(!acc) return;
+  const acc = installmentAccounts[iddCurrentIdx()]; if(!acc) return; // Rev 2.32.572 (OCH-SHEET-ID)
   // смуга й шапка за поточними (навіть незбереженими) сумою, місяцями й платежем: залишок зсувається на різницю суми
   const base = iddEl('idd-prog').dataset.balance;
   const bal = base === '' || base == null ? null : Number(base) + ((total > 0 ? total : 0) - (Number(acc.initialAmount) || 0));
@@ -11579,7 +11599,7 @@ function iddShow(){
 // Створення ОЧ — шторка замість діалогу «Нова ОЧ:»; дублі назви — entityNameCheck (DUP-GUARD), як і раніше
 function openAddInstallmentModal(){
   lastFocusedBeforeDialog = document.activeElement;
-  editingInstallmentIdx = -1;
+  editingInstallmentIdx = -1; editingInstallmentRef = null; // Rev 2.32.572
   iddSetMode('new');
   ['iddfielda1', 'idd-initial', 'idd-term', 'idd-pay', 'idd-balance'].forEach(function(id){ iddEl(id).value = ''; });
   iddEl('idd-start').value = kyivTodayISO();
@@ -11634,6 +11654,7 @@ function openInstallmentEditor(i){
   const acc = installmentAccounts[i];
   if(!acc) return;
   editingInstallmentIdx = i;
+  editingInstallmentRef = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name }; // Rev 2.32.572 (OCH-SHEET-ID)
   lastFocusedBeforeDialog = document.activeElement;
   const name = acc.name;
   // Rev #30 (6D.44) — activeDebts(): tombstoned факт має відкриватись ПОРОЖНІМ (як ніколи не введений), не своїм старим значенням.
@@ -11721,7 +11742,8 @@ function closeInstallmentEditor(){
 // встановленою прив'язкою — на відміну від методу C (підказка за збігом
 // тексту), тут прив'язка вже підтверджена самим фактом виклику цієї кнопки.
 function payInstallmentQuick(){
-  const i = editingInstallmentIdx;
+  if(iddGoneClose()) return; // Rev 2.32.572 (OCH-SHEET-ID)
+  const i = iddCurrentIdx();
   const acc = installmentAccounts[i];
   if(!acc) return;
   let amount = null;
@@ -11805,7 +11827,8 @@ async function saveInstallmentDrawer(confirmedDup){ // Rev 2.32.553 (SAVE-KEEP, 
 }
 async function saveInstallmentDrawerCore(confirmedDup){
   if(IDD.mode === 'new'){ await iddCreate(); return; } // Rev 2.32.463 (FORM-2): створення з тієї ж шторки
-  const acc = installmentAccounts[editingInstallmentIdx];
+  if(iddGoneClose()) return; // Rev 2.32.572 (OCH-SHEET-ID): відкриту ОЧ видалено — іншої не чіпаємо
+  const acc = installmentAccounts[iddCurrentIdx()];
   if(!acc || !selectedMonth) return;
   const paidBefore = installmentPaidOffNow(acc.name); // Rev 2.32.441 (OCH-CLOSE): стан ДО будь-яких змін рахунку й запису боргу (за рев'ю)
   const rawName = document.getElementById('iddfielda1').value.trim();
@@ -11937,7 +11960,8 @@ async function saveInstallmentDrawerCore(confirmedDup){
 }
 function deleteInstallmentFromDrawer(){
 // Rev 2.32.87 (FIX-UI-1b): «Скасувати» у підтвердженні видалення лишає відкритою шторку деталей; вона закривається лише після успішного видалення (onDone). Ризик: підтвердження тепер поверх шторки (app-modal z-index 96 > шторка 91; лічильник прокрутки вкладений), фокус після «Скасувати» повертається на кнопку «Видалити».
-  removeInstallmentAccount(editingInstallmentIdx, closeInstallmentEditor);
+  if(iddGoneClose()) return; // Rev 2.32.572 (OCH-SHEET-ID)
+  removeInstallmentAccount(iddCurrentIdx(), closeInstallmentEditor);
 }
 // Rev 2.1.17 — початкова сума тепер обов'язкова при створенні нового ОЧ:
 // без неї неможливо порахувати прогрес-бар на Аналітиці (Block 5).

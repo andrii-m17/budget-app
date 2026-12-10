@@ -5,7 +5,7 @@ const SRC = require('./extract').readIndexWithCss();
 function body(name){ const i = SRC.indexOf('function ' + name + '('); assert.ok(i >= 0, name); return SRC.slice(i, i + 6000); }
 test('шторки деталей не закриваються до підтвердження видалення', function(){
   assert.ok(!/function deleteInstallmentFromDrawer\(\)\{\s*const i = editingInstallmentIdx;\s*closeInstallmentEditor\(\);/.test(SRC));
-  assert.match(SRC, /removeInstallmentAccount\(editingInstallmentIdx, closeInstallmentEditor\)/);
+  assert.match(SRC, /removeInstallmentAccount\(iddCurrentIdx\(\), closeInstallmentEditor\)/);
   assert.match(SRC, /removeBankAccount\(editingBankIdx, closeCardDebtEditor\)/);
   assert.match(SRC, /sf-delete'\)\.onclick = function\(\)\{ cfg\.del\.onDelete\(closeStructForm\); \}/);
 });
