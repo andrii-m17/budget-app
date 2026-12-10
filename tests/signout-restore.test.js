@@ -27,11 +27,11 @@ test('SIGNOUT-2: діалог виходу без збереження копі�
       getSupabaseClient: function(){ return { auth: { getSession: async function(){ return o.sessErr ? { data: { session: null }, error: { name: 'AuthRetryableFetchError' } } : { data: { session: {} } }; } } }; } };
     return { g, c: buildSandbox(g, ['isStaleRecord', 'autoSyncPlan', 'signOutPreflight']), calls };
   };
-  let t = mk({ stale: false });  assert.deepEqual(JSON.parse(JSON.stringify(await t.c.signOutPreflight())), { pending: 0, offline: false }); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), []);
-  t = mk({ stale: true, flushOk: true }); assert.deepEqual(JSON.parse(JSON.stringify(await t.c.signOutPreflight())), { pending: 0, offline: false }); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), ['flush']);
-  t = mk({ stale: true, flushOk: false }); assert.deepEqual(JSON.parse(JSON.stringify(await t.c.signOutPreflight())), { pending: 1, offline: false });
-  t = mk({ stale: true, online: false }); assert.deepEqual(JSON.parse(JSON.stringify(await t.c.signOutPreflight())), { pending: 1, offline: true }); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), []);
-  t = mk({ stale: false, sessErr: true }); assert.deepEqual(JSON.parse(JSON.stringify(await t.c.signOutPreflight())), { pending: 0, offline: true });
+  let t = mk({ stale: false });  assert.deepEqual((function(r){ return { pending: r.pending, offline: r.offline }; })(await t.c.signOutPreflight()), { pending: 0, offline: false }); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), []);
+  t = mk({ stale: true, flushOk: true }); assert.deepEqual((function(r){ return { pending: r.pending, offline: r.offline }; })(await t.c.signOutPreflight()), { pending: 0, offline: false }); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), ['flush']);
+  t = mk({ stale: true, flushOk: false }); assert.deepEqual((function(r){ return { pending: r.pending, offline: r.offline }; })(await t.c.signOutPreflight()), { pending: 1, offline: false });
+  t = mk({ stale: true, online: false }); assert.deepEqual((function(r){ return { pending: r.pending, offline: r.offline }; })(await t.c.signOutPreflight()), { pending: 1, offline: true }); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), []);
+  t = mk({ stale: false, sessErr: true }); assert.deepEqual((function(r){ return { pending: r.pending, offline: r.offline }; })(await t.c.signOutPreflight()), { pending: 0, offline: true });
 });
 
 // ---------- W1/W2: вихід A -> вхід B ----------
@@ -165,4 +165,29 @@ test('SIGNOUT-2 / OFF-1: SDK Supabase — власна копія точної �
   assert.ok(m, 'адреса SDK знайдена');
   assert.match(m[1], /^\.\/vendor\/supabase-js-\d+\.\d+\.\d+\.umd\.min\.js$/);
   assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', m[1].slice(2))), 'файл існує');
+});
+
+// Rev 2.32.569 (SIGNOUT-PENDING): перед виходом рахуються й досилаються картки/ОЧ/довідники (nameDomainsHaveDirty) і черга «Повторити»; текст називає, що загубиться.
+test('SIGNOUT-PENDING: невідправлені картки й черга «Повторити» дають попередження; спершу спроба дослати', async function(){
+  const mk = function(o){
+    const calls = [];
+    const g = { calls, SIGNOUT_UNSENT_TEXT: 'Деякі зміни ще не відправлено.', expenses: [], incomes: [], debts: [], navigator: { onLine: o.online !== false }, ADD_EXPENSE_PENDING: o.retry ? [{ id: 'x' }] : [],
+      isCloudWriteReady: function(){ return true; }, showTextToast: function(){},
+      nameDomainsHaveDirty: function(){ return !!g.dirty; }, dirty: !!o.dirty,
+      syncCheck: async function(){ calls.push('sync'); if(o.syncOk) g.dirty = false; },
+      retryPendingExpenses: async function(){ calls.push('retry'); if(o.retryOk) g.ADD_EXPENSE_PENDING.splice(0); },
+      autoSyncStale: async function(){ calls.push('flush'); },
+      getSupabaseClient: function(){ return { auth: { getSession: async function(){ return { data: { session: {} } }; } } }; } };
+    return { g, c: buildSandbox(g, ['isStaleRecord', 'autoSyncPlan', 'signOutPreflight', 'signOutUnsentText']), calls };
+  };
+  let t = mk({ dirty: true, syncOk: false });
+  let r = await t.c.signOutPreflight();
+  assert.equal(r.pending, 1); assert.equal(r.accounts, true); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), ['sync']);
+  assert.match(t.c.signOutUnsentText(r), /карток, розстрочок/);
+  t = mk({ dirty: true, syncOk: true }); r = await t.c.signOutPreflight(); assert.equal(r.pending, 0);
+  t = mk({ retry: true, retryOk: false }); r = await t.c.signOutPreflight();
+  assert.equal(r.pending, 1); assert.equal(r.retry, 1); assert.match(t.c.signOutUnsentText(r), /«Повторити»/);
+  t = mk({ retry: true, retryOk: true }); r = await t.c.signOutPreflight(); assert.equal(r.pending, 0);
+  t = mk({ dirty: true, online: false }); r = await t.c.signOutPreflight();
+  assert.equal(r.pending, 1); assert.equal(r.offline, true); assert.deepEqual(JSON.parse(JSON.stringify(t.calls)), []);
 });

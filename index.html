@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.572">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.572"><link rel="stylesheet" href="./css/app.css?v=2.32.572"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.573">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.573"><link rel="stylesheet" href="./css/app.css?v=2.32.573"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.572</div>
+  <div class="version-footer">Money Tree · Rev 2.32.573</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.572"></script>
-<script src="./js/util-date.js?v=2.32.572"></script>
-<script src="./js/util-safe.js?v=2.32.572"></script>
-<script src="./js/util-misc.js?v=2.32.572"></script>
-<script src="./js/diag.js?v=2.32.572"></script>
-<script src="./js/shell.js?v=2.32.572"></script>
-<script src="./js/structure.js?v=2.32.572"></script>
-<script src="./js/analytics.js?v=2.32.572"></script>
-<script src="./js/payments.js?v=2.32.572"></script>
-<script src="./js/income.js?v=2.32.572"></script>
-<script src="./js/sheets.js?v=2.32.572"></script>
+<script src="./js/util-format.js?v=2.32.573"></script>
+<script src="./js/util-date.js?v=2.32.573"></script>
+<script src="./js/util-safe.js?v=2.32.573"></script>
+<script src="./js/util-misc.js?v=2.32.573"></script>
+<script src="./js/diag.js?v=2.32.573"></script>
+<script src="./js/shell.js?v=2.32.573"></script>
+<script src="./js/structure.js?v=2.32.573"></script>
+<script src="./js/analytics.js?v=2.32.573"></script>
+<script src="./js/payments.js?v=2.32.573"></script>
+<script src="./js/income.js?v=2.32.573"></script>
+<script src="./js/sheets.js?v=2.32.573"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5928,7 +5928,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.572';
+const APP_VERSION = '2.32.573';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -9852,16 +9852,29 @@ function signOutConfirmText(){
 }
 const SIGNOUT_UNSENT_TEXT = 'Деякі зміни ще не відправлено на сервер. Якщо вийти зараз, вони зникнуть з цього телефона.';
 const SIGNOUT_OFFLINE_TEXT = 'Немає зв\'язку із сервером. Якщо вийти зараз, доступ цього телефона на сервері не буде скасовано, поки не мине термін сесії.';
-// Перед виходом: (1) автоматично досилає незбережені зміни (витрати, доходи, борги; категорії, рахунки, ОЧ і словник синхронізуються одразу при зміні, окремого списку «незбережених» для них нема — обмеження), (2) перевіряє, що сесія жива й сервер досяжний (getSession сам оновлює токен; помилка мережі = «офлайн»). Повертає { pending, offline }; нічого не показує.
+// Перед виходом: (1) автоматично досилає незбережені зміни (витрати, доходи, борги; з Rev 2.32.569 також картки, ОЧ, довідники й черга «Повторити»), (2) перевіряє, що сесія жива й сервер досяжний (getSession сам оновлює токен; помилка мережі = «офлайн»). Повертає { pending, offline }; нічого не показує.
+// Rev 2.32.569 (SIGNOUT-PENDING, клас C; ретест 2.32.564): рахувались лише витрати, доходи й борги. Правка ліміту картки, яку хмара відхилила (на пристрої є, на сервері ні), і витрата в черзі «Повторити» (ADD_EXPENSE_PENDING, лише в пам'яті) губились без попередження: вихід стирав їх. Тепер (а) «брудні» картки, ОЧ, категорії, словник і приховування (nameDomainsHaveDirty) спершу досилаються примусовою перевіркою синхронізації, (б) черга «Повторити» — повтором, обидва не довше 8 с; що лишилось — у pending і в окремих лічильниках accounts/retry для тексту попередження. Ризик: запис, що «брудний» стійко (батько без cloudId), дає попередження щоразу — воно не блокує вихід («Вийти все одно»).
 async function signOutPreflight(){
-  let pending = 0;
+  let pending = 0, accounts = false, retry = 0;
+  const wait8 = function(p){ return Promise.race([Promise.resolve(p).catch(function(){}), new Promise(function(res){ setTimeout(res, 8000); })]); };
+  const namesDirty = function(){ try{ return typeof nameDomainsHaveDirty === 'function' && nameDomainsHaveDirty(); }catch(e){ return true; } };
+  const retryLeft = function(){ try{ return typeof ADD_EXPENSE_PENDING !== 'undefined' ? ADD_EXPENSE_PENDING.length : 0; }catch(e){ return 0; } };
   try{
     const plan = autoSyncPlan({ expenses: expenses, incomes: incomes, debts: debts });
     pending = plan.pending;
-    if(pending && navigator.onLine && isCloudWriteReady()){
+    accounts = namesDirty();
+    retry = retryLeft();
+    if((pending || accounts || retry) && navigator.onLine && isCloudWriteReady()){
       try{ showTextToast('Відправляю зміни…', 'info'); }catch(e){}
-      await Promise.race([autoSyncStale('signout'), new Promise(function(res){ setTimeout(res, 8000); })]); // не довше 8 с; незавершене = попередження
+      // усі спроби паралельно й разом не довше 8 с (як і раніше); незавершене = попередження
+      await wait8(Promise.all([
+        retry && typeof retryPendingExpenses === 'function' ? Promise.resolve().then(retryPendingExpenses).catch(function(){}) : null,
+        accounts && typeof syncCheck === 'function' ? Promise.resolve().then(function(){ return syncCheck('signout', { force: true }); }).catch(function(){}) : null,
+        pending ? Promise.resolve().then(function(){ return autoSyncStale('signout'); }).catch(function(){}) : null,
+      ]));
       pending = autoSyncPlan({ expenses: expenses, incomes: incomes, debts: debts }).pending;
+      accounts = namesDirty();
+      retry = retryLeft();
     }
   }catch(e){ pending = Math.max(pending, 1); }
   let offline = !navigator.onLine;
@@ -9872,7 +9885,14 @@ async function signOutPreflight(){
       if(r && r.error && /Retryable|Fetch/i.test(String(r.error.name || ''))) offline = true;
     }catch(e){ offline = true; }
   }
-  return { pending: pending, offline: offline };
+  return { pending: pending + (accounts ? 1 : 0) + retry, offline: offline, accounts: accounts, retry: retry };
+}
+// Rev 2.32.569 (SIGNOUT-PENDING): текст попередження називає, що саме загубиться (наявний діалог, лише текст).
+function signOutUnsentText(pre){
+  const parts = [];
+  if(pre && pre.retry) parts.push(pre.retry === 1 ? 'витрата, що чекає «Повторити»' : 'витрати, що чекають «Повторити»: ' + pre.retry);
+  if(pre && pre.accounts) parts.push('зміни карток, розстрочок чи категорій');
+  return parts.length ? SIGNOUT_UNSENT_TEXT + ' Серед них: ' + parts.join('; ') + '.' : SIGNOUT_UNSENT_TEXT;
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
@@ -9960,7 +9980,7 @@ async function signOutCloudAccount(){
     const pre = await signOutPreflight();
     if(pre.pending > 0 || pre.offline){
       // одне попередження (наявний діалог): «Вийти все одно» або «Скасувати»
-      showConfirmModal(pre.pending > 0 ? SIGNOUT_UNSENT_TEXT : SIGNOUT_OFFLINE_TEXT, function(){ performSignOut(); }, 'Вийти все одно');
+      showConfirmModal(pre.pending > 0 ? signOutUnsentText(pre) : SIGNOUT_OFFLINE_TEXT, function(){ performSignOut(); }, 'Вийти все одно'); // Rev 2.32.569: текст називає картки/ОЧ і чергу «Повторити»
       return;
     }
     await performSignOut();
@@ -10950,7 +10970,7 @@ function applyExpenseDraft(draft, hintText, keepAt){
     if(draft.manualSub) markSubManual(true);
   }
   // Rev 2.32.564 (PAY-LINK-ID): нова чернетка — за id/назвою ОЧ (позиція могла змінитись); стара (лише індекс) — як раніше
-  // Rev 2.32.572 (OLD-DRAFT-LINK, клас C): чернетка без id/назви ОЧ (до 2.32.564) має лише позицію в списку, а список міг змінитись (ретест власника: WebKit і Chromium — прив'язка до іншої ОЧ). Позицію не беремо: прив'язку не відновлюємо, просимо вибрати ОЧ заново (підказку «Прив'язати» за назвою вже перерахував onNameInput вище). Ризик: стара чернетка, де список не змінювався, теж потребує одного дотику.
+  // Rev 2.32.573 (OLD-DRAFT-LINK, клас C): чернетка без id/назви ОЧ (до 2.32.564) має лише позицію в списку, а список міг змінитись (ретест власника: WebKit і Chromium — прив'язка до іншої ОЧ). Позицію не беремо: прив'язку не відновлюємо, просимо вибрати ОЧ заново (підказку «Прив'язати» за назвою вже перерахував onNameInput вище). Ризик: стара чернетка, де список не змінювався, теж потребує одного дотику.
   const draftOldIdx = !(draft.linkedInstallmentId || draft.linkedInstallmentName) && draft.linkedInstallmentIdx != null && draft.linkedInstallmentIdx !== -1;
   const draftLinkIdx = (draft.linkedInstallmentId || draft.linkedInstallmentName) ? ochLinkFindIdx(installmentAccounts, { cloudId: draft.linkedInstallmentId || '', name: draft.linkedInstallmentName || '' }) : -1;
   if(draftOldIdx) showToast({ kind: 'info', title: 'Виберіть ОЧ заново', subtitle: 'Чернетку збережено попередньою версією: прив\'язку до ОЧ не відновлено, щоб не прив\'язати платіж до іншої ОЧ.' });
@@ -11323,7 +11343,7 @@ function updateInstallmentTotal(){
 // Rev 2.32.463 (LIST-1): «Загальний залишок ОЧ» тепер рахує updateInstallmentSummary (одна модель рядка); функція лишається для наявних викликів
 function updateInstallmentBalanceTotal(){ /* див. updateInstallmentSummary */ }
 let editingInstallmentIdx = -1;
-// Rev 2.32.569 (OCH-SHEET-ID, клас C): відкрита шторка ОЧ тримає саму ОЧ (об'єкт, cloudId, clientId, назва — той самий ochLinkFindIdx, що й форма витрати з 2.32.564), а позицію лише перераховує. Баг: шторку 2-ї ОЧ відкрито, на іншому пристрої видалено 1-шу → синхронізація зсунула список → «Оплатити», «Зберегти» (перейменування, умови, залишок) і «Видалити ОЧ» діяли на 3-тю. Якщо видалено саму відкриту ОЧ, іншої не чіпаємо: тост і шторка закривається (зберігати нікуди). Альтернатива — закривати шторку з синхронізації при зміні списку: зачіпає шар синхронізації й губить введене без пояснення.
+// Rev 2.32.570 (OCH-SHEET-ID, клас C): відкрита шторка ОЧ тримає саму ОЧ (об'єкт, cloudId, clientId, назва — той самий ochLinkFindIdx, що й форма витрати з 2.32.564), а позицію лише перераховує. Баг: шторку 2-ї ОЧ відкрито, на іншому пристрої видалено 1-шу → синхронізація зсунула список → «Оплатити», «Зберегти» (перейменування, умови, залишок) і «Видалити ОЧ» діяли на 3-тю. Якщо видалено саму відкриту ОЧ, іншої не чіпаємо: тост і шторка закривається (зберігати нікуди). Альтернатива — закривати шторку з синхронізації при зміні списку: зачіпає шар синхронізації й губить введене без пояснення.
 let editingInstallmentRef = null;
 function iddCurrentIdx(){
   if(!editingInstallmentRef) return editingInstallmentIdx;
@@ -11437,7 +11457,7 @@ function ochPayTouched(){ // Rev 2.32.463 (FORM-2): ручна правка пл
   if(!ochPayManual){ ochAutoPay(); return; }
   if(typeof refreshSaveGates === 'function') refreshSaveGates();
 }
-function ochStartChanged(){ ochUpdateDueHint(installmentAccounts[iddCurrentIdx()]); /* Rev 2.32.569 */ if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
+function ochStartChanged(){ ochUpdateDueHint(installmentAccounts[iddCurrentIdx()]); /* Rev 2.32.570 */ if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
 // День платежу: число дати створення; для старої ОЧ без дати створення — збережений dueDay.
 function ochDueDayFor(startDate, savedDueDay){
   const m = /^\d{4}-\d{2}-(\d{2})$/.exec(String(startDate || ''));
@@ -11521,7 +11541,7 @@ function iddUi(){
     iddEl('idd-sum').textContent = ochScheduleSummary(total, term, payRaw, iddRaw('idd-start'), iddEl('idd-first').getAttribute('data-value'), kyivTodayISO().slice(0, 4));
     return;
   }
-  const acc = installmentAccounts[iddCurrentIdx()]; if(!acc) return; // Rev 2.32.569 (OCH-SHEET-ID)
+  const acc = installmentAccounts[iddCurrentIdx()]; if(!acc) return; // Rev 2.32.570 (OCH-SHEET-ID)
   // смуга й шапка за поточними (навіть незбереженими) сумою, місяцями й платежем: залишок зсувається на різницю суми
   const base = iddEl('idd-prog').dataset.balance;
   const bal = base === '' || base == null ? null : Number(base) + ((total > 0 ? total : 0) - (Number(acc.initialAmount) || 0));
@@ -11564,7 +11584,7 @@ function iddShow(){
 // Створення ОЧ — шторка замість діалогу «Нова ОЧ:»; дублі назви — entityNameCheck (DUP-GUARD), як і раніше
 function openAddInstallmentModal(){
   lastFocusedBeforeDialog = document.activeElement;
-  editingInstallmentIdx = -1; editingInstallmentRef = null; // Rev 2.32.569
+  editingInstallmentIdx = -1; editingInstallmentRef = null; // Rev 2.32.570
   iddSetMode('new');
   ['iddfielda1', 'idd-initial', 'idd-term', 'idd-pay', 'idd-balance'].forEach(function(id){ iddEl(id).value = ''; });
   iddEl('idd-start').value = kyivTodayISO();
@@ -11619,7 +11639,7 @@ function openInstallmentEditor(i){
   const acc = installmentAccounts[i];
   if(!acc) return;
   editingInstallmentIdx = i;
-  editingInstallmentRef = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name }; // Rev 2.32.569 (OCH-SHEET-ID)
+  editingInstallmentRef = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name }; // Rev 2.32.570 (OCH-SHEET-ID)
   lastFocusedBeforeDialog = document.activeElement;
   const name = acc.name;
   // Rev #30 (6D.44) — activeDebts(): tombstoned факт має відкриватись ПОРОЖНІМ (як ніколи не введений), не своїм старим значенням.
@@ -11707,7 +11727,7 @@ function closeInstallmentEditor(){
 // встановленою прив'язкою — на відміну від методу C (підказка за збігом
 // тексту), тут прив'язка вже підтверджена самим фактом виклику цієї кнопки.
 function payInstallmentQuick(){
-  if(iddGoneClose()) return; // Rev 2.32.569 (OCH-SHEET-ID)
+  if(iddGoneClose()) return; // Rev 2.32.570 (OCH-SHEET-ID)
   const i = iddCurrentIdx();
   const acc = installmentAccounts[i];
   if(!acc) return;
@@ -11792,7 +11812,7 @@ async function saveInstallmentDrawer(confirmedDup){ // Rev 2.32.553 (SAVE-KEEP, 
 }
 async function saveInstallmentDrawerCore(confirmedDup){
   if(IDD.mode === 'new'){ await iddCreate(); return; } // Rev 2.32.463 (FORM-2): створення з тієї ж шторки
-  if(iddGoneClose()) return; // Rev 2.32.569 (OCH-SHEET-ID): відкриту ОЧ видалено — іншої не чіпаємо
+  if(iddGoneClose()) return; // Rev 2.32.570 (OCH-SHEET-ID): відкриту ОЧ видалено — іншої не чіпаємо
   const acc = installmentAccounts[iddCurrentIdx()];
   if(!acc || !selectedMonth) return;
   const paidBefore = installmentPaidOffNow(acc.name); // Rev 2.32.441 (OCH-CLOSE): стан ДО будь-яких змін рахунку й запису боргу (за рев'ю)
@@ -11925,7 +11945,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
 }
 function deleteInstallmentFromDrawer(){
 // Rev 2.32.87 (FIX-UI-1b): «Скасувати» у підтвердженні видалення лишає відкритою шторку деталей; вона закривається лише після успішного видалення (onDone). Ризик: підтвердження тепер поверх шторки (app-modal z-index 96 > шторка 91; лічильник прокрутки вкладений), фокус після «Скасувати» повертається на кнопку «Видалити».
-  if(iddGoneClose()) return; // Rev 2.32.569 (OCH-SHEET-ID)
+  if(iddGoneClose()) return; // Rev 2.32.570 (OCH-SHEET-ID)
   removeInstallmentAccount(iddCurrentIdx(), closeInstallmentEditor);
 }
 // Rev 2.1.17 — початкова сума тепер обов'язкова при створенні нового ОЧ:
