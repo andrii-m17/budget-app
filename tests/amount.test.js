@@ -56,9 +56,10 @@ test('N3: isSyncableAmount — запис поза межами Cloud не ві�
   assert.equal(c.isSyncableAmount(1.5), false);
 });
 test('N охорона: жодне поле суми не має власного фільтра/парсера — лише normalizeAmount/parseAmount', function(){
-  // власний parseFloat допустимий тільки в Excel-стовпцях боргів/ОЧ (дозволені від'ємні залишки) і data-атрибутах очікуваних значень
+  // Rev 2.32.576 (XLS-AMOUNT): Excel-стовпці боргів/ОЧ теж через normalizeAmount (excelImportAmount, від'ємні зі знаком); власного Math.round(parseFloat) не лишилось
   const hits = SRC.split('\n').filter(function(l){ return /Math\.round\(parseFloat\(/.test(l) && !/^\s*\/\//.test(l); });
-  assert.equal(hits.length, 4, hits.join('\n'));
+  assert.equal(hits.length, 0, hits.join('\n'));
+  assert.match(SRC, /const n = normalizeAmount\(v, \{ allowZero: true \}\)/);
   assert.ok(/const r = normalizeAmount\(str, \{ allowZero: true \}\)/.test(SRC));
   assert.ok(/const amount = readPositiveAmount\(document\.getElementById\('f-amount'\)\)/.test(SRC));
   assert.ok(/const amount = readPositiveAmount\(amountInput\)/.test(SRC));
