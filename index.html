@@ -3135,12 +3135,7 @@ const LS_KEY_HIDDEN = 'budget_debthidden_v1';
 // true, дає користувачу позначити конкретний місяць/ОЧ як "перевірено,
 // це не помилка", щоб він не зʼявлявся знову при кожному запуску діагностики.
 const LS_KEY_IGNORED_DIVERGENCES = 'budget_ignored_divergences_v1';
-// Rev 2.0.2 — дефолтний список банків/карток для керованої таблиці боргів,
-// назви точно збігаються з тим, що вже створює імпорт з Excel (debtCols) —
-// тому старі імпортовані записи одразу підхоплюються таблицею без міграції.
-// Rev #30 (6D.31) — без emoji-префіксів: bankIcon() і так матчить за
-// текстом банку, emoji в name більше не мали б сенсу навіть для щойно
-// засіяного (першого запуску) списку.
+// Типовий список карток (Rev 2.0.2) мав назви як в імпорті Excel; emoji з назв прибрано (6D.31).
 // Rev 2.32.136: стандартного набору карток більше немає (новий користувач починає з порожнього списку; DEFAULT_BANKS видалено разом із засівом у loadBankAccounts/clearAllData). Імпорт Excel сам створює відсутні картки зі стовпців (importEnsureAccounts).
 let expenses = [];
 let incomes = [];
@@ -3176,49 +3171,14 @@ function generateUUID(){
     return v.toString(16);
   });
 }
-// SCHEMA_VERSION — версія СТРУКТУРИ ДАНИХ у localStorage/бекапі, не плутати
-// з APP_VERSION нижче (той про код/UI застосунку і піднімається щоревізії).
-// SCHEMA_VERSION зростає лише тоді, коли формат самих записів змінюється
-// несумісно — тоді майбутні ревізії зможуть додати послідовні кроки
-// міграції за номером версії (за зразком ensureExpenseIdentity нижче).
-// Rev #27.3 — Stage 5, п.27: LS_KEY_SCHEMA_VERSION — ЄДИНИЙ ключ у
-// застосунку, що серіалізується НЕ через JSON.stringify/JSON.parse, а як
-// голе число-рядок (String(SCHEMA_VERSION) на запис, parseInt(...,10) на
-// читання) — свідомо, не недогляд: єдиний скаляр не потребує структури
-// JSON, а parseInt/String простіші й надійніші для одного числа. Якщо
-// колись торкнешся цього ключа за аналогією з іншими доменами (де все —
-// JSON) — не копіюй JSON.parse/JSON.stringify сюди без потреби. Той самий
-// голий-число-рядок формат (не JSON) використовується і в
-// handleRestoreBackupFile() при розборі legacy-бекапу — окремий домен
-// (backup/restore, не storage-доступ), тут не рефакториться.
+// SCHEMA_VERSION — версія формату даних у localStorage і копії (не APP_VERSION); зростає лише при несумісній зміні записів. LS_KEY_SCHEMA_VERSION — єдиний ключ, що зберігається голим числом-рядком (String/parseInt), а не JSON; так само його читає відновлення старої копії (Rev #27.3).
 const SCHEMA_VERSION = 1;
 const LS_KEY_SCHEMA_VERSION = 'budget_schema_version_v1';
 function ensureSchemaVersion(){
   const stored = parseInt(localStorage.getItem(LS_KEY_SCHEMA_VERSION) || '0', 10);
   if(stored < SCHEMA_VERSION) localStorage.setItem(LS_KEY_SCHEMA_VERSION, String(SCHEMA_VERSION));
 }
-// Rev 2.11.2 — ідемпотентна перевірка ідентичності витрат: заповнює ЛИШЕ
-// ВІДСУТНІ id/createdAt/updatedAt, ніколи не перезаписує вже наявні значення.
-// Тому повторний виклик (кожен старт застосунку, і навіть після відновлення
-// старого бекапу без цих полів) нічого зайвого не змінює — запис, що вже
-// має свій UUID, зберігає його назавжди. Викликається з loadAll(), отже й
-// одразу після відновлення бекапу (handleRestoreBackupFile викликає loadAll()
-// в кінці) — тож стара резервна копія теж самовідновлює ці поля без
-// додаткового коду в самому відновленні.
-// Rev #30 (6D.59) — КРИТИЧНИЙ фікс, знайдений через реальний збій
-// відновлення бекапу (846/846 push з помилкою Postgres "invalid input
-// syntax for type uuid"): ця перевірка була "чи є id взагалі" (пропускала
-// СТАРИЙ формат Date.now()+random, унікальний лише локально — той самий
-// формат, що 6D.1 нижче явно виправив для incomes/debts, але задокументований
-// урок ніколи не застосували назад сюди, бо ensureExpenseIdentity() написана
-// РАНІШЕ, Rev 2.11.2). Наслідок: РЕАЛЬНІ витрати за кілька місяців обліку
-// (записані до впровадження generateUUID()) НІКОЛИ не могли дійти до Cloud —
-// не через мережу/rate-limit (як спершу здавалось на 846-записовому тесті),
-// а тому, що Postgres типізована UUID-колонка відхиляла кожен такий id.
-// UUID_FORMAT_RE оголошена нижче за текстом файлу (const, ближче до
-// ensureIncomeIdentity()) — той самий non-strict top-level scoping, що вже
-// скрізь у цьому файлі: ensureExpenseIdentity() лише ВИКЛИКАЄТЬСЯ пізніше
-// (з loadAll()), коли весь top-level код, включно з цим const, уже виконаний.
+// Ідемпотентна перевірка ідентичності витрат (Rev 2.11.2): заповнює лише відсутні id/createdAt/updatedAt, наявні не перезаписує; викликається з loadAll(), тож старі копії самовідновлюються. id перевіряється регуляркою UUID (6D.59): старий формат Date.now()+random Postgres відхиляв, і такі витрати ніколи не доходили до Cloud. UUID_FORMAT_RE оголошено нижче — безпечно, бо функція викликається пізніше.
 async function ensureExpenseIdentity(){
   let changed = false;
   const nowISO = new Date().toISOString();
@@ -3236,18 +3196,7 @@ async function ensureExpenseIdentity(){
   });
   if(changed) reportSaveResult(await saveExpenses());
 }
-// Rev #30 (6D.1) — той самий ідемпотентний принцип, що ensureExpenseIdentity()
-// вище (яка, за 6D.59, тепер теж перевіряє САМЕ ЦЮ регулярку, не лише
-// присутність id — той самий висновок, лише застосований із запізненням).
-// Перевірка тут: `id` в старих записах ВЖЕ є (не відсутній),
-// просто у форматі Date.now()+Math.random().toString(36).slice(2,6) —
-// унікальному лише в межах одного пристрою (Rev 2.11.2 вище пояснює, чому
-// цього недостатньо для Cloud-дедуплікації між пристроями). Перевірено
-// (6D, крок 1): ані incomes.id, ані debts.id ніде не зберігаються як
-// довгострокове ПОСИЛАННЯ з іншого місця (ignoredDivergences/diagnostics —
-// name+month based; єдине використання, confirmDeleteRecord(), передається
-// транзитивно через onclick при кожному renderAll(), не персиститься) —
-// тому заміну значення можна робити на місці, не оновлюючи нічого іншого.
+// Те саме для доходів і боргів (6D.1): старі id формату Date.now()+random замінюються UUID на місці — ці id ніде не зберігаються як довгострокові посилання.
 const UUID_FORMAT_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Rev #30 (6D.51) — той самий ідемпотентний принцип, що ensureExpenseIdentity()
 // вище: заповнює ЛИШЕ ВІДСУТНІ createdAt/updatedAt. Виявлено при роботі над
@@ -3281,43 +3230,7 @@ async function ensureDebtIdentity(){
   });
   if(changed) reportSaveResult(await saveDebts());
 }
-// Rev #30 (6D, Варіант А) — той самий ідемпотентний принцип, що
-// ensureExpenseIdentity() вище: заповнює ЛИШЕ ВІДСУТНІ createdAt/updatedAt,
-// ніколи не перезаписує вже наявні значення. Категорії НЕ мають власного
-// "date"-подібного поля (на відміну від витрат, де e.date дає чесне
-// наближення моменту створення) — тому єдиний доступний проксі для старих
-// записів без цих полів (усі існуючі локально категорії до цього Rev) це
-// "зараз" у момент першого запуску оновленого коду. Свідомий компроміс,
-// задокументований у ROADMAP: перший пристрій, що відкриє застосунок після
-// оновлення, отримає свіжий createdAt/updatedAt для вже наявних категорій
-// (переважно ідентичних на всіх пристроях — LWW-конфлікт тут не про
-// РЕАЛЬНІ розбіжні дані, а про встановлення початкової точки відліку).
-// Викликає saveCategories() (НЕ saveCategoriesLocal()) — свідомо, з push:
-// Cloud.updated_at для цих 11 категорій зараз "застряг" на моменті
-// первинного INSERT (18.09, ще до type-фіксу) — цей backfill+push одразу
-// виправляє й це, не чекаючи, доки користувач вручну відредагує категорію.
-// Rev #30 (6D, термінове розслідування — фікс подвійного push) — чиста,
-// синхронна, БЕЗ save/push функція, витягнута з 5 ensureXIdentity() нижче:
-// сам ідемпотентний backfill (те, ЩО стемпається) не мінявся, лише
-// відокремлений від "коли це призводить до save+push". Контрольоване
-// відтворення підтвердило причину дублікатів: restoreXFromBackup() робив
-// перший push одразу після відновлення, а ensureXIdentity() (викликана
-// пізніше, з loadStructureRefs()/loadAll() у тому ж applyBackupData())
-// бачила щойно відновлені записи БЕЗ timestamps, сама їх стемпала і
-// робила ДРУГИЙ, незалежний push — обидва fire-and-forget, обидва
-// конкурентно проходили "SELECT за name, якщо нема — INSERT" у
-// reconcileXCloudId(), і обидва встигали побачити "нема" до того, як
-// інший закомітив свій INSERT → 2 Cloud-рядки з одного відновлення.
-// Підтверджено на bank_accounts І на categories (домен, що в реальному
-// тесті НЕ постраждав) — race домен-агностична, залежить лише від того,
-// чи запис на момент restore вже мав timestamps. Фікс — усунути ДРУГИЙ
-// тригер узагалі: restoreXFromBackup() тепер сам стемпає ПЕРЕД єдиним
-// saveX()-викликом (нижче), тому коли ensureXIdentity() дістається до
-// цього ж масиву пізніше в тому самому applyBackupData(), стемпати вже
-// нічого — save/push не викликається вдруге. Свідомо НЕ обрано `await`
-// для push (Крок 0): це змінило б UX-очікування ("push не блокує") для
-// ВСІХ викликів saveX(), не лише restore-шляху — цей фікс вужчий і не
-// чіпає fire-and-forget природу.
+// Ідемпотентний бекфіл createdAt/updatedAt для структури (6D, Варіант А): лише відсутні поля; для категорій без дати єдиний проксі — «зараз» при першому запуску. Функція чиста (без save/push): restoreXFromBackup() сам штампує записи перед єдиним saveX(), інакше пізніший ensureXIdentity() робив другий незалежний push і два одночасні INSERT давали дублікати.
 function stampMissingTimestamps(items){
   let changed = false;
   const nowISO = new Date().toISOString();
@@ -3359,23 +3272,7 @@ async function ensureBankAccountIdentity(){
 async function ensureInstallmentAccountIdentity(){
   if(stampMissingTimestamps(installmentAccounts)) reportSaveResult(await saveInstallmentAccounts());
 }
-// Rev #30 (6D.31, повне прибирання emoji з bank_accounts/installment_accounts)
-// — одноразова, ідемпотентна міграція. Крок 0 підтвердив: emoji в `name`
-// цих двох доменів не дає жодної реальної переваги в поточному UI —
-// bankIcon() матчить за текстом банку ("приват"/"моно"/...), НЕ за emoji;
-// fallback-ініціали й так проганяються через stripLeadingEmoji(). Водночас
-// emoji вже двічі спричинили реальні проблеми в цій сесії: втрату
-// emoji-префікса при редагуванні (6D.24) і, непрямо, дублікати при
-// backup-restore (byName reconciliation ламалась там, де emoji розходились
-// між пристроями/бекапами, 6D.29). Рішення — прибрати emoji з моделі даних
-// узагалі, а не продовжувати захищатись від нього.
-// `name` тут — природний ключ, на який посилаються debts[] (retroactive
-// rename, той самий принцип, що вже в saveCardDebtDrawer()/
-// saveInstallmentDrawer()), expenses[].linkedInstallment (для installment —
-// цей зв'язок навіть ручний rename досі НЕ оновлював, це давня, окрема від
-// emoji прогалина; міграція, що чіпає ВСІ записи одразу, свідомо її тут
-// закриває, щоб масово не поламати існуючі зв'язки), hiddenFrom (ключ
-// kind:name) і ignoredDivergences (ключ name|month, лише installment).
+// Одноразова ідемпотентна міграція (6D.31): emoji прибрано з назв карток і ОЧ (bankIcon() шукає за текстом, а emoji вже спричиняли втрату префікса й дублікати). Перейменування каскадом оновлює все, що посилається на назву: борги, linkedInstallment витрат, hiddenFrom (kind:назва) і ignoredDivergences (назва|місяць).
 function renameStrippingEmoji(list, kind){
   let changed = false;
   const nowISO = new Date().toISOString();
@@ -3425,17 +3322,7 @@ async function ensureSubcategoryIdentity(){
   if(stampMissingTimestamps(SUBCATEGORIES)) reportSaveResult(await saveSubcategories());
 }
 async function ensureDictionaryIdentity(){
-  // Rev 2.22.79 (6D.152, Крок A1) — DICTIONARY ніколи не мав стабільного
-  // ЛОКАЛЬНОГО id (DEFAULT_DICTIONARY/openAddDictionaryModal/pull/restore —
-  // жодне джерело його не видавало, лише cloudId для Cloud-рядка). UI
-  // (editDictionaryEntry/deleteDictionaryEntry) адресував запис позицією
-  // в масиві — ламалось при найменшому зсуві (видалення сусіднього слова).
-  // Обрано НОВИЙ локальний id (не kw): у Cloud немає унікальності за
-  // keyword (лише клієнтська перевірка), і після майбутнього tombstone
-  // словника (A2) в масиві одночасно можуть бути мертве й живе слово з
-  // ОДНАКОВИМ kw — адресація за kw стала б неоднозначною саме в корзині.
-  // Бекфіл тут — ідемпотентний прохід при кожному старті, той самий
-  // принцип, що stampMissingTimestamps() нижче.
+  // Стабільний локальний id слова (6D.152): раніше UI адресував слово позицією в масиві, а kw не унікальне (мертве й живе слово можуть мати однаковий kw). Ідемпотентний бекфіл при кожному старті.
   const idsAdded = ensureDictionaryEntryIds();
   if(stampMissingTimestamps(DICTIONARY) || idsAdded) reportSaveResult(await saveDictionary());
 }
@@ -3466,21 +3353,7 @@ function compareDictionaryForDisplay(a, b){
   return (a.id || '').localeCompare(b.id || '');
 }
 
-// Rev #28.D1 — bankAccounts/installmentAccounts/hiddenFrom/ignoredDivergences
-// тепер окремі Repository-функції (той самий патерн, що Stage C) —
-// expenses/incomes/debts свідомо лишаються інлайн у loadAll() нижче, вони
-// переїдуть у Stage D2. Storage-routing живе ВИКЛЮЧНО в цих 4 парах
-// load/saveX() — жоден інший код (backup, UI) не перевіряє
-// isDomainMigrated()/не звертається до adapter'а напряму.
-//
-// installmentAccounts має РЕАЛЬНУ read-залежність від debts (не просто
-// порядок зручності): за відсутності збереженого значення вона
-// РЕКОНСТРУЮЄТЬСЯ зі списку debts (унікальні назви kind==='installment') —
-// на відміну від bankAccounts (константний DEFAULT_BANKS) чи hiddenFrom/
-// ignoredDivergences (легітимно порожні {} за замовчуванням, без "дефолтних
-// стартових даних" узагалі). Тому loadInstallmentAccounts() читає module-
-// level `debts` (не storage) і МУСИТЬ викликатись ПІСЛЯ рядка, що заповнює
-// debts, — так само, як і до цієї ревізії.
+// Repository-функції bankAccounts / installmentAccounts / hiddenFrom / ignoredDivergences (Rev #28.D1): вибір сховища лише тут. installmentAccounts за відсутності збереженого значення реконструюється з debts, тож loadInstallmentAccounts() мусить іти після заповнення debts.
 async function loadBankAccounts(){
   if(isDomainMigrated('bankAccounts')){
     try{
@@ -3632,15 +3505,7 @@ async function loadIgnoredDivergences(){
   }
   try{ ignoredDivergences = JSON.parse(localStorage.getItem(LS_KEY_IGNORED_DIVERGENCES) || '{}'); }catch(e){ ignoredDivergences = {}; }
 }
-// Rev #28.D2 — loadAll() тепер повністю делегує всі 7 доменів окремим
-// Repository-функціям (Stage D1 лишало expenses/incomes/debts інлайн —
-// саме це виправлено тут). Порядок — той самий, що й до цієї ревізії
-// (expenses → incomes → debts, тепер кожен через явний await loadX()), і
-// installmentAccounts і далі йде ПІСЛЯ debts — не випадковий наслідок
-// порядку рядків монолітної функції (як було), а явний await-ланцюжок:
-// loadDebts() повністю завершується (включно з routing-рішенням,
-// localStorage чи IndexedDB) ДО виклику loadInstallmentAccounts(), яка
-// читає вже гарантовано заповнену module-level `debts`.
+// loadAll() делегує всі 7 доменів Repository-функціям (Rev #28.D2); порядок expenses → incomes → debts → installmentAccounts — явний await-ланцюжок (ОЧ читають уже заповнені debts).
 async function loadAll(){
   await loadExpenses();
   await ensureExpenseIdentity();
@@ -3749,18 +3614,7 @@ async function saveDebts(){
       конструкцією (created_by лише в .insert(), НІКОЛИ в .update()).
       hidden_entities свідомо НЕ займали — там немає навіть updated_by,
       created_by нічим не читається, формальна вада без наслідків. */
-// Rev #30 (6D.58) — опційний 2-й параметр opts.suppressPull: термінове
-// розслідування "846 записів, 26 успішних" виявило амплфікацію запитів —
-// послідовний масовий цикл (restoreXFromBackup()/syncAllPilotManual()
-// нижче) раніше тригерив ПОВНИЙ pullXCore() (мережевий запит + перерендер)
-// ПІСЛЯ КОЖНОГО окремого push, тобто до ~2 запитів на запис замість 1 —
-// на сотнях записів це подвоєння навантаження й ймовірний тригер
-// rate-limit/timeout на реальному мобільному з'єднанні. Для одиничних
-// інтерактивних викликів (addExpense()/saveRecordEdit()/…) pull-after-push
-// лишається як був (opts не передається — pull одразу, той самий принцип
-// 6D.49) — цінність "одразу побачити чужу зміну" там виправдовує вартість
-// одного зайвого запиту. Для масових циклів викликач сам робить ОДИН pull
-// після всього батчу (не тут).
+// opts.suppressPull (6D.58): масові цикли (відновлення, syncAllPilotManual) не роблять pull після кожного push — викликач робить один pull після пакета; одиничні дії, як і раніше, одразу тягнуть pull (6D.49).
 // Rev 2.32.28 (MB-4): колонки source/external_id шлемо лише для витрат з банку; для решти їх немає в payload (upsert їх не чіпає).
 // Rev 2.32.90 (EDITED-1): «відредаговано» — синхронізоване поле edited_at (expenses; міграція зроблена чатом 16.10). Ставить його ЛИШЕ saveRecordEdit, і лише коли значення справді змінились; видалення/відновлення, Monobank (mono_apply_refund), перейменування категорії, перепис id й синхронізація його не ставлять; повернення значень назад позначку не знімає. Для старих записів з локальним edited:true одноразово edited_at = updatedAt при наступному push. Непереданий edited_at upsert не затирає (тому в payload лише коли значення відоме). Ризик: колонка має бути на сервері до цього клієнта (інакше pull з named-select падає в skipped).
 function expenseEditedAtValue(rec){ return (rec && (rec.editedAt || (rec.edited ? rec.updatedAt : null))) || null; }
@@ -4726,21 +4580,7 @@ async function pushExpenseRecordPilotCore(rec, opts){
     return { success: false, error: e && e.message ? e.message : String(e) };
   }
 }
-// Rev #30 (6D.60) — пакетний push, лише для bulk-шляхів (restoreExpensesFromBackup()/
-// syncAllPilotManual() нижче) — НЕ торкається pushExpenseRecordPilot() вище,
-// який лишається як є для одиничних інтерактивних дій (addExpense()/
-// saveRecordEdit()/…). Крок 0 емпірично підтвердив (прямий SQL-тест на
-// budget-app-dev, не з документації): multi-row upsert АТОМАРНИЙ — один
-// некоректний запис відкочує ВЕСЬ пакет, включно з валідними (3 записи, 1
-// некоректний → 0 застосовано, не 2 з 3). Тому: пробуємо пакет одним
-// запитом (швидкий шлях для типового "усі валідні" випадку); якщо
-// провалився — З БУДЬ-ЯКОЇ причини — відкат на вже перевірений по-одному
-// pushExpenseRecordPilot(), ЛИШЕ для цього одного пакету. Не покладається
-// на здогад "чому саме" стався збій — просто безпечно деградує до
-// надійного шляху. Оскільки провалений пакет гарантовано НІЧОГО не
-// застосував (атомарність, підтверджено емпірично), повторне надсилання
-// ВСЬОГО пакету по одному не створює дублів — upsert(onConflict:'id') і
-// так ідемпотентний.
+// Пакетний push лише для масових шляхів (6D.60). Multi-row upsert атомарний (перевірено SQL: один некоректний запис відкочує весь пакет), тож при будь-якому збої пакет повторюється по одному через pushExpenseRecordPilot(); дублів немає, бо upsert(onConflict:'id') ідемпотентний.
 async function pushExpensesBatch(records){
   if(!isCloudWriteReady() || !records.length) return { pushed: 0, failed: 0 };
   // Rev 2.32.193 (MERGE-EXP): записи з серверним зліпком (вже були на сервері) йдуть умовним update по одному, щоб не затерти чужі поля; нові — пакетним upsert як і раніше.
@@ -4974,27 +4814,7 @@ async function pushDebtRecordPilotCore(rec, opts){
       applied = debApplyPushedRow(rec, data && data[0], sentAt); // Rev 2.32.426 (NET-2ab)
       await saveDebts();
     }
-    // Rev #30 (6D.76) — КРИТИЧНИЙ фікс: реальний інцидент користувача
-    // ("постійно крутиться синхронізація, періодично помилка" після
-    // "Очистити всі дані" → "Відновити"). Корінь: pushBankAccountsPilot()/
-    // pushInstallmentAccountsPilot() пропускають БУДЬ-яку перевірку проти
-    // Cloud, якщо `acc.syncedUpdatedAt === acc.updatedAt` (докоментар над
-    // тими функціями) — застарілий `cloudId` (рахунок видалений/
-    // перестворений в Cloud, а backup-відновлення могло повернути
-    // ЦЕЙ САМИЙ пара updatedAt/syncedUpdatedAt з файлу, тим самим
-    // "підтвердивши" синхронізованість, якої вже нема) НІКОЛИ не
-    // виявляється й не виправляється сам. Наслідок: push цього боргу
-    // щоразу відправляє мертвий bank_account_id/installment_account_id →
-    // Postgres відхиляє через FK-обмеження (23503, debts_bank_account_id_fkey/
-    // debts_installment_account_id_fkey — БЕЗ ON DELETE, підтверджено
-    // прямим SQL-запитом до budget-app-dev) → та сама помилка щоразу,
-    // нескінченно, без жодного шансу на одужання. Фікс: розпізнаємо саме
-    // ЦЕЙ код помилки й скидаємо cloudId+syncedUpdatedAt акаунту — НАСТУПНИЙ
-    // sync-прохід (pushBankAccountsPilot()/pushInstallmentAccountsPilot(),
-    // вже в тому самому "Синхронізувати все") побачить acc.cloudId===null
-    // і пройде звичайним self-heal-шляхом (reconcileXCloudId — пошук за
-    // іменем чи insert), після чого цей самий борг успішно попуш иться з
-    // ПРАВИЛЬНИМ, живим посиланням.
+    // FK 23503 на bank_account_id/installment_account_id (6D.76): рахунок у Cloud видалено або перестворено, а cloudId застарів. Скидаємо cloudId і syncedUpdatedAt рахунку — наступний push рахунку отримає живий id, і борг піде з правильним посиланням, а не падатиме нескінченно.
     if(error && error.code === '23503'){
       const acc = debtOwnerAccount(rec); // Rev 2.32.185
       if(acc && acc.cloudId){
@@ -5132,20 +4952,7 @@ async function pullExpensesCore(opts){
   // записів одразу — тому фіксуємо ДО виклику applySyncMarker() нижче.
   const hadMarker = !!getSyncMarker('expenses');
   try{
-    // Rev #30 (6D.62) — created_by додано до select(): раніше push відправляв
-    // це поле, але pull ніколи не забирав його назад — авторський маркер на
-    // картці Журналу (Cloud Sync UI) інакше не мав би звідки взятись.
-    // updated_by СВІДОМО не читаємо тут (лише для авторства картки, ТЗ
-    // явно вимагає саме created_by, не останнього редактора).
-    // Rev #30 (6D.83) — updated_by додано до select() (аналогічно created_by
-    // з 6D.62): потрібен для майбутніх сповіщень "хто відредагував/видалив"
-    // (Частина 3а/3б). СВІДОМО НЕ додано в OR-ланцюжок тригера діфу нижче
-    // (на відміну від created_by 6D.62) — інакше ПЕРШИЙ пул після цього Rev
-    // позначив би "updated" КОЖЕН існуючий запис (local.updatedBy===undefined
-    // для всіх старих записів), що з новою функцією сповіщень означало б
-    // масовий фальшивий спалах "Х відредагував(ла)" для старих даних.
-    // Замість цього updatedBy бекфілиться ОПОРТУНІСТИЧНО — лише коли запис
-    // і так торкається діф з ІНШОЇ причини (як updatedBy присвоюється нижче).
+    // created_by читаємо для авторства картки в Журналі (6D.62); updated_by — для сповіщень «хто змінив» (6D.83), але свідомо не в умові «змінено» нижче (інакше перший pull позначив би змінами всі старі записи); бекфілиться, коли запис і так змінюється.
     const { data, error } = await fetchDeltaRows(client, 'expenses', 'id,amount,expense_date,category,subcategory,note,linked_installment_id,deleted_at,created_at,updated_at,created_by,updated_by,source,external_id,edited_at', 'expenses', opts); // Rev 2.32.90 (EDITED-1): + edited_at; Rev 2.32.80 (PAGING-1): сторінками по 500 за (updated_at, id), див. fetchDeltaRows
     if(error || !data) return { skipped: true };
     for(const row of data){
@@ -5249,13 +5056,7 @@ async function pullExpensesCore(opts){
     return { skipped: true };
   }
   if(updated || added || authorFilled || echoed) await saveExpenses();
-  // Rev #30 (6D.68) — 2 послідовні фази (уточнено користувачем — скрін +
-  // явна специфікація): 'syncing' (пульсуюча хмаринка, ~RECORD_SYNC_PULSE_MS
-  // ×RECORD_SYNC_PULSE_COUNT) → 'done' (зелена галочка, ~RECORD_SYNC_DONE_MS)
-  // → видалення зі стану (звичайний вигляд картки). Один спільний таймер на
-  // всю серію (не по таймеру на кожен id) — свідомо просто, той самий
-  // принцип, що вже 6D.67: наступний пул у цей самий проміжок просто
-  // продовжить/перезапустить показ, нешкідливо.
+  // Дві фази показу оновленого запису (6D.68): 'syncing' (пульс хмаринки) → 'done' (галочка) → звичайний вигляд; один спільний таймер на серію.
   // Rev 2.32.195 (SYNC-SLOT): фази змінюють лише слот і класи наявного рядка (expPulledPhase), без renderAll: повторний рендер рядка перезапускав cardBlink (зайве блимання).
   if((updated || added) && hadMarker){
     setTimeout(function(){
@@ -5423,20 +5224,7 @@ async function pullDebtsCore(opts){
           if(pushInFlight(local.id)){ keptLocal++; continue; } // запис саме зараз відправляється (відлуння власного insert до відповіді): правка не губиться, після відповіді вона лишається «брудною» й піде далі; годинник не потрібен
           mdLostToServer(MERGE_DOMAINS.debts, local, row, { resolvedName: resolvedName, resolvedAccountId: resolvedAccountId }); // брудний без зліпка (надсилався раніше): сервер переміг, «моє» — за політикою домену
         }
-        // Rev #30 (6D.63) — КРИТИЧНИЙ фікс: minPayment/minPaymentDone/monthlyPayment
-        // порівнювались напряму (local.X !== row.x) — коли поле локально ВІДСУТНЄ
-        // (undefined, типово для картки без monthlyPayment чи ОЧ без minPayment,
-        // саме поле не застосовується до цього kind), а Cloud повертає явний
-        // `null` для тієї самої NULL-колонки — `undefined !== null` завжди true
-        // в JS, і оскільки asign-логіка нижче (`else delete local.X`) повертає
-        // назад до undefined замість null — жоден наступний pull ніколи не
-        // "здогадається" ставати рівним. Наслідок: `updated:1` на КОЖЕН
-        // виклик "Синхронізувати все" назавжди для будь-якого боргу з хоч
-        // одним незастосовним optional-полем — саме той симптом, що знайшов
-        // користувач. `??` (не `||`) свідомо — 0/false лишаються дійсними
-        // значеннями (minPayment:0, minPaymentDone:false), не плутаються з
-        // "відсутнє". Той самий принцип, що вже (local.deletedAt||null) —
-        // тут просто потрібен nullish, не truthy-fallback.
+        // Порівняння через ?? null (6D.63): локально відсутнє поле (undefined) проти явного null з Cloud інакше давало «оновлено» при кожному pull назавжди; ?? (не ||), бо 0 і false — дійсні значення.
         if(local.name !== resolvedName || local.month !== month || local.balance !== row.balance || (local.minPayment ?? null) !== (row.min_payment ?? null) || (local.minPaymentDone ?? null) !== (row.min_payment_done ?? null) || (local.monthlyPayment ?? null) !== (row.monthly_payment ?? null) || (local.deletedAt||null) !== (row.deleted_at||null) || local.updatedAt !== row.updated_at){
           const wasDeleted = !!local.deletedAt; // Rev #30 (6D.84) — до мутації, той самий принцип, що pullExpensesCore()
           local.name = resolvedName;
@@ -5506,23 +5294,7 @@ async function saveBankAccountsLocal(){
   localStorage.setItem(LS_KEY_BANKS, JSON.stringify(bankAccounts));
   return { success: true };
 }
-// Rev #30 (6D.4) — той самий name-based reconciliation, що categories (6D
-// fix). 6D крок 3 pre-check підтвердив: bankAccounts.some(b=>b.name===name)
-// глобально унікальний і при створенні, і при перейменуванні — безпечно
-// сьогодні.
-// TODO: name-based reconciliation тут стане РИЗИКОВАНИМ, якщо колись
-// з'явиться функція "звільнення назви" для приховок карток (hidden_entities/
-// hiddenFrom вже дозволяє "приховати" банк з певного місяця, залишаючи
-// історичні записи — якщо колись стане можливим повторно ЗАВЕСТИ банк з
-// тією самою назвою як окремий, незалежний запис, один name зможе
-// відповідати кільком легітимно різним записам одночасно, і ця
-// SELECT-за-name логіка почне помилково зливати їх в один Cloud-рядок).
-// Rev #30 (6D, bank_accounts повний цикл) — ЦЕ ЗАСТЕРЕЖЕННЯ ТЕПЕР
-// СТОСУЄТЬСЯ Й pullBankAccountsCore() нижче (byName self-heal, той самий
-// принцип). Свідомо НЕ вирішується зараз — "звільнення назви" ще не
-// реалізоване; коли дійде до реалізації, name-based reconciliation і
-// push, і pull доведеться переглянути разом. Задокументовано і в
-// docs/ROADMAP.md, розділ "Відомі обмеження синхронізації".
+// Push карток (6D.4). Історія: пошук наявного рядка за назвою (з застереженням про майбутнє «звільнення назви») замінено ідентичністю за id (Rev 2.32.242–244).
 async function pushBankAccountsPilot(){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('bank_accounts', 'push'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
   if(!isCloudWriteReady()) return { success: true };
@@ -5588,16 +5360,7 @@ async function pushBankAccountsPilot(){
     }
   }
   if(localChanged) await saveBankAccountsLocal();
-  // Rev #30 (6D.76) — КРИТИЧНО: якщо cloudId ЗМІНИВСЯ (self-heal вище чи
-  // reconcile для щойно доданого акаунту), усі debts, прив'язані до цього
-  // імені, МУСЯТЬ перепушитись — інакше вони НАЗАВЖДИ лишаться
-  // "синхронізованими" (syncedUpdatedAt===updatedAt, бо сам debt ніхто не
-  // редагував) зі СТАРИМ (мертвим) bank_account_id, і жоден наступний
-  // "Синхронізувати все" ніколи не спробує їх перепушити знову — та сама
-  // "тихо мертве посилання назавжди" пастка, лише на рівень нижче.
-  // Підтверджено реальним інцидентом: без цього після відновлення
-  // акаунтів 55 з 56 боргів користувача лишились POINT to старий
-  // bank_account_id/installment_account_id в Cloud.
+  // Якщо cloudId рахунку змінився, борги й приховані записи цього рахунку мусять перепушитись, інакше в Cloud лишиться мертвий bank_account_id (6D.76: після відновлення 55 з 56 боргів посилались на старий id).
   // Rev 2.23.28 (6D.197, G3) — каскад винесено в invalidateAccountChildren (борги + приховані записи).
   let childInfo = { count: 0, hiddenChanged: false };
   if(reconciledNames.length) childInfo = await invalidateAccountChildren('card', reconciledNames);
@@ -5637,18 +5400,7 @@ function bankIdSpec(){
     insertPayload: function(acc, userId, id){ return { id: id, family_id: cloudFamilyId, name: acc.name, credit_limit: acc.creditLimit, ...paymentDayPayload(acc), created_at: acc.createdAt, updated_at: acc.updatedAt, created_by: userId, updated_by: userId }; },
   };
 }
-// Rev #30 (6D, bank_accounts повний цикл) — Pull pilot: bank_accounts.
-// Написаний ОДРАЗУ у фінальному, вже двічі виправленому вигляді
-// pullCategoriesCore() (6D.17→6D.19→6D.20), а не з нуля — тим самим
-// уникаючи ОБИДВОХ реальних багів, знайдених там: (1) byName-fallback
-// НЕ має умови `!acc.cloudId` (6D.19 BugFix — "мертвий" cloudId інакше
-// призводить до дублювання замість self-heal); (2) правило 1
-// (byCloudId) одразу справжній LWW (6D.20), не "Cloud завжди перемагає".
-// Той самий TODO-застереження, що вище над pushBankAccountsPilot()
-// (name-based reconciliation несумісний з майбутнім "звільнення назви").
-// Видалення НЕ синхронізується — bankAccounts взагалі не має локального
-// "active"-поля (картки ховаються через hiddenFrom, не через масив), тому
-// це питання тут ще й структурно неактуальне.
+// Pull карток (6D) — той самий шаблон, що pullCategoriesCore(). Видалення тут структурно неактуальне: картки ховаються через hiddenFrom, а не полем active.
 async function pullBankAccountsCore(opts){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('bank_accounts', 'pull'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
   if(!isCloudSessionReady()) return { skipped: true };
@@ -5875,12 +5627,7 @@ async function pullInstallmentAccountsCore(opts){
         if(dirtyRes){ if(dirtyRes.kind === 'kept') keptLocal++; else updated++; continue; }
         // Rev 2.32.236 (NO-CLOCK): рішення «чия версія новіша» за годинником пристрою прибрано. Чистий запис приймає серверний рядок; брудний (localRev > syncedRev) іде через mdPullDirty (зі зліпком — потрійне злиття; без зліпка — сервер переміг, значення користувача в політиці конфліктів домену).
         shadowNormalize(byCloudId); if(shadowDirtyNew(byCloudId)) mdLostToServer(MERGE_DOMAINS.installmentAccounts, byCloudId, row, {}); // брудний без зліпка: сервер переміг, «моє» — за політикою домену
-        // Rev #30 (6D.63) — той самий bugfix, що pullDebtsCore() нижче:
-        // dueDay для щойно створеної локально ОЧ (addInstallmentAccount() та
-        // ін. — до першого ручного редагування "числа платежу") НІКОЛИ не
-        // ініціалізується (undefined), тоді як Cloud завжди повертає явний
-        // null для цієї nullable-колонки — undefined!==null було TRUE
-        // назавжди → те саме нескінченне "1 оновлено" при кожному pull.
+        // Порівняння через ?? null, як у pullDebtsCore() (6D.63): локальний undefined проти null з Cloud давав нескінченне «1 оновлено».
         // Rev 2.32.171 (OCH-MODEL): п'ять нових nullable-полів моделі ОЧ (term_months, start_date, first_payment, pay_mode, payment) порівнюються й застосовуються так само, як due_day (null із сервера ≡ undefined локально).
         if(byCloudId.name !== row.name || byCloudId.initialAmount !== row.initial_amount || (byCloudId.dueDay ?? null) !== (row.due_day ?? null) || ochModelDiffers(byCloudId, row) || byCloudId.updatedAt !== row.updated_at){
           const oldAccName = byCloudId.name;
@@ -5932,43 +5679,7 @@ async function pullInstallmentAccountsCore(opts){
 async function pullInstallmentAccountsPilot(){
   return await pullInstallmentAccountsCore();
 }
-// Rev #30 (6D.37) — pullInstallmentAccountsPilotManual() ВИДАЛЕНА,
-// замінена syncAllPilotManual().
-// Rev #30 (6D.32, hidden_entities — перша реалізація) — структурно НАЙПРОСТІШИЙ
-// домен з усіх шести: reconciliation іде за (family_id, entity_type,
-// entity_id) — UNIQUE-обмеження в Cloud-схемі, entity_id = cloudId
-// відповідного bank_accounts/installment_accounts запису (НЕ name — той
-// самий принцип, що вже subcategories/dictionary матчать батька за
-// cloudId, стабільніше за назву). Локально `hiddenFrom` — plain-об'єкт
-// {"kind:name": "YYYY-MM"}, kind тут 'card'|'installment' (стара
-// термінологія з 6A.1), Cloud entity_type — 'bank'|'installment' (з DDL
-// v2) — явний map kind→entity_type в обидва боки, не текстовий збіг.
-//
-// LWW тут СПРОЩЕНИЙ (Крок 0, підтверджено DDL — колонки updated_at узагалі
-// немає): семантика "видалення" — сам факт відсутності запису означає
-// "видимо", немає окремого прапорця. push — це ЗАВЖДИ upsert (не
-// update-якщо-cloudId/insert-якщо-нема, як в решти доменів — тут немає
-// локального cloudId-поля на запис ховання, ідентифікація вже через
-// entity_id з самого початку, upsert на UNIQUE-ключ природно ідемпотентний).
-// Крок 0 підтвердив: в UI НЕМАЄ дії "показати назад" (лише повне
-// "скинути всі дані" очищує hiddenFrom{} цілком) — тому push НІКОЛИ не
-// видаляє Cloud-рядок, лише створює/оновлює місяць. Видалення так само
-// не синхронізується, як і в решти доменів (той самий, уже
-// задокументований принцип).
-// Rev #30 (6D.143) — каскад проти "осиротілих" рядків hidden_entities,
-// викликається з pushBankAccountsPilot()/pushInstallmentAccountsPilot()
-// одразу після self-heal/reconcile: pushHiddenEntitiesPilot() НІКОЛИ не
-// видаляє Cloud-рядки (докоментар вище над цим доменом — немає концепції
-// "показати назад"), а upsert іде за (family_id, entity_type, entity_id) —
-// якщо cloudId рахунку самозцілився (entity_id змінився), НАСТУПНИЙ push
-// hidden_entities створює НОВИЙ рядок під новим entity_id, а старий,
-// з мертвим entity_id, лишається в базі назавжди, нічим не видимий і не
-// прибраний. Підтверджено реальним інцидентом користувача (2 таких рядки
-// з 23 вересня, виявлені вручну через Supabase Table Editor і видалені).
-// Best-effort: помилка тут НЕ впливає на anyError виклику, що його
-// покликав — основні дані акаунту вже синхронізувались успішно, ця
-// чистка — другорядна (той самий принцип, що debts/expenses-каскади
-// вище, які теж не перевіряють власний результат).
+// hidden_entities (6D.32): ключ у Cloud — (family_id, entity_type, entity_id), де entity_id = cloudId картки чи ОЧ (не назва); локально hiddenFrom = { 'kind:назва': {...} }, kind 'card'|'installment' ↔ entity_type 'bank'|'installment'. Push — upsert на унікальний ключ. Після зміни cloudId рахунку старий рядок із мертвим entity_id лишався б назавжди, тож його прибирає cleanupOrphanedHiddenEntities (6D.143); помилка чистки не впливає на anyError (best-effort).
 async function cleanupOrphanedHiddenEntities(client, entityType, oldCloudIds){
   try{
     await client.from('hidden_entities').delete().eq('family_id', cloudFamilyId).eq('entity_type', entityType).in('entity_id', oldCloudIds);
@@ -5985,20 +5696,7 @@ async function pushHiddenEntitiesPilot(){
   let localChanged = false;
   for(const key of Object.keys(hiddenFrom)){
     const entry = hiddenFrom[key];
-    // Rev 2.22.82 (6D.155, Ревізія B) — захист від воскресіння: пушимо
-    // ЛИШЕ записи, які користувач сам змінив після останньої успішної
-    // синхронізації (syncedUpdatedAt !== updatedAt) — НЕ той самий
-    // компроміс, що 5 name-based доменів (categories/dictionary/...),
-    // де "пуш усього щоразу" свідомо прийнятий заради self-heal-retry
-    // (6D.76/6D.125): тут entity_id ЗАВЖДИ резолвиться заново з
-    // cloudId батьківського рахунку нижче (self-heal для САМОГО
-    // hidden_entities-рядка не потрібен — осиротілі рядки після зміни
-    // cloudId чистить окремий cleanupOrphanedHiddenEntities), тож
-    // пропуск уже-синхронізованого запису НЕ створює ризику "тихо
-    // мертвого" зв'язку — лише прибирає зайвий UPDATE, який інакше міг
-    // би перезаписати tombstone/місяць, поставлений іншим пристроєм
-    // (пристрій зі старим станом просто ніколи не чіпає запис, якого
-    // сам не редагував).
+    // Пушимо лише записи, змінені після останньої синхронізації (6D.155): entity_id щоразу береться з cloudId рахунку, тож пропуск синхронізованого запису не лишає мертвого зв'язку, а пристрій зі старим станом не перезапише чужий надгробок чи місяць.
     if(entry.syncedUpdatedAt === entry.updatedAt) continue;
     const sepIdx = key.indexOf(':');
     const kind = key.slice(0, sepIdx);
@@ -6038,32 +5736,7 @@ async function pushHiddenEntitiesPilot(){
   if(!anyError && localChanged) await pullHiddenEntitiesCore(); // Rev 2.32.115 (URGENT-LOOP): завершальний pull лише якщо щось справді надсилалось (інакше push↔pull ходили б по колу без жодного запису)
   return { success: !anyError };
 }
-// Pull: entity_id резолвиться в local-запис за cloudId (не назвою) у
-// відповідному списку. Якщо батько ще не лінкований локально (Крок 0
-// edge case, той самий принцип, що subcategories/dictionary) — тихий
-// пропуск (skippedFk), наступний pull (після лінковки батька) підхопить.
-// "Приховати перемагає" (DoD, підтверджено користувачем): якщо ЛОКАЛЬНО
-// вже приховано (ключ присутній), Cloud-версію НЕ чіпаємо (не існує
-// концепції "показати", тому нема що порівнювати датами) — якщо ЛОКАЛЬНО
-// відсутнє, а Cloud МАЄ запис — застосовуємо (додаємо). Зворотний випадок
-// (локально приховано, Cloud не має) обробляє push вище, не pull.
-// Rev #30 (6D.38) — СВІДОМО ВИКЛЮЧЕНИЙ з інкрементального pull, на
-// відміну від решти 8 доменів (Крок 0 п.3, явно обґрунтовано): Cloud-
-// схема `hidden_entities` НЕ має колонки `updated_at` узагалі (лише
-// `created_at`, проставляється РАЗ, при INSERT). Якщо той самий рядок
-// пізніше EDIT-иться через upsert (інший пристрій змінює
-// `hidden_from_month`) — `created_at` НЕ рухається, тому маркер за
-// `created_at` не помітив би цю зміну: рядок, вставлений ДО маркера,
-// але відредагований ПІСЛЯ, назавжди випав би з інкрементальних
-// відповідей. Замість ризикувати цим — цей домен і далі робить повний
-// pull щоразу. Датасет структурно малий (кількість прихованих карток/ОЧ
-// на сім'ю, не росте з часом використання, як expenses) — вигода від
-// інкременту тут мінімальна, а корективність важливіша.
-// Rev #30 (6D.84) — hidden_entities НЕ має sync-маркера (6D.38 вище
-// пояснює чому — немає updated_at узагалі), тому "чи це перший пул цієї
-// сесії" відстежується окремим простим прапорцем (не timestamp-маркером,
-// як решта доменів) — той самий за духом гейт, що hadMarker, лише
-// найпростіша можлива форма для домену без updated_at.
+// Pull: entity_id → локальний запис за cloudId (не назвою); батько ще не зв'язаний — тихий пропуск (skippedFk). Домен без інкрементального pull (6D.38): у таблиці немає updated_at, а created_at не рухається при upsert, тож маркер пропустив би зміни; набір малий, тому повний pull щоразу. «Перший pull сесії» — окремий прапорець (6D.84).
 let hiddenEntitiesPulledOnce = false;
 async function pullHiddenEntitiesCore(){
   if(typeof noteSyncCycle === 'function') noteSyncCycle('hidden_entities', 'pull'); // Rev 2.32.115 (URGENT-LOOP): лічильник для діагностики розробника
@@ -6126,17 +5799,7 @@ async function pullHiddenEntitiesCore(){
         updated++;
       }
     }
-    // Rev 2.22.83 (6D.156, Ревізія B1) — грановий випадок: legacy-запис,
-    // приховано ДО першої синхронізації (ніколи не доходив до Cloud),
-    // отримав epoch-штамп нормалізацією (ensureHiddenFromShape) — і без
-    // цієї перевірки лишився б НАЗАВЖДИ непуштнутим (syncedUpdatedAt===
-    // updatedAt=epoch виглядає "уже синхронізовано"). Цей pull щойно
-    // підтвердив ПОВНИМ (не інкрементальним) списком, що Cloud про нього
-    // не знає взагалі (ключ не зустрівся в жодному рядку) — тож знімаємо
-    // syncedUpdatedAt, щоб наступний push нарешті його відправив. Лише
-    // save (щоб зняте позначення збереглось), НЕ `updated`/`renderAll` —
-    // для користувача візуально нічого не змінилось, це суто внутрішнє
-    // "позначити таким, що потребує push".
+    // Старий запис, прихований до першої синхронізації, має epoch-штамп і виглядав би «вже синхронізованим» (6D.156). Повний pull підтвердив, що Cloud про нього не знає, — знімаємо syncedUpdatedAt, щоб push його відправив. Лише save, без перерендеру.
     Object.keys(hiddenFrom).forEach(function(key){
       const entry = hiddenFrom[key];
       if(entry.updatedAt === HIDDEN_FROM_LEGACY_EPOCH && entry.syncedUpdatedAt === entry.updatedAt && !touchedKeys[key]){
@@ -6158,33 +5821,7 @@ async function pullHiddenEntitiesCore(){
 async function pullHiddenEntitiesPilot(){
   return await pullHiddenEntitiesCore();
 }
-// Rev #30 (6D.37) — pullHiddenEntitiesPilotManual() ВИДАЛЕНА, замінена
-// syncAllPilotManual().
-// Rev #30 (6D.32, hidden_entities перша реалізація) — той самий local/push
-// розподіл, що всі попередні 5 доменів: saveHiddenFrom() лишається
-// гарантованою локальною операцією (existing call sites не міняються),
-// push винесений в saveHiddenFromLocal()+pushHiddenEntitiesPilot(), БЕЗ
-// await (fire-and-forget, той самий принцип).
-// Rev 2.22.82 (6D.155, Ревізія B) — hiddenFrom[key] змінює форму: було
-// просто рядок-місяць ('YYYY-MM'). Для tombstone потрібен стан на запис
-// (updatedAt для LWW, deletedAt для "показано назад"), тож значення стає
-// об'єктом { month, updatedAt, syncedUpdatedAt?, deletedAt? }. Зворотна
-// сумісність (старий формат, старі бекапи) — через нормалізацію ПРИ
-// ЗАВАНТАЖЕННІ (ensureHiddenFromIdentity нижче), той самий ідемпотентний
-// принцип, що stampMissingTimestamps()/ensureDictionaryEntryIds() для
-// інших доменів — решта коду після нормалізації працює лише з об'єктною
-// формою, без розгалужень "рядок чи об'єкт" у кожному читанні.
-// Rev 2.22.83 (6D.156, Ревізія B1) BugFix — живий тест B виявив дірку:
-// штампувати "зараз" при нормалізації тут було ПОМИЛКОЮ — на відміну від
-// push (де захист від воскресіння вже блокує запис, якого пристрій сам не
-// торкався), цей свіжий timestamp ще й ПЕРЕМАГАЄ у pull: якщо на іншому
-// пристрої цей-таки запис уже tombstone (показано назад) ДО того, як цей
-// пристрій оновився, LWW побачить ЛОКАЛЬНО щойно проставлений "зараз" як
-// новіший за Cloud-tombstone і залишить картку прихованою — пристрої
-// розійдуться. Правильний бекфіл не повинен винаходити жодної дати, яка
-// могла б "перемогти" щось реальне — ні в push, ні в pull. Тому обидва
-// поля отримують СТАЛИЙ мінімум (epoch) — Cloud-рядок, якщо він є,
-// завжди виграє LWW, і сама нормалізація ніколи не пушиться як "зміна".
+// hiddenFrom (6D.32, 6D.155): saveHiddenFrom() — локальна операція, push окремо без await. Значення — об'єкт { month, updatedAt, syncedUpdatedAt?, deletedAt? }; старий формат (рядок-місяць) нормалізується при завантаженні. Бекфіл ставить обом полям epoch, а не «зараз» (6D.156): інакше свіжа дата перемагала б чужий надгробок у pull, і пристрої розходились.
 const HIDDEN_FROM_LEGACY_EPOCH = '1970-01-01T00:00:00.000Z';
 function ensureHiddenFromShape(){
   let changed = false;
@@ -6285,30 +5922,13 @@ async function ensureInstallmentFirstMonth(){
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
 const APP_VERSION = '2.32.553';
-// Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
-// усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
-// підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
-// витрата" — короткоживучий, ефемерний стан; втратити його при відновленні
-// з бекапу прийнятно) і LS_KEY_THEME (вибір теми — UI-преференція
-// пристрою/браузера, а не фінансові дані користувача, тому не частина
-// "даних" у сенсі цього бекапу). Обидва визначені далі у файлі (LS_KEY_DRAFT,
-// LS_KEY_THEME) і свідомо не додаються сюди.
+// Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
   LS_KEY_CATEGORIES, LS_KEY_SUBCATEGORIES, LS_KEY_SUBCATEGORY_PRIORITY, LS_KEY_DICTIONARY,
   LS_KEY_SCHEMA_VERSION, LS_KEY_IGNORED_DIVERGENCES
 ];
-// Rev 2.15.0 — контрольований snapshot (ROADMAP п.19): додано явні метадані
-// schemaVersion/appVersion/createdAt замість лише "version"/"exportedAt" —
-// потрібні для попереднього перегляду перед Restore (handleRestoreBackupFile
-// нижче). Сам механізм збереження (localStorage → data{}) НЕ змінено.
-// Rev #28.C — набір ключів pilot-доменів (categories/subcategories/
-// subcategoryPriority/dictionary), похідний від DOMAIN_MIGRATION_KEYS
-// (визначена нижче за текстом файлу разом з adapter'ом — forward-
-// посилання тут безпечне: обчислюється лише в МОМЕНТ виклику exportBackup/
-// handleRestoreBackupFile, коли весь файл вже виконаний). НЕ окремий
-// хардкод-список — інакше Stage D, додаючи новий домен у
-// DOMAIN_MIGRATION_KEYS, мусив би пам'ятати оновити ще й це місце.
+// Метадані копії schemaVersion/appVersion/createdAt — для попереднього перегляду перед відновленням (Rev 2.15.0). Ключі пілотних доменів беруться з DOMAIN_MIGRATION_KEYS, а не окремим списком (Rev #28.C).
 function pilotBackupKeys(){ return Object.values(DOMAIN_MIGRATION_KEYS).flat(); }
 // Поточне in-memory значення ОДНОГО pilot-ключа (те саме, що відповідний
 // saveX() серіалізує) — undefined для непілотного ключа (викликач тоді
@@ -6329,15 +5949,7 @@ function pilotBackupValue(key){
   if(key === LS_KEY_DEBT) return JSON.stringify(debts);
   return undefined;
 }
-// Rev #28.C — витягнуто з exportBackup() окремою чистою функцією (без
-// DOM/Blob) заради тестованості: "які дані йдуть у бекап" окремо від "як
-// зробити файл для завантаження" (tests/pilot-repository.test.js викликає
-// саме цю функцію напряму, без document/Blob/URL, яких нема в Node).
-// Invariant "backup storage-agnostic" (ROADMAP п.28): pilot-домени (може
-// вже жити в IndexedDB, для якого localStorage — архів, не live source of
-// truth) читаються з ПОТОЧНОГО in-memory стану (CATEGORIES/…) — того
-// самого, що saveCategories()/… серіалізують, НЕ напряму з
-// localStorage.getItem(key), як решта (ще не активованих Stage D) ключів.
+// Чиста функція «які дані йдуть у копію» (без DOM/Blob) для тестів (tests/pilot-repository.test.js). Мігровані домени читаються з поточного стану в пам'яті, а не з localStorage (там лише архів) (Rev #28.C).
 function buildBackupPayloadData(){
   const data = {};
   const pilotKeys = pilotBackupKeys();
@@ -6394,15 +6006,7 @@ function exportBackup(){
   if(statusEl) statusEl.textContent = ok ? 'Бекап збережено у завантаження браузера.' : 'Не вдалося створити бекап.';
   recordBackupDate(ok); // не блокує експорт, помилок не кидає
 }
-// Rev #30 (6D.48) — P1.3, друга лінія захисту поверх LWW-merge (6D.46/47):
-// автоматичний, безшумний знімок ПОТОЧНОГО стану — той самий механізм, що
-// ручний "Резервне копіювання" — прямо перед застосуванням стороннього
-// файлу відновлення. Не UI-подія (не показує підтвердження, не рахується
-// як "ручний бекап користувача") — страховка на випадок, якщо в самій
-// LWW-логіці 6D.46/47 виявиться прогалина, яку живі перевірки не
-// зловили. Файл однаково лишається у завантаженнях браузера — той самий
-// доступ, що звичайний експорт, лише інша назва (timestamp, не дата, бо
-// відновлень за один день теоретично може бути кілька).
+// Автоматичний тихий знімок поточного стану перед застосуванням стороннього файлу відновлення — страховка поверх злиття (6D.48); назва з часом, бо відновлень за день може бути кілька.
 function createRestoreSafetySnapshot(){
   const ts = new Date().toISOString().replace(/[:.]/g, '-');
   downloadBackupBlob(`MoneyTree-знімок-перед-відновленням-${ts}.json`);
@@ -6416,19 +6020,7 @@ function triggerRestoreBackupInput(){
 function triggerImportFileInput(){
   document.getElementById('import-file').click();
 }
-// Rev #28.C — витягнуто з handleRestoreBackupFile() окремою async функцією
-// (без FileReader/confirm-modal/статус-тексту навколо) заради тестованості
-// (tests/pilot-repository.test.js викликає її напряму з фіктурою "розпарсені
-// дані бекапу") і чіткого поділу "застосувати дані" від "як їх отримали".
-// Invariant "backup storage-agnostic" (ROADMAP п.28): pilot-домени
-// (categories/subcategories/subcategoryPriority/dictionary) НЕ проходять
-// через прямий localStorage.removeItem/setItem нижче — для мігрованого
-// домену localStorage вже архів, restore пише в authoritative сховище
-// через ту саму saveX(), що й решта коду (не наївний clear→write→
-// read-back, а контрольована послідовність: parse+fallback → await
-// saveX() → перевірка результату на кожному кроці, restoreXFromBackup()
-// вище). Повертає { domain: {success, error?} } — виклик reportSaveResult()
-// на кожен результат лишається на викликачі (UI-шар).
+// Застосування розпарсених даних копії окремою функцією для тестів (Rev #28.C). Мігровані домени пишуться через ту саму saveX() з перевіркою результату на кожному кроці, а не прямо в localStorage. Повертає { домен: {success, error?} }; reportSaveResult() кличе UI.
 async function applyBackupData(data){
   restoreFilteredCount = 0; // Rev 2.32.22 (W): лічильник відсічених записів для події restore-filtered
   restoreMerge = { active: true, recs: {} }; // Rev 2.32.232 (RESTORE-MERGE): конфлікти йдуть у журнал без карток; підсумок нижче
@@ -6960,21 +6552,7 @@ function storageGateRestoreDone(ok){
 window.addEventListener('online', function(){ storageGateRetry('online'); });
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible') storageGateRetry('visible'); });
 
-// Rev #28.C — Stage C виправлення архітектури Stage B: прапорець міграції
-// був ОДНИМ глобальним boolean (isMigrationCompleted()) і мігрував УСІ 12
-// BACKUP_LS_KEYS атомарно одним прогоном (MIGRATION_LS_KEYS = BACKUP_LS_KEYS,
-// видалено). Це не сумісно з поступовою по-доменною активацією (Stage C —
-// лише 4 pilot-домени, Stage D — решта пізніше, окремими ревізіями): жоден
-// реальний код так і не викликав markMigrationCompleted() (перевірено —
-// живий localStorage завжди мав цей ключ відсутнім), тому зміна формату
-// прапорця зараз БЕЗКОШТОВНА — немає жодного стану в чужому браузері, який
-// довелось би мігрувати "з мігр入ції". Замінено на доменно-орієнтовану мапу.
-//
-// DOMAIN_MIGRATION_KEYS — реєстр "домен → його ключі localStorage". Stage C
-// додав перші 4 (pilot), Rev #28.D1 додав ще 4 (bankAccounts/
-// installmentAccounts/hiddenFrom/ignoredDivergences), Rev #28.D2 додає
-// останні 3 (expenses/incomes/debts) — усі 12 (14 мінус theme/draft,
-// Stage A) тепер охоплені. #28 завершено цим блоком.
+// DOMAIN_MIGRATION_KEYS — реєстр «домен → ключі localStorage» для поступової по-доменної міграції в IndexedDB (замість одного глобального прапорця Stage B). Охоплено всі 12 ключів (14 мінус тема й чернетка); #28 завершено (Rev #28.C–D2).
 const DOMAIN_MIGRATION_KEYS = {
   categories: [LS_KEY_CATEGORIES],
   subcategories: [LS_KEY_SUBCATEGORIES],
@@ -7063,16 +6641,7 @@ async function migrateDomainToIndexedDb(domain){
   return { success: true };
 }
 
-// Rev #28.C — викликається ОДИН раз, на самому початку init-ланцюжка
-// (див. "Ініціалізація" в кінці файлу), ДО await loadStructureRefs() і
-// ДО будь-якого іншого loadX() pilot-доменів: гарантує, що жоден
-// loadCategories()/loadSubcategories()/… не побачить "проміжний" стан
-// (спроба міграції почалась, але ще не завершена/не позначена) — виклик
-// нижче повністю await'иться перед тим, як застосунок продовжить init.
-// Збій одного домену НЕ зупиняє спробу для решти (кожен домен незалежний)
-// і НЕ показується як помилка користувачу — домен просто лишається на
-// localStorage, спроба повториться наступного старту (loadX()/saveX() для
-// цього домену самі про це подбають через isDomainMigrated()).
+// Міграція доменів викликається один раз на початку ініціалізації, до будь-якого loadX(), і повністю чекається. Збій одного домену не зупиняє інших і не показується: домен лишається на localStorage, спроба повториться при наступному старті (Rev #28.C).
 async function ensureDomainsMigrated(domains){
   for(const domain of domains){
     if(isDomainMigrated(domain)) continue;
@@ -7259,19 +6828,7 @@ function isHiddenForMonth(name, kind, month){
   if(entry.deletedAt) return false;
   return month >= entry.month;
 }
-// Rev 2.11.9 (Баги #1 і #5) — спільна перевірка видимості ОЧ для конкретного
-// місяця, об'єднує ДВІ окремі межі:
-//   1) "приховано з" (hiddenFrom) — верхня межа, коли ОЧ видалили зі списку;
-//      раніше цю межу перевіряла лише таблиця в Обліку, але НЕ перевіряла
-//      підказка автозв'язку у Витратах (Баг #1) — архівна ОЧ й далі
-//      пропонувалась для прив'язки навіть у місяцях, де вона вже прихована.
-//   2) acc.firstMonth — нижня межа, місяць, у якому ОЧ вперше з'явилась
-//      (Баг #5) — без неї щойно створена ОЧ показувалась як рядок для
-//      заповнення навіть у місяцях ДО того, як вона взагалі виникла (бо
-//      installmentAccounts — це просто список конфігурацій, не прив'язаний
-//      до місяця сам по собі). Для ОЧ, створених ДО цього фіксу і без
-//      власного firstMonth — обмеження просто не застосовується (див.
-//      ensureInstallmentFirstMonth), щоб нічого не зникло з наявних даних.
+// Видимість ОЧ у місяці (Rev 2.11.9): верхня межа — hiddenFrom («приховано з»), нижня — acc.firstMonth (місяць появи). Обидві діють і в «Обліку», і в підказці прив'язки «Витрат». ОЧ без firstMonth (створені раніше) нижньої межі не мають, щоб нічого не зникло.
 function isInstallmentVisibleForMonth(acc, month){
   if(isHiddenForMonth(acc.name, 'installment', month)) return false;
   const start = installmentStartMonthFor(acc); // Rev 2.32.179 (OCH-START): початок видимості з даних, а не лише з локального firstMonth
@@ -7336,14 +6893,7 @@ function lastKnownBalance(name, kind, beforeMonth){
   });
   return best ? best.balance : null;
 }
-// Rev 2.17.0 BugFix — раніше тут була lastKnownCardMinPayment(), що так само,
-// як carry-forward балансу нижче, підставляла борг/мін.платіж з МИНУЛОГО
-// місяця в НОВИЙ. Для карток це хибно: залишок і мін.платіж — не оцінка (як
-// ОЧ, що рахується від початкової суми мінус платіж), а факт з виписки банку,
-// який треба вносити щомісяця заново. Функцію прибрано разом з усіма
-// викликами (populateBankDebtTable/updateBankDebtTotal/openCardDebtEditor
-// нижче) — з card carry-forward лишається лише кредитний ліміт (він і так
-// зберігається окремо в bankAccounts, а не щомісячним записом debts[]).
+// Мін. платіж і борг картки з минулого місяця не переносяться (Rev 2.17.0): це факт із виписки, а не оцінка; переноситься лише кредитний ліміт (у bankAccounts).
 // Rev 2.2.1 — Модель C (FINANCIAL_RULES §4): "типовий" щомісячний платіж ОЧ —
 // НЕ останнє записане число, а НАЙЧАСТІШЕ значення в історії (статистична
 // мода). Причина: якщо одного місяця через прив'язану транзакцію платіж був
