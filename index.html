@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.556">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.556"><link rel="stylesheet" href="./css/app.css?v=2.32.556"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.557">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.557"><link rel="stylesheet" href="./css/app.css?v=2.32.557"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.556</div>
+  <div class="version-footer">Money Tree · Rev 2.32.557</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.556"></script>
-<script src="./js/util-date.js?v=2.32.556"></script>
-<script src="./js/util-safe.js?v=2.32.556"></script>
-<script src="./js/util-misc.js?v=2.32.556"></script>
-<script src="./js/diag.js?v=2.32.556"></script>
-<script src="./js/shell.js?v=2.32.556"></script>
-<script src="./js/structure.js?v=2.32.556"></script>
-<script src="./js/analytics.js?v=2.32.556"></script>
-<script src="./js/payments.js?v=2.32.556"></script>
-<script src="./js/income.js?v=2.32.556"></script>
-<script src="./js/sheets.js?v=2.32.556"></script>
+<script src="./js/util-format.js?v=2.32.557"></script>
+<script src="./js/util-date.js?v=2.32.557"></script>
+<script src="./js/util-safe.js?v=2.32.557"></script>
+<script src="./js/util-misc.js?v=2.32.557"></script>
+<script src="./js/diag.js?v=2.32.557"></script>
+<script src="./js/shell.js?v=2.32.557"></script>
+<script src="./js/structure.js?v=2.32.557"></script>
+<script src="./js/analytics.js?v=2.32.557"></script>
+<script src="./js/payments.js?v=2.32.557"></script>
+<script src="./js/income.js?v=2.32.557"></script>
+<script src="./js/sheets.js?v=2.32.557"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5921,7 +5921,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.556';
+const APP_VERSION = '2.32.557';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12961,6 +12961,16 @@ function isMoneyTreeExcelExport(sheetNames){
   const names = Array.isArray(sheetNames) ? sheetNames : [];
   return EXCEL_EXPORT_SHEETS.every(function(n){ return names.indexOf(n) !== -1; }) && names.indexOf('Історія') === -1 && names.indexOf('Фінанси') === -1;
 }
+// Rev 2.32.557 (XLS-BROKEN): зрозумілі повідомлення замість технічного тексту бібліотеки («Помилка при читанні файлу: Unsupported ZIP file»)
+// і замість «Готово. Імпортовано: 0 …» для файлу, де немає жодного аркуша бюджету (текст чи порожній файл бібліотека читає як «Sheet1»).
+// В обох випадках дані не змінюються; технічна причина нечитабельного файлу йде в самописець (recErr 'import-read').
+const EXCEL_IMPORT_UNREADABLE = 'Не вдалося відкрити файл: можливо, він пошкоджений або це не таблиця Excel. Відкрийте його в Excel, збережіть ще раз у форматі .xlsx і спробуйте знову. Дані в застосунку не змінено.';
+const EXCEL_IMPORT_NO_SHEETS = 'У файлі немає аркушів бюджету («Витрати», «Історія» чи «Фінанси»), тож нічого не імпортовано. Перевірте, що обрано потрібний файл.';
+// Чиста: '' — у книзі є хоч один аркуш бюджету; інакше текст для користувача
+function excelImportProblemText(sheetNames){
+  const names = Array.isArray(sheetNames) ? sheetNames : [];
+  return ['Витрати', 'Історія', 'Фінанси'].some(function(n){ return names.indexOf(n) !== -1; }) ? '' : EXCEL_IMPORT_NO_SHEETS;
+}
 function importSheetsNote(sheetNames, missingSheets){
   const missing = Array.isArray(missingSheets) ? missingSheets : [];
   if(isMoneyTreeExcelExport(sheetNames)){
@@ -13199,7 +13209,11 @@ async function handleImportFile(event){
   const reader = new FileReader();
   reader.onload = async (e) => {
     try{
-      const wb = XLSX.read(e.target.result, {type:'array', cellDates:true});
+      let wb;
+      try{ wb = XLSX.read(e.target.result, {type:'array', cellDates:true}); } // Rev 2.32.557 (XLS-BROKEN): нечитабельний файл — зрозумілий текст замість повідомлення бібліотеки
+      catch(readErr){ statusEl.textContent = EXCEL_IMPORT_UNREADABLE; recErr('import-read', readErr); console.error(readErr); return; }
+      const problem = excelImportProblemText(wb && wb.SheetNames);
+      if(problem){ statusEl.textContent = problem; return; } // Rev 2.32.557: жодного аркуша бюджету — нічого не зберігаємо й не пишемо «Готово»
       let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0;
       const importedDebtRefs = [], importedInstRefs = []; // Rev 2.32.246 (IMPORT-ASK): записи, додані цим імпортом, — щоб за відмови прибрати борги нових карток/ОЧ
       let finDebugLines = []; // Rev 2.1.37 — діагностика по кожному рядку аркуша "Фінанси"
@@ -13512,6 +13526,7 @@ async function handleImportFile(event){
       console.error(err);
     }finally{
       inputEl.disabled = false;
+      inputEl.value = ''; // Rev 2.32.557 (XLS-BROKEN, рев'ю): той самий файл можна обрати ще раз (після «збережіть ще раз і спробуйте знову» change інакше не спрацює)
     }
   };
   reader.onerror = () => { statusEl.textContent = 'Не вдалося прочитати файл.'; inputEl.disabled = false; };
@@ -20390,6 +20405,7 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
+  { rev: '2.32.557', text: 'Якщо файл Excel пошкоджений або це не таблиця бюджету, застосунок пояснює це звичайними словами й нічого не змінює.' },
   { rev: '2.32.556', text: 'Якщо закрити шторку клавішею Escape, фокус повертається на кнопку, якою її відкрили.' },
   { rev: '2.32.555', text: 'Після пошуку, що нічого не знайшов, кнопка «×» знову показує всі записи Журналу.' },
   { rev: '2.32.553', text: 'Якщо витрату чи інший запис не вдалося зберегти ні на телефоні, ні в хмарі, форма більше не очищається: дані лишаються, і можна натиснути «Зберегти» ще раз.' },
@@ -20399,7 +20415,6 @@ const WHATS_NEW = [
   { rev: '2.32.468', text: 'Сервіс і Налаштування розділено: у Сервісі лише дані й файли, у Налаштуваннях — усе про сам застосунок, зокрема «Що нового» і версія.' },
   { rev: '2.32.467', text: 'Блоки в шторках картки й ОЧ розгортаються плавно, навіть коли відкрита клавіатура.' },
   { rev: '2.32.466', text: 'У шторці ОЧ дата завжди виглядає як «15 гру 2026», суми пишуться з пробілами, а «Оплатити» — зелена кнопка.' },
-  { rev: '2.32.465', text: 'Шторка з клавіатурою стала вищою й завжди лишає трохи місця зверху.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
 const KB_V2_KEY = 'budget-kb-motion-v2';
