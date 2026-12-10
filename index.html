@@ -10328,8 +10328,12 @@ function expensePendingNotice(){
     subtitle: 'Не вдалося зберегти ні на цьому пристрої, ні в хмарі. Нова витрата у формі не змінена. Не закривайте застосунок і повторіть збереження.',
     actions: [{ label: 'Повторити', onClick: function(){ return retryPendingExpenses(); } }] });
 }
+// Rev 2.32.563 (RETRY-AGAIN, клас C; ретест 2.32.561): виклик під час уже запущеного повтору (подія online, поки «Повторити» ще чекає хмару) раніше мовчки відкидався воротами — після невдачі першої спроби запис лишався незбереженим і з мережею. Тепер такий виклик ставить позначку, і після завершення поточної спроби (якщо в черзі ще є записи) йде ще одна. Ризик: одна додаткова спроба; циклу немає — нова позначка ставиться лише новим викликом.
+const RETRY_PENDING_AGAIN = { flag: false };
 async function retryPendingExpenses(){
-  if(!ADD_EXPENSE_PENDING.length || !actionGateEnter('retryExpense')) return;
+  if(!ADD_EXPENSE_PENDING.length) return;
+  if(!actionGateEnter('retryExpense')){ RETRY_PENDING_AGAIN.flag = true; return; }
+  RETRY_PENDING_AGAIN.flag = false;
   let saved = 0;
   try{
     const items = ADD_EXPENSE_PENDING.slice();
@@ -10344,6 +10348,8 @@ async function retryPendingExpenses(){
       const k = ADD_EXPENSE_PENDING.indexOf(rec); if(k !== -1) ADD_EXPENSE_PENDING.splice(k, 1);
     }
   }finally{ actionGateLeave('retryExpense', false); }
+  if(RETRY_PENDING_AGAIN.flag && ADD_EXPENSE_PENDING.length){ RETRY_PENDING_AGAIN.flag = false; if(saved){ populateMonths(); renderAll(); } return retryPendingExpenses(); } // Rev 2.32.563: виклик під час спроби — ще одна спроба одразу після неї
+  RETRY_PENDING_AGAIN.flag = false;
   if(saved){ populateMonths(); renderAll(); }
   if(ADD_EXPENSE_PENDING.length) expensePendingNotice(); // і після автоповтору: інакше перша висіла б без сліду (рев'ю п.2)
   else if(saved) showToast({ kind: 'success', title: saved === 1 ? 'Попередню витрату збережено' : 'Попередні витрати збережено' });
@@ -12984,7 +12990,12 @@ async function autoSyncStale(reason){
   }
   return { pending: pending, pushed: pushed, failed: failed };
 }
-window.addEventListener('online', function(){ updateOnlineStatusUI(); syncCheck('online').then(function(){ autoSyncStale('online'); }); }); // Rev 2.32.21 (O); Rev 2.32.74 (U): перевірка «голів» (перепис id/push «брудних» — усередині, коли є що відправляти) замість трьох pull і переписів
+// Rev 2.32.562 (ONLINE-FLUSH, клас C; ретест 2.32.560): поява мережі з офлайн-правками рахунків чи довідників (картка, ОЧ, категорії, слова, приховування) — перевірка без обмеження інтервалу 30 с. Раніше, якщо остання перевірка була менш як 30 с тому (мережа зникла на кілька секунд), syncCheck повертав null, і ліміт/термін лишались лише на пристрої до наступної перевірки (фон, таймер, повторне відкриття); записи (витрати, доходи, борги) відправляв autoSyncStale і без цього. Ризик: один зайвий запит sync_heads на кожну появу мережі, лише коли є невідправлені правки рахунків/довідників.
+function onOnlineSync(){
+  updateOnlineStatusUI();
+  return syncCheck('online', { force: nameDomainsHaveDirty() }).then(function(){ return autoSyncStale('online'); });
+}
+window.addEventListener('online', function(){ onOnlineSync(); }); // Rev 2.32.21 (O); Rev 2.32.74 (U): перевірка «голів» (перепис id/push «брудних» — усередині, коли є що відправляти) замість трьох pull і переписів
 window.addEventListener('offline', updateOnlineStatusUI);
 
 /* ============ Експорт в Excel ============ */
