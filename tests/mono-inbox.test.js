@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
-const base = ['MONO_MONTHS_GEN', 'MONO_CARD_TYPES', 'monoAccountLabel', 'monoAccountDetail', 'MONO_SKIP_LABELS', 'skipReasonLabel', 'monoFmtUah', 'monoNewOpsLabel', 'monoOpsAcc', 'groupInboxByDay', 'inboxRowModel', 'monoNetUah', 'monoRefundedUah', 'monoShortMonth', 'monoSuggestLabelText', 'monoSuggestOptions', 'monoCatLabel', 'monoAutoGroupModel', 'MONO_AUTO_DAYS', 'addAllCandidates', 'monoAcceptOutcome', 'monoShowsInstRow', 'monoInstById', 'monoEffectiveInstId', 'monoInstLabelModel', 'monoInstToggleNext', 'stripLeadingEmoji'];
+const base = ['MONO_MONTHS_GEN', 'MONO_CARD_TYPES', 'monoAccountLabel', 'monoAccountDetail', 'MONO_SKIP_LABELS', 'skipReasonLabel', 'monoFmtUah', 'monoOpsAcc', 'groupInboxByDay', 'inboxRowModel', 'monoNetUah', 'monoRefundedUah', 'monoShortMonth', 'monoSuggestLabelText', 'monoSuggestOptions', 'monoCatLabel', 'monoAutoGroupModel', 'MONO_AUTO_DAYS', 'addAllCandidates', 'monoAcceptOutcome', 'monoShowsInstRow', 'monoInstById', 'monoEffectiveInstId', 'monoInstLabelModel', 'monoInstToggleNext', 'stripLeadingEmoji'];
 const c = buildSandbox({}, base);
 const T = function(d, h, m){ return new Date(2026, 9, d, h, m).toISOString(); };
 const ACC = [{ mono_account_id: 'm1', masked_pan: '537541******1234', account_type: 'black' }];
@@ -52,13 +52,6 @@ test('I2: monoAcceptOutcome — 23505 / 22023 / P0002 / мережа / успі�
 });
 test('I2: monoOpsAcc — «Додати N операцій як витрати?» з правильним відмінком', function(){
   assert.equal(c.monoOpsAcc(1), 'операцію'); assert.equal(c.monoOpsAcc(2), 'операції'); assert.equal(c.monoOpsAcc(5), 'операцій'); assert.equal(c.monoOpsAcc(12), 'операцій'); assert.equal(c.monoOpsAcc(21), 'операцію');
-});
-test('I3: monoNewOpsLabel — відмінювання', function(){
-  assert.equal(c.monoNewOpsLabel(1), '· 1 нова операція');
-  assert.equal(c.monoNewOpsLabel(3), '· 3 нові операції');
-  assert.equal(c.monoNewOpsLabel(5), '· 5 нових операцій');
-  assert.equal(c.monoNewOpsLabel(11), '· 11 нових операцій');
-  assert.equal(c.monoNewOpsLabel(21), '· 21 нова операція');
 });
 
 // ---------- екранування ----------

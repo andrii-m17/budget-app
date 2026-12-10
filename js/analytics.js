@@ -407,9 +407,6 @@ function accountRevealPlan(state){ return dashboardReplayMode(state); }
 // Перемикання сегментів «Обліку» запускає replay: підсумок і рядки по черзі, суми від 0; старий сегмент коротко гасне (Rev 2.31.0).
 const ACCT_SEGMENTS = ['data', 'debts', 'installments'];
 const ACCT_SEGMENT_NAMES = { data: 'income', debts: 'debts', installments: 'installments' };
-function shouldAnimateSegment(prev, next, reduced){
-  return !reduced && prev !== next && ACCT_SEGMENTS.indexOf(prev) !== -1 && ACCT_SEGMENTS.indexOf(next) !== -1;
-}
 // → { run, mode, skipped, elements } ; повторний клік на активний сегмент ('same') нічого не анімує і не пишеться в рекордер.
 function accountSegmentPlan(prev, next, state){
   const s = state || {};

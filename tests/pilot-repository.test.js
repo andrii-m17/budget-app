@@ -6011,7 +6011,7 @@ function testVariantsSandbox(registry){
   const ctx = require('./extract').buildSandbox({
     TEST_VARIANTS: registry, TEST_VARIANTS_LS_KEY: 'budget_variants_v1',
     localStorage: { getItem: function(k){ return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; }, setItem: function(k, v){ store[k] = String(v); }, removeItem: function(k){ delete store[k]; } },
-  }, ['readTestVariantsMap', 'writeTestVariantsMap', 'findTestVariant', 'getVariant', 'setVariant', 'resetVariant', 'resetVariants', 'pruneVariants', 'getVariantsSnapshot']);
+  }, ['readTestVariantsMap', 'writeTestVariantsMap', 'findTestVariant', 'getVariant', 'setVariant', 'resetVariant', 'pruneVariants', 'getVariantsSnapshot']);
   return { ctx: ctx, store: store };
 }
 test('ЗАХИСНИЙ реєстр: постачальний TEST_VARIANTS проходить усі правила (≤3; повні записи); Rev 2.32.8 (A): реєстр порожній', () => {
@@ -6046,7 +6046,7 @@ test('getVariant: типовий, коли значення відсутнє/н�
   assert.equal(ctx.getVariant('sample-test'), 'b');
   assert.equal(ctx.getVariant('нема-такого'), null);
 });
-test('setVariant/resetVariant/resetVariants: запис лише валідних ключів, скидання одного/всіх; ключ видаляється, коли порожньо', () => {
+test('setVariant/resetVariant: запис лише валідних ключів, скидання; ключ видаляється, коли порожньо', () => {
   const { ctx, store } = testVariantsSandbox(makeTestRegistry());
   assert.equal(ctx.setVariant('sample-test', 'b'), true);
   assert.equal(ctx.getVariant('sample-test'), 'b');
@@ -6056,10 +6056,6 @@ test('setVariant/resetVariant/resetVariants: запис лише валідни�
   ctx.resetVariant('sample-test');
   assert.equal(ctx.getVariant('sample-test'), 'a');
   assert.equal(Object.prototype.hasOwnProperty.call(store, 'budget_variants_v1'), false, 'порожня мапа → ключ видалено');
-  ctx.setVariant('sample-test', 'b');
-  ctx.resetVariants();
-  assert.equal(ctx.getVariant('sample-test'), 'a');
-  assert.equal(Object.prototype.hasOwnProperty.call(store, 'budget_variants_v1'), false);
 });
 test('pruneVariants: прибирає ключі, яких немає в реєстрі (застарілі тести); лишає чинні; порожній реєстр — прибирає все', () => {
   const { ctx, store } = testVariantsSandbox(makeTestRegistry());

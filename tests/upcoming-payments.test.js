@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
-const c = buildSandbox({}, ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'ppModeAmount', 'expectedPaymentForCard', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ppPad', 'ppNextMonth', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'kyivTodayISO']);
+const c = buildSandbox({}, ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ppPad', 'ppNextMonth', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'kyivTodayISO']);
 const U = function(o){ return j(c.upcomingPayments(Object.assign({ today: '2026-10-15', horizonDays: 7, installments: [], cards: [], debtsByMonth: [], expenses: [], hidden: {} }, o))); };
 const I = function(name, dueDay, extra){ return Object.assign({ name: name, dueDay: dueDay }, extra || {}); };
 const D = function(kind, name, month, extra){ return Object.assign({ kind: kind, name: name, month: month }, extra || {}); };
@@ -15,10 +15,6 @@ const D = function(kind, name, month, extra){ return Object.assign({ kind: kind,
 test('дати: кінець місяця, лютий (звичайний і високосний), перехід року', function(){
   assert.equal(c.ppClampDate('2026-02', 30), '2026-02-28'); assert.equal(c.ppClampDate('2028-02', 30), '2028-02-29'); assert.equal(c.ppClampDate('2026-04', 31), '2026-04-30'); assert.equal(c.ppClampDate('2026-10', 5), '2026-10-05');
   assert.equal(c.ppAddDays('2026-10-30', 3), '2026-11-02'); assert.equal(c.ppAddDays('2026-12-30', 3), '2027-01-02'); assert.equal(c.ppNextMonth('2026-12'), '2027-01'); assert.equal(c.ppDayDiff('2026-10-15', '2026-10-21'), 6);
-});
-test('ppModeAmount: мода останніх 6, тай-брейк — новіша; порожньо → null', function(){
-  assert.equal(c.ppModeAmount([]), null); assert.equal(c.ppModeAmount([100, 200, 100]), 100); assert.equal(c.ppModeAmount([100, 200]), 200);
-  assert.equal(c.ppModeAmount([9, 9, 9, 1, 2, 3, 3, 3, 3, 3, 3]), 3); // враховуються лише останні 6
 });
 test('ОЧ: платіж у вікні 7 днів із точною сумою з запису місяця (без «≈»)', function(){
   const r = U({ installments: [I('Телефон', 18)], debtsByMonth: [D('installment', 'Телефон', '2026-10', { monthlyPayment: 1200, balance: 5000 })] });

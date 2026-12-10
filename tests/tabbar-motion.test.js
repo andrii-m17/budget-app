@@ -3,18 +3,18 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { buildSandbox, readAppCss } = require('./extract');
 const CSS = readAppCss();
-const c = buildSandbox({}, ['shouldAnimateTabIcon', 'tabAnimBlockReason']);
+const c = buildSandbox({}, ['tabAnimBlockReason']);
 const ok = { switching: true, enabled: true, visible: true, kbOpen: false, drawerOpen: false, autofocus: false, reduced: false };
-test('shouldAnimateTabIcon: лише реальна зміна вкладки без перешкод', function(){
-  assert.equal(c.shouldAnimateTabIcon(ok), true);
-  assert.equal(c.shouldAnimateTabIcon(Object.assign({}, ok, { switching: false })), false, 'повторний дотик / та сама вкладка');
-  assert.equal(c.shouldAnimateTabIcon(Object.assign({}, ok, { enabled: false })), false, 'старт / відновлення вкладки до першого жесту');
-  assert.equal(c.shouldAnimateTabIcon(Object.assign({}, ok, { visible: false })), false);
-  assert.equal(c.shouldAnimateTabIcon(Object.assign({}, ok, { kbOpen: true })), false, 'відкрита клавіатура');
-  assert.equal(c.shouldAnimateTabIcon(Object.assign({}, ok, { drawerOpen: true })), false, 'відкрита шторка');
-  assert.equal(c.shouldAnimateTabIcon(Object.assign({}, ok, { autofocus: true })), false, 'зараз відкриється клавіатура');
-  assert.equal(c.shouldAnimateTabIcon(Object.assign({}, ok, { reduced: true })), false, 'reduced-motion');
-  assert.equal(c.shouldAnimateTabIcon(), false);
+test('tabAnimBlockReason: анімація лише за реальної зміни вкладки без перешкод', function(){
+  assert.equal((c.tabAnimBlockReason(ok) === ''), true);
+  assert.equal((c.tabAnimBlockReason(Object.assign({}, ok, { switching: false })) === ''), false, 'повторний дотик / та сама вкладка');
+  assert.equal((c.tabAnimBlockReason(Object.assign({}, ok, { enabled: false })) === ''), false, 'старт / відновлення вкладки до першого жесту');
+  assert.equal((c.tabAnimBlockReason(Object.assign({}, ok, { visible: false })) === ''), false);
+  assert.equal((c.tabAnimBlockReason(Object.assign({}, ok, { kbOpen: true })) === ''), false, 'відкрита клавіатура');
+  assert.equal((c.tabAnimBlockReason(Object.assign({}, ok, { drawerOpen: true })) === ''), false, 'відкрита шторка');
+  assert.equal((c.tabAnimBlockReason(Object.assign({}, ok, { autofocus: true })) === ''), false, 'зараз відкриється клавіатура');
+  assert.equal((c.tabAnimBlockReason(Object.assign({}, ok, { reduced: true })) === ''), false, 'reduced-motion');
+  assert.equal((c.tabAnimBlockReason() === ''), false);
 });
 test('бульбашка: 520 мс, крива макета, без старої пружини; will-change таббару не знято', function(){
   assert.ok(/\.tabbar-bubble\{[^}]*transition:transform 520ms cubic-bezier\(\.3,1\.12,\.5,1\)/.test(CSS));

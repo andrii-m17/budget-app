@@ -1,25 +1,6 @@
 // Найближчі платежі: чиста логіка, картка на «Аналітиці», екран «Платежі» і дії, модель ОЧ
 // Перенесено з index.html (Rev 2.32.350, STRUCT-3). Звичайний скрипт: функції й const/let глобальні; підключається перед основним <script>.
 
-function ppModeAmount(values){
-  const list = values.slice(-6);
-  if(!list.length) return null;
-  const counts = {}; list.forEach(function(v){ counts[v] = (counts[v] || 0) + 1; });
-  let best = list[list.length - 1], bestCount = 0;
-  list.forEach(function(v){ if(counts[v] >= bestCount){ bestCount = counts[v]; best = v; } });
-  return best;
-}
-// Rev 2.32.70 — оцінка очікуваного платежу ОЧ для картки «Найближчі платежі»: history — платежі від НОВІШИХ до СТАРІШИХ (null і ≤ 0 ігноруються). Два найновіші однакові → це значення (оцінка не відстає після зміни суми: 5000, 5000, 6000, 6000, 6000 → 5000); інакше мода найновіших до 6 значень, при рівності виграє новіше; немає історії → null. typicalMonthlyPayment і розрахунок залишків не змінюються.
-function expectedPaymentForCard(history){
-  const v = (history || []).filter(function(x){ return x != null && x > 0; });
-  if(!v.length) return null;
-  if(v.length >= 2 && v[0] === v[1]) return v[0];
-  const list = v.slice(0, 6);
-  const counts = {}; list.forEach(function(x){ counts[x] = (counts[x] || 0) + 1; });
-  let best = list[0], bestCount = 0;
-  list.forEach(function(x){ if(counts[x] > bestCount){ bestCount = counts[x]; best = x; } }); // від новіших: суворе «>» — при рівності лишається новіше
-  return best;
-}
 // Rev 2.32.151 (OCH-STATE, рішення чату): стан платежу ОЧ у місяці — ✓, ½, «скоро», «!». Єдина чиста логіка для рядка ОЧ в «Обліку» і для «Найближчі платежі» (внесено/не внесено). Порівнюється сума прив'язаних витрат за місяць (linkedExpensesSum) з ОЧІКУВАНИМ платежем: «Платіж на місяць» цього місяця; якщо його немає, останній відомий платіж ОЧ; для останнього платежу очікуване = залишок, якщо він менший. НЕ typicalMonthlyPayment; формули оцінки залишку не змінено. Допуск max(2 ₴, 1%). «!» = лише прострочений платіж (дата минула, платіж неповний), не незвична сума. N днів для «скоро» = налаштування сповіщень installment_days (за замовчуванням 2). Ризик: поки екран «Сповіщення» не відкривали в цій сесії, notificationSettings порожні й N = 2 (як у значенні за замовчуванням), додатковий запит заради N не робимо.
 const INSTALLMENT_BANG_SVG = '<svg viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="4" x2="12" y2="14"/><line x1="12" y1="19" x2="12.01" y2="19"/></svg>'; // знак оклику лише для простроченого платежу
 function installmentExpectedPayment(x){
@@ -344,7 +325,6 @@ function payNamesParts(head, names){
 function payPartsText(p){ return p.h + (p.t ? ' · ' + p.t : ''); }
 // Драбина «без позначки» (Rev 2.32.160: без дати): names — назви (за зростанням дати).
 function payUnconfirmedParts(names){ return payNamesParts(names.length + ' без позначки', names); }
-function payUnconfirmedLadder(names){ return payUnconfirmedParts(names).map(payPartsText); }
 // Rev 2.32.160: «ОЧ без дати · N · назви» (лише видимі ОЧ без dueDay; суми немає)
 function payNoDayParts(names){ return payNamesParts('ОЧ без дати · ' + names.length, names); }
 // Підсвічений день смуги (Rev 2.32.167: завжди синє скло, без варіанта «скоро»): найближчий платіж; у смузі він завжди не сплачений повністю (upcomingPayments відсіває сплачені через installmentPaidFull).
@@ -524,12 +504,6 @@ function fitPaymentsCard(host){
 /* ============ Екран «Платежі» і дії (Rev 2.32.68, P4) ============ */
 let isPaymentsOpen = false;
 let payActionItem = null;
-function payRelative(date, today){
-  const n = ppDayDiff(today, date);
-  if(n === 0) return 'Сьогодні';
-  if(n === 1) return 'Завтра';
-  return 'Через ' + n + ' ' + pluralUa(n, ['день', 'дні', 'днів']);
-}
 // ===== Rev 2.32.418 (DS-PAYLIST Rev 1): екран «Платежі» — підсумок, «Чекає внесення», групи за днями, «Пізніше» по місяцях. Лише вигляд: склад і суми списку дає upcomingPayments без змін; внесення (форма) — наявна підстановка payInstallmentPrefill (зміни — Rev 2). Ризики: тиждень — Пн–Нд за київським «сьогодні»; платіж пільгового дня (дата вчора, не «Чекає внесення» за installmentDuePassed) лишається в групах днів із заголовком «Вчора» і в плитці «Цей тиждень»; усі суми цілі гривні (Math.round на рядок), тож плитки сходяться зі списком; невнесені платежі минулого місяця на екрані не показуються (upcomingPayments бере поточний і наступний місяць; вибраний у застосунку місяць екран зараз не знає — див. DS-PAYLIST Rev 2). Rev 2.32.524 (PAY-PREV): попередній місяць тепер береться завжди, рядок не поточного місяця — «За <місяць> · сума». =====
 const PAY_MONTHS_NOM = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
 function payWeekEnd(today){ const wd = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))).getUTCDay(); return ppAddDays(today, wd === 0 ? 0 : 7 - wd); } // неділя поточного тижня (Пн = початок)

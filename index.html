@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.560">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.560"><link rel="stylesheet" href="./css/app.css?v=2.32.560"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.561">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.561"><link rel="stylesheet" href="./css/app.css?v=2.32.561"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.560</div>
+  <div class="version-footer">Money Tree · Rev 2.32.561</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.560"></script>
-<script src="./js/util-date.js?v=2.32.560"></script>
-<script src="./js/util-safe.js?v=2.32.560"></script>
-<script src="./js/util-misc.js?v=2.32.560"></script>
-<script src="./js/diag.js?v=2.32.560"></script>
-<script src="./js/shell.js?v=2.32.560"></script>
-<script src="./js/structure.js?v=2.32.560"></script>
-<script src="./js/analytics.js?v=2.32.560"></script>
-<script src="./js/payments.js?v=2.32.560"></script>
-<script src="./js/income.js?v=2.32.560"></script>
-<script src="./js/sheets.js?v=2.32.560"></script>
+<script src="./js/util-format.js?v=2.32.561"></script>
+<script src="./js/util-date.js?v=2.32.561"></script>
+<script src="./js/util-safe.js?v=2.32.561"></script>
+<script src="./js/util-misc.js?v=2.32.561"></script>
+<script src="./js/diag.js?v=2.32.561"></script>
+<script src="./js/shell.js?v=2.32.561"></script>
+<script src="./js/structure.js?v=2.32.561"></script>
+<script src="./js/analytics.js?v=2.32.561"></script>
+<script src="./js/payments.js?v=2.32.561"></script>
+<script src="./js/income.js?v=2.32.561"></script>
+<script src="./js/sheets.js?v=2.32.561"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3801,11 +3801,7 @@ async function mdBatchCas(records, pushOne){
 }
 function expSnap(rec){ return mdSnap(MERGE_DOMAINS.expenses, rec); }
 function expFieldVal(rec, f){ return mdFieldVal(rec, f); }
-function expFieldEq(f, a, b){ return mdFieldEq(f, a, b); }
-function expMerge(base, local, server){ return mdMerge(MERGE_DOMAINS.expenses, base, local, server); }
-function expSetFromSnap(rec, vals){ mdSetFromSnap(MERGE_DOMAINS.expenses, rec, vals); }
 function expSnapFromRow(row, linkedName){ return { amount: row.amount, date: row.expense_date, name: row.note || '', category: row.category || '', subcategory: row.subcategory || '', linkedInstallment: linkedName || '', deletedAt: row.deleted_at || '' }; }
-function expMergeServerRow(rec, row, linkedName){ return mdMergeServerRow(MERGE_DOMAINS.expenses, rec, row, { linkedName: linkedName }); }
 function expLinkedNameForRow(row){
   if(!row.linked_installment_id) return '';
   const acc = installmentAccounts.find(function(a){ return a.cloudId === row.linked_installment_id; });
@@ -4349,7 +4345,6 @@ function mdRecordConflicts(dom, rec, row, merged){
   if(merged.deletedConflict) mk('deleted', { mine: merged.deletedConflict.mine });
   if(merged.conflicts.length || merged.deletedConflict){ conflictSave(); updateNotifBell(); setTimeout(conflictFlushCards, 0); }
 }
-function expRecordConflicts(rec, row, merged){ mdRecordConflicts(MERGE_DOMAINS.expenses, rec, row, merged); }
 const CONFLICT_FIELD_ACC = { amount: 'суму', date: 'дату', name: 'назву', category: 'категорію', subcategory: 'підкатегорію', linkedInstallment: 'прив’язку до ОЧ', source: 'джерело', balance: 'залишок', monthlyPayment: 'платіж', minPayment: 'мінімальний платіж', minPaymentDone: 'статус мінімального платежу', month: 'місяць', creditLimit: 'ліміт', paymentDay: 'день платежу', initialAmount: 'суму', dueDay: 'день платежу', termMonths: 'термін', startDate: 'дату початку', firstPayment: 'спосіб першого платежу', payMode: 'спосіб списання', payment: 'платіж' };
 function conflictValueText(field, v){
   if(field === 'amount' || field === 'balance' || field === 'monthlyPayment' || field === 'minPayment' || field === 'creditLimit' || field === 'initialAmount' || field === 'payment') return v === '' ? '—' : fmt(v);
@@ -5921,7 +5916,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.560';
+const APP_VERSION = '2.32.561';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6756,12 +6751,6 @@ function parkNameTaken(rec, table){
   try{ renderStructure(); populateBankDebtTable(); populateInstallmentTable(); }catch(e){}
 }
 function nameTakenMarkHtml(rec){ return rec && rec.nameTaken ? '<span class="name-taken-mark">Назва зайнята — перейменуйте</span>' : ''; }
-function accountNameTaken(list, name, exceptIdx){
-  const k = accountNameKey(name);
-  if(!k) return false;
-  return (list || []).some(function(a, i){ return i !== exceptIdx && a && !a.deletedAt && accountNameKey(a.name) === k; });
-}
-function accountDuplicateMessage(kind){ return kind === 'card' ? 'Картка з такою назвою вже є. Створити ще одну?' : 'ОЧ з такою назвою вже є. Створити ще одну?'; }
 // Rev 2.32.184 (ID-BIND-2, Етап 2): ОЧ боргу — за accountId (збіг із cloudId запису ОЧ), інакше за назвою (запасний варіант для боргів без id чи з id без знайденої ОЧ). Назва боргу може бути застарілою після перейменування ОЧ на іншому пристрої. Лише читання, дані не змінює.
 function debtAccount(d){
   if(!d || (d.kind !== 'installment' && d.kind !== 'card')) return null; // Rev 2.32.237: і для карток
@@ -11858,12 +11847,6 @@ function isInstallmentPaidOff(records, threshold){
   }
   return false;
 }
-// Місяць, з якого пропонуємо приховати: наступний після місяця останнього запису (з нульовим залишком / погашаючим платежем). null, якщо ОЧ не погашена.
-function paidOffHideFromMonth(records){
-  if(!isInstallmentPaidOff(records)) return null;
-  const list = records.filter(function(r){ return r && r.month; }).slice().sort(function(a, b){ return a.month.localeCompare(b.month); });
-  return ppNextMonth(list[list.length - 1].month);
-}
 function paidOffHideLabel(fromMonth){ return PAY_MONTHS_GEN[+fromMonth.slice(5, 7) - 1]; }
 // Rev 2.32.441 (OCH-CLOSE): стан «ОЧ погашена» з двох джерел: ланцюжок залишку (installmentChainCalc: прив язані витрати й опорні записи) і записи боргу. Поріг 10 грн. Чиста функція: списки передаються параметрами, видимість (прихована чи ні) тут не перевіряється. Місяць останнього платежу = пізніший із місяця останньої прив язаної витрати й останнього запису боргу; приховувати з наступного.
 const PAIDOFF_THRESHOLD = 10;
@@ -14424,12 +14407,6 @@ function openAddCategoryModal(){
   });
 }
 // Перейменування категорії ретроактивне (Rev 2.1.26): нова назва в усіх витратах, підкатегоріях і словнику, бо «Аналітика» групує за назвою.
-// Rev 2.32.24 (R, A2-12) — перейменування категорії/підкатегорії і витрати на ВСІХ пристроях. Витрати зберігають категорію/підкатегорію ТЕКСТОМ; раніше перейменування міняло текст локально без оновлення updatedAt, тож витрати вважались «синхронізованими» і інший пристрій лишався зі старою назвою. Тепер змінені записи (включно з Корзиною) отримують новий updatedAt -> стають «не синхронізованими» -> автосинхронізація (2.32.21) відправляє їх. Перед перейменуванням — підтвердження «Буде оновлено N витрат» усередині того самого вікна (повторне «Зберегти»). Альтернатива (окреме друге вікно) вимагала б другого модального стану поверх клавіатурної логіки шторки.
-function renameRecordsStamp(list, field, oldName, nowISO){
-  let n = 0;
-  (list || []).forEach(function(r){ if(r && r[field] === oldName){ r.updatedAt = nowISO; n++; } });
-  return n;
-}
 // Rev 2.32.228 (B2): локальний каскад перейменування категорії/підкатегорії БЕЗ нового updatedAt і БЕЗ push залежних записів. Назву в усіх витратах сервер уже змінює сам (тригери trg_categories_propagate_rename / trg_subcategories_propagate_rename, атомарно в одному записі), інші пристрої отримують це звичайним pull. Те саме викликається в pull, коли назву змінив інший пристрій (як cascadeInstallmentRename). Зліпок serverBase витрат і призначення слів переписуються разом із полем, щоб злиття (Rev 193) не бачило хибної різниці. Назви унікальні, тож заміна за старою назвою безпечна. Повертає лічильники.
 function cascadeTaxonomyRename(kind, oldName, newName, parentCat){ // Rev 2.32.450 (DUP-GUARD): parentCat — категорія підкатегорії: однакова назва в іншій категорії не чіпається
   const info = { expenses: 0, subs: 0, words: 0, priority: false };
@@ -16171,9 +16148,6 @@ function resetVariant(id){
   const map = readTestVariantsMap();
   if(Object.prototype.hasOwnProperty.call(map, id)){ delete map[id]; writeTestVariantsMap(map); }
 }
-function resetVariants(){
-  try{ localStorage.removeItem(TEST_VARIANTS_LS_KEY); }catch(e){}
-}
 // pruneVariants(): при старті прибирає ключі, яких немає в реєстрі (тест
 // видалено ревізією "finalize" — його вибір не має висіти в localStorage).
 function pruneVariants(){
@@ -16980,11 +16954,6 @@ function monoBadgeHtml(source){
 }
 function monoFmtUah(n){ return new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 }).format(n) + ' ₴'; }
 function monoOpsAcc(n){ const m10 = n % 10, m100 = n % 100; return (m10 === 1 && m100 !== 11) ? 'операцію' : ([2, 3, 4].indexOf(m10) !== -1 && [12, 13, 14].indexOf(m100) === -1) ? 'операції' : 'операцій'; }
-function monoNewOpsLabel(n){
-  const m10 = n % 10, m100 = n % 100;
-  const w = (m10 === 1 && m100 !== 11) ? 'нова операція' : ([2, 3, 4].indexOf(m10) !== -1 && [12, 13, 14].indexOf(m100) === -1) ? 'нові операції' : 'нових операцій';
-  return '· ' + n + ' ' + w;
-}
 // Групи за днями (за місцевим часом): «Сьогодні», «Вчора», далі «12 жовтня»; групи й рядки — від новіших.
 function groupInboxByDay(rows, now){
   const n = now ? new Date(now) : new Date();

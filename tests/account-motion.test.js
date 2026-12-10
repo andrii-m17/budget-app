@@ -7,7 +7,7 @@ const path = require('node:path');
 const ex = require('./extract');
 
 const SRC = require('./extract').readIndexWithCss();
-const ctx = ex.buildSandbox({}, ['rowsToAnimate', 'accountRevealPlan', 'shouldSweepPress', 'dashboardReplayMode', 'ACCT_SEGMENTS', 'ACCT_SEGMENT_NAMES', 'shouldAnimateSegment', 'accountSegmentPlan']);
+const ctx = ex.buildSandbox({}, ['rowsToAnimate', 'accountRevealPlan', 'shouldSweepPress', 'dashboardReplayMode', 'ACCT_SEGMENTS', 'ACCT_SEGMENT_NAMES', 'accountSegmentPlan']);
 const j = code => JSON.parse(ex.evalInSandbox(ctx, 'JSON.stringify(' + code + ')'));
 const ACCT = SRC.slice(SRC.indexOf('// ===== Rev 2.29.0 (A) — поява «Обліку»'), SRC.indexOf('function renderDashboard(){'));
 
@@ -28,14 +28,6 @@ test('accountRevealPlan: візит — replay завжди (єдина пове
   assert.deepEqual(P({ trigger: 'render', changed: true }), { mode: 'none', skipped: 'no-change' }, 'фоновий рендер не анімується');
   assert.deepEqual(P({ trigger: 'visit', reduced: true }), { mode: 'none', skipped: 'reduced' });
   assert.deepEqual(P({ trigger: 'first', played: false, hidden: true }), { mode: 'none', skipped: 'hidden' });
-});
-
-test('shouldAnimateSegment: різні сегменти без reduced — так; той самий / reduced / невідомий — ні', () => {
-  const S = (a, b, r) => j(`shouldAnimateSegment(${JSON.stringify(a)},${JSON.stringify(b)},${r})`);
-  ['data', 'debts', 'installments'].forEach(a => ['data', 'debts', 'installments'].forEach(b => assert.equal(S(a, b, false), a !== b, a + '→' + b)));
-  assert.equal(S('data', 'debts', true), false);
-  assert.equal(S('data', 'zzz', false), false);
-  assert.equal(S(null, 'debts', false), false);
 });
 
 test('accountSegmentPlan: перемикання → replay (підсумок, підпис, рядки, суми від 0); повторний клік (same) — нічого; reduced/hidden — причина', () => {

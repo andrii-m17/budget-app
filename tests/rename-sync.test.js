@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 
-const helpers = buildSandbox({ expenseCountWord: function(n){ return n === 1 ? 'витрата' : 'витрат'; } }, ['renameRecordsStamp', 'countActiveWithName', 'renameConfirmText']);
+const helpers = buildSandbox({ expenseCountWord: function(n){ return n === 1 ? 'витрата' : 'витрат'; } }, ['countActiveWithName', 'renameConfirmText']);
 
 function deviceA(){
   const cloud = new Map();
@@ -26,33 +26,6 @@ function deviceA(){
 const T0 = '2026-10-01T10:00:00.000Z';
 const mk = function(id, cat, sub, extra){ return Object.assign({ id: id, name: 'X' + id, amount: 10, category: cat, subcategory: sub, createdAt: T0, updatedAt: T0, syncedUpdatedAt: T0 }, extra || {}); };
 
-test('R1: перейменування категорії -> усі витрати (і з Корзини) стають «не синхронізованими» й доходять до Cloud', async function(){
-  const a = deviceA();
-  a.expenses.push(mk('1', 'Їжа', 'Кафе'), mk('2', 'Їжа', ''), mk('3', 'Одяг', ''), mk('4', 'Їжа', '', { deletedAt: T0 }));
-  assert.equal(a.autoSyncPlan({ expenses: a.expenses, incomes: [], debts: [] }).pending, 0);
-  const now = '2026-10-10T10:00:00.000Z';
-  const n = helpers.renameRecordsStamp(a.expenses, 'category', 'Їжа', now);
-  a.expenses.forEach(function(e){ if(e.category === 'Їжа') e.category = 'Харчування'; });
-  assert.equal(n, 3);
-  assert.equal(a.autoSyncPlan({ expenses: a.expenses, incomes: [], debts: [] }).pending, 3);
-  const r = await a.autoSyncStale('rename');
-  assert.equal(r.pushed, 3);
-  // пристрій B: pull з Cloud
-  const B = [mk('1', 'Їжа', 'Кафе'), mk('2', 'Їжа', ''), mk('3', 'Одяг', '')];
-  B.forEach(function(e){ const row = a.cloud.get(e.id); if(row && row.updatedAt > e.updatedAt){ e.category = row.category; e.updatedAt = row.updatedAt; } });
-  assert.deepEqual(B.map(function(e){ return e.category; }), ['Харчування', 'Харчування', 'Одяг']);
-  assert.equal(a.cloud.has('3'), false); // не зачеплена інша категорія
-});
-test('R1: підкатегорія — так само; зміна лише тієї підкатегорії', async function(){
-  const a = deviceA();
-  a.expenses.push(mk('1', 'Їжа', 'Кафе'), mk('2', 'Їжа', 'Ресторан'));
-  const n = helpers.renameRecordsStamp(a.expenses, 'subcategory', 'Кафе', '2026-10-10T10:00:00.000Z');
-  a.expenses[0].subcategory = 'Кав\'ярні';
-  assert.equal(n, 1);
-  await a.autoSyncStale('rename');
-  assert.equal(a.cloud.get('1').subcategory, 'Кав\'ярні');
-  assert.equal(a.cloud.has('2'), false);
-});
 test('R: підтвердження «Буде оновлено N витрат» рахує лише живі', function(){
   const list = [mk('1', 'Їжа', ''), mk('2', 'Їжа', '', { deletedAt: T0 })];
   assert.equal(helpers.countActiveWithName(list, 'category', 'Їжа'), 1);

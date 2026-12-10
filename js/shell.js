@@ -158,13 +158,6 @@ function normalizeAmount(input, opts){
   }
   return done(v);
 }
-// Мінорні одиниці банку (копійки) -> цілі гривні half up; < 1 ₴ -> null (операція лишається для ручного рішення).
-function fromMinorUnits(kopecks){
-  if(typeof kopecks !== 'number' || !isFinite(kopecks) || kopecks < 0) return null;
-  const uah = Math.floor(kopecks / 100 + 0.5);
-  if(uah < 1 || uah > AMOUNT_MAX) return null;
-  return uah;
-}
 function noteAmountRejected(reason){
   if(typeof debugRecordingActive !== 'undefined' && debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'amount-rejected', reason: reason });
 }
@@ -787,9 +780,6 @@ function incompleteDetails(entity, monthRecord, month, hidden, nowMonth){
   }
   return out;
 }
-function incompleteReasons(entity, monthRecord, month, hidden){
-  return incompleteDetails(entity, monthRecord, month, hidden).map(function(d){ return d.code; });
-}
 function cardIncompleteDetails(acc){
   const hidden = !isCardVisibleForMonth(acc, selectedMonth); // Rev 2.32.137
   const existing = findAccountMonthDebt(activeDebts(), acc, selectedMonth, 'card'); // Rev 2.32.237 (CARD-BY-ID)
@@ -1088,9 +1078,6 @@ function tabAnimBlockReason(ctx){
   if(c.autofocus) return 'autofocus';
   if(c.reduced) return 'reduced';
   return '';
-}
-function shouldAnimateTabIcon(ctx){
-  return tabAnimBlockReason(ctx) === '';
 }
 // Rev 2.32.360 (DS-3b3): запис у самописець (тип 'tab-anim') на КОЖНЕ натискання вкладки: звідки-куди (from/to), як (via: touch | swipe | click | click-after-touch | other), чи запущено (started) і чому ні (why), чи анімація справді йшла (ran), дограла (finished) чи обірвана (cutAfterMs, cutBy), запізнення старту (lagMs), плавність (frames, maxGapMs). Без даних користувача: лише назви вкладок і числа.
 let tabPressVia = 'other', lastTabTouchEndAt = 0;

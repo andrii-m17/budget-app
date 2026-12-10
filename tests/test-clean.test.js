@@ -9,7 +9,7 @@ const SRC = ex.readIndexWithCss();
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const store = {};
 const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
-const NAMES = ['TEST_VARIANTS_LS_KEY', 'TEST_VARIANTS', 'readTestVariantsMap', 'writeTestVariantsMap', 'findTestVariant', 'getVariant', 'setVariant', 'resetVariant', 'resetVariants', 'pruneVariants', 'getVariantsSnapshot'];
+const NAMES = ['TEST_VARIANTS_LS_KEY', 'TEST_VARIANTS', 'readTestVariantsMap', 'writeTestVariantsMap', 'findTestVariant', 'getVariant', 'setVariant', 'resetVariant', 'pruneVariants', 'getVariantsSnapshot'];
 const c = ex.buildSandbox({ localStorage: ls }, NAMES);
 
 test('реєстр експериментів порожній (Rev 2.32.440: kb-resume завершено); autofill-guard і login-arrows прибрано разом із кодом', function(){
