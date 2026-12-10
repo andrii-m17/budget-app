@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.555">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.555"><link rel="stylesheet" href="./css/app.css?v=2.32.555"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.556">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.556"><link rel="stylesheet" href="./css/app.css?v=2.32.556"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.555</div>
+  <div class="version-footer">Money Tree · Rev 2.32.556</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.555"></script>
-<script src="./js/util-date.js?v=2.32.555"></script>
-<script src="./js/util-safe.js?v=2.32.555"></script>
-<script src="./js/util-misc.js?v=2.32.555"></script>
-<script src="./js/diag.js?v=2.32.555"></script>
-<script src="./js/shell.js?v=2.32.555"></script>
-<script src="./js/structure.js?v=2.32.555"></script>
-<script src="./js/analytics.js?v=2.32.555"></script>
-<script src="./js/payments.js?v=2.32.555"></script>
-<script src="./js/income.js?v=2.32.555"></script>
-<script src="./js/sheets.js?v=2.32.555"></script>
+<script src="./js/util-format.js?v=2.32.556"></script>
+<script src="./js/util-date.js?v=2.32.556"></script>
+<script src="./js/util-safe.js?v=2.32.556"></script>
+<script src="./js/util-misc.js?v=2.32.556"></script>
+<script src="./js/diag.js?v=2.32.556"></script>
+<script src="./js/shell.js?v=2.32.556"></script>
+<script src="./js/structure.js?v=2.32.556"></script>
+<script src="./js/analytics.js?v=2.32.556"></script>
+<script src="./js/payments.js?v=2.32.556"></script>
+<script src="./js/income.js?v=2.32.556"></script>
+<script src="./js/sheets.js?v=2.32.556"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5921,7 +5921,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.555';
+const APP_VERSION = '2.32.556';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -20390,6 +20390,7 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
+  { rev: '2.32.556', text: 'Якщо закрити шторку клавішею Escape, фокус повертається на кнопку, якою її відкрили.' },
   { rev: '2.32.555', text: 'Після пошуку, що нічого не знайшов, кнопка «×» знову показує всі записи Журналу.' },
   { rev: '2.32.553', text: 'Якщо витрату чи інший запис не вдалося зберегти ні на телефоні, ні в хмарі, форма більше не очищається: дані лишаються, і можна натиснути «Зберегти» ще раз.' },
   { rev: '2.32.530', text: 'Для перевірок зʼявилась окрема тестова версія з тестовою сімʼєю; робочих даних вона не бачить.' },
@@ -20399,7 +20400,6 @@ const WHATS_NEW = [
   { rev: '2.32.467', text: 'Блоки в шторках картки й ОЧ розгортаються плавно, навіть коли відкрита клавіатура.' },
   { rev: '2.32.466', text: 'У шторці ОЧ дата завжди виглядає як «15 гру 2026», суми пишуться з пробілами, а «Оплатити» — зелена кнопка.' },
   { rev: '2.32.465', text: 'Шторка з клавіатурою стала вищою й завжди лишає трохи місця зверху.' },
-  { rev: '2.32.464', text: 'Блоки «Картка», «Договір» і «Умови» розгортаються без смикання.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
 const KB_V2_KEY = 'budget-kb-motion-v2';
@@ -20488,7 +20488,7 @@ function closeSettings(){
   restoreFocus();
   if(wasOpen) unlockBackgroundScroll();
 }
-document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ if(closeTopSheet()) return; /* Rev 2.32.371 (DS-4a): Esc закриває лише верхню шторку чи діалог (раніше всі разом, а п'ять шторок — жодну); решта — як було */ closeNotificationsDrawer(); closeTrashDetail(); closeTrashScreen(); closeTestingDrawer(); closeSettings(); closeProfileMenu(); closeProfileLoginDrawer(); closeStructForm(); closeAppModal(); closeCardDebtEditor(); closeInstallmentEditor(); closeIncomeEditor(); closeJournal(); closeAllDataStatusPopovers(); } });
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape'){ withKeyboardFocusReturn(function(){ if(closeTopSheet()) return; /* Rev 2.32.371 (DS-4a): Esc закриває лише верхню шторку чи діалог (раніше всі разом, а п'ять шторок — жодну); решта — як було */ closeNotificationsDrawer(); closeTrashDetail(); closeTrashScreen(); closeTestingDrawer(); closeSettings(); closeProfileMenu(); closeProfileLoginDrawer(); closeStructForm(); closeAppModal(); closeCardDebtEditor(); closeInstallmentEditor(); closeIncomeEditor(); closeJournal(); closeAllDataStatusPopovers(); }); } }); // Rev 2.32.556 (ESC-FOCUS): закриття за Escape повертає фокус на кнопку, що відкрила шторку
 
 // Rev 2.32.370 (DS-4a0): жест шторок (initDrawerSwipeToDismiss) перенесено дослівно в js/sheets.js (підключено перед основним скриптом).
 

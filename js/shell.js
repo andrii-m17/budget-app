@@ -1573,13 +1573,28 @@ function focusFirstIn(container){
     }
   }
 }
+// Rev 2.32.556 (ESC-FOCUS): закриття з клавіатури (Escape) повертає фокус і на кнопку-тригер: користувач клавіатури продовжує з того місця, де відкрив шторку. Прапорець ставить лише обробник Escape (withKeyboardFocusReturn); дотик, «×», затемнення й свайп як раніше (6D.198, без кільця фокуса на iOS). Ризик: кільце фокуса на кнопці після Escape — саме те, чого чекає користувач клавіатури.
+let restoreFocusKeyboard = false;
+function withKeyboardFocusReturn(fn){
+  restoreFocusKeyboard = true;
+  try{ return fn(); }finally{ restoreFocusKeyboard = false; }
+}
 function restoreFocus(){
   const el = lastFocusedBeforeDialog;
   lastFocusedBeforeDialog = null;
   // Rev 2.23.29 (6D.198) — повернення фокуса на кнопку-тригер теж давало кільце :focus-visible; кнопки не фокусуємо
-  // (поля вводу — як раніше).
-  if(el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
+  // (поля вводу — як раніше). Rev 2.32.556: крім закриття клавішею Escape.
+  if(el && (el.tagName === 'BUTTON' || el.tagName === 'A') && !restoreFocusKeyboard) return;
   if(el && typeof el.focus === 'function' && document.contains(el)){
+    // Rev 2.32.556: функції закриття викликають restoreFocus() до unlockBackgroundScroll(), тож тригер у #main-col ще під inert і focus() не спрацьовує.
+    // Лише для Escape: повторюємо в мікрозадачі, коли закриття вже зняло inert (і лише якщо фокус нікуди не пішов). Шлях дотику не змінено.
+    if(restoreFocusKeyboard && el.closest && el.closest('[inert]')){
+      Promise.resolve().then(function(){
+        const a = document.activeElement;
+        if(document.contains(el) && !el.closest('[inert]') && (!a || !a.closest || !a.closest('.drawer.open, .app-modal.open'))){ try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); } }
+      });
+      return;
+    }
     try{ el.focus({preventScroll:true}); }catch(e){ el.focus(); }
   }
 }
