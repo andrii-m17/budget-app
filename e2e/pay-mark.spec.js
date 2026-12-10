@@ -34,3 +34,24 @@ test('PAY-MARK-ID: картку перейменовано й додано но�
   expect(await done(page)).toEqual(['Тест Картка Інша:400:true', 'Тест Картка:777:false']);
 });
 
+test('PAY-MARK-SAVE: офлайн + сховище відмовляє — без «Позначено сплаченим», шторка відкрита, позначки нема; повтор зберігає', async ({ page }) => {
+  test.setTimeout(90000);
+  await boot(page);
+  await page.evaluate(() => {
+    window.__quota = true; const d = saveDebts;
+    saveDebts = function(){ return window.__quota ? Promise.resolve({ success: false, error: 'QuotaExceededError' }) : d(); };
+    const orig = window.MockCloud.fetch; window.__offline = true;
+    window.MockCloud.fetch = function(){ const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if(window.__offline && !/\/auth\/v1\//.test(url)) return Promise.reject(new TypeError('offline')); return orig.apply(window.MockCloud, a); };
+  });
+  await page.locator('#pay-action-primary').click();
+  // очікування хмари SAVE_KEEP_CLOUD_MS (15 с), далі тост відмови
+  await expect(page.getByText('Позначку не збережено')).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('Позначено сплаченим')).toHaveCount(0);
+  expect(await done(page)).toEqual(['Тест Картка:400:false']);
+  await expect(page.locator('#pay-action-drawer')).toHaveClass(/\bopen\b/);
+  await page.evaluate(() => { window.__quota = false; window.__offline = false; });
+  await page.locator('#pay-action-primary').click();
+  await page.waitForTimeout(800);
+  expect(await done(page)).toEqual(['Тест Картка:400:true']);
+  await expect(page.locator('#pay-action-drawer')).not.toHaveClass(/\bopen\b/);
+});

@@ -15703,3 +15703,9 @@ KB-5b (код не змінено). Поле назви/примітки у «В
 - Що: пункти карток у `upcomingPayments` несуть `accountId` (cloudId картки) і `recId` (id запису місяця); `payCardDebtIdx(list, cards, item)`: за `recId`, далі за `accountId` через `findAccountMonthDebt`; назва лише для пункту без жодного id. Запис чи картку з id не знайдено — «Запис місяця не знайдено», нічого не позначається.
 - Тести: `tests/payments-screen.test.js` +1 (сценарій власника й межі), оновлено очікування `undatedList`; `e2e/pay-mark.spec.js` (сценарій власника падав: рядок екрана `payRowModel` не передавав id у шторку — тепер передає).
 - Перевірити на iPhone: див. STATUS.
+
+## 32.638. Rev 2.32.568 — PAY-MARK-SAVE: «Позначити сплаченим» не показує успіх без запису (C)
+- Факти: ретест власника 2.32.564 (Chromium і WebKit) — офлайн + сховище відхилило запис → «Позначено сплаченим», мінімальний платіж зникав зі списку; після перечитування сховища знову «не внесено». Через «Облік» сценарій правильний (SAVE-KEEP/SAVE-TERMS).
+- Що: `markCardMinPaid` — знімок запису, `saveRecordSafely(saveDebts, pushDebtRecordPilot, rec, debts, snap)`; `'none'` → запис відкочено, `renderAll`, `saveKeepNotice('Позначку не збережено')`, шторка не закривається.
+- Тести: `tests/payments-screen.test.js` +1, `e2e/pay-mark.spec.js` +1 (офлайн + квота → без успіху, повтор зберігає).
+- Перевірити на iPhone: див. STATUS.

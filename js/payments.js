@@ -828,10 +828,16 @@ function payCardDebtIdx(list, cards, item){
 async function markCardMinPaid(item){
   const idx = payCardDebtIdx(debts, bankAccounts, item);
   if(idx < 0){ showTextToast('Запис місяця не знайдено', 'error'); return; }
-  debts[idx].minPaymentDone = true;
-  debts[idx].updatedAt = new Date().toISOString();
-  reportSaveResult(await saveDebts());
-  pushDebtRecordPilot(debts[idx]);
+  // Rev 2.32.568 (PAY-MARK-SAVE, клас C): той самий захищений запис, що «Облік» → «Картки» (saveRecordSafely, SAVE-KEEP): позначка не збережена ні на пристрої, ні в хмарі → запис повертається до попереднього стану, шторка лишається відкритою, тост із поясненням, «Позначити сплаченим» можна натиснути знову. Раніше saveDebts() з помилкою лише показував банер, а шторка закривалась із «Позначено сплаченим» і платіж зникав зі списку до перечитування сховища.
+  const rec = debts[idx];
+  const keepSnap = saveKeepSnapshot(rec);
+  rec.minPaymentDone = true;
+  rec.updatedAt = new Date().toISOString();
+  if(await saveRecordSafely(saveDebts, pushDebtRecordPilot, rec, debts, keepSnap) === 'none'){
+    renderAll();
+    saveKeepNotice('Позначку не збережено');
+    return;
+  }
   closePayAction();
   renderAll();
   showToast({ kind: 'success', title: 'Позначено сплаченим' }); // Rev 2.32.449 (TOAST-PAID): без назви (однорядковий тост)

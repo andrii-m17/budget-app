@@ -54,7 +54,7 @@ test('upcomingPayments: undatedList містить картки без дня з
 test('«Позначити сплаченим»: лише minPaymentDone + updatedAt, збереження й push; витрата не створюється', async function(){
   const calls = [];
   const debts = [{ kind: 'card', name: 'Приват Банк', month: '2026-10', minPayment: 100, minPaymentDone: false, updatedAt: 'old' }];
-  const ctx = buildSandbox({ debts: debts, monthKey2: function(m){ return m; }, saveDebts: async function(){ calls.push('save'); return {}; }, reportSaveResult: function(){}, pushDebtRecordPilot: function(r){ calls.push('push:' + r.name); }, closePayAction: function(){ calls.push('close'); }, renderAll: function(){ calls.push('render'); }, showToast: function(){ calls.push('toast'); }, showTextToast: function(){}, expenses: [], saveExpenses: async function(){ calls.push('SAVE-EXPENSES'); }, bankAccounts: [] }, ['markCardMinPaid', 'payCardDebtIdx']);
+  const ctx = buildSandbox({ debts: debts, monthKey2: function(m){ return m; }, saveDebts: async function(){ calls.push('save'); return {}; }, reportSaveResult: function(){}, pushDebtRecordPilot: function(r){ calls.push('push:' + r.name); }, closePayAction: function(){ calls.push('close'); }, renderAll: function(){ calls.push('render'); }, showToast: function(){ calls.push('toast'); }, showTextToast: function(){}, expenses: [], saveExpenses: async function(){ calls.push('SAVE-EXPENSES'); }, bankAccounts: [], idbWithTimeout: function(p){ return p; }, hideStorageErrorBanner: function(){}, recErr: function(){} }, ['markCardMinPaid', 'payCardDebtIdx', 'saveRecordSafely', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'recInCloud', 'SAVE_KEEP_CLOUD_MS']);
   await ctx.markCardMinPaid({ kind: 'card', name: 'Приват Банк', month: '2026-10' });
   assert.equal(debts[0].minPaymentDone, true); assert.notEqual(debts[0].updatedAt, 'old');
   assert.deepEqual(calls, ['save', 'push:Приват Банк', 'close', 'render', 'toast']);
@@ -102,4 +102,15 @@ test('«Позначити сплаченим» за id: перейменова�
   assert.equal(ctx.payCardDebtIdx([debts[0]], cards, item), -1, 'запис з id зник — не за назвою');
   assert.equal(ctx.payCardDebtIdx(debts, cards, { kind: 'card', name: 'Тест Картка', month: '2026-10' }), 0, 'старий пункт без id — як раніше, за назвою');
   assert.equal(ctx.payCardDebtIdx(debts, cards, Object.assign({}, item, { month: '2026-11' })), -1, 'інший місяць');
+});
+
+// Rev 2.32.568 (PAY-MARK-SAVE): сценарій власника — офлайн і сховище відхилило запис
+test('«Позначити сплаченим»: не збережено ніде — позначку відкочено, шторка відкрита, без «Позначено сплаченим»', async function(){
+  const calls = [];
+  const debts = [{ id: 'd-1', kind: 'card', name: 'Тест Картка', month: '2026-10', minPayment: 100, minPaymentDone: false, updatedAt: 'old' }];
+  const ctx = buildSandbox({ debts: debts, monthKey2: function(m){ return m; }, saveDebts: async function(){ calls.push('save'); return { success: false, error: 'QuotaExceededError' }; }, reportSaveResult: function(){}, pushDebtRecordPilot: function(){ calls.push('push'); return Promise.resolve({ success: false }); }, closePayAction: function(){ calls.push('close'); }, renderAll: function(){ calls.push('render'); }, showToast: function(t){ calls.push('toast:' + t.title); }, showTextToast: function(){}, bankAccounts: [], idbWithTimeout: function(p){ return p; }, hideStorageErrorBanner: function(){}, recErr: function(){} }, ['markCardMinPaid', 'payCardDebtIdx', 'saveRecordSafely', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'recInCloud', 'SAVE_KEEP_CLOUD_MS']);
+  await ctx.markCardMinPaid({ kind: 'card', name: 'Тест Картка', month: '2026-10', recId: 'd-1' });
+  assert.equal(debts[0].minPaymentDone, false, 'позначку відкочено'); assert.equal(debts[0].updatedAt, 'old');
+  assert.ok(!calls.includes('close'), 'шторка лишається відкритою');
+  assert.ok(calls.includes('toast:Позначку не збережено')); assert.ok(!calls.some(function(c){ return /Позначено сплаченим/.test(c); }));
 });
