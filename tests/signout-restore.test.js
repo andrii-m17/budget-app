@@ -167,7 +167,7 @@ test('SIGNOUT-2 / OFF-1: SDK Supabase — власна копія точної �
   assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', m[1].slice(2))), 'файл існує');
 });
 
-// Rev 2.32.568 (SIGNOUT-PENDING): перед виходом рахуються й досилаються картки/ОЧ/довідники (nameDomainsHaveDirty) і черга «Повторити»; текст називає, що загубиться.
+// Rev 2.32.569 (SIGNOUT-PENDING): перед виходом рахуються й досилаються картки/ОЧ/довідники (nameDomainsHaveDirty) і черга «Повторити»; текст називає, що загубиться.
 test('SIGNOUT-PENDING: невідправлені картки й черга «Повторити» дають попередження; спершу спроба дослати', async function(){
   const mk = function(o){
     const calls = [];
