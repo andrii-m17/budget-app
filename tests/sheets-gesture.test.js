@@ -39,7 +39,7 @@ test('CSS: .drawer.open береться зсув із --sheet-drag; прави�
   assert.ok(/\.drawer-head, \.sf-title\{ touch-action:none;/.test(CSS));
 });
 test('Esc закриває лише верхню шторку чи діалог (closeTopSheet), решта — як було; самописець sheet-swipe у білих списках', function(){
-  assert.ok(/if\(e\.key==='Escape'\)\{ if\(closeTopSheet\(\)\) return;/.test(SRC));
+  assert.ok(/if\(e\.key==='Escape'\)\{ withKeyboardFocusReturn\(function\(\)\{ if\(closeTopSheet\(\)\) return;/.test(SRC)); // Rev 2.32.556 (ESC-FOCUS): обгортка повертає фокус на кнопку-тригер
   assert.ok(/function closeTopSheet\(\)/.test(SRC) && /function openSheetsTopFirst\(\)/.test(SRC));
   const ti = SRC.indexOf('const REC_ALLOWED_TYPES = ['); assert.ok(SRC.slice(ti, SRC.indexOf('];', ti)).indexOf("'sheet-swipe'") !== -1);
   const ki = SRC.indexOf('const REC_ALLOWED_KEYS = ['); const keys = SRC.slice(ki, SRC.indexOf('];', ki)); ['drawerId', 'delta', 'vel', 'closed', 'why'].forEach(k => assert.ok(keys.indexOf("'" + k + "'") !== -1, k));
