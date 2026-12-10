@@ -7,7 +7,7 @@ const c = buildSandbox({ document: DOC }, ['monthPickerList', 'monthStepTarget',
 test('перелік: без даних — поточний і наступний; майбутні дані (далі за наступний) ігноруються; невалідні ключі відкидаються', function(){
   assert.deepEqual(Array.from(c.monthPickerList([], '2026-11')), ['2026-11', '2026-12']);
   assert.deepEqual(Array.from(c.monthPickerList(undefined, '2026-11')), ['2026-11', '2026-12']);
-  assert.deepEqual(Array.from(c.monthPickerList(['2026-12', '2027-03'], '2026-11')), ['2026-11', '2026-12'], 'дані лише в майбутньому: початок — поточний, кінець — наступний');
+  assert.deepEqual(Array.from(c.monthPickerList(['2026-12', '2027-03'], '2026-11')), ['2026-11', '2026-12', '2027-03'], 'Rev 2.32.569 (MONTHS-FUTURE): дані в майбутньому — початок поточний, далі наступний і далекий місяць із записом (без порожніх між ними)');
   assert.deepEqual(Array.from(c.monthPickerList(['2026-11', 'abc', null, '2026-13x'], '2026-11')), ['2026-11', '2026-12']);
 });
 test('перелік: один місяць; неперервний діапазон від першого з даними до наступного; порожніх місяців до першого немає', function(){
@@ -56,4 +56,15 @@ test('розмітка списку: від наступного вниз, за�
   const y = c.monthMenuHTML(['2026-11', '2026-12', '2027-01'], '2026-12', '2026-12');
   assert.ok(y.indexOf('>2027<') < y.indexOf('>2026<')); assert.ok(y.indexOf('Січень <small>наступний') !== -1 || y.indexOf('наступний') !== -1);
   const evil = c.monthMenuHTML(['2026-01"><script>'], 'x', '2026-02'); assert.ok(!/<script/.test(evil), 'ключ екранується');
+});
+
+// Rev 2.32.569 (MONTHS-FUTURE, рішення 10.12): далекий майбутній місяць із записом доступний у перемикачі; порожні далекі — ні.
+test('monthPickerList: майбутні місяці з даними після наступного', () => {
+  assert.deepEqual(Array.from(c.monthPickerList(['2026-10', '2027-03'], '2026-12')), ['2026-10', '2026-11', '2026-12', '2027-01', '2027-03'], 'березень із витратою є, лютий порожній — ні');
+  assert.deepEqual(Array.from(c.monthPickerList(['2026-12', '2027-05', '2027-03', '2027-03'], '2026-12')), ['2026-12', '2027-01', '2027-03', '2027-05'], 'кілька, без дублів, за порядком');
+  assert.deepEqual(Array.from(c.monthPickerList(['2027-01'], '2026-12')), ['2026-12', '2027-01'], 'наступний із даними не дублюється');
+  assert.equal(c.monthStepTarget(c.monthPickerList(['2027-03'], '2026-12'), '2027-01', 1), '2027-03', 'стрілка «вперед» перескакує порожні');
+  assert.equal(c.monthStepTarget(c.monthPickerList(['2027-03'], '2026-12'), '2027-03', 1), null);
+  const html = c.monthMenuHTML(c.monthPickerList(['2027-03'], '2026-12'), '2026-12', '2026-12');
+  assert.match(html, /data-m="2027-03"/); assert.doesNotMatch(html, /data-m="2027-02"/);
 });
