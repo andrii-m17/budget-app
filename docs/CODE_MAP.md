@@ -47,6 +47,7 @@
 - `PULL_DOMAINS` 9302 (FK-порядок), `pull*Core` (напр. `pullExpensesCore` 5685), `push*Pilot` / `push*RecordPilot` (8036, 8210, 8305, 4960…).
 - `mdMerge` 4366, `mdMergeServerRow` 4386, `mdPullDirty` 4480, `mdLostToServer` 4475, `mdPushCas` 4421: LWW за `updated_at`, лічильники правок, конфлікти.
 - `syncCheck` 9547 → `planSync` 9871 (через `sync_heads()`): лише змінені таблиці; повна звірка раз на 24 год або при зміні `purged_at` (`purgedAtChanged` 9842).
+- Поява мережі (Rev 2.32.562, ONLINE-FLUSH): `onOnlineSync` — `syncCheck('online', { force: nameDomainsHaveDirty() })` (невідправлені правки рахунків/довідників не чекають інтервалу 30 с), далі `autoSyncStale('online')`.
 - Одна дія з витратою = 1 запит (Rev 2.32.300, NET-1): `expApplyPushedRow`, `expRetFull`, гасіння луни `selfEchoBegin`/`selfEchoFinish`/`selfEchoCheck`/`utcMicros` (`SELF_ECHO`), події `echo-skip`/`pull-skip`; `retCols`/`applyPushRow` у `MERGE_DOMAINS.expenses`, `mdPushCas`. Rev 2.32.426 (NET-2ab): те саме для доходів і боргів (`rowRetFull`, `incApplyPushedRow`, `debApplyPushedRow`; `selfEchoFinish(id, at, table)`).
 - Realtime: `setupRealtimeSync` 9338, `teardownRealtimeSync` 9364, `scheduleRealtimeSyncCheck` 9563.
 - Середовища: `isWriteBlocked` 7998, `countingFetch` 8112, `NET_STATS` 8078; мок `dev/mock-cloud.js`.

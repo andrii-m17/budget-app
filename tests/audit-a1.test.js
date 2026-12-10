@@ -68,7 +68,9 @@ test('A1-5: у index.html немає Content-Security-Policy (XSS отримує
 
 // ---------- A1-6: офлайн -> онлайн ----------
 test('A1-6 (виправлено в 2.32.21): після повернення онлайн застосунок автоматично пушить витрати, створені офлайн', function(){
-  const m = SRC.match(/window\.addEventListener\('online', function\(\)\{ updateOnlineStatusUI\(\);([^\n]*)\}\);/);
+  // Rev 2.32.562 (ONLINE-FLUSH): тіло обробника винесено в onOnlineSync()
+  assert.match(SRC, /window\.addEventListener\('online', function\(\)\{ onOnlineSync\(\); \}\);/);
+  const m = SRC.match(/function onOnlineSync\(\)\{\n  updateOnlineStatusUI\(\);([\s\S]*?)\n\}/);
   assert.ok(m);
   assert.ok(/autoSyncStale/.test(m[1]), 'online-обробник лише тягне (pull), не пушить: ' + m[1]);
 });
