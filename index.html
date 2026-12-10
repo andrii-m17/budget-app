@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.566">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.566"><link rel="stylesheet" href="./css/app.css?v=2.32.566"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.567">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.567"><link rel="stylesheet" href="./css/app.css?v=2.32.567"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.566</div>
+  <div class="version-footer">Money Tree · Rev 2.32.567</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.566"></script>
-<script src="./js/util-date.js?v=2.32.566"></script>
-<script src="./js/util-safe.js?v=2.32.566"></script>
-<script src="./js/util-misc.js?v=2.32.566"></script>
-<script src="./js/diag.js?v=2.32.566"></script>
-<script src="./js/shell.js?v=2.32.566"></script>
-<script src="./js/structure.js?v=2.32.566"></script>
-<script src="./js/analytics.js?v=2.32.566"></script>
-<script src="./js/payments.js?v=2.32.566"></script>
-<script src="./js/income.js?v=2.32.566"></script>
-<script src="./js/sheets.js?v=2.32.566"></script>
+<script src="./js/util-format.js?v=2.32.567"></script>
+<script src="./js/util-date.js?v=2.32.567"></script>
+<script src="./js/util-safe.js?v=2.32.567"></script>
+<script src="./js/util-misc.js?v=2.32.567"></script>
+<script src="./js/diag.js?v=2.32.567"></script>
+<script src="./js/shell.js?v=2.32.567"></script>
+<script src="./js/structure.js?v=2.32.567"></script>
+<script src="./js/analytics.js?v=2.32.567"></script>
+<script src="./js/payments.js?v=2.32.567"></script>
+<script src="./js/income.js?v=2.32.567"></script>
+<script src="./js/sheets.js?v=2.32.567"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5928,7 +5928,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.566';
+const APP_VERSION = '2.32.567';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -18492,10 +18492,16 @@ async function restoreTrashRecord(kind, id){
   const rec = (kind === 'expense' ? expenses : incomes).find(function(r){ return r.id === id; });
   if(!rec || !rec.deletedAt) return { success: false, error: 'запис не знайдено серед видалених' };
   const nowISO = new Date().toISOString();
+  const snap = saveKeepSnapshot(rec); // Rev 2.32.567 (TRASH-SAVE)
   delete rec.deletedAt;
   rec.updatedAt = nowISO;
-  reportSaveResult(kind === 'expense' ? await saveExpenses() : await saveIncomes());
-  if(kind === 'expense') pushExpenseRecordPilot(rec); else pushIncomeRecordPilot(rec);
+  // Rev 2.32.567 (TRASH-SAVE, клас C): «Відновити» вдається лише тоді, коли запис збережено хоча б в одному місці — та сама модель, що SAVE-KEEP/SAVE-TERMS (2.32.553, 2.32.559–560). Раніше відмова сховища офлайн давала «Запис відновлено» й закривала шторку, а запис лишався видаленим і на пристрої, і в хмарі (повертався лише на екрані).
+  // Сховище записало — як раніше: push у фоні. Не записало — чекаємо push (до SAVE_KEEP_CLOUD_MS); дійшов — успіх; ні — saveRecordSafely відкочує запис до видаленого (пізня відповідь сервера повертає його, як у SAVE-KEEP), шторка лишається відкритою з тостом помилки, «Відновити» можна натиснути ще раз. Ризик: на шляху відмови кнопка чекає відповіді сервера (до 15 с).
+  const out = await saveRecordSafely(kind === 'expense' ? saveExpenses : saveIncomes, kind === 'expense' ? pushExpenseRecordPilot : pushIncomeRecordPilot, rec, kind === 'expense' ? expenses : incomes, snap); // відкіт до видаленого й пізню відповідь сервера робить сам помічник
+  if(out === 'none'){
+    populateMonths(); renderAll();
+    return { success: false, error: 'запис не збережено ні на пристрої, ні в хмарі. Спробуйте ще раз' };
+  }
   populateMonths(); renderAll();
   return { success: true };
 }
@@ -18534,7 +18540,13 @@ async function restoreTrashWord(id){
 // (restoreCategory/restoreSubcategory/unhideEntity + зняття deletedAt) →
 // зелений тост "Запис відновлено · Назва · 74 ₴" (3 с) чи червоний "Не вдалося
 // відновити: ..." (4 с). Подія trash-restore — лише тип і ok (без назв і сум).
+// Rev 2.32.567 (TRASH-SAVE, рев'ю Р1): при відмові сховища «Відновити» чекає хмару до 15 с; другий натиск у цей час бачив би запис уже не видаленим («запис не знайдено»). Повторні натиски під час дії ігноруються (той самий actionGate, що й форми).
 async function restoreTrashItem(key){
+  if(!actionGateEnter('trashRestore')) return false;
+  try{ return await restoreTrashItemCore(key); }
+  finally{ actionGateLeave('trashRestore'); }
+}
+async function restoreTrashItemCore(key){
   const state = trashStateNow();
   const item = buildTrashItems(state).find(function(i){ return i.key === key; });
   if(!item){

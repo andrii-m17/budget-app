@@ -45,3 +45,53 @@ test('копія з витратою, доходом і боргом: схови
   expect(await storedExp(page, ids.e)).toEqual({ deleted: false });
   expect(await page.evaluate(() => document.getElementById('backup-status').textContent)).not.toMatch(/Не збережено/);
 });
+
+test('Кошик: «Відновити» витрату, коли сховище відмовляє офлайн — шторка відкрита, без «Запис відновлено», запис лишається видаленим; повтор відновлює', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const id = await page.evaluate(async () => {
+    const e = expenses.find(x => !x.deletedAt && x.serverBase && x.serverUpdatedAt);
+    const n = new Date().toISOString(); e.deletedAt = n; e.updatedAt = n; await saveExpenses(); await pushExpenseRecordPilot(e, { suppressPull: true });
+    return e.id;
+  });
+  await page.evaluate(() => openTrashScreen()); await page.waitForTimeout(600);
+  const key = await page.evaluate((i) => buildTrashItems(trashStateNow()).find(x => x.id === i).key, id);
+  await page.evaluate((k) => openTrashDetail(k), key); await page.waitForTimeout(600);
+  await page.evaluate(() => { window.__quota = true; window.__offline = true; });
+  await page.evaluate(() => Promise.all([restoreTrashFromDetail(), restoreTrashFromDetail()])); // подвійний натиск під час очікування хмари
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => document.getElementById('trash-detail-drawer').classList.contains('open')), 'шторка лишається відкритою').toBe(true);
+  const t = await toasts(page);
+  expect(t).not.toContain('Запис відновлено');
+  expect(t).toContain('Не вдалося відновити');
+  expect(t, 'другий натиск не дає хибного «не знайдено»').not.toContain('не знайдено');
+  expect(await page.evaluate((i) => !!expenses.find(x => x.id === i).deletedAt, id), 'у пам\'яті запис лишився видаленим').toBe(true);
+  expect(await storedExp(page, id)).toEqual({ deleted: true });
+  expect(await page.evaluate((i) => !!window.MockCloud.state.tables.expenses.find(x => x.id === i).deleted_at, id)).toBe(true);
+  // Повтор, коли сховище запрацювало
+  await page.evaluate(() => { window.__quota = false; window.__offline = false; });
+  await page.evaluate(() => restoreTrashFromDetail());
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => document.getElementById('trash-detail-drawer').classList.contains('open'))).toBe(false);
+  expect(await toasts(page)).toContain('Запис відновлено');
+  expect(await storedExp(page, id)).toEqual({ deleted: false });
+});
+
+test('Кошик: сховище відмовляє, але мережа є — запис дійшов у хмару, тож відновлення вдале', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const id = await page.evaluate(async () => {
+    const e = expenses.find(x => !x.deletedAt && x.serverBase && x.serverUpdatedAt);
+    const n = new Date().toISOString(); e.deletedAt = n; e.updatedAt = n; await saveExpenses(); await pushExpenseRecordPilot(e, { suppressPull: true });
+    return e.id;
+  });
+  await page.evaluate(() => openTrashScreen()); await page.waitForTimeout(600);
+  const key = await page.evaluate((i) => buildTrashItems(trashStateNow()).find(x => x.id === i).key, id);
+  await page.evaluate((k) => openTrashDetail(k), key); await page.waitForTimeout(600);
+  await page.evaluate(() => { window.__quota = true; });
+  await page.evaluate(() => restoreTrashFromDetail());
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => document.getElementById('trash-detail-drawer').classList.contains('open'))).toBe(false);
+  expect(await toasts(page)).toContain('Запис відновлено');
+  expect(await page.evaluate((i) => window.MockCloud.state.tables.expenses.find(x => x.id === i).deleted_at, id)).toBeNull();
+});
