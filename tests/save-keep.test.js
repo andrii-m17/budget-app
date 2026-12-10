@@ -109,7 +109,7 @@ test('редагування витрати: не збережено ніде �
   const c = helpersCtx({ expenses: [{ id: 'e1', name: 'Кава', amount: 100, date: '2026-10-10', category: 'К', subcategory: '', updatedAt: '2026-10-10T00:00:00.000Z' }],
     document: { getElementById: function(id){ return els[id] || null; } }, flashField: function(){}, readPositiveAmount: function(el){ return Number(el.value); },
     saveExpenses: function(){ return Promise.resolve(quotaFail()); }, pushExpenseRecordPilot: offline, editingRecordKey: 'x', populateMonths: function(){}, renderAll: function(){} },
-    ['expenseEditChanged', 'saveRecordEditCore']);
+    ['expenseEditChanged', 'saveRecordEditCore', 'readEditFields', 'editFieldsChanged', 'saveKeepNewerNotice']);
   assert.equal(await c.saveRecordEditCore('e1'), false);
   assert.equal(c.expenses[0].amount, 100);
   assert.equal(c.expenses[0].editedAt, undefined);

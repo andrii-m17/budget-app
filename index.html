@@ -10777,6 +10777,7 @@ async function saveIncomeDrawerCore(){
     if(!chk.ok){ showTextToast(chk.error, 'error'); flashField(incSheet.mode === 'add' ? 'fldinc2' : 'ind-amount'); return; }
   }
   const amount = parseAmount(raw);
+  const sentRaw = raw.replace(/\s/g, ''); // Rev 2.32.565 (SAVE-NEWER): сума в момент «Зберегти»
   // Природний ключ запису — джерело+місяць (як в Excel: одна колонка = одне
   // число на місяць), тому це UPSERT, а не додавання нового запису щоразу.
   // existingIdx — по сирому масиву, не activeIncomes() (6D.43): надгробок для того самого джерела й місяця знаходиться, тож повторне видалення не дублює, а нова сума «воскрешає» той самий id.
@@ -10823,6 +10824,7 @@ async function saveIncomeDrawerCore(){
     saveKeepNotice('Дохід не збережено');
     return;
   }
+  if(document.getElementById('ind-amount').value.trim().replace(/\s/g, '') !== sentRaw){ renderAll(); saveKeepNewerNotice(); return; } // Rev 2.32.565 (SAVE-NEWER): суму змінили під час запису — шторка лишається з новою сумою
   closeIncomeEditor();
   renderAll();
   showToast({ kind: 'success', title: 'Збережено' }); // Rev 2.32.413 (FIX-1119 п.8): стандартний тост TOAST-1 (зверху, з анімацією) замість дрібного «Збережено» �
@@ -11112,26 +11114,27 @@ function activeIncomes(){
 function activeDebts(){
   return debts.filter(function(d){ return !d.deletedAt; });
 }
+// Rev 2.32.565 (SAVE-DEL, клас C; ретест 2.32.563): видалення — та сама модель, що збереження (saveRecordSafely). Раніше позначка видалення лишалась у пам'яті й після помилки запису: запис зникав зі списку, ішов у «Кошик», а наступне вдале збереження (будь-яке) тихо дописувало це видалення на пристрій і в хмару. Тепер: не записано ні на пристрої, ні в хмарі — позначку відкочено одразу (знімок до видалення), запис лишається в списку, тост «… не видалено». Повертає false, якщо видалення не відбулось.
+const DELETE_IN_FLIGHT = new Set(); // Rev 2.32.565 (рев'ю Р1): видалення, що ще чекає запису (kind:id)
 async function deleteRecord(kind, id){
-  if(kind==='expense'){
-    const rec = expenses.find(function(e){ return e.id===id; });
-    if(!rec) return;
-    const nowISO = new Date().toISOString();
-    rec.deletedAt = nowISO;
-    rec.updatedAt = nowISO;
-    reportSaveResult(await saveExpenses());
-    pushExpenseRecordPilot(rec);
-  }
-  else{
-    const rec = incomes.find(function(e){ return e.id===id; });
-    if(!rec) return;
-    const nowISO = new Date().toISOString();
-    rec.deletedAt = nowISO;
-    rec.updatedAt = nowISO;
-    reportSaveResult(await saveIncomes());
-    pushIncomeRecordPilot(rec);
-  }
+  const isExp = kind === 'expense';
+  const list = isExp ? expenses : incomes;
+  const rec = list.find(function(e){ return e.id===id; });
+  if(!rec || rec.deletedAt || DELETE_IN_FLIGHT.has(kind + ':' + id)) return false; // Rev 2.32.565 (рев'ю Р1): друге «Видалити», поки перше чекає хмару (рядок ще на екрані), інакше зняло б знімок з позначкою видалення, і відкіт повернув би її без запису
+  DELETE_IN_FLIGHT.add(kind + ':' + id);
+  const snap = saveKeepSnapshot(rec);
+  const nowISO = new Date().toISOString();
+  rec.deletedAt = nowISO;
+  rec.updatedAt = nowISO;
+  let r;
+  try{ r = await saveRecordSafely(isExp ? saveExpenses : saveIncomes, isExp ? pushExpenseRecordPilot : pushIncomeRecordPilot, rec, list, snap); }
+  finally{ DELETE_IN_FLIGHT.delete(kind + ':' + id); }
   populateMonths(); renderAll();
+  if(r === 'none'){
+    showToast({ kind: 'error', title: isExp ? 'Витрату не видалено' : 'Дохід не видалено', subtitle: 'Не вдалося записати ні на цьому пристрої, ні в хмарі. Запис лишився в списку: спробуйте ще раз.' });
+    return false;
+  }
+  return true;
 }
 // Rev 2.1.15 — раніше клік на "×" видаляв запис миттєво, без підтвердження —
 // випадковий тап (особливо на мобільному) назавжди губив запис. Тепер спершу
@@ -12923,7 +12926,8 @@ function saveKeepLate(list, rec, sent, rolled, save){
   if(list.indexOf(rec) === -1 && !list.some(function(x){ return x && ((rec.id && x.id === rec.id) || (rec.clientId && x.clientId === rec.clientId)); })) list.unshift(rec); // Rev 2.32.560 (рев'ю Р3): у рахунків немає id — за clientId (раніше undefined === undefined блокувало повернення нової картки/ОЧ)
   Promise.resolve().then(save).catch(function(){});
   try{ populateMonths(); renderAll(); }catch(e){}
-  try{ showToast({ kind: 'success', title: 'Запис дійшов у хмару', subtitle: 'Попередня спроба збереглась із запізненням.' }); }catch(e){}
+  const lateDelete = !!(out.deletedAt && !rolled.deletedAt); // Rev 2.32.565 (рев'ю Р2): пізній успіх видалення — запис зникає зі списку, тост має сказати про видалення, а не загальне «збереглась»
+  try{ showToast(lateDelete ? { kind: 'success', title: 'Запис видалено', subtitle: 'Видалення дійшло в хмару із запізненням. Запис у «Кошику».' } : { kind: 'success', title: 'Запис дійшов у хмару', subtitle: 'Попередня спроба збереглась із запізненням.' }); }catch(e){}
 }
 // Знімок запису до зміни (дані записів — JSON, тож копія через JSON точна); null = запис новий.
 function saveKeepSnapshot(rec){ return rec ? JSON.parse(JSON.stringify(rec)) : null; }
@@ -12932,6 +12936,10 @@ function saveKeepRollback(list, rec, snap){
   if(!snap){ const i = list.indexOf(rec); if(i !== -1) list.splice(i, 1); return; }
   Object.keys(rec).forEach(function(k){ delete rec[k]; });
   Object.assign(rec, snap);
+}
+// Rev 2.32.565 (SAVE-NEWER, клас C; ретест 2.32.563): поле змінили, поки йшов запис попереднього значення — форма лишається відкритою з новим значенням, попереднє збережено. Раніше форма закривалась, і нове значення зникало без попередження.
+function saveKeepNewerNotice(){
+  showToast({ kind: 'info', title: 'Збережено попереднє значення', subtitle: 'Нові зміни ще не збережено: натисніть «Зберегти» ще раз.' });
 }
 function saveKeepNotice(title){
   showToast({ kind: 'error', title: title, subtitle: 'Не вдалося зберегти ні на цьому пристрої, ні в хмарі. Дані лишились у формі: спробуйте ще раз.' });
@@ -14417,6 +14425,7 @@ async function saveRecordEditCore(id){
   if(!name){ flashField('edtfielda1-'+id); return false; }
   if(!amount || amount<=0){ flashField('edit-amount-'+id); return false; }
   if(!date){ flashField('edit-date-'+id); return false; }
+  const sentFields = readEditFields(id); // Rev 2.32.565 (SAVE-NEWER): поля в момент «Зберегти»
   const editBefore = { name: rec.name, amount: rec.amount, date: rec.date, category: rec.category, subcategory: rec.subcategory, linkedInstallment: rec.linkedInstallment }; // Rev 2.32.90 (EDITED-1)
   // Rev 2.32.220 (NO-OP-SAVE): збереження без змін (кнопка неактивна, але виклик можливий програмно/з клавіатури) нічого не пише: ні updatedAt/localRev, ні запиту до сервера; редагування просто закривається.
   if(!expenseEditChanged(editBefore, { name: name, amount: amount, date: date, category: catSel.value, subcategory: subSel.value, linkedInstallment: instSel ? (instSel.value || undefined) : rec.linkedInstallment })){
@@ -14460,9 +14469,16 @@ async function saveRecordEditCore(id){
   // додали. Знайдено через незалежну перевірку реального стану Cloud
   // (updated_at===created_at після локального редагування), не гіпотезу.
   // Rev 2.32.553: push тепер усередині saveRecordSafely вище.
-  editingRecordKey = null;
-  populateMonths(); renderAll();
-  if(paidLink) offerPaidOffOnTransition(paidLink, paidBefore); // Rev 2.32.441 (OCH-CLOSE): лише при переході «не погашено» -> «погашено»
+  const nowFields = readEditFields(id);
+  if(nowFields && editFieldsChanged(sentFields, nowFields)){ // Rev 2.32.565 (SAVE-NEWER): під час запису поля змінили — рядок лишається в редагуванні з новими значеннями (без перемальовування списку, щоб не стерти поля; підсумки оновляться після закриття), «є незбережені зміни» рахуються від збереженого
+    editSnapshot = { key: editingRecordKey, fields: sentFields };
+    populateMonths();
+    saveKeepNewerNotice();
+  } else {
+    editingRecordKey = null;
+    populateMonths(); renderAll();
+  }
+  if(paidLink) offerPaidOffOnTransition(paidLink, paidBefore); // Rev 2.32.441 (OCH-CLOSE): лише при переході «не погашено» -> «погашено»; Rev 2.32.565 (рев'ю Р3): і в гілці нової суми — збережене значення могло закрити ОЧ
   return true;
 }
 // Списки категорій/підкатегорій для редагування запису (динамічні id). Видалена категорія не пропонується, але якщо вона вже стоїть у записі — лишається з позначкою «(видалено)», щоб редагування не обнулило категорію (Rev 2.1.26).
