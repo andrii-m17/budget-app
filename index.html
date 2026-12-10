@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.559">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.559"><link rel="stylesheet" href="./css/app.css?v=2.32.559"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.560">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.560"><link rel="stylesheet" href="./css/app.css?v=2.32.560"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.559</div>
+  <div class="version-footer">Money Tree · Rev 2.32.560</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.559"></script>
-<script src="./js/util-date.js?v=2.32.559"></script>
-<script src="./js/util-safe.js?v=2.32.559"></script>
-<script src="./js/util-misc.js?v=2.32.559"></script>
-<script src="./js/diag.js?v=2.32.559"></script>
-<script src="./js/shell.js?v=2.32.559"></script>
-<script src="./js/structure.js?v=2.32.559"></script>
-<script src="./js/analytics.js?v=2.32.559"></script>
-<script src="./js/payments.js?v=2.32.559"></script>
-<script src="./js/income.js?v=2.32.559"></script>
-<script src="./js/sheets.js?v=2.32.559"></script>
+<script src="./js/util-format.js?v=2.32.560"></script>
+<script src="./js/util-date.js?v=2.32.560"></script>
+<script src="./js/util-safe.js?v=2.32.560"></script>
+<script src="./js/util-misc.js?v=2.32.560"></script>
+<script src="./js/diag.js?v=2.32.560"></script>
+<script src="./js/shell.js?v=2.32.560"></script>
+<script src="./js/structure.js?v=2.32.560"></script>
+<script src="./js/analytics.js?v=2.32.560"></script>
+<script src="./js/payments.js?v=2.32.560"></script>
+<script src="./js/income.js?v=2.32.560"></script>
+<script src="./js/sheets.js?v=2.32.560"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5921,7 +5921,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.559';
+const APP_VERSION = '2.32.560';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11500,8 +11500,13 @@ async function iddCreate(){
   const nowISO = new Date().toISOString();
   // firstMonth: вибраний місяць, а якщо дата оформлення раніша — її місяць (частина платежів уже мала бути: ланцюжок і овали рахуються від дати оформлення)
   const startM = rawStart ? rawStart.slice(0, 7) : null;
-  installmentAccounts.push({ name: name, initialAmount: total, firstMonth: startM && startM < selectedMonth ? startM : selectedMonth, termMonths: term, startDate: rawStart || null, payment: ochPayManual && payVal > 0 ? payVal : null, firstPayment: iddEl('idd-first').getAttribute('data-value'), payMode: iddEl('idd-mode').getAttribute('data-value'), dueDay: ochDueDayFor(rawStart, null), createdAt: nowISO, updatedAt: nowISO, clientId: generateUUID() });
-  reportSaveResult(await saveInstallmentAccounts());
+  const newAcc = { name: name, initialAmount: total, firstMonth: startM && startM < selectedMonth ? startM : selectedMonth, termMonths: term, startDate: rawStart || null, payment: ochPayManual && payVal > 0 ? payVal : null, firstPayment: iddEl('idd-first').getAttribute('data-value'), payMode: iddEl('idd-mode').getAttribute('data-value'), dueDay: ochDueDayFor(rawStart, null), createdAt: nowISO, updatedAt: nowISO, clientId: generateUUID() };
+  installmentAccounts.push(newAcc);
+  // Rev 2.32.560 (SAVE-TERMS): нова ОЧ не збережена ніде — прибирається з пам'яті, шторка лишається з введеним, без «Збережено»
+  if(await saveRecordSafely(saveInstallmentAccountsLocal, function(){ return pushInstallmentAccountsPilot(); }, newAcc, installmentAccounts, null, accInCloud) === 'none'){
+    saveKeepNotice('Розстрочку не збережено');
+    return;
+  }
   closeInstallmentEditor();
   populateInstallmentTable();
   renderAll();
@@ -11728,6 +11733,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const instBefore = instSig();
   if(newName !== oldName) acc.nameDirty = true; // Rev 2.32.242: назва шлеться в update без серверного зліпка лише після справжнього перейменування
   acc.name = newName;
+  const accSnap = saveKeepSnapshot(acc); // Rev 2.32.560 (SAVE-TERMS): знімок умов до правки (назва вже нова: каскад перейменування в пам'яті вже відбувся, тож назву не відкочуємо)
   acc.initialAmount = newInitial;
   // Rev 2.32.171 (OCH-MODEL): модель ОЧ. «Місяців» — необов'язкове ціле 1–360; «Дата створення» — YYYY-MM-DD (день платежу = її число; без дати створення dueDay лишається як був); «Платіж/міс» пишеться в payment лише якщо користувач сам його змінив (інакше null: стандартний платіж = сума ÷ місяці); сегменти пишуться явно. Для старих ОЧ нові поля null до першого «Зберегти».
   const rawTerm = document.getElementById('idd-term').value.trim();
@@ -11748,9 +11754,15 @@ async function saveInstallmentDrawerCore(confirmedDup){
   // дата платежу разом, той самий принцип, що saveCardDebtDrawer()) —
   // Крок 0 явно перевіряв, що due_day теж мусить тригерити цей штамп, а не
   // лише name/initialAmount.
-  if(instSig() !== instBefore){
+  if(instSig() !== instBefore || SAVE_KEEP_ACC_PENDING.has(acc)){ // Rev 2.32.560: + відкочена правка чекає повтору
     acc.updatedAt = new Date().toISOString();
-    reportSaveResult(await saveInstallmentAccounts());
+    SAVE_KEEP_ACC_PENDING.delete(acc);
+    // Rev 2.32.560 (SAVE-TERMS, ретест 2.32.558): умови ОЧ (термін, сума, платіж…) через ту саму модель, що залишок місяця: не збережено ніде — умови в пам'яті повертаються, шторка лишається відкритою з введеними значеннями, «Збережено» не показується. Раніше reportSaveResult лише показував банер, а шторка закривалась із тостом «Збережено».
+    if(await saveRecordSafely(saveInstallmentAccountsLocal, function(){ return pushInstallmentAccountsPilot(); }, acc, null, null, accInCloud) === 'none'){
+      saveKeepRollback(installmentAccounts, acc, accSnap); SAVE_KEEP_ACC_PENDING.add(acc);
+      saveKeepNotice('Зміни розстрочки не збережено');
+      return;
+    }
   }
 
   const rawBal = document.getElementById('idd-balance').value.trim();
@@ -12351,16 +12363,23 @@ async function saveCardDebtDrawerCore(confirmedDup){
     if(cardRename.ignored) await saveIgnoredDivergences();
   }
   // Rev 2.32.220 (NO-OP-SAVE): картка пишеться лише за справжньої зміни полів (інакше updatedAt/localRev не рухаються й запиту нема)
-  const accChanged = acc.name !== newName || (acc.creditLimit || null) !== (newLimit || null) || (acc.paymentDay || null) !== (paydayFromInput || null);
+  const accChanged = SAVE_KEEP_ACC_PENDING.has(acc) || acc.name !== newName || (acc.creditLimit || null) !== (newLimit || null) || (acc.paymentDay || null) !== (paydayFromInput || null); // Rev 2.32.560: + відкочена правка чекає повтору
   if(acc.name !== newName) acc.nameDirty = true; // Rev 2.32.244 (ID-ALL): назва шлеться в update без серверного зліпка лише після справжнього перейменування
   acc.name = newName;
+  const accSnap = saveKeepSnapshot(acc); // Rev 2.32.560 (SAVE-TERMS): знімок умов до правки (назву після каскаду перейменування не відкочуємо)
   acc.creditLimit = newLimit || null;
   acc.paymentDay = paydayFromInput; // Rev 2.32.63 (P1): порожнє = null
   // Rev #30 (6D, bank_accounts Варіант А) — updatedAt оновлюється й при
   // редагуванні (назва/ліміт), createdAt лишається як був.
   if(accChanged){
     acc.updatedAt = new Date().toISOString();
-    reportSaveResult(await saveBankAccounts());
+    // Rev 2.32.560 (SAVE-TERMS, ретест 2.32.558): ліміт і день платежу — та сама модель, що борг місяця: не збережено ніде — значення в пам'яті повертаються, шторка відкрита з введеним, без «Збережено».
+    SAVE_KEEP_ACC_PENDING.delete(acc);
+    if(await saveRecordSafely(saveBankAccountsLocal, function(){ return pushBankAccountsPilot(); }, acc, null, null, accInCloud) === 'none'){
+      saveKeepRollback(bankAccounts, acc, accSnap); SAVE_KEEP_ACC_PENDING.add(acc);
+      saveKeepNotice('Зміни картки не збережено');
+      return;
+    }
   }
 
   const balRaw = document.getElementById('cdd-balance').value.trim();
@@ -12435,8 +12454,14 @@ async function addBankAccount(name, creditLimit, paymentDay){
   const rec = { name, creditLimit: creditLimit || null, createdAt: newCardCreatedAt(selectedMonth, nowISO), updatedAt: nowISO, clientId: generateUUID() }; // Rev 2.32.244 (ID-ALL)
   if(paymentDay) rec.paymentDay = paymentDay; // Rev 2.32.458 (FORM-1): день платежу з шторки створення
   bankAccounts.push(rec);
-  reportSaveResult(await saveBankAccounts());
+  // Rev 2.32.560 (SAVE-TERMS): нова картка не збережена ніде — прибирається з пам'яті, викликач лишає шторку відкритою (false)
+  if(await saveRecordSafely(saveBankAccountsLocal, function(){ return pushBankAccountsPilot(); }, rec, bankAccounts, null, accInCloud) === 'none'){
+    saveKeepNotice('Картку не збережено');
+    populateBankDebtTable();
+    return false;
+  }
   populateBankDebtTable();
+  return true;
 }
 // Rev 2.32.138 (CARD-START, рішення чату): картка, додана під час перегляду місяця РАНІШЕ за поточний календарний, дістає createdAt = початок вибраного місяця (інакше введений за цей місяць борг «зникав» би, бо картки до createdAt немає в списку); для поточного й майбутнього місяців — момент створення. Поточний місяць — за локальною датою пристрою. updatedAt лишається «зараз».
 function newCardCreatedAt(viewMonth, nowISO){
@@ -12456,7 +12481,7 @@ async function cddCreate(){
   if(dayRaw && day === null){ cddFlash('cdd-payday'); return; }
   const chk = entityNameCheck('card', name);
   if(!chk.ok){ nameCheckWarn(chk, 'cddfielda1'); return; } // Rev 2.32.450 (DUP-GUARD)
-  await addBankAccount(name, limit, day);
+  if(await addBankAccount(name, limit, day) === false) return; // Rev 2.32.560 (SAVE-TERMS): не збережено ніде — шторка лишається з введеним
   closeCardDebtEditor();
   renderAll();
   showToast({ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji(name) });
@@ -12793,9 +12818,13 @@ function reportSaveResult(result){
 // Тепер: локальний запис вдався — як раніше ('local', push не чекаємо). Не вдався — чекаємо push цього запису (не довше SAVE_KEEP_CLOUD_MS): запис у хмарі ('cloud', визначаємо за syncedUpdatedAt === updatedAt, бо push без сесії чи з незсинхронізованою ОЧ відповідає success без запиту) — форма закривається як раніше; ніде ('none') — викликач повертає пам'ять до збереженого стану, лишає форму заповненою й показує помилку.
 // Ризики: на шляху невдалого локального запису кнопка чекає відповіді сервера (до 15 с; actionGate не дає подвійного натиску). Якщо push відповів пізніше за межу й таки дійшов, повтор тієї самої витрати йде з тим самим id (ADD_EXPENSE_RETRY), тож дубля немає. Альтернатива «тримати запис лише в пам'яті й допушити» відкинута: перезапуск PWA (iOS вивантажує її часто) губить його мовчки.
 const SAVE_KEEP_CLOUD_MS = 15000;
+const SAVE_KEEP_ACC_PENDING = new WeakSet(); // Rev 2.32.560 (SAVE-TERMS, рев'ю Р1): рахунки, чию правку відкочено після збою — наступне «Зберегти» записує їх, навіть якщо поля вже збігаються (перейменування в пам'яті лишається після каскаду)
+function accInCloud(acc){ if(!acc) return false; shadowNormalize(acc); return typeof acc.localRev === 'number' && acc.localRev > 0 && acc.syncedRev === acc.localRev; } // Rev 2.32.560 (SAVE-TERMS): правка рахунку дійшла на сервер (shadowAfterPush)
 function recInCloud(rec){ return !!rec && !!rec.syncedUpdatedAt && rec.syncedUpdatedAt === rec.updatedAt; }
 // list/snap: куди відкотити при 'none' (snap null = запис новий, прибирається зі списку). Відкат робить сам помічник, щоб пізня відповідь сервера (push дійшов уже після межі часу) не лишила пам'ять зі старими значеннями й «чистими» серверними позначками (рев'ю SAVE-KEEP, Р2): тоді saveKeepLate повертає надіслані значення разом зі змінами, які вніс сам push.
-async function saveRecordSafely(save, push, rec, list, snap){
+// Rev 2.32.560 (SAVE-TERMS): inCloud (необов'язковий) — як перевірити, що запис дійшов у хмару; для рахунків (картки, ОЧ) — accInCloud за лічильниками SHADOW-REV, бо їхній push не ставить syncedUpdatedAt.
+async function saveRecordSafely(save, push, rec, list, snap, inCloud){
+  const cloudOk = typeof inCloud === 'function' ? inCloud : recInCloud;
   let local;
   try{ local = await save(); }catch(e){ local = { success: false, error: e && e.message ? e.message : String(e) }; } // localStorage-шлях кидає QuotaExceededError, а не повертає результат
   if(!local || local.success !== false){ reportSaveResult(local); push(rec); return 'local'; }
@@ -12804,7 +12833,7 @@ async function saveRecordSafely(save, push, rec, list, snap){
   const p = Promise.resolve().then(function(){ return push(rec); });
   p.then(function(){ settled = true; }, function(){ settled = true; });
   try{ await idbWithTimeout(p, SAVE_KEEP_CLOUD_MS, 'save-keep'); }catch(e){}
-  if(recInCloud(rec)){ hideStorageErrorBanner(); return 'cloud'; }
+  if(cloudOk(rec)){ hideStorageErrorBanner(); return 'cloud'; }
   reportSaveResult(local);
   try{ recErr('save-keep', new Error(local.error || 'not-saved')); }catch(e){}
   if(list) saveKeepRollback(list, rec, snap);
@@ -12818,7 +12847,7 @@ function saveKeepLate(list, rec, sent, rolled, save){
   Object.keys(post).forEach(function(k){ if(JSON.stringify(post[k]) !== JSON.stringify(rolled[k])) out[k] = post[k]; });
   if(typeof sent.localRev === 'number' && out.syncedRev !== out.localRev) out.syncedRev = sent.localRev;
   saveKeepRollback(list, rec, out);
-  if(list.indexOf(rec) === -1 && !list.some(function(x){ return x && x.id === rec.id; })) list.unshift(rec);
+  if(list.indexOf(rec) === -1 && !list.some(function(x){ return x && ((rec.id && x.id === rec.id) || (rec.clientId && x.clientId === rec.clientId)); })) list.unshift(rec); // Rev 2.32.560 (рев'ю Р3): у рахунків немає id — за clientId (раніше undefined === undefined блокувало повернення нової картки/ОЧ)
   Promise.resolve().then(save).catch(function(){});
   try{ populateMonths(); renderAll(); }catch(e){}
   try{ showToast({ kind: 'success', title: 'Запис дійшов у хмару', subtitle: 'Попередня спроба збереглась із запізненням.' }); }catch(e){}
