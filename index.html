@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.552">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.552"><link rel="stylesheet" href="./css/app.css?v=2.32.552"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.553">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.553"><link rel="stylesheet" href="./css/app.css?v=2.32.553"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.552</div>
+  <div class="version-footer">Money Tree · Rev 2.32.553</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.552"></script>
-<script src="./js/util-date.js?v=2.32.552"></script>
-<script src="./js/util-safe.js?v=2.32.552"></script>
-<script src="./js/util-misc.js?v=2.32.552"></script>
-<script src="./js/diag.js?v=2.32.552"></script>
-<script src="./js/shell.js?v=2.32.552"></script>
-<script src="./js/structure.js?v=2.32.552"></script>
-<script src="./js/analytics.js?v=2.32.552"></script>
-<script src="./js/payments.js?v=2.32.552"></script>
-<script src="./js/income.js?v=2.32.552"></script>
-<script src="./js/sheets.js?v=2.32.552"></script>
+<script src="./js/util-format.js?v=2.32.553"></script>
+<script src="./js/util-date.js?v=2.32.553"></script>
+<script src="./js/util-safe.js?v=2.32.553"></script>
+<script src="./js/util-misc.js?v=2.32.553"></script>
+<script src="./js/diag.js?v=2.32.553"></script>
+<script src="./js/shell.js?v=2.32.553"></script>
+<script src="./js/structure.js?v=2.32.553"></script>
+<script src="./js/analytics.js?v=2.32.553"></script>
+<script src="./js/payments.js?v=2.32.553"></script>
+<script src="./js/income.js?v=2.32.553"></script>
+<script src="./js/sheets.js?v=2.32.553"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6658,7 +6658,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.552';
+const APP_VERSION = '2.32.553';
 // Rev #27.1 — Stage 5, п.27 (інвентаризація localStorage): НЕ повний список
 // усіх ключів localStorage застосунку. Свідомо (продуктове рішення,
 // підтверджене користувачем) відсутні LS_KEY_DRAFT (чернетка форми "Нова
@@ -11230,6 +11230,7 @@ function actionGateEnter(key, now){
 function actionGateLeave(key, hold, now){
   actionGateState[key] = { running: false, doneAt: hold === false ? 0 : (now == null ? Date.now() : now) };
 }
+const ADD_EXPENSE_RETRY = { sig: '', id: '', at: 0 }; // Rev 2.32.553 (SAVE-KEEP); at — підпис повтору діє 10 хв (рев'ю Р4: пізніша однакова витрата — окремий запис)
 async function addExpense(){
   if(!actionGateEnter('addExpense')){ debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
   let ok = false;
@@ -11250,7 +11251,10 @@ async function addExpenseCore(){
   // createdAt/updatedAt одразу при створенні — фундамент для майбутнього
   // обміну витратами між пристроями (Family Bridge) та Cloud-синхронізації.
   const nowISO = new Date().toISOString();
-  const rec = { id: generateUUID(), date, name, amount, category, subcategory, manual:isManual, createdAt: nowISO, updatedAt: nowISO };
+  const retrySig = [date, name, amount, category, subcategory, confirmedInstallmentLinkIdx].join('|'); // Rev 2.32.553 (SAVE-KEEP): повтор тієї самої невдалої витрати — той самий id (дубля в хмарі не буде, навіть якщо попередня спроба таки дійшла)
+  const retryId = (ADD_EXPENSE_RETRY.sig === retrySig && Date.now() - ADD_EXPENSE_RETRY.at < 600000) ? ADD_EXPENSE_RETRY.id : '';
+  if(retryId){ const prevIdx = expenses.findIndex(function(e){ return e.id === retryId; }); if(prevIdx !== -1) expenses.splice(prevIdx, 1); }
+  const rec = { id: retryId || generateUUID(), date, name, amount, category, subcategory, manual:isManual, createdAt: nowISO, updatedAt: nowISO };
   const authorId = localAuthorId(); // Rev 2.32.186 (AUTHOR-FRAME): автор виставляється локально в момент створення, незалежно від мережі (сервер лишається джерелом істини: pull перезапише, якщо відрізняється)
   if(authorId) rec.createdBy = authorId;
   // Rev 2.2.2 — автозв'язок витрата↔ОЧ (метод C): лише якщо користувач явно
@@ -11262,8 +11266,14 @@ async function addExpenseCore(){
   }
   const paidBefore = rec.linkedInstallment ? installmentPaidOffNow(rec.linkedInstallment) : true; // Rev 2.32.441 (OCH-CLOSE)
   expenses.unshift(rec);
-  reportSaveResult(await saveExpenses());
-  pushExpenseRecordPilot(rec); // Rev #30 (6D.5) — не блокуючий, push ОДНОГО щойно доданого запису
+  // Rev 2.32.553 (SAVE-KEEP): локально збережено — push ОДНОГО запису не блокуючий (Rev #30, 6D.5); не збережено ніде — витрату прибрано з пам'яті, форма лишається, можна повторити
+  if(await saveRecordSafely(saveExpenses, pushExpenseRecordPilot, rec, expenses, null) === 'none'){
+    ADD_EXPENSE_RETRY.sig = retrySig; ADD_EXPENSE_RETRY.id = rec.id; ADD_EXPENSE_RETRY.at = Date.now();
+    saveKeepNotice('Витрату не збережено');
+    debugAddResult('rejected', 'not-saved');
+    return false;
+  }
+  ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = '';
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
   resetExpenseForm(); populateMonths(); renderAll();
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
@@ -11597,7 +11607,12 @@ function incSheetDataChanged(){
   incSheet.series = series;
   incSheetUi(); incSheetChartRender(false);
 }
+// Rev 2.32.553 (SAVE-KEEP, рев'ю Р1): невдалий локальний запис чекає хмару до 15 с — другий натиск «Зберегти» за цей час не виконується (інакше знімок відкоту брав би незбережений стан).
 async function saveIncomeDrawer(){
+  if(!actionGateEnter('saveIncomeDrawer')) return;
+  try{ await saveIncomeDrawerCore(); }finally{ actionGateLeave('saveIncomeDrawer', false); }
+}
+async function saveIncomeDrawerCore(){
   const s = INCOME_SOURCES[editingIncomeIdx];
   if(!s || !selectedMonth) return;
   const raw = document.getElementById('ind-amount').value.trim();
@@ -11619,6 +11634,7 @@ async function saveIncomeDrawer(){
   // змінений цим викликом (не весь масив incomes) — push одного запису,
   // не всього масиву (той самий принцип, що addExpense() вище).
   let pushedRecord = null;
+  const keepSnap = existingIdx>=0 ? saveKeepSnapshot(incomes[existingIdx]) : null; // Rev 2.32.553 (SAVE-KEEP)
   if(!raw || isNaN(amount) || amount<=0){
     // Rev #30 (6D.43) — порожнє/нульове поле: якщо запис був і ще НЕ
     // tombstoned — позначаємо (deletedAt+updatedAt), лишаємо фізично в
@@ -11651,8 +11667,11 @@ async function saveIncomeDrawer(){
     incomes.push(rec);
     pushedRecord = rec;
   }
-  if(pushedRecord) reportSaveResult(await saveIncomes());
-  if(pushedRecord) pushIncomeRecordPilot(pushedRecord);
+  // Rev 2.32.553 (SAVE-KEEP): не збережено ніде — запис повертається до збереженого, шторка лишається відкритою з введеною сумою
+  if(pushedRecord && await saveRecordSafely(saveIncomes, pushIncomeRecordPilot, pushedRecord, incomes, keepSnap) === 'none'){
+    saveKeepNotice('Дохід не збережено');
+    return;
+  }
   closeIncomeEditor();
   renderAll();
   showToast({ kind: 'success', title: 'Збережено' }); // Rev 2.32.413 (FIX-1119 п.8): стандартний тост TOAST-1 (зверху, з анімацією) замість дрібного «Збережено» �
@@ -12592,7 +12611,11 @@ document.addEventListener('pointerdown', function(e){
 // Rev 2.16.6 — єдина точка збереження ОЧ: назва+початкова сума
 // (installmentAccounts) і залишок+платіж (debts, цей місяць) разом, один тап
 // "Зберегти" в шторці — той самий принцип, що saveCardDebtDrawer() для карток.
-async function saveInstallmentDrawer(confirmedDup){
+async function saveInstallmentDrawer(confirmedDup){ // Rev 2.32.553 (SAVE-KEEP, Р1): той самий захист від другого натиску
+  if(!actionGateEnter('saveInstallmentDrawer')) return;
+  try{ await saveInstallmentDrawerCore(confirmedDup); }finally{ actionGateLeave('saveInstallmentDrawer', false); }
+}
+async function saveInstallmentDrawerCore(confirmedDup){
   if(IDD.mode === 'new'){ await iddCreate(); return; } // Rev 2.32.463 (FORM-2): створення з тієї ж шторки
   const acc = installmentAccounts[editingInstallmentIdx];
   if(!acc || !selectedMonth) return;
@@ -12674,6 +12697,7 @@ async function saveInstallmentDrawer(confirmedDup){
   const monthDebt = findAccountMonthDebt(debts, acc, selectedMonth, 'installment'); // Rev 2.32.185 (ID-BIND-3): спершу за accountId, потім за назвою — без другого боргу місяця зі застарілою назвою
   const existingIdx = monthDebt ? debts.indexOf(monthDebt) : -1;
   let pushedRecord = null;
+  const keepSnap = existingIdx>=0 ? saveKeepSnapshot(debts[existingIdx]) : null; // Rev 2.32.553 (SAVE-KEEP)
   if(!rawBal || isNaN(balance) || balance<0){
     // Rev #30 (6D.44) — порожнє поле: tombstone замість фізичного splice()
     // (лише якщо ще НЕ tombstoned — нема що видаляти вдруге), одразу пушиться.
@@ -12706,8 +12730,11 @@ async function saveInstallmentDrawer(confirmedDup){
       pushedRecord = rec;
     }
   }
-  if(pushedRecord) reportSaveResult(await saveDebts());
-  if(pushedRecord) pushDebtRecordPilot(pushedRecord);
+  // Rev 2.32.553 (SAVE-KEEP): залишок місяця не збережено ніде — запис повертається до збереженого, шторка лишається відкритою (зміни самої ОЧ мають окремий шлях, тут не відкочуються)
+  if(pushedRecord && await saveRecordSafely(saveDebts, pushDebtRecordPilot, pushedRecord, debts, keepSnap) === 'none'){
+    saveKeepNotice('Залишок не збережено');
+    return;
+  }
   closeInstallmentEditor();
   renderAll();
   if(!paidBefore && installmentPaidOffNow(newName)) setTimeout(function(){ offerHidePaidOffInstallment(newName); }, 350); // Rev 2.32.69: пропозиція приховати (нічого не ховається без підтвердження); Rev 2.32.441 (OCH-CLOSE): лише при переході «не погашено» -> «погашено» (поріг 10 грн, ланцюжок і записи боргу)
@@ -13240,7 +13267,11 @@ function closeCardDebtEditor(){
 // "Зберегти" в шторці. Назва й ліміт лишаються обов'язковими (те саме
 // рішення, що addBankAccount) — решта полів можуть бути порожні (картка без
 // боргу цього місяця).
-async function saveCardDebtDrawer(confirmedDup){
+async function saveCardDebtDrawer(confirmedDup){ // Rev 2.32.553 (SAVE-KEEP, Р1): той самий захист від другого натиску
+  if(!actionGateEnter('saveCardDebtDrawer')) return;
+  try{ await saveCardDebtDrawerCore(confirmedDup); }finally{ actionGateLeave('saveCardDebtDrawer', false); }
+}
+async function saveCardDebtDrawerCore(confirmedDup){
   if(cdd.mode === 'new') return cddCreate();
   const acc = bankAccounts[editingBankIdx];
   if(!acc || !selectedMonth) return;
@@ -13292,6 +13323,7 @@ async function saveCardDebtDrawer(confirmedDup){
   // Rev #30 (6D.44) — existingIdx сирий, той самий принцип, що saveInstallmentDrawer().
   const existingIdx = debts.indexOf(findAccountMonthDebt(debts, acc, selectedMonth, 'card')); // Rev 2.32.237 (CARD-BY-ID): за id (назва вже оновлена), запасний варіант — назва; -1, якщо запису нема
   let pushedRecord = null;
+  const keepSnap = existingIdx>=0 ? saveKeepSnapshot(debts[existingIdx]) : null; // Rev 2.32.553 (SAVE-KEEP)
   if(!balRaw || isNaN(balAmount) || balAmount<0){
     // Rev #30 (6D.44) — порожній борг: tombstone замість фізичного splice()
     // — "ВІДСУТНІСТЬ запису" (Debt Data Integrity) лишається значущим
@@ -13327,8 +13359,13 @@ async function saveCardDebtDrawer(confirmedDup){
       pushedRecord = rec;
     }
   }
-  if(pushedRecord || newName !== oldName) reportSaveResult(await saveDebts()); // перейменування картки каскадом змінило назви боргів
-  if(pushedRecord) pushDebtRecordPilot(pushedRecord);
+  // Rev 2.32.553 (SAVE-KEEP): борг місяця не збережено ніде — запис повертається до збереженого, шторка лишається відкритою. Зміни самої картки (назва, ліміт, день платежу) мають окремий шлях і тут не відкочуються (відоме обмеження, docs/STATUS.md).
+  if(pushedRecord){
+    if(await saveRecordSafely(saveDebts, pushDebtRecordPilot, pushedRecord, debts, keepSnap) === 'none'){
+      saveKeepNotice('Борг не збережено');
+      return;
+    }
+  }else if(newName !== oldName) reportSaveResult(await saveDebts()); // перейменування картки каскадом змінило назви боргів
   closeCardDebtEditor();
   renderAll();
   showToast({ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji(newName) }); // Rev 2.32.413 (FIX-1119 п.8): стандартний тост TOAST-1
@@ -13733,6 +13770,51 @@ function reportSaveResult(result){
     hideStorageErrorBanner();
   }
   return result;
+}
+// Rev 2.32.553 (SAVE-KEEP, клас C): запис із форми, не збережений ні на пристрої, ні в хмарі, не губиться. Раніше форма очищалась після будь-якого результату локального запису, а push ішов «у фоні»: офлайн + переповнене сховище (QuotaExceededError) лишали запис лише в пам'яті, і після перезапуску він зникав.
+// Тепер: локальний запис вдався — як раніше ('local', push не чекаємо). Не вдався — чекаємо push цього запису (не довше SAVE_KEEP_CLOUD_MS): запис у хмарі ('cloud', визначаємо за syncedUpdatedAt === updatedAt, бо push без сесії чи з незсинхронізованою ОЧ відповідає success без запиту) — форма закривається як раніше; ніде ('none') — викликач повертає пам'ять до збереженого стану, лишає форму заповненою й показує помилку.
+// Ризики: на шляху невдалого локального запису кнопка чекає відповіді сервера (до 15 с; actionGate не дає подвійного натиску). Якщо push відповів пізніше за межу й таки дійшов, повтор тієї самої витрати йде з тим самим id (ADD_EXPENSE_RETRY), тож дубля немає. Альтернатива «тримати запис лише в пам'яті й допушити» відкинута: перезапуск PWA (iOS вивантажує її часто) губить його мовчки.
+const SAVE_KEEP_CLOUD_MS = 15000;
+function recInCloud(rec){ return !!rec && !!rec.syncedUpdatedAt && rec.syncedUpdatedAt === rec.updatedAt; }
+// list/snap: куди відкотити при 'none' (snap null = запис новий, прибирається зі списку). Відкат робить сам помічник, щоб пізня відповідь сервера (push дійшов уже після межі часу) не лишила пам'ять зі старими значеннями й «чистими» серверними позначками (рев'ю SAVE-KEEP, Р2): тоді saveKeepLate повертає надіслані значення разом зі змінами, які вніс сам push.
+async function saveRecordSafely(save, push, rec, list, snap){
+  let local;
+  try{ local = await save(); }catch(e){ local = { success: false, error: e && e.message ? e.message : String(e) }; } // localStorage-шлях кидає QuotaExceededError, а не повертає результат
+  if(!local || local.success !== false){ reportSaveResult(local); push(rec); return 'local'; }
+  const sent = saveKeepSnapshot(rec);
+  let settled = false;
+  const p = Promise.resolve().then(function(){ return push(rec); });
+  p.then(function(){ settled = true; }, function(){ settled = true; });
+  try{ await idbWithTimeout(p, SAVE_KEEP_CLOUD_MS, 'save-keep'); }catch(e){}
+  if(recInCloud(rec)){ hideStorageErrorBanner(); return 'cloud'; }
+  reportSaveResult(local);
+  try{ recErr('save-keep', new Error(local.error || 'not-saved')); }catch(e){}
+  if(list) saveKeepRollback(list, rec, snap);
+  if(!settled && list){ const rolled = saveKeepSnapshot(rec); p.then(function(){ saveKeepLate(list, rec, sent, rolled, save); }, function(){}); }
+  return 'none';
+}
+// Пізня відповідь: push дійшов після відкоту. Беремо стан на момент надсилання (значення користувача) і поверх нього — те, що змінив сам push (серверні позначки, правки сервера); syncedRev = надісланий localRev (сервер дійшов до цього стану). Новий запис повертається в список, якщо його ще не додано повтором.
+function saveKeepLate(list, rec, sent, rolled, save){
+  if(rec.syncedUpdatedAt === rolled.syncedUpdatedAt || !(rec.syncedUpdatedAt === sent.updatedAt || recInCloud(rec))) return; // пізній push не вдався (успіх ставить syncedUpdatedAt = надісланий updatedAt або серверний разом з updatedAt)
+  const post = saveKeepSnapshot(rec), out = Object.assign({}, sent);
+  Object.keys(post).forEach(function(k){ if(JSON.stringify(post[k]) !== JSON.stringify(rolled[k])) out[k] = post[k]; });
+  if(typeof sent.localRev === 'number' && out.syncedRev !== out.localRev) out.syncedRev = sent.localRev;
+  saveKeepRollback(list, rec, out);
+  if(list.indexOf(rec) === -1 && !list.some(function(x){ return x && x.id === rec.id; })) list.unshift(rec);
+  Promise.resolve().then(save).catch(function(){});
+  try{ populateMonths(); renderAll(); }catch(e){}
+  try{ showToast({ kind: 'success', title: 'Запис дійшов у хмару', subtitle: 'Попередня спроба збереглась із запізненням.' }); }catch(e){}
+}
+// Знімок запису до зміни (дані записів — JSON, тож копія через JSON точна); null = запис новий.
+function saveKeepSnapshot(rec){ return rec ? JSON.parse(JSON.stringify(rec)) : null; }
+function saveKeepRollback(list, rec, snap){
+  if(!rec) return;
+  if(!snap){ const i = list.indexOf(rec); if(i !== -1) list.splice(i, 1); return; }
+  Object.keys(rec).forEach(function(k){ delete rec[k]; });
+  Object.assign(rec, snap);
+}
+function saveKeepNotice(title){
+  showToast({ kind: 'error', title: title, subtitle: 'Не вдалося зберегти ні на цьому пристрої, ні в хмарі. Дані лишились у формі: спробуйте ще раз.' });
 }
 function isExcelLibraryReady(){
   return typeof XLSX !== 'undefined';
@@ -15368,6 +15450,7 @@ async function saveRecordEditCore(id){
   }
   const paidLink = instSel ? (instSel.value || '') : (rec.linkedInstallment || ''); // Rev 2.32.441 (OCH-CLOSE)
   const paidBefore = paidLink ? installmentPaidOffNow(paidLink) : true;
+  const keepSnap = saveKeepSnapshot(rec); // Rev 2.32.553 (SAVE-KEEP)
   rec.name = name;
   rec.amount = amount;
   rec.date = date;
@@ -15399,7 +15482,11 @@ async function saveRecordEditCore(id){
   // лишається "тим самим" записом для майбутньої дедуплікації при обміні),
   // оновлюється лише updatedAt.
   rec.updatedAt = editNowISO;
-  reportSaveResult(await saveExpenses());
+  // Rev 2.32.553 (SAVE-KEEP): правку не збережено ні на пристрої, ні в хмарі — запис повертається до збереженого, рядок лишається в редагуванні зі значеннями користувача
+  if(await saveRecordSafely(saveExpenses, pushExpenseRecordPilot, rec, expenses, keepSnap) === 'none'){
+    saveKeepNotice('Зміни не збережено');
+    return false;
+  }
   // Rev #30 (6D.45) — ТЕРМІНОВИЙ фікс: saveRecordEdit() (редагування
   // витрати прямо в Журналі) ніколи не пушила зміну в Cloud — пропуск ще з
   // самого дизайну push-механізму (6D.5, Rev 2.21.41), не регресія
@@ -15408,7 +15495,7 @@ async function saveRecordEditCore(id){
   // saveCardDebtDrawer/saveInstallmentDrawer) — цю функцію туди просто не
   // додали. Знайдено через незалежну перевірку реального стану Cloud
   // (updated_at===created_at після локального редагування), не гіпотезу.
-  pushExpenseRecordPilot(rec);
+  // Rev 2.32.553: push тепер усередині saveRecordSafely вище.
   editingRecordKey = null;
   populateMonths(); renderAll();
   if(paidLink) offerPaidOffOnTransition(paidLink, paidBefore); // Rev 2.32.441 (OCH-CLOSE): лише при переході «не погашено» -> «погашено»
@@ -21304,6 +21391,7 @@ document.addEventListener('keydown', function(e){
 // ===== Rev 2.32.468 (SVC-SET, B): налаштування застосунку — «Що нового», інструменти розробника, версія й оновлення =====
 // Останні зміни застосунку людською мовою (без технічних назв і без реальних даних); навичка rev-release додає один рядок на кожну ревізію, помітну користувачу. Не більше 10: нові зверху.
 const WHATS_NEW = [
+  { rev: '2.32.553', text: 'Якщо витрату чи інший запис не вдалося зберегти ні на телефоні, ні в хмарі, форма більше не очищається: дані лишаються, і можна натиснути «Зберегти» ще раз.' },
   { rev: '2.32.530', text: 'Для перевірок зʼявилась окрема тестова версія з тестовою сімʼєю; робочих даних вона не бачить.' },
   { rev: '2.32.527', text: 'Якщо відкрито форму й натиснути на сповіщення, форма тепер закривається і відкривається потрібний екран.' },
   { rev: '2.32.524', text: 'Невнесені платежі минулого місяця тепер лишаються в «Чекає внесення» і після 1-го числа, з підписом «За листопад».' },
@@ -21313,7 +21401,6 @@ const WHATS_NEW = [
   { rev: '2.32.465', text: 'Шторка з клавіатурою стала вищою й завжди лишає трохи місця зверху.' },
   { rev: '2.32.464', text: 'Блоки «Картка», «Договір» і «Умови» розгортаються без смикання.' },
   { rev: '2.32.463', text: 'У «Боргах» і «ОЧ» зʼявились підсумки зверху, а кожен рядок показує свій стан без відкриття шторки.' },
-  { rev: '2.32.462', text: 'Нову ОЧ створюють у шторці: графік платежів і платіж на місяць видно одразу.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
 const KB_V2_KEY = 'budget-kb-motion-v2';

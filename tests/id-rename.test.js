@@ -65,7 +65,7 @@ test('(а) перейменування при боргах у кількох м
   assert.deepEqual(c.debts.map(d => d.name), ['Предмет А', 'Предмет А', 'Предмет А', 'Предмет А', 'Старий']);
 });
 test('(в) перейменування не викликає push боргів: у блоці перейменування форми немає push, борги не отримують нового updatedAt/syncedUpdatedAt', function(){
-  const form = fn('saveInstallmentDrawer');
+  const form = fn('saveInstallmentDrawerCore');
   const block = form.slice(form.indexOf('if(newName !== oldName){'), form.indexOf('acc.name = newName;'));
   assert.ok(/cascadeInstallmentRename\(acc, oldName, newName\)/.test(block));
   assert.ok(!/pushDebt|pushExpense|updatedAt|syncedUpdatedAt/.test(block.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')), 'у блоці перейменування немає push і зміни updatedAt');
@@ -87,7 +87,7 @@ test('(б) борг місяця шукається спершу за accountId,
   assert.equal(c2.findAccountMonthDebt(c2.debts, acc, '2026-07', 'installment').id, 'n1', 'борг без id — за назвою');
   const c3 = env({ debts: [D('x', 'Предмет А', '2026-07', { accountId: 'id-інша' })], installmentAccounts: [acc] });
   assert.equal(c3.findAccountMonthDebt(c3.debts, acc, '2026-07', 'installment'), undefined, 'борг іншої ОЧ з тією самою назвою не береться');
-  const form = fn('saveInstallmentDrawer');
+  const form = fn('saveInstallmentDrawerCore');
   assert.match(form, /findAccountMonthDebt\(debts, acc, selectedMonth, 'installment'\)/);
   assert.ok(!/const existingIdx = debts\.findIndex\(function\(d\)\{ return d\.name===newName/.test(form));
 });
