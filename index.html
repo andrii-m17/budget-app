@@ -10832,7 +10832,7 @@ function incClearStart(){
   // Rev 2.32.583 (CONFIRM-FRESH): очищаємо ту суму, яку бачив користувач; змінилась (доплата з іншого пристрою) — нове підтвердження з актуальною сумою
   confirmForRecord({
     read: function(){ return activeIncomes().find(function(inc){ return sameIncomeSource(inc.source, srcId) && monthKey(inc.date) === fMonthClr; }) || null; },
-    goneText: 'Дохід за цей місяць уже очищено на іншому пристрої',
+    goneText: 'Дохід за цей місяць уже очищено',
     sig: function(r){ return String(r.amount); },
     text: function(r, changed){ return changed ? 'Дохід змінився: тепер ' + fmt(r.amount) + '. Очистити дохід за ' + monthName + '?' : 'Очистити дохід за ' + monthName + '?'; },
     onStale: function(){ incSheetDataChanged(); },
@@ -11260,7 +11260,7 @@ function confirmDeleteRecord(kind, id){
   confirmForRecord({
     read: function(){ return list.find(function(r){ return r.id === id; }) || null; },
     gone: function(r){ return !!r.deletedAt; },
-    goneText: 'Запис уже видалено на іншому пристрої',
+    goneText: 'Запис уже видалено',
     sig: kind === 'income' ? incRecSig : expSig,
     text: function(r, changed){ const label = kind === 'income' ? incomeSourceDisplay(r.source) : r.name; return (changed ? 'Запис змінився: тепер ' : 'Видалити ') + '«' + label + '» (' + fmt(r.amount) + ')' + (changed ? '. Видалити?' : '?'); },
     action: function(){ deleteRecord(kind, id); },

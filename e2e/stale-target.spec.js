@@ -78,7 +78,30 @@ test.describe('CONFIRM-FRESH', () => {
     await page.evaluate(() => document.getElementById('pay-action-primary').click()); await page.waitForTimeout(500);
     expect(await page.evaluate(() => debts.find(x => x.id === 'st-d0').minPaymentDone)).toBe(true);
   });
-  test('X3б: підпис без дня — «місяць рік»', async ({ page }) => {
+  test('X3в: інший пристрій стер мінімум (показ 400 → порожньо) — не позначено, шторка показує «не вказано»', async ({ page }) => {
+  await boot(page);
+  const m = await page.evaluate(() => {
+    const now = new Date().toISOString();
+    bankAccounts.push({ name: 'ST Картка', creditLimit: 50000, paymentDay: 20, createdAt: monthStartISO('2025-01'), updatedAt: now, clientId: 'st-card' });
+    debts.push({ id: 'st-d9', name: 'ST Картка', kind: 'card', month: selectedMonth, balance: 8000, minPayment: 400, minPaymentDone: false, createdAt: now, updatedAt: now });
+    return selectedMonth;
+  });
+  await page.evaluate((m) => openPayAction({ kind: 'card', name: 'ST Картка', month: m, date: m + '-20', amount: 400, recId: 'st-d9' }), m); await page.waitForTimeout(300);
+  await page.evaluate(() => { const d = debts.find(x => x.id === 'st-d9'); d.minPayment = null; d.updatedAt = new Date().toISOString(); });
+  await page.evaluate(() => document.getElementById('pay-action-primary').click()); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => debts.find(x => x.id === 'st-d9').minPaymentDone)).toBe(false);
+  expect(await page.evaluate(() => document.getElementById('pay-action-sub').textContent)).toContain('не вказано');
+});
+test('X1в: текст «Запис уже видалено» без «на іншому пристрої»', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { const now = new Date().toISOString(); expenses.unshift({ id: 'st-e9', name: 'Кава', amount: 80, date: selectedMonth + '-05', category: 'Продукти', subcategory: '', createdAt: now, updatedAt: now }); });
+  await page.evaluate(() => confirmDeleteRecord('expense', 'st-e9'));
+  await page.evaluate(() => { const r = expenses.find(e => e.id === 'st-e9'); r.deletedAt = new Date().toISOString(); });
+  await confirmBtn(page); await page.waitForTimeout(400);
+  const t = await page.evaluate(() => document.body.innerText);
+  expect(t).toContain('Запис уже видалено'); expect(t).not.toContain('на іншому пристрої');
+});
+test('X3б: підпис без дня — «місяць рік»', async ({ page }) => {
     await boot(page);
     const sub = await page.evaluate(() => payActionModel({ kind: 'card', name: 'A', month: '2026-12', date: null, amount: 400 }).sub);
     expect(sub).toContain('грудень 2026');

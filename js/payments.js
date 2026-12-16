@@ -579,7 +579,7 @@ function payCardDateText(item){
 }
 function payActionModel(item){
   if(item.kind === 'installment') return { title: item.name, sub: (item.date ? +item.date.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+item.date.slice(5, 7) - 1] + ' · ' : '') + payAmountText(item), primary: 'Внести платіж', note: 'Відкриється форма витрати з підставленими сумою, датою й ОЧ. Збереження лише вашим дотиком.' };
-  return { title: item.name, sub: 'Мінімальний платіж · ' + payFmt(item.amount) + payCardDateText(item), primary: 'Позначити сплаченим', note: 'Це не витрата: змінюється лише позначка в «Обліку».' };
+  return { title: item.name, sub: 'Мінімальний платіж · ' + (item.amount == null ? 'не вказано' : payFmt(item.amount)) + payCardDateText(item), primary: 'Позначити сплаченим', note: 'Це не витрата: змінюється лише позначка в «Обліку».' };
 }
 // Допоміжні для розмітки екрана (innerHTML лише для логотипа bankIcon, дані — textContent)
 let payLaterOpen = {};
@@ -861,9 +861,9 @@ async function markCardMinPaidCore(item){
   const rec = debts[idx];
   // Rev 2.32.583 (CONFIRM-FRESH): позначаємо ту суму, яку показала шторка. Інший пристрій змінив мінімум (показ 400, тепер 777) або вже позначив — нічого не пишемо, шторка показує актуальне.
   if(rec.minPaymentDone){ closePayAction(); renderAll(); showTextToast('Платіж уже позначено сплаченим', 'warning'); return; }
-  if(rec.minPayment != null && item.amount != null && rec.minPayment !== item.amount){
-    item.amount = rec.minPayment; if(typeof payActionItem !== 'undefined' && payActionItem) openPayAction(item);
-    showTextToast('Мінімальний платіж змінився: тепер ' + payFmt(rec.minPayment) + '. Перевірте й позначте ще раз', 'warning'); return;
+  if(item.amount !== undefined && (rec.minPayment == null ? null : rec.minPayment) !== (item.amount == null ? null : item.amount)){ // будь-який перехід «значення ↔ порожньо» теж зміна
+    item.amount = rec.minPayment == null ? null : rec.minPayment; if(typeof payActionItem !== 'undefined' && payActionItem) openPayAction(item);
+    showTextToast(rec.minPayment == null ? 'Мінімальний платіж прибрано. Перевірте й позначте ще раз' : 'Мінімальний платіж змінився: тепер ' + payFmt(rec.minPayment) + '. Перевірте й позначте ще раз', 'warning'); return;
   }
   const keepSnap = saveKeepSnapshot(rec);
   rec.minPaymentDone = true;
