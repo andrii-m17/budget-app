@@ -62,7 +62,7 @@ test('перейменування: збіг із іншим записом → 
   const inst = SRC.slice(SRC.indexOf('async function saveInstallmentDrawerCore('), SRC.indexOf('async function saveInstallmentDrawerCore(') + 3600);
   assert.match(inst, /entityNameCheck\('installment', newName, \{ except: acc \}\)/);
   assert.ok(inst.indexOf("entityNameCheck('installment'") < inst.indexOf('cascadeInstallmentRename(acc, oldName, newName)'), 'перевірка до будь-яких змін даних');
-  const card = SRC.slice(SRC.indexOf('async function saveCardDebtDrawerCore('), SRC.indexOf('async function saveCardDebtDrawerCore(') + 3000);
+  const card = SRC.slice(SRC.indexOf('async function saveCardDebtDrawerCore('), SRC.indexOf('async function saveCardDebtDrawerCore(') + 7000);
   assert.match(card, /entityNameCheck\('card', newName, \{ except: acc \}\)/);
 });
 test('X1: єдине правило ключа — регістр, емодзі/знаки на початку, пробіли; порожній ключ заборонено; підкатегорії — у межах категорії', function(){

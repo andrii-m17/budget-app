@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.586">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.586"><link rel="stylesheet" href="./css/app.css?v=2.32.586"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.587">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.587"><link rel="stylesheet" href="./css/app.css?v=2.32.587"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.586</div>
+  <div class="version-footer">Money Tree · Rev 2.32.587</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.586"></script>
-<script src="./js/util-date.js?v=2.32.586"></script>
-<script src="./js/util-safe.js?v=2.32.586"></script>
-<script src="./js/util-misc.js?v=2.32.586"></script>
-<script src="./js/diag.js?v=2.32.586"></script>
-<script src="./js/shell.js?v=2.32.586"></script>
-<script src="./js/structure.js?v=2.32.586"></script>
-<script src="./js/analytics.js?v=2.32.586"></script>
-<script src="./js/payments.js?v=2.32.586"></script>
-<script src="./js/income.js?v=2.32.586"></script>
-<script src="./js/sheets.js?v=2.32.586"></script>
+<script src="./js/util-format.js?v=2.32.587"></script>
+<script src="./js/util-date.js?v=2.32.587"></script>
+<script src="./js/util-safe.js?v=2.32.587"></script>
+<script src="./js/util-misc.js?v=2.32.587"></script>
+<script src="./js/diag.js?v=2.32.587"></script>
+<script src="./js/shell.js?v=2.32.587"></script>
+<script src="./js/structure.js?v=2.32.587"></script>
+<script src="./js/analytics.js?v=2.32.587"></script>
+<script src="./js/payments.js?v=2.32.587"></script>
+<script src="./js/income.js?v=2.32.587"></script>
+<script src="./js/sheets.js?v=2.32.587"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5989,7 +5989,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.586';
+const APP_VERSION = '2.32.587';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11466,6 +11466,10 @@ function updateInstallmentBalanceTotal(){ /* див. updateInstallmentSummary */
 let editingInstallmentIdx = -1;
 // Rev 2.32.572 (OCH-SHEET-ID, клас C): відкрита шторка ОЧ тримає саму ОЧ (об'єкт, cloudId, clientId, назва — той самий ochLinkFindIdx, що й форма витрати з 2.32.564), а позицію лише перераховує. Баг: шторку 2-ї ОЧ відкрито, на іншому пристрої видалено 1-шу → синхронізація зсунула список → «Оплатити», «Зберегти» (перейменування, умови, залишок) і «Видалити ОЧ» діяли на 3-тю. Якщо видалено саму відкриту ОЧ, іншої не чіпаємо: тост і шторка закривається (зберігати нікуди). Альтернатива — закривати шторку з синхронізації при зміні списку: зачіпає шар синхронізації й губить введене без пояснення.
 let editingInstallmentRef = null;
+// Rev 2.32.587 (SHEET-ID): пошук рахунку для переходу «Відкрити в Обліку»: за id (cloudId/clientId), якщо його нема — за єдиною назвою; інакше -1 (відкриваємо лише список, без вгадування).
+function payAccountIdx(list, name, accountId){
+  return ochLinkFindIdx(list, { cloudId: accountId || '', clientId: '', name: name });
+}
 function iddCurrentIdx(){
   if(!editingInstallmentRef) return editingInstallmentIdx;
   const i = ochLinkFindIdx(installmentAccounts, editingInstallmentRef);
@@ -11818,8 +11822,8 @@ function openInstallmentEditor(i){
 }
 // Rev 2.32.170 (PAY-NODAY-TAP): тап по «ОЧ без дати» (екран «Платежі»): «Облік» → ОЧ → шторка саме цієї ОЧ, поле «Дата платежу» підсвічується (just-notified ≈ 3 с) без автофокусу й клавіатури (focusFirstIn у openInstallmentEditor ставить фокус на контейнер, а не на поле). Закриття шторки (кнопка, фон, збереження) повертає на екран «Платежі». Не вдалось відкрити шторку (ОЧ не знайдено) — прокрутка до рядка списку й підсвітка. Повертає 'drawer' | 'row' | 'none'.
 let installmentReturnToPayments = false;
-function openInstallmentFromPayments(name){
-  const idx = installmentAccounts.findIndex(function(a){ return a.name === name; });
+function openInstallmentFromPayments(name, accountId){
+  const idx = payAccountIdx(installmentAccounts, name, accountId); // Rev 2.32.587 (SHEET-ID): за id, далі за єдиною назвою
   performSwitchTab('accounting'); // закриває екран «Платежі» (isPaymentsOpen)
   switchAccountingTab('installments');
   if(idx >= 0){
@@ -12328,6 +12332,25 @@ function updateBankDebtTotal(){
 // в решті коду рахується з дати 'YYYY-MM-DD' через .slice(0,7) — для d.month
 // (вже 'YYYY-MM') просто повертаємо як є, окрема функція для ясності.
 let editingBankIdx = -1;
+// Rev 2.32.587 (SHEET-ID, C): шторка картки тримає ПОСИЛАННЯ на рахунок (як ОЧ: editingInstallmentRef), а не лише позицію в списку: синхронізація може зсунути список (видалення/додавання сусідньої картки), і збереження чи «Прибрати зі списку» за позицією діяли б на іншу картку (реєстр 03). Позиція editingBankIdx лишається запасною.
+let editingBankRef = null;
+function cddCurrentIdx(){
+  if(!editingBankRef) return editingBankIdx;
+  const i = ochLinkFindIdx(bankAccounts, editingBankRef);
+  if(i !== -1){ const a = bankAccounts[i]; editingBankIdx = i; editingBankRef.acc = a; editingBankRef.name = a.name; if(a.cloudId) editingBankRef.cloudId = a.cloudId; }
+  return i;
+}
+// Відкриту картку видалено чи приховано з місяця форми (інший пристрій): пояснення, шторка закривається, нічого не пишеться; повертає true, якщо так стало.
+function cddGoneClose(){
+  if(!editingBankRef) return false;
+  const i = cddCurrentIdx();
+  const name = editingBankRef.name || '';
+  if(i !== -1 && !isHiddenForMonth(bankAccounts[i].name, 'card', cdd.month || selectedMonth)) return false;
+  editingBankRef = null; editingBankIdx = -1;
+  closeCardDebtEditor();
+  showToast({ kind: 'warning', title: 'Картку «' + stripLeadingEmoji(name) + '» видалено або приховано', subtitle: 'Зміни не збережено, інші картки не змінено.' });
+  return true;
+}
 // Дотик до картки відкриває шторку з заповненими полями; «Зберегти» в шторці і є підтвердженням (Rev 2.16.5).
 // Rev 2.32.458 (FORM-1): чисті функції стану шторки картки (юніт-тести tests/form-1.test.js). Ліміт необов'язковий (рішення чату): без ліміту картка — «Кредитна картка» і без смуги.
 function cardSheetSub(entered, limit, day){
@@ -12544,6 +12567,7 @@ function openCardDebtEditor(i){
   const acc = bankAccounts[i];
   if(!acc) return;
   editingBankIdx = i;
+  editingBankRef = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name }; // Rev 2.32.587 (SHEET-ID)
   lastFocusedBeforeDialog = document.activeElement;
   const name = acc.name;
   // Rev #30 (6D.44) — activeDebts(): tombstoned факт має відкриватись порожнім (0), не своїм старим значенням.
@@ -12553,6 +12577,7 @@ function openCardDebtEditor(i){
   const minPayment = existing ? existing.minPayment : null;
   // Rev 2.32.458 (FORM-1): одна шторка для внесення й редагування; місяць не внесено — поля порожні, фокус у «Борг по картці», є «Боргу немає».
   cdd.month = selectedMonth; // Rev 2.32.581 (MONTH-BIND): місяць форми
+  cdd.recId = existing ? existing.id : null; // Rev 2.32.587 (SHEET-ID): запис місяця при відкритті (щоб помітити його видалення іншим пристроєм)
   cdd.idx = i; cdd.entered = !!existing; cdd.savedBalance = balance; cdd.savedLimit = acc.creditLimit || null;
   cddSetMode('edit');
   cddEl('cdd-heading').textContent = stripLeadingEmoji(name);
@@ -12576,6 +12601,7 @@ function openCardDebtEditor(i){
 function closeCardDebtEditor(){
   cdd.month = null; // Rev 2.32.581 (MONTH-BIND)
   cdd.snap = null; // Rev 2.32.586 (FORM-DIRTY)
+  cdd.recId = null; editingBankRef = null; // Rev 2.32.587 (SHEET-ID)
   // Rev 2.23.7 (6D.176) — wasOpen: той самий захист, що closeIncomeEditor().
   const wasOpen = document.getElementById('card-debt-drawer').classList.contains('open');
   document.getElementById('card-debt-backdrop').classList.remove('open');
@@ -12596,10 +12622,22 @@ async function saveCardDebtDrawer(confirmedDup){ // Rev 2.32.553 (SAVE-KEEP, Р1
 }
 async function saveCardDebtDrawerCore(confirmedDup){
   if(cdd.mode === 'new') return cddCreate();
-  const acc = bankAccounts[editingBankIdx];
+  if(cddGoneClose()) return; // Rev 2.32.587 (SHEET-ID): картку видалено/приховано — іншої не чіпаємо
+  const acc = bankAccounts[cddCurrentIdx()]; // Rev 2.32.587 (SHEET-ID): за посиланням, не за позицією
   if(!acc || !selectedMonth) return;
   const fMonth = formMonthOf(cdd); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
   const dirtyC = function(k, v){ return !cdd.snap || cdd.snap[k] !== v; }; // Rev 2.32.586 (FORM-DIRTY): поле змінено відносно знімка при відкритті
+  if(cdd.recId){ // Rev 2.32.587 (SHEET-ID): запис місяця був при відкритті — чи не видалено його іншим пристроєм
+    const curRec = findAccountMonthDebt(debts, acc, fMonth, 'card');
+    if(!curRec || curRec.deletedAt){
+      const nowSnap = { name: document.getElementById('cddfielda1').value.trim(), limit: document.getElementById('cdd-limit').value.trim(), payday: document.getElementById('cdd-payday').value.trim(), bal: document.getElementById('cdd-balance').value.trim(), min: document.getElementById('cdd-minpay').value.trim() };
+      const changed = Object.keys(nowSnap).some(function(k){ return dirtyC(k, nowSnap[k]); }) || dirtyC('paid', cddPaid());
+      const mLbl = UA_MONTHS[+fMonth.slice(5, 7) - 1] + ' ' + fMonth.slice(0, 4);
+      if(!changed){ closeCardDebtEditor(); showToast({ kind: 'warning', title: 'Запис за ' + mLbl + ' видалено на іншому пристрої', subtitle: 'Нічого не збережено.' }); return; }
+      showConfirmModal('Запис за ' + mLbl + ' видалено на іншому пристрої. Зберегти ваші зміни як новий запис?', function(){ cdd.recId = null; saveCardDebtDrawer(); }, 'Зберегти');
+      return;
+    }
+  }
   const rawName = document.getElementById('cddfielda1').value.trim();
   // Rev 2.32.458 (FORM-1): ліміт необов'язковий (порожній = не задано → null); вказаний має бути > 0
   const limitRaw = document.getElementById('cdd-limit').value.trim();
@@ -12716,7 +12754,8 @@ async function saveCardDebtDrawerCore(confirmedDup){
 // showMonthPickerModal, що й раніше (removeBankAccount без змін логіки).
 function deleteCardDebtFromDrawer(){
 // Rev 2.32.87 (FIX-UI-1b): «Скасувати» у підтвердженні видалення лишає відкритою шторку деталей; вона закривається лише після успішного видалення (onDone). Ризик: підтвердження тепер поверх шторки (app-modal z-index 96 > шторка 91; лічильник прокрутки вкладений), фокус після «Скасувати» повертається на кнопку «Видалити».
-  removeBankAccount(editingBankIdx, closeCardDebtEditor);
+  if(cddGoneClose()) return; // Rev 2.32.587 (SHEET-ID)
+  removeBankAccount(cddCurrentIdx(), closeCardDebtEditor); // за посиланням, не за позицією
 }
 // Rev 2.16.4 — "+ Додати банк" тепер збирає одразу й кредитний ліміт (той
 // самий showInstallmentModal, що для ОЧ, з іншим підписом суми) — користувач
@@ -14225,7 +14264,7 @@ const SAVE_GATE_FIELDS = {
 };
 const SAVE_GATE_BTN = { income: '#income-drawer .submit-btn.income', card: '#card-debt-drawer .submit-btn.debt', inst: '#installment-drawer .submit-btn.debt' };
 const saveGateSnaps = {};
-const cdd = { mode: 'edit', idx: -1, entered: false, savedBalance: null, savedLimit: null, month: null, snap: null }; // Rev 2.32.458 (FORM-1): стан шторки картки (створення/редагування)
+const cdd = { mode: 'edit', idx: -1, entered: false, savedBalance: null, savedLimit: null, month: null, snap: null, recId: null }; // Rev 2.32.458 (FORM-1): стан шторки картки (створення/редагування)
 function saveGateNorm(v, type){
   if(type === 'chk') return !!v;
   const t = String(v == null ? '' : v);
