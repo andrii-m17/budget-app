@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.584">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.584"><link rel="stylesheet" href="./css/app.css?v=2.32.584"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.585">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.585"><link rel="stylesheet" href="./css/app.css?v=2.32.585"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.584</div>
+  <div class="version-footer">Money Tree · Rev 2.32.585</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.584"></script>
-<script src="./js/util-date.js?v=2.32.584"></script>
-<script src="./js/util-safe.js?v=2.32.584"></script>
-<script src="./js/util-misc.js?v=2.32.584"></script>
-<script src="./js/diag.js?v=2.32.584"></script>
-<script src="./js/shell.js?v=2.32.584"></script>
-<script src="./js/structure.js?v=2.32.584"></script>
-<script src="./js/analytics.js?v=2.32.584"></script>
-<script src="./js/payments.js?v=2.32.584"></script>
-<script src="./js/income.js?v=2.32.584"></script>
-<script src="./js/sheets.js?v=2.32.584"></script>
+<script src="./js/util-format.js?v=2.32.585"></script>
+<script src="./js/util-date.js?v=2.32.585"></script>
+<script src="./js/util-safe.js?v=2.32.585"></script>
+<script src="./js/util-misc.js?v=2.32.585"></script>
+<script src="./js/diag.js?v=2.32.585"></script>
+<script src="./js/shell.js?v=2.32.585"></script>
+<script src="./js/structure.js?v=2.32.585"></script>
+<script src="./js/analytics.js?v=2.32.585"></script>
+<script src="./js/payments.js?v=2.32.585"></script>
+<script src="./js/income.js?v=2.32.585"></script>
+<script src="./js/sheets.js?v=2.32.585"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3749,6 +3749,18 @@ function expMigrateBase(){ Object.keys(MERGE_DOMAINS).forEach(function(k){ mdMig
 // Умовний push існуючого запису: лише змінені поля, умова на серверний updated_at.
 // Рядок домену за записом: за замовчуванням id; приховані мають складений ключ (dom.where повертає null, якщо ключа ще нема).
 function mdWhere(dom, q, rec){ return dom.where ? dom.where(q, rec) : q.eq('id', rec.id); }
+// Rev 2.32.585 (PUSH-SERIAL, C): відправки одного запису йдуть строго по черзі (за kind:id). Раніше друга правка стартувала, поки перша чекала відповіді, і рахувала різницю зі СТАРОГО serverBase/serverUpdatedAt (вони оновлюються лише після відповіді): 1 153 → 753 → 885 давало «конфлікт із собою», а 1 153 → 753 → 1 153 вважалося «нічого слати» й губилося (перша правка писала на сервер 753). Тепер кожен крок виконується ПІСЛЯ попереднього й читає rec заново (знімок, serverBase, serverUpdatedAt, sentAt — на момент свого старту), тобто рахує різницю від підтвердженої версії. Хвіст ланцюга завжди завершується (помилка першого кроку не блокує наступний; друга відправка несе накопичену різницю). Пакет (insert/upsert без serverBase) займає місце в черзі для КОЖНОГО свого id (pushSerialMany): окрема правка такого запису чекає завершення пакета. Реентерабельність: виклики всередині ланцюга (опція inChain: mdPushCas → «рядка нема» → dom.push; mdBatchCas → pilot) не чекають самі себе. Ланцюг в пам'яті: після перезапуску стан «брудний» тримають лічильники версій, відправка одна, як раніше. Ризики: тривалий запит тримає чергу свого запису (клієнтські таймаути без змін); категорії/слова/рахунки (послідовні await у циклах) не чіпаємо. Альтернатива «блокувати форму до відповіді» відкинута: офлайн-правки мусять накопичуватись.
+const PUSH_CHAINS = new Map();
+function pushSerialMany(keys, fn){
+  const prevs = keys.map(function(k){ return PUSH_CHAINS.get(k); });
+  const pend = prevs.filter(Boolean);
+  const run = pend.length ? Promise.all(pend).then(fn) : (function(){ try{ return Promise.resolve(fn()); }catch(e){ return Promise.reject(e); } })(); // без черги — старт синхронно, як раніше (правка в тому ж тіку входить у відправку)
+  const tail = run.catch(function(){});
+  keys.forEach(function(k){ PUSH_CHAINS.set(k, tail); });
+  tail.then(function(){ keys.forEach(function(k){ if(PUSH_CHAINS.get(k) === tail) PUSH_CHAINS.delete(k); }); });
+  return run;
+}
+function pushSerial(key, fn){ return pushSerialMany([key], fn); }
 async function mdPushCas(dom, rec, ctx, opts, depth){
   depth = depth || 0;
   const client = getSupabaseClient();
@@ -3788,7 +3800,7 @@ async function mdPushCas(dom, rec, ctx, opts, depth){
   if(g.error) return { success: false, error: g.error.message || String(g.error) };
   if(!g.data || !g.data.length){ // рядка на сервері вже нема: звичайний upsert
     delete rec.serverBase; delete rec.serverUpdatedAt;
-    return await dom.push(rec, opts);
+    return await dom.push(rec, Object.assign({}, opts, { inChain: true })); // Rev 2.32.585: усередині ланцюга запису — не чекати самого себе
   }
   const row = g.data[0];
   if(dom.gone && row.deleted_at){ await dom.gone(row); return { success: true }; } // Rev 2.32.227: серверний надгробок (видалено назавжди) — видалення перемагає, запис прибирається локально
@@ -3836,7 +3848,7 @@ async function mdBatchCas(records, pushOne){
   if(!casRecs.length) return null;
   let pushed = 0, failed = 0, firstError = null;
   for(const r of casRecs){
-    const res = await pushOne(r, { suppressPull: true });
+    const res = await pushOne(r, { suppressPull: true, inChain: true }); // Rev 2.32.585: пакет уже тримає чергу своїх id
     if(res.success) pushed++; else { failed++; if(!firstError) firstError = res.error; }
   }
   return { rest: records.filter(function(r){ return casRecs.indexOf(r) === -1; }), pushed: pushed, failed: failed, firstError: firstError };
@@ -4529,7 +4541,7 @@ async function pushExpenseRecordPilot(rec, opts){
   expSyncBegin(id);
   selfEchoBegin(id); // Rev 2.32.300 (NET-1): Realtime-луна власного запису не запускає перевірку
   let res;
-  try{ res = await pushExpenseRecordPilotCore(rec, opts); }
+  try{ res = (opts && opts.inChain) ? await pushExpenseRecordPilotCore(rec, opts) : await pushSerial('expenses:' + id, function(){ return pushExpenseRecordPilotCore(rec, opts); }); } // Rev 2.32.585 (PUSH-SERIAL)
   catch(e){ selfEchoFinish(id, null); expSyncEnd(id, false); throw e; }
   selfEchoFinish(id, res && res.serverAt ? res.serverAt : null);
   expSyncEnd(id, !!(res && res.success && !res.unresolved));
@@ -4623,11 +4635,15 @@ async function pushExpenseRecordPilotCore(rec, opts){
   }
 }
 // Пакетний push лише для масових шляхів (6D.60). Multi-row upsert атомарний (перевірено SQL: один некоректний запис відкочує весь пакет), тож при будь-якому збої пакет повторюється по одному через pushExpenseRecordPilot(); дублів немає, бо upsert(onConflict:'id') ідемпотентний.
-async function pushExpensesBatch(records){
+async function pushExpensesBatch(records){ // Rev 2.32.585 (PUSH-SERIAL): пакет займає чергу для кожного свого id
+  if(!records || !records.length) return { pushed: 0, failed: 0 };
+  return await pushSerialMany(records.map(function(r){ return 'expenses:' + r.id; }), function(){ return pushExpensesBatchCore(records); });
+}
+async function pushExpensesBatchCore(records){
   if(!isCloudWriteReady() || !records.length) return { pushed: 0, failed: 0 };
   // Rev 2.32.193 (MERGE-EXP): записи з серверним зліпком (вже були на сервері) йдуть умовним update по одному, щоб не затерти чужі поля; нові — пакетним upsert як і раніше.
   const casRes = await mdBatchCas(records, pushExpenseRecordPilot);
-  if(casRes){ const tail = casRes.rest.length ? await pushExpensesBatch(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
+  if(casRes){ const tail = casRes.rest.length ? await pushExpensesBatchCore(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
   const userId = cloudSession.user.id;
   const resolvable = [];
   for(const rec of records){
@@ -4670,7 +4686,7 @@ async function pushExpensesBatch(records){
   // Пакет провалився — відкат на по-одному, ЛИШЕ для цього пакету.
   let pushed = 0, failed = 0, firstError = null;
   for(const r of resolvable){
-    const result = await pushExpenseRecordPilot(r.rec, { suppressPull: true });
+    const result = await pushExpenseRecordPilot(r.rec, { suppressPull: true, inChain: true });
     if(result.success) pushed++; else { failed++; if(!firstError) firstError = result.error; }
   }
   return { pushed: pushed, failed: failed, firstError: firstError };
@@ -4697,7 +4713,7 @@ async function pushIncomeRecordPilot(rec, opts){
   expSyncBegin(id);
   selfEchoBegin(id); // Rev 2.32.426 (NET-2ab): Realtime-луна власного запису не запускає перевірку
   let res;
-  try{ res = await pushIncomeRecordPilotCore(rec, opts); }
+  try{ res = (opts && opts.inChain) ? await pushIncomeRecordPilotCore(rec, opts) : await pushSerial('incomes:' + id, function(){ return pushIncomeRecordPilotCore(rec, opts); }); } // Rev 2.32.585 (PUSH-SERIAL)
   catch(e){ selfEchoFinish(id, null, 'incomes'); expSyncEnd(id, false); throw e; }
   selfEchoFinish(id, res && res.serverAt ? res.serverAt : null, 'incomes');
   expSyncEnd(id, !!(res && res.success && !res.unresolved));
@@ -4749,10 +4765,14 @@ async function pushIncomeRecordPilotCore(rec, opts){
   }
 }
 // Rev #30 (6D.60) — той самий принцип, що pushExpensesBatch() вище.
-async function pushIncomesBatch(records){
+async function pushIncomesBatch(records){ // Rev 2.32.585 (PUSH-SERIAL): пакет займає чергу для кожного свого id
+  if(!records || !records.length) return { pushed: 0, failed: 0 };
+  return await pushSerialMany(records.map(function(r){ return 'incomes:' + r.id; }), function(){ return pushIncomesBatchCore(records); });
+}
+async function pushIncomesBatchCore(records){
   if(!isCloudWriteReady() || !records.length) return { pushed: 0, failed: 0 };
   const casRes = await mdBatchCas(records, pushIncomeRecordPilot); // Rev 2.32.201: записи зі зліпком — умовним update по одному
-  if(casRes){ const tail = casRes.rest.length ? await pushIncomesBatch(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
+  if(casRes){ const tail = casRes.rest.length ? await pushIncomesBatchCore(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
   const userId = cloudSession.user.id;
   const payloads = records.map(function(rec){
     return {
@@ -4778,7 +4798,7 @@ async function pushIncomesBatch(records){
   records.forEach(function(rec){ expSyncEnd(rec.id, false); }); // далі кожен запис пушиться окремо (свій begin/end)
   let pushed = 0, failed = 0, firstError = null;
   for(const rec of records){
-    const result = await pushIncomeRecordPilot(rec, { suppressPull: true });
+    const result = await pushIncomeRecordPilot(rec, { suppressPull: true, inChain: true }); // Rev 2.32.585 (PUSH-SERIAL, рев'ю): пакет уже тримає чергу id
     if(result.success) pushed++; else { failed++; if(!firstError) firstError = result.error; }
   }
   return { pushed: pushed, failed: failed, firstError: firstError };
@@ -4799,7 +4819,7 @@ async function pushDebtRecordPilot(rec, opts){
   expSyncBegin(id);
   selfEchoBegin(id); // Rev 2.32.426 (NET-2ab)
   let res;
-  try{ res = await pushDebtRecordPilotCore(rec, opts); }
+  try{ res = (opts && opts.inChain) ? await pushDebtRecordPilotCore(rec, opts) : await pushSerial('debts:' + id, function(){ return pushDebtRecordPilotCore(rec, opts); }); } // Rev 2.32.585 (PUSH-SERIAL)
   catch(e){ selfEchoFinish(id, null, 'debts'); expSyncEnd(id, false); throw e; }
   selfEchoFinish(id, res && res.serverAt ? res.serverAt : null, 'debts');
   expSyncEnd(id, !!(res && res.success && !res.unresolved));
@@ -4877,10 +4897,14 @@ async function pushDebtRecordPilotCore(rec, opts){
   }
 }
 // Rev #30 (6D.60) — той самий принцип, що pushExpensesBatch() вище.
-async function pushDebtsBatch(records){
+async function pushDebtsBatch(records){ // Rev 2.32.585 (PUSH-SERIAL): пакет займає чергу для кожного свого id
+  if(!records || !records.length) return { pushed: 0, failed: 0 };
+  return await pushSerialMany(records.map(function(r){ return 'debts:' + r.id; }), function(){ return pushDebtsBatchCore(records); });
+}
+async function pushDebtsBatchCore(records){
   if(!isCloudWriteReady() || !records.length) return { pushed: 0, failed: 0 };
   const casRes = await mdBatchCas(records, pushDebtRecordPilot); // Rev 2.32.201: записи зі зліпком — умовним update по одному
-  if(casRes){ const tail = casRes.rest.length ? await pushDebtsBatch(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
+  if(casRes){ const tail = casRes.rest.length ? await pushDebtsBatchCore(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
   const userId = cloudSession.user.id;
   const resolvable = [];
   for(const rec of records){
@@ -4925,7 +4949,7 @@ async function pushDebtsBatch(records){
   resolvable.forEach(function(r){ expSyncEnd(r.rec.id, false); }); // далі кожен запис пушиться окремо
   let pushed = 0, failed = 0, firstError = null;
   for(const r of resolvable){
-    const result = await pushDebtRecordPilot(r.rec, { suppressPull: true });
+    const result = await pushDebtRecordPilot(r.rec, { suppressPull: true, inChain: true });
     if(result.success) pushed++; else { failed++; if(!firstError) firstError = result.error; }
   }
   return { pushed: pushed, failed: failed, firstError: firstError };
@@ -5965,7 +5989,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.584';
+const APP_VERSION = '2.32.585';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
