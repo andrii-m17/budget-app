@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.584">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.584"><link rel="stylesheet" href="./css/app.css?v=2.32.584"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.586">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.586"><link rel="stylesheet" href="./css/app.css?v=2.32.586"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.584</div>
+  <div class="version-footer">Money Tree · Rev 2.32.586</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.584"></script>
-<script src="./js/util-date.js?v=2.32.584"></script>
-<script src="./js/util-safe.js?v=2.32.584"></script>
-<script src="./js/util-misc.js?v=2.32.584"></script>
-<script src="./js/diag.js?v=2.32.584"></script>
-<script src="./js/shell.js?v=2.32.584"></script>
-<script src="./js/structure.js?v=2.32.584"></script>
-<script src="./js/analytics.js?v=2.32.584"></script>
-<script src="./js/payments.js?v=2.32.584"></script>
-<script src="./js/income.js?v=2.32.584"></script>
-<script src="./js/sheets.js?v=2.32.584"></script>
+<script src="./js/util-format.js?v=2.32.586"></script>
+<script src="./js/util-date.js?v=2.32.586"></script>
+<script src="./js/util-safe.js?v=2.32.586"></script>
+<script src="./js/util-misc.js?v=2.32.586"></script>
+<script src="./js/diag.js?v=2.32.586"></script>
+<script src="./js/shell.js?v=2.32.586"></script>
+<script src="./js/structure.js?v=2.32.586"></script>
+<script src="./js/analytics.js?v=2.32.586"></script>
+<script src="./js/payments.js?v=2.32.586"></script>
+<script src="./js/income.js?v=2.32.586"></script>
+<script src="./js/sheets.js?v=2.32.586"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3749,6 +3749,18 @@ function expMigrateBase(){ Object.keys(MERGE_DOMAINS).forEach(function(k){ mdMig
 // Умовний push існуючого запису: лише змінені поля, умова на серверний updated_at.
 // Рядок домену за записом: за замовчуванням id; приховані мають складений ключ (dom.where повертає null, якщо ключа ще нема).
 function mdWhere(dom, q, rec){ return dom.where ? dom.where(q, rec) : q.eq('id', rec.id); }
+// Rev 2.32.585 (PUSH-SERIAL, C): відправки одного запису йдуть строго по черзі (за kind:id). Раніше друга правка стартувала, поки перша чекала відповіді, і рахувала різницю зі СТАРОГО serverBase/serverUpdatedAt (вони оновлюються лише після відповіді): 1 153 → 753 → 885 давало «конфлікт із собою», а 1 153 → 753 → 1 153 вважалося «нічого слати» й губилося (перша правка писала на сервер 753). Тепер кожен крок виконується ПІСЛЯ попереднього й читає rec заново (знімок, serverBase, serverUpdatedAt, sentAt — на момент свого старту), тобто рахує різницю від підтвердженої версії. Хвіст ланцюга завжди завершується (помилка першого кроку не блокує наступний; друга відправка несе накопичену різницю). Пакет (insert/upsert без serverBase) займає місце в черзі для КОЖНОГО свого id (pushSerialMany): окрема правка такого запису чекає завершення пакета. Реентерабельність: виклики всередині ланцюга (опція inChain: mdPushCas → «рядка нема» → dom.push; mdBatchCas → pilot) не чекають самі себе. Ланцюг в пам'яті: після перезапуску стан «брудний» тримають лічильники версій, відправка одна, як раніше. Ризики: тривалий запит тримає чергу свого запису (клієнтські таймаути без змін); категорії/слова/рахунки (послідовні await у циклах) не чіпаємо. Альтернатива «блокувати форму до відповіді» відкинута: офлайн-правки мусять накопичуватись.
+const PUSH_CHAINS = new Map();
+function pushSerialMany(keys, fn){
+  const prevs = keys.map(function(k){ return PUSH_CHAINS.get(k); });
+  const pend = prevs.filter(Boolean);
+  const run = pend.length ? Promise.all(pend).then(fn) : (function(){ try{ return Promise.resolve(fn()); }catch(e){ return Promise.reject(e); } })(); // без черги — старт синхронно, як раніше (правка в тому ж тіку входить у відправку)
+  const tail = run.catch(function(){});
+  keys.forEach(function(k){ PUSH_CHAINS.set(k, tail); });
+  tail.then(function(){ keys.forEach(function(k){ if(PUSH_CHAINS.get(k) === tail) PUSH_CHAINS.delete(k); }); });
+  return run;
+}
+function pushSerial(key, fn){ return pushSerialMany([key], fn); }
 async function mdPushCas(dom, rec, ctx, opts, depth){
   depth = depth || 0;
   const client = getSupabaseClient();
@@ -3788,7 +3800,7 @@ async function mdPushCas(dom, rec, ctx, opts, depth){
   if(g.error) return { success: false, error: g.error.message || String(g.error) };
   if(!g.data || !g.data.length){ // рядка на сервері вже нема: звичайний upsert
     delete rec.serverBase; delete rec.serverUpdatedAt;
-    return await dom.push(rec, opts);
+    return await dom.push(rec, Object.assign({}, opts, { inChain: true })); // Rev 2.32.585: усередині ланцюга запису — не чекати самого себе
   }
   const row = g.data[0];
   if(dom.gone && row.deleted_at){ await dom.gone(row); return { success: true }; } // Rev 2.32.227: серверний надгробок (видалено назавжди) — видалення перемагає, запис прибирається локально
@@ -3836,7 +3848,7 @@ async function mdBatchCas(records, pushOne){
   if(!casRecs.length) return null;
   let pushed = 0, failed = 0, firstError = null;
   for(const r of casRecs){
-    const res = await pushOne(r, { suppressPull: true });
+    const res = await pushOne(r, { suppressPull: true, inChain: true }); // Rev 2.32.585: пакет уже тримає чергу своїх id
     if(res.success) pushed++; else { failed++; if(!firstError) firstError = res.error; }
   }
   return { rest: records.filter(function(r){ return casRecs.indexOf(r) === -1; }), pushed: pushed, failed: failed, firstError: firstError };
@@ -4529,7 +4541,7 @@ async function pushExpenseRecordPilot(rec, opts){
   expSyncBegin(id);
   selfEchoBegin(id); // Rev 2.32.300 (NET-1): Realtime-луна власного запису не запускає перевірку
   let res;
-  try{ res = await pushExpenseRecordPilotCore(rec, opts); }
+  try{ res = (opts && opts.inChain) ? await pushExpenseRecordPilotCore(rec, opts) : await pushSerial('expenses:' + id, function(){ return pushExpenseRecordPilotCore(rec, opts); }); } // Rev 2.32.585 (PUSH-SERIAL)
   catch(e){ selfEchoFinish(id, null); expSyncEnd(id, false); throw e; }
   selfEchoFinish(id, res && res.serverAt ? res.serverAt : null);
   expSyncEnd(id, !!(res && res.success && !res.unresolved));
@@ -4623,11 +4635,15 @@ async function pushExpenseRecordPilotCore(rec, opts){
   }
 }
 // Пакетний push лише для масових шляхів (6D.60). Multi-row upsert атомарний (перевірено SQL: один некоректний запис відкочує весь пакет), тож при будь-якому збої пакет повторюється по одному через pushExpenseRecordPilot(); дублів немає, бо upsert(onConflict:'id') ідемпотентний.
-async function pushExpensesBatch(records){
+async function pushExpensesBatch(records){ // Rev 2.32.585 (PUSH-SERIAL): пакет займає чергу для кожного свого id
+  if(!records || !records.length) return { pushed: 0, failed: 0 };
+  return await pushSerialMany(records.map(function(r){ return 'expenses:' + r.id; }), function(){ return pushExpensesBatchCore(records); });
+}
+async function pushExpensesBatchCore(records){
   if(!isCloudWriteReady() || !records.length) return { pushed: 0, failed: 0 };
   // Rev 2.32.193 (MERGE-EXP): записи з серверним зліпком (вже були на сервері) йдуть умовним update по одному, щоб не затерти чужі поля; нові — пакетним upsert як і раніше.
   const casRes = await mdBatchCas(records, pushExpenseRecordPilot);
-  if(casRes){ const tail = casRes.rest.length ? await pushExpensesBatch(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
+  if(casRes){ const tail = casRes.rest.length ? await pushExpensesBatchCore(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
   const userId = cloudSession.user.id;
   const resolvable = [];
   for(const rec of records){
@@ -4670,7 +4686,7 @@ async function pushExpensesBatch(records){
   // Пакет провалився — відкат на по-одному, ЛИШЕ для цього пакету.
   let pushed = 0, failed = 0, firstError = null;
   for(const r of resolvable){
-    const result = await pushExpenseRecordPilot(r.rec, { suppressPull: true });
+    const result = await pushExpenseRecordPilot(r.rec, { suppressPull: true, inChain: true });
     if(result.success) pushed++; else { failed++; if(!firstError) firstError = result.error; }
   }
   return { pushed: pushed, failed: failed, firstError: firstError };
@@ -4697,7 +4713,7 @@ async function pushIncomeRecordPilot(rec, opts){
   expSyncBegin(id);
   selfEchoBegin(id); // Rev 2.32.426 (NET-2ab): Realtime-луна власного запису не запускає перевірку
   let res;
-  try{ res = await pushIncomeRecordPilotCore(rec, opts); }
+  try{ res = (opts && opts.inChain) ? await pushIncomeRecordPilotCore(rec, opts) : await pushSerial('incomes:' + id, function(){ return pushIncomeRecordPilotCore(rec, opts); }); } // Rev 2.32.585 (PUSH-SERIAL)
   catch(e){ selfEchoFinish(id, null, 'incomes'); expSyncEnd(id, false); throw e; }
   selfEchoFinish(id, res && res.serverAt ? res.serverAt : null, 'incomes');
   expSyncEnd(id, !!(res && res.success && !res.unresolved));
@@ -4749,10 +4765,14 @@ async function pushIncomeRecordPilotCore(rec, opts){
   }
 }
 // Rev #30 (6D.60) — той самий принцип, що pushExpensesBatch() вище.
-async function pushIncomesBatch(records){
+async function pushIncomesBatch(records){ // Rev 2.32.585 (PUSH-SERIAL): пакет займає чергу для кожного свого id
+  if(!records || !records.length) return { pushed: 0, failed: 0 };
+  return await pushSerialMany(records.map(function(r){ return 'incomes:' + r.id; }), function(){ return pushIncomesBatchCore(records); });
+}
+async function pushIncomesBatchCore(records){
   if(!isCloudWriteReady() || !records.length) return { pushed: 0, failed: 0 };
   const casRes = await mdBatchCas(records, pushIncomeRecordPilot); // Rev 2.32.201: записи зі зліпком — умовним update по одному
-  if(casRes){ const tail = casRes.rest.length ? await pushIncomesBatch(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
+  if(casRes){ const tail = casRes.rest.length ? await pushIncomesBatchCore(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
   const userId = cloudSession.user.id;
   const payloads = records.map(function(rec){
     return {
@@ -4778,7 +4798,7 @@ async function pushIncomesBatch(records){
   records.forEach(function(rec){ expSyncEnd(rec.id, false); }); // далі кожен запис пушиться окремо (свій begin/end)
   let pushed = 0, failed = 0, firstError = null;
   for(const rec of records){
-    const result = await pushIncomeRecordPilot(rec, { suppressPull: true });
+    const result = await pushIncomeRecordPilot(rec, { suppressPull: true, inChain: true }); // Rev 2.32.585 (PUSH-SERIAL, рев'ю): пакет уже тримає чергу id
     if(result.success) pushed++; else { failed++; if(!firstError) firstError = result.error; }
   }
   return { pushed: pushed, failed: failed, firstError: firstError };
@@ -4799,7 +4819,7 @@ async function pushDebtRecordPilot(rec, opts){
   expSyncBegin(id);
   selfEchoBegin(id); // Rev 2.32.426 (NET-2ab)
   let res;
-  try{ res = await pushDebtRecordPilotCore(rec, opts); }
+  try{ res = (opts && opts.inChain) ? await pushDebtRecordPilotCore(rec, opts) : await pushSerial('debts:' + id, function(){ return pushDebtRecordPilotCore(rec, opts); }); } // Rev 2.32.585 (PUSH-SERIAL)
   catch(e){ selfEchoFinish(id, null, 'debts'); expSyncEnd(id, false); throw e; }
   selfEchoFinish(id, res && res.serverAt ? res.serverAt : null, 'debts');
   expSyncEnd(id, !!(res && res.success && !res.unresolved));
@@ -4877,10 +4897,14 @@ async function pushDebtRecordPilotCore(rec, opts){
   }
 }
 // Rev #30 (6D.60) — той самий принцип, що pushExpensesBatch() вище.
-async function pushDebtsBatch(records){
+async function pushDebtsBatch(records){ // Rev 2.32.585 (PUSH-SERIAL): пакет займає чергу для кожного свого id
+  if(!records || !records.length) return { pushed: 0, failed: 0 };
+  return await pushSerialMany(records.map(function(r){ return 'debts:' + r.id; }), function(){ return pushDebtsBatchCore(records); });
+}
+async function pushDebtsBatchCore(records){
   if(!isCloudWriteReady() || !records.length) return { pushed: 0, failed: 0 };
   const casRes = await mdBatchCas(records, pushDebtRecordPilot); // Rev 2.32.201: записи зі зліпком — умовним update по одному
-  if(casRes){ const tail = casRes.rest.length ? await pushDebtsBatch(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
+  if(casRes){ const tail = casRes.rest.length ? await pushDebtsBatchCore(casRes.rest) : { pushed: 0, failed: 0 }; return { pushed: casRes.pushed + tail.pushed, failed: casRes.failed + tail.failed, firstError: casRes.firstError || tail.firstError }; }
   const userId = cloudSession.user.id;
   const resolvable = [];
   for(const rec of records){
@@ -4925,7 +4949,7 @@ async function pushDebtsBatch(records){
   resolvable.forEach(function(r){ expSyncEnd(r.rec.id, false); }); // далі кожен запис пушиться окремо
   let pushed = 0, failed = 0, firstError = null;
   for(const r of resolvable){
-    const result = await pushDebtRecordPilot(r.rec, { suppressPull: true });
+    const result = await pushDebtRecordPilot(r.rec, { suppressPull: true, inChain: true });
     if(result.success) pushed++; else { failed++; if(!firstError) firstError = result.error; }
   }
   return { pushed: pushed, failed: failed, firstError: firstError };
@@ -5965,7 +5989,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.584';
+const APP_VERSION = '2.32.586';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11568,7 +11592,7 @@ function ochUpdateDueHint(acc){
   el.textContent = d ? 'День платежу: ' + d : '';
 }
 // ===== Rev 2.32.463 (FORM-2, B): шторка ОЧ — створення й редагування. Чисті допоміжні функції (формули графіка не змінено: стандартний платіж, овали й ланцюжок — з payments.js) =====
-const IDD = { mode: 'edit', month: null }; // 'new' | 'edit'
+const IDD = { mode: 'edit', month: null, snap: null }; // 'new' | 'edit'
 function ochDateLong(iso){ return +iso.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+iso.slice(5, 7) - 1]; }
 // Rev 2.32.466 (FORM-2B): «15 гру» (рік дописується, лише якщо відрізняється від curYear) і «15 гру 2026» (завжди з роком) — не залежать від мови пристрою
 function ochDateShort(iso, curYear){ const y = iso.slice(0, 4); return +iso.slice(8, 10) + ' ' + PAY_MONTHS_SHORT[+iso.slice(5, 7) - 1] + (curYear != null && String(curYear) !== y ? ' ' + y : ''); }
@@ -11734,6 +11758,10 @@ async function iddCreate(){
   renderAll();
   showToast({ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji(name) });
 }
+function iddFormSnap(){
+  const g = function(id){ return document.getElementById(id).value.trim(); };
+  return { name: g('iddfielda1'), initial: g('idd-initial'), term: g('idd-term'), start: g('idd-start'), pay: ochPayManual ? g('idd-pay') + '|1' : '', first: document.getElementById('idd-first').getAttribute('data-value'), mode: document.getElementById('idd-mode').getAttribute('data-value'), bal: g('idd-balance') };
+}
 function openInstallmentEditor(i){
   const acc = installmentAccounts[i];
   if(!acc) return;
@@ -11778,6 +11806,8 @@ function openInstallmentEditor(i){
   clearAllFieldHints(); ochSetCond(false); ochUpdateCondSummary(); // Rev 2.32.172: «Умови» згорнуті при кожному відкритті
   iddMonthRender(acc); iddUi();
   checkInstallmentDivergence();
+  // Rev 2.32.586 (FORM-DIRTY, C): знімок форми при відкритті (див. cdd.snap): при збереженні пишуться лише змінені поля; інше лишається таким, як прийшло з синхронізації.
+  IDD.snap = iddFormSnap();
   beginSaveGate('inst', false); // Rev 2.32.171: форма не тримає розрахункових значень як «зміну»; «Зберегти» активна лише після реальної зміни (SAVE-DIRTY)
   document.getElementById('installment-backdrop').removeAttribute('inert');
   document.getElementById('installment-drawer').removeAttribute('inert');
@@ -11809,7 +11839,7 @@ function openInstallmentFromPayments(name){
   return 'none';
 }
 function closeInstallmentEditor(){
-  if(typeof IDD !== 'undefined') IDD.month = null; // Rev 2.32.581 (MONTH-BIND)
+  if(typeof IDD !== 'undefined'){ IDD.month = null; IDD.snap = null; } // Rev 2.32.581 (MONTH-BIND); 2.32.586 (FORM-DIRTY): знімок скидається
   try{ setTimeout(function(){ try{ renderInstallmentLinkHint(); }catch(e){} }, 0); }catch(e){} // Rev 2.32.449 (рев'ю): назва/видалення ОЧ могли змінитись — рядок прив'язки у формі перемальовується
   // Rev 2.23.7 (6D.176) — wasOpen: той самий захист, що closeIncomeEditor().
   const wasOpen = document.getElementById('installment-drawer').classList.contains('open');
@@ -11918,8 +11948,10 @@ async function saveInstallmentDrawerCore(confirmedDup){
   if(!acc || !selectedMonth) return;
   const fMonth = formMonthOf(IDD); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
   const paidBefore = installmentPaidOffNow(acc.name); // Rev 2.32.441 (OCH-CLOSE): стан ДО будь-яких змін рахунку й запису боргу (за рев'ю)
+  const dirtyI = function(k, v){ return !IDD.snap || IDD.snap[k] !== v; }; // Rev 2.32.586 (FORM-DIRTY)
+  const fNow = iddFormSnap();
   const rawName = document.getElementById('iddfielda1').value.trim();
-  const newInitial = parseAmount(document.getElementById('idd-initial').value);
+  const newInitial = dirtyI('initial', fNow.initial) ? parseAmount(document.getElementById('idd-initial').value) : acc.initialAmount; // Rev 2.32.586 (FORM-DIRTY)
   if(!rawName){ iddFlash('iddfielda1'); return; }
   const gateOchBal = amountFieldIssue(document.getElementById('idd-balance').value); // Rev 2.32.582 (AMOUNT-GATE, C): невалідний залишок місяця не стирає чинний запис
   if(gateOchBal){ iddFlash('idd-balance'); showTextToast(gateOchBal, 'error'); return; }
@@ -11932,7 +11964,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   // Rev #30 (6D.31) — простий прямий присвоєння: emoji-відновлення (6D.24
   // BugFix) стало зайвим після повного прибирання emoji з name (6D.31) —
   // #iddfielda1 і так більше ніколи не показує/не отримує emoji-префікс.
-  const newName = rawName;
+  const newName = dirtyI('name', fNow.name) ? rawName : oldName; // Rev 2.32.586 (FORM-DIRTY)
   if(newName !== oldName){ // Rev 2.32.450 (DUP-GUARD): однакова назва (за правилом nameKey) заборонена
     const chk = entityNameCheck('installment', newName, { except: acc });
     if(!chk.ok){ nameCheckWarn(chk, 'iddfielda1'); return; }
@@ -11964,7 +11996,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   if(newName !== oldName) acc.nameDirty = true; // Rev 2.32.242: назва шлеться в update без серверного зліпка лише після справжнього перейменування
   acc.name = newName;
   const accSnap = saveKeepSnapshot(acc); // Rev 2.32.560 (SAVE-TERMS): знімок умов до правки (назва вже нова: каскад перейменування в пам'яті вже відбувся, тож назву не відкочуємо)
-  acc.initialAmount = newInitial;
+  if(dirtyI('initial', fNow.initial)) acc.initialAmount = newInitial;
   // Rev 2.32.171 (OCH-MODEL): модель ОЧ. «Місяців» — необов'язкове ціле 1–360; «Дата створення» — YYYY-MM-DD (день платежу = її число; без дати створення dueDay лишається як був); «Платіж/міс» пишеться в payment лише якщо користувач сам його змінив (інакше null: стандартний платіж = сума ÷ місяці); сегменти пишуться явно. Для старих ОЧ нові поля null до першого «Зберегти».
   const rawTerm = document.getElementById('idd-term').value.trim();
   const termVal = rawTerm ? parseInt(rawTerm, 10) : null;
@@ -11974,12 +12006,12 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const rawStdPay = document.getElementById('idd-pay').value.trim();
   const stdPayVal = rawStdPay ? Math.round(parseAmount(rawStdPay)) : null;
   if(ochPayManual && rawStdPay && (isNaN(stdPayVal) || stdPayVal <= 0)){ iddFlash('idd-pay'); return; }
-  acc.termMonths = termVal;
-  acc.startDate = rawStart || null;
-  acc.payment = ochPayManual && stdPayVal > 0 ? stdPayVal : null;
-  acc.firstPayment = document.getElementById('idd-first').getAttribute('data-value');
-  acc.payMode = document.getElementById('idd-mode').getAttribute('data-value');
-  if(rawStart) acc.dueDay = ochDueDayFor(rawStart, acc.dueDay);
+  if(dirtyI('term', fNow.term)) acc.termMonths = termVal; // Rev 2.32.586 (FORM-DIRTY): лише змінені поля
+  if(dirtyI('start', fNow.start)){ acc.startDate = rawStart || null; if(rawStart) acc.dueDay = ochDueDayFor(rawStart, acc.dueDay); }
+  if(dirtyI('pay', fNow.pay)) acc.payment = ochPayManual && stdPayVal > 0 ? stdPayVal : null;
+  // Незадані (null) значення за замовчуванням, показані в формі, пишуться як і раніше (розрахунок читає acc.payMode напряму); задані чужі — не відкочуються.
+  if(dirtyI('first', fNow.first) || OCH_FIRST_PAYMENTS.indexOf(acc.firstPayment) === -1) acc.firstPayment = fNow.first;
+  if(dirtyI('mode', fNow.mode) || OCH_PAY_MODES.indexOf(acc.payMode) === -1) acc.payMode = fNow.mode;
   // Rev #30 (6D.27) — updatedAt оновлюється при редагуванні (назва/сума/
   // дата платежу разом, той самий принцип, що saveCardDebtDrawer()) —
   // Крок 0 явно перевіряв, що due_day теж мусить тригерити цей штамп, а не
@@ -11996,7 +12028,6 @@ async function saveInstallmentDrawerCore(confirmedDup){
   }
 
   const rawBal = document.getElementById('idd-balance').value.trim();
-  const balance = parseAmount(rawBal);
   // Rev #30 (6D.44) — existingIdx МАЄ лишатись сирим (не activeDebts()), той
   // самий принцип, що saveIncomeDrawer(): має знайти tombstoned запис і для
   // повторного "видалення" (guard нижче), і для "воскресіння" (той самий id,
@@ -12005,7 +12036,10 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const existingIdx = monthDebt ? debts.indexOf(monthDebt) : -1;
   let pushedRecord = null;
   const keepSnap = existingIdx>=0 ? saveKeepSnapshot(debts[existingIdx]) : null; // Rev 2.32.553 (SAVE-KEEP)
-  if(!rawBal || isNaN(balance) || balance<0){
+  const liveRecI = existingIdx >= 0 && !debts[existingIdx].deletedAt ? debts[existingIdx] : null; // Rev 2.32.586 (FORM-DIRTY)
+  const keepLiveBalI = !!liveRecI && !dirtyI('bal', rawBal);
+  const balance = keepLiveBalI ? liveRecI.balance : parseAmount(rawBal);
+  if(!keepLiveBalI && (!rawBal || isNaN(balance) || balance<0)){
     // Rev #30 (6D.44) — порожнє поле: tombstone замість фізичного splice()
     // (лише якщо ще НЕ tombstoned — нема що видаляти вдруге), одразу пушиться.
     if(existingIdx>=0 && !debts[existingIdx].deletedAt){
@@ -12529,6 +12563,8 @@ function openCardDebtEditor(i){
   cddSetPaid(!!(existing && existing.minPaymentDone));
   cddEl('cdd-payday').value = acc.paymentDay || ''; // Rev 2.32.63 (P1); числове поле (2.32.66)
   cddEl('cdd-month-lbl').textContent = cardSheetMonthLabel(cdd.entered, selectedMonth);
+  // Rev 2.32.586 (FORM-DIRTY, C): знімок значень форми при відкритті. Збереження пише в запис ЛИШЕ поля, які користувач змінив відносно знімка: чужі зміни інших полів (позначка «внесено», ліміт, день платежу), що прийшли синхронізацією, поки шторка відкрита, не відкочуються застарілим значенням форми (реєстр 10, 11). Поле, змінене й повернуте до початкового, незмінне. Ризик: поле, яке користувач хоче свідомо переписати тим самим значенням, що було при відкритті, не пишеться (значення в записі вже таке саме, якщо чужої зміни не було). Альтернатива «зливати за версіями на формі» відкинута як складніша.
+  cdd.snap = { name: cddEl('cddfielda1').value.trim(), limit: cddEl('cdd-limit').value.trim(), payday: cddEl('cdd-payday').value.trim(), bal: cddEl('cdd-balance').value.trim(), min: cddEl('cdd-minpay').value.trim(), paid: cddPaid() };
   cddUi();
   beginSaveGate('card', !existing); // Rev 2.32.144 (SAVE-DIRTY): відсутній запис за місяць = зміна (явний «0» можна зберегти)
   cddShow();
@@ -12539,6 +12575,7 @@ function openCardDebtEditor(i){
 }
 function closeCardDebtEditor(){
   cdd.month = null; // Rev 2.32.581 (MONTH-BIND)
+  cdd.snap = null; // Rev 2.32.586 (FORM-DIRTY)
   // Rev 2.23.7 (6D.176) — wasOpen: той самий захист, що closeIncomeEditor().
   const wasOpen = document.getElementById('card-debt-drawer').classList.contains('open');
   document.getElementById('card-debt-backdrop').classList.remove('open');
@@ -12562,17 +12599,19 @@ async function saveCardDebtDrawerCore(confirmedDup){
   const acc = bankAccounts[editingBankIdx];
   if(!acc || !selectedMonth) return;
   const fMonth = formMonthOf(cdd); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
+  const dirtyC = function(k, v){ return !cdd.snap || cdd.snap[k] !== v; }; // Rev 2.32.586 (FORM-DIRTY): поле змінено відносно знімка при відкритті
   const rawName = document.getElementById('cddfielda1').value.trim();
   // Rev 2.32.458 (FORM-1): ліміт необов'язковий (порожній = не задано → null); вказаний має бути > 0
   const limitRaw = document.getElementById('cdd-limit').value.trim();
   const parsedLimit = limitRaw ? parseAmount(limitRaw) : null;
-  const newLimit = parsedLimit;
+  const newLimit = dirtyC('limit', limitRaw) ? parsedLimit : (acc.creditLimit || null); // Rev 2.32.586 (FORM-DIRTY): незмінений ліміт не переписуємо
   if(!rawName){ cddExpandCard(); cddFlash('cddfielda1'); return; }
-  if(limitRaw && (isNaN(parsedLimit) || parsedLimit <= 0)){ cddExpandCard(); cddFlash('cdd-limit'); return; }
+  if(dirtyC('limit', limitRaw) && limitRaw && (isNaN(parsedLimit) || parsedLimit <= 0)){ cddExpandCard(); cddFlash('cdd-limit'); return; }
   // Rev 2.32.66 (P1c): день платежу — порожнє (не задано) або 1…31; інше блокує збереження з підсвіткою поля (як «Дата платежу» в ОЧ)
   const rawPayday = document.getElementById('cdd-payday').value.trim();
-  const paydayFromInput = rawPayday ? normalizePaymentDay(rawPayday) : null;
-  if(rawPayday && paydayFromInput === null){ cddExpandCard(); cddFlash('cdd-payday'); return; }
+  const paydayParsed = rawPayday ? normalizePaymentDay(rawPayday) : null;
+  const paydayFromInput = dirtyC('payday', rawPayday) ? paydayParsed : (acc.paymentDay || null); // Rev 2.32.586 (FORM-DIRTY)
+  if(dirtyC('payday', rawPayday) && rawPayday && paydayParsed === null){ cddExpandCard(); cddFlash('cdd-payday'); return; }
   // Rev 2.32.582 (AMOUNT-GATE, C): борг і мінімум перевіряються ДО будь-яких змін картки. Невалідне — стоп із поясненням, чинний запис місяця не чіпаємо; порожній борг при заповненому мінімумі — теж стоп (раніше мовчки видаляв і мінімум); порожні обидва поля — явне очищення місяця, як раніше.
   const gateBal = document.getElementById('cdd-balance').value.trim(), gateMin = document.getElementById('cdd-minpay').value.trim();
   const gateBalIssue = amountFieldIssue(gateBal), gateMinIssue = amountFieldIssue(gateMin);
@@ -12583,7 +12622,7 @@ async function saveCardDebtDrawerCore(confirmedDup){
   // Rev #30 (6D.31) — простий прямий присвоєння: emoji-відновлення (6D.24
   // BugFix) стало зайвим після повного прибирання emoji з name (6D.31) —
   // #cddfielda1 і так більше ніколи не показує/не отримує emoji-префікс.
-  const newName = rawName;
+  const newName = dirtyC('name', rawName) ? rawName : oldName; // Rev 2.32.586 (FORM-DIRTY)
   if(newName !== oldName){ // Rev 2.32.450 (DUP-GUARD)
     const chk = entityNameCheck('card', newName, { except: acc });
     if(!chk.ok){ cddExpandCard(); nameCheckWarn(chk, 'cddfielda1'); return; }
@@ -12619,12 +12658,14 @@ async function saveCardDebtDrawerCore(confirmedDup){
   }
 
   const balRaw = document.getElementById('cdd-balance').value.trim();
-  const balAmount = parseAmount(balRaw);
   // Rev #30 (6D.44) — existingIdx сирий, той самий принцип, що saveInstallmentDrawer().
   const existingIdx = debts.indexOf(findAccountMonthDebt(debts, acc, fMonth, 'card')); // Rev 2.32.237 (CARD-BY-ID): за id (назва вже оновлена), запасний варіант — назва; -1, якщо запису нема
+  const liveRec = existingIdx >= 0 && !debts[existingIdx].deletedAt ? debts[existingIdx] : null; // Rev 2.32.586 (FORM-DIRTY): поточний запис місяця (вже оновлений синхронізацією)
+  const keepLiveBal = !!liveRec && !dirtyC('bal', balRaw);
+  const balAmount = keepLiveBal ? liveRec.balance : parseAmount(balRaw);
   let pushedRecord = null;
   const keepSnap = existingIdx>=0 ? saveKeepSnapshot(debts[existingIdx]) : null; // Rev 2.32.553 (SAVE-KEEP)
-  if(!balRaw || isNaN(balAmount) || balAmount<0){
+  if(!keepLiveBal && (!balRaw || isNaN(balAmount) || balAmount<0)){
     // Rev #30 (6D.44) — порожній борг: tombstone замість фізичного splice()
     // — "ВІДСУТНІСТЬ запису" (Debt Data Integrity) лишається значущим
     // локальним станом (activeDebts() відтворює його точно), але тепер
@@ -12639,8 +12680,8 @@ async function saveCardDebtDrawerCore(confirmedDup){
   }else{
     const minPayRaw = document.getElementById('cdd-minpay').value.trim();
     const minPayAmount = parseAmount(minPayRaw);
-    const minPayment = (minPayRaw && !isNaN(minPayAmount) && minPayAmount>=0) ? minPayAmount : null;
-    const minPaymentDone = cddPaid() && balAmount > 0; // Rev 2.32.582 (AMOUNT-GATE): «внесено» має сенс лише при боргу > 0; проміжне стирання поля його вже не скидає (скидаємо лише тут, за збереженим числом)
+    const minPayment = (liveRec && !dirtyC('min', minPayRaw)) ? (liveRec.minPayment == null ? null : liveRec.minPayment) : ((minPayRaw && !isNaN(minPayAmount) && minPayAmount>=0) ? minPayAmount : null); // Rev 2.32.586 (FORM-DIRTY)
+    const minPaymentDone = (liveRec && !dirtyC('paid', cddPaid())) ? (!!liveRec.minPaymentDone && balAmount > 0) : (cddPaid() && balAmount > 0); // Rev 2.32.582 (AMOUNT-GATE): «внесено» має сенс лише при боргу > 0; проміжне стирання поля його вже не скидає (скидаємо лише тут, за збереженим числом)
     if(existingIdx>=0 && !debts[existingIdx].deletedAt && debts[existingIdx].balance === balAmount && (debts[existingIdx].minPayment == null ? null : debts[existingIdx].minPayment) === minPayment && !!debts[existingIdx].minPaymentDone === minPaymentDone){
       // Rev 2.32.220 (NO-OP-SAVE): борг місяця без змін — нічого не пишемо й не шлемо
     }else if(existingIdx>=0){
@@ -14184,7 +14225,7 @@ const SAVE_GATE_FIELDS = {
 };
 const SAVE_GATE_BTN = { income: '#income-drawer .submit-btn.income', card: '#card-debt-drawer .submit-btn.debt', inst: '#installment-drawer .submit-btn.debt' };
 const saveGateSnaps = {};
-const cdd = { mode: 'edit', idx: -1, entered: false, savedBalance: null, savedLimit: null, month: null }; // Rev 2.32.458 (FORM-1): стан шторки картки (створення/редагування)
+const cdd = { mode: 'edit', idx: -1, entered: false, savedBalance: null, savedLimit: null, month: null, snap: null }; // Rev 2.32.458 (FORM-1): стан шторки картки (створення/редагування)
 function saveGateNorm(v, type){
   if(type === 'chk') return !!v;
   const t = String(v == null ? '' : v);

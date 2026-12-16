@@ -68,7 +68,7 @@ test('білі списки: err у REC_ALLOWED_TYPES, at у REC_ALLOWED_KEYS і
 test('місця виклику: кожен код `at` стоїть у catch потрібної функції; catch лише додає запис (return/потік не змінено)', function(){
   const sites = [['idmig-cat', 'pullCategoriesCore'], ['idmig-sub', 'pullSubcategoriesCore'], ['idmig-dict', 'pullDictionaryCore'], ['idmig-bank', 'pullBankAccountsCore'], ['idmig-inst', 'pullInstallmentAccountsCore'],
     ['exp-casc-cat', 'MERGE_DOMAINS'], ['exp-render-cat', 'MERGE_DOMAINS'], ['exp-casc-sub', 'MERGE_DOMAINS'], ['exp-render-sub', 'MERGE_DOMAINS'],
-    ['push-batch-exp', 'pushExpensesBatch'], ['push-batch-inc', 'pushIncomesBatch'], ['push-batch-debt', 'pushDebtsBatch'], ['heads-fetch', 'fetchSyncHeadsShared'], ['sync-names', 'runSyncCheck'], ['sync-full', 'runSyncCheck'], ['import-bank-push', 'handleImportFile']];
+    ['push-batch-exp', 'pushExpensesBatchCore'], ['push-batch-inc', 'pushIncomesBatchCore'], ['push-batch-debt', 'pushDebtsBatchCore'], ['heads-fetch', 'fetchSyncHeadsShared'], ['sync-names', 'runSyncCheck'], ['sync-full', 'runSyncCheck'], ['import-bank-push', 'handleImportFile']];
   sites.forEach(([at, fn]) => {
     const needle = "recErr('" + at + "', e)";
     assert.equal(SRC.split(needle).length - 1, 1, at + ' рівно один раз');
@@ -88,7 +88,7 @@ test('pushExpensesBatch: збій пакету → одна подія push-batc
   const ev = [], singles = [];
   const c = buildSandbox({ isCloudWriteReady: () => true, mdBatchCas: async () => null, cloudSession: { user: { id: 'u1' } }, isSyncableAmount: () => true, cloudFamilyId: 'f1', monoSourcePayload: () => ({}), editedAtPayload: () => ({}), expSyncBegin(){}, expSyncEnd(){},
     getSupabaseClient: () => ({ from(){ throw new TypeError('Failed to fetch'); } }), shadowSnap: () => null, expSnap: () => null, shadowRet: x => x, linkedOwnerAccount: () => null,
-    pushExpenseRecordPilot: async (rec) => { singles.push(rec.id); return { success: true }; }, recErr: (at, e) => ev.push([at, e && e.message]) }, ['pushExpensesBatch']);
+    pushExpenseRecordPilot: async (rec) => { singles.push(rec.id); return { success: true }; }, recErr: (at, e) => ev.push([at, e && e.message]) }, ['pushExpensesBatch', 'pushExpensesBatchCore']);
   const r = j(await c.pushExpensesBatch([{ id: 'a', amount: 10, date: '2026-10-01' }, { id: 'b', amount: 20, date: '2026-10-02' }]));
   assert.deepEqual(r, { pushed: 2, failed: 0, firstError: null });
   assert.deepEqual(singles, ['a', 'b']); assert.deepEqual(ev, [['push-batch-exp', 'Failed to fetch']]);
@@ -97,7 +97,7 @@ test('pushExpensesBatch: успішний пакет — подій err нема
   const ev = [];
   const c = buildSandbox({ isCloudWriteReady: () => true, mdBatchCas: async () => null, cloudSession: { user: { id: 'u1' } }, isSyncableAmount: () => true, cloudFamilyId: 'f1', monoSourcePayload: () => ({}), editedAtPayload: () => ({}), expSyncBegin(){}, expSyncEnd(){},
     getSupabaseClient: () => ({ from: () => ({ upsert: async () => ({ data: [], error: null }) }) }), shadowSnap: () => null, expSnap: () => null, shadowRet: x => x, shadowSetServer(){}, shadowAfterPush(){}, shadowServerAt: () => null, shadowServerDeleted: () => false, shadowAdoptDeleted(){}, saveExpenses: async () => ({}), linkedOwnerAccount: () => null,
-    pushExpenseRecordPilot: async () => ({ success: true }), recErr: (at) => ev.push(at) }, ['pushExpensesBatch']);
+    pushExpenseRecordPilot: async () => ({ success: true }), recErr: (at) => ev.push(at) }, ['pushExpensesBatch', 'pushExpensesBatchCore']);
   const r = j(await c.pushExpensesBatch([{ id: 'a', amount: 10, date: '2026-10-01' }]));
   assert.equal(r.pushed, 1); assert.deepEqual(ev, []);
 });

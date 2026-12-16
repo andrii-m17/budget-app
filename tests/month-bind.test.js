@@ -30,7 +30,7 @@ test('відкриття фіксує місяць, закриття скида�
   assert.match(SRC, /function openAddInstallmentModal\(\)\{[\s\S]*?IDD\.month = selectedMonth;/);
   assert.match(SRC, /function closeCardDebtEditor\(\)\{\n  cdd\.month = null;/);
   assert.match(SRC, /function closeIncomeEditor\(\)\{\n  incSheet\.month = null;/);
-  assert.match(SRC, /function closeInstallmentEditor\(\)\{\n  if\(typeof IDD !== 'undefined'\) IDD\.month = null;/);
+  assert.match(SRC, /function closeInstallmentEditor\(\)\{\n  if\(typeof IDD !== 'undefined'\)\{ IDD\.month = null;/);
 });
 test('підписи й підтвердження доходу, оновлення з синхронізації — за місяцем форми', function(){
   assert.match(body('incClearStart'), /formMonthOf\(incSheet\)/);
