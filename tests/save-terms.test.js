@@ -18,5 +18,5 @@ test('ліміт/день картки, умови ОЧ, створення ка
     assert.doesNotMatch(src, /reportSaveResult\(await save(BankAccounts|InstallmentAccounts)\(\)\)/, fn + ': старий шлях без перевірки');
   }
   const create = extractFunctionSource('cddCreate');
-  assert.match(create, /addBankAccount\([^)]*\) === false\) return/);
+  assert.match(create, /addBankAccount\(.*\) === false\) return/);
 });

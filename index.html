@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.580">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.580"><link rel="stylesheet" href="./css/app.css?v=2.32.580"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.581">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.581"><link rel="stylesheet" href="./css/app.css?v=2.32.581"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.580</div>
+  <div class="version-footer">Money Tree · Rev 2.32.581</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.580"></script>
-<script src="./js/util-date.js?v=2.32.580"></script>
-<script src="./js/util-safe.js?v=2.32.580"></script>
-<script src="./js/util-misc.js?v=2.32.580"></script>
-<script src="./js/diag.js?v=2.32.580"></script>
-<script src="./js/shell.js?v=2.32.580"></script>
-<script src="./js/structure.js?v=2.32.580"></script>
-<script src="./js/analytics.js?v=2.32.580"></script>
-<script src="./js/payments.js?v=2.32.580"></script>
-<script src="./js/income.js?v=2.32.580"></script>
-<script src="./js/sheets.js?v=2.32.580"></script>
+<script src="./js/util-format.js?v=2.32.581"></script>
+<script src="./js/util-date.js?v=2.32.581"></script>
+<script src="./js/util-safe.js?v=2.32.581"></script>
+<script src="./js/util-misc.js?v=2.32.581"></script>
+<script src="./js/diag.js?v=2.32.581"></script>
+<script src="./js/shell.js?v=2.32.581"></script>
+<script src="./js/structure.js?v=2.32.581"></script>
+<script src="./js/analytics.js?v=2.32.581"></script>
+<script src="./js/payments.js?v=2.32.581"></script>
+<script src="./js/income.js?v=2.32.581"></script>
+<script src="./js/sheets.js?v=2.32.581"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5928,7 +5928,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.580';
+const APP_VERSION = '2.32.581';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10628,7 +10628,7 @@ function updateIncomeTotal(){
 }
 let editingIncomeIdx = -1;
 // Стан відкритої шторки: mode 'view' (перегляд/редагування суми) | 'add' (додати частину); saved — сума, що зараз у даних (0 = не внесено); shown — значення, яке шторка показала останнім (для оновлення з іншого пристрою).
-const incSheet = { mode: 'view', saved: 0, shown: 0 };
+const incSheet = { mode: 'view', saved: 0, shown: 0, month: null }; // Rev 2.32.581 (MONTH-BIND): month — місяць форми
 function incSheetOpen(){ const d = document.getElementById('income-drawer'); return !!d && d.classList.contains('open'); }
 function incFieldValue(){ // число з поля суми: null — порожньо; NaN — некоректно
   const raw = (document.getElementById('ind-amount').value || '').trim();
@@ -10701,6 +10701,7 @@ function openIncomeEditor(i){
   const s = INCOME_SOURCES[i];
   if(!s || !selectedMonth) return;
   editingIncomeIdx = i;
+  incSheet.month = selectedMonth; // Rev 2.32.581 (MONTH-BIND): місяць форми
   lastFocusedBeforeDialog = document.activeElement;
   // Rev #30 (6D.43) — activeIncomes(): видалене джерело має відкриватись порожнім, як ніколи не введене.
   const existing = incomeAmountOf(s.id, selectedMonth);
@@ -10724,6 +10725,7 @@ function openIncomeEditor(i){
   lockBackgroundScroll();
 }
 function closeIncomeEditor(){
+  incSheet.month = null; // Rev 2.32.581 (MONTH-BIND)
   // Rev 2.23.7 (6D.176) — wasOpen: Escape закриває все безумовно (докоментар
   // над тим слухачем) — unlock() лише коли ЦЯ шторка справді була відкрита.
   const wasOpen = document.getElementById('income-drawer').classList.contains('open');
@@ -10745,7 +10747,8 @@ function incAddPartStart(){
   const f = document.getElementById('fldinc2'); f.value = '';
   document.getElementById('ind-amount').value = formatThousands(incSheet.saved);
   document.getElementById('ind-added-val').textContent = fmt(incSheet.saved);
-  document.getElementById('ind-total-label').textContent = 'Разом за ' + (UA_MONTHS[+selectedMonth.slice(5, 7) - 1] || '');
+  const fm = formMonthOf(incSheet); // Rev 2.32.581 (MONTH-BIND): місяць форми
+  document.getElementById('ind-total-label').textContent = 'Разом за ' + (UA_MONTHS[+fm.slice(5, 7) - 1] || '');
   document.getElementById('ind-total-val').textContent = fmt(incSheet.saved);
   incSheetUi(); incSheetChartRender(true); refreshSaveGates();
   incFocusField(f);
@@ -10769,7 +10772,7 @@ function incAddPartCancel(){
 // «Очистити дохід за <місяць>»: підтвердження, далі наявний шлях (порожня сума = м'яке видалення; повертається з «Видалених даних»).
 function incClearStart(){
   if(!(incSheet.saved > 0)) return;
-  const monthName = UA_MONTHS[+selectedMonth.slice(5, 7) - 1] || '';
+  const monthName = UA_MONTHS[+formMonthOf(incSheet).slice(5, 7) - 1] || ''; // Rev 2.32.581 (MONTH-BIND): місяць форми
   showConfirmModal('Очистити дохід за ' + monthName + '?', async function(){
     document.getElementById('ind-amount').value = '';
     await saveIncomeDrawer();
@@ -10780,11 +10783,11 @@ function incSheetDataChanged(){
   if(!incSheetOpen() || editingIncomeIdx < 0) return;
   const s = INCOME_SOURCES[editingIncomeIdx]; if(!s) return;
   if(incSheet.mode === 'add'){ // «Додати частину»: «Уже внесено» оновлюється з даних, «Разом» перераховується від нового надходження
-    const nowAdd = incomeAmountOf(s.id, selectedMonth); incSheet.saved = nowAdd > 0 ? nowAdd : 0;
+    const nowAdd = incomeAmountOf(s.id, formMonthOf(incSheet)); incSheet.saved = nowAdd > 0 ? nowAdd : 0;
     document.getElementById('ind-added-val').textContent = fmt(incSheet.saved); incAddPartInput();
     return;
   }
-  const now = incomeAmountOf(s.id, selectedMonth), nowN = now > 0 ? now : 0;
+  const now = incomeAmountOf(s.id, formMonthOf(incSheet)), nowN = now > 0 ? now : 0;
   const input = document.getElementById('ind-amount');
   const v = incFieldValue(), cur = v === null ? 0 : v;
   const untouched = document.activeElement !== input && cur === incSheet.shown;
@@ -10794,7 +10797,7 @@ function incSheetDataChanged(){
     input.value = nowN ? formatThousands(nowN) : '';
     beginSaveGate('income', false);
   }
-  const series = incomeSeries(function(ym){ return incomeAmountOf(s.id, ym); }, selectedMonth, 6);
+  const series = incomeSeries(function(ym){ return incomeAmountOf(s.id, ym); }, formMonthOf(incSheet), 6);
   incSheet.series = series;
   incSheetUi(); incSheetChartRender(false);
 }
@@ -10806,6 +10809,7 @@ async function saveIncomeDrawer(){
 async function saveIncomeDrawerCore(){
   const s = INCOME_SOURCES[editingIncomeIdx];
   if(!s || !selectedMonth) return;
+  const fMonth = formMonthOf(incSheet); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
   const raw = document.getElementById('ind-amount').value.trim();
   // Rev 2.32.457 (OBLIK-INC): некоректний ввід (від'ємне, завелике, не число) НЕ очищає дохід — показуємо причину й лишаємо шторку (раніше NaN вважався «порожнім» і м'яко видаляв запис).
   if(raw !== ''){
@@ -10817,7 +10821,7 @@ async function saveIncomeDrawerCore(){
   // Природний ключ запису — джерело+місяць (як в Excel: одна колонка = одне
   // число на місяць), тому це UPSERT, а не додавання нового запису щоразу.
   // existingIdx — по сирому масиву, не activeIncomes() (6D.43): надгробок для того самого джерела й місяця знаходиться, тож повторне видалення не дублює, а нова сума «воскрешає» той самий id.
-  const existingIdx = incomes.findIndex(function(inc){ return sameIncomeSource(inc.source, s.id) && monthKey(inc.date)===selectedMonth; });
+  const existingIdx = incomes.findIndex(function(inc){ return sameIncomeSource(inc.source, s.id) && monthKey(inc.date)===fMonth; });
   // Rev #30 (6D.5) — pushedRecord: посилання на запис, що щойно створений/
   // змінений цим викликом (не весь масив incomes) — push одного запису,
   // не всього масиву (той самий принцип, що addExpense() вище).
@@ -10851,7 +10855,7 @@ async function saveIncomeDrawerCore(){
     pushedRecord = incomes[existingIdx];
   }else{
     const nowISO = new Date().toISOString();
-    const rec = { id: generateUUID(), date: selectedMonth+'-01', source:s.id, amount, createdAt: nowISO, updatedAt: nowISO };
+    const rec = { id: generateUUID(), date: fMonth+'-01', source:s.id, amount, createdAt: nowISO, updatedAt: nowISO };
     incomes.push(rec);
     pushedRecord = rec;
   }
@@ -11090,6 +11094,8 @@ function resetVytratyDateToToday(){
   updateDateCaption();
 }
 // Rev 2.32.26 (M, A2-9) — північ. Раніше дата форми «Витрати» ставилась лише при старті, у resetExpenseForm/перемиканні вкладки; застосунок, що лишився відкритим з вечора, вранці додавав витрату ВЧОРАШНЬОЮ датою, а вибраний місяць не переходив на новий. Тепер при поверненні з фону, фокусі й за таймером опівночі: якщо дату форми не змінювали вручну — вона стає сьогоднішньою; якщо місяць у шапці дорівнював поточному місяцю до півночі й користувач не вибирав місяць вручну — переходимо на новий поточний. Ручно вибране (дата стрілками/пікером, місяць у шапці) не чіпається. Чиста функція rolloverPlan — для тестів. Перенесені значення не зберігаються автоматично (перевірено в аудиті A2).
+// Rev 2.32.581 (MONTH-BIND): місяць форми фіксується при відкритті шторки (cdd/IDD/incSheet .month) і береться звідти, а не з живого selectedMonth, який перехід дня, синхронізація чи перехід зі сповіщення може змінити при відкритій шторці; шторку закрито → null → selectedMonth. Ризик: поле лишається від попередньої шторки, якщо закриття минуло close*Editor; кожне відкриття його перезаписує.
+function formMonthOf(ctx){ return (ctx && typeof ctx.month === 'string' && /^\d{4}-\d{2}$/.test(ctx.month)) ? ctx.month : selectedMonth; }
 const rolloverState = { lastToday: localDateISO(), dateManual: false, monthManual: false };
 function rolloverPlan(st){
   const today = st.today;
@@ -11486,7 +11492,7 @@ function ochUpdateDueHint(acc){
   el.textContent = d ? 'День платежу: ' + d : '';
 }
 // ===== Rev 2.32.463 (FORM-2, B): шторка ОЧ — створення й редагування. Чисті допоміжні функції (формули графіка не змінено: стандартний платіж, овали й ланцюжок — з payments.js) =====
-const IDD = { mode: 'edit' }; // 'new' | 'edit'
+const IDD = { mode: 'edit', month: null }; // 'new' | 'edit'
 function ochDateLong(iso){ return +iso.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+iso.slice(5, 7) - 1]; }
 // Rev 2.32.466 (FORM-2B): «15 гру» (рік дописується, лише якщо відрізняється від curYear) і «15 гру 2026» (завжди з роком) — не залежать від мови пристрою
 function ochDateShort(iso, curYear){ const y = iso.slice(0, 4); return +iso.slice(8, 10) + ' ' + PAY_MONTHS_SHORT[+iso.slice(5, 7) - 1] + (curYear != null && String(curYear) !== y ? ' ' + y : ''); }
@@ -11569,14 +11575,15 @@ function iddUi(){
 // Блок місяця за станом ОЧ у вибраному місяці (та сама логіка очікуваного платежу й ознаки «сплачено», що в рядку списку)
 function iddMonthRender(acc){
   const name = acc.name;
-  const existing = activeDebts().find(function(d){ return d.name === name && d.kind === 'installment' && d.month === selectedMonth; });
-  const linkedSum = linkedExpensesSum(name, selectedMonth);
-  const lastRec = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === name && monthKey2(d.month) <= selectedMonth && d.monthlyPayment > 0; }).sort(function(a, b){ return monthKey2(a.month).localeCompare(monthKey2(b.month)); }).pop();
-  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, selectedMonth) });
-  const pst = installmentPaymentState({ linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: selectedMonth, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
+  const fm = formMonthOf(IDD); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
+  const existing = activeDebts().find(function(d){ return d.name === name && d.kind === 'installment' && d.month === fm; });
+  const linkedSum = linkedExpensesSum(name, fm);
+  const lastRec = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === name && monthKey2(d.month) <= fm && d.monthlyPayment > 0; }).sort(function(a, b){ return monthKey2(a.month).localeCompare(monthKey2(b.month)); }).pop();
+  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, fm) });
+  const pst = installmentPaymentState({ linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: fm, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
   const std = installmentStandardPayment(acc);
-  const blk = ochMonthBlock({ amount: expected != null ? expected : std, dueDate: acc.dueDay ? ppClampDate(selectedMonth, acc.dueDay) : null, paid: pst.kind === 'paid' });
-  const t = monthLabel(selectedMonth);
+  const blk = ochMonthBlock({ amount: expected != null ? expected : std, dueDate: acc.dueDay ? ppClampDate(fm, acc.dueDay) : null, paid: pst.kind === 'paid' });
+  const t = monthLabel(fm);
   iddEl('idd-month-lbl').textContent = t.charAt(0).toUpperCase() + t.slice(1);
   iddEl('idd-month-txt').textContent = blk.text;
   iddEl('idd-pay-now').classList.toggle('hidden', blk.paid);
@@ -11600,6 +11607,7 @@ function iddShow(){
 function openAddInstallmentModal(){
   lastFocusedBeforeDialog = document.activeElement;
   editingInstallmentIdx = -1; editingInstallmentRef = null; // Rev 2.32.572
+  IDD.month = selectedMonth; // Rev 2.32.581 (MONTH-BIND): місяць форми
   iddSetMode('new');
   ['iddfielda1', 'idd-initial', 'idd-term', 'idd-pay', 'idd-balance'].forEach(function(id){ iddEl(id).value = ''; });
   iddEl('idd-start').value = kyivTodayISO();
@@ -11638,7 +11646,7 @@ async function iddCreate(){
   const nowISO = new Date().toISOString();
   // firstMonth: вибраний місяць, а якщо дата оформлення раніша — її місяць (частина платежів уже мала бути: ланцюжок і овали рахуються від дати оформлення)
   const startM = rawStart ? rawStart.slice(0, 7) : null;
-  const newAcc = { name: name, initialAmount: total, firstMonth: startM && startM < selectedMonth ? startM : selectedMonth, termMonths: term, startDate: rawStart || null, payment: ochPayManual && payVal > 0 ? payVal : null, firstPayment: iddEl('idd-first').getAttribute('data-value'), payMode: iddEl('idd-mode').getAttribute('data-value'), dueDay: ochDueDayFor(rawStart, null), createdAt: nowISO, updatedAt: nowISO, clientId: generateUUID() };
+  const newAcc = { name: name, initialAmount: total, firstMonth: startM && startM < formMonthOf(IDD) ? startM : formMonthOf(IDD), termMonths: term, startDate: rawStart || null, payment: ochPayManual && payVal > 0 ? payVal : null, firstPayment: iddEl('idd-first').getAttribute('data-value'), payMode: iddEl('idd-mode').getAttribute('data-value'), dueDay: ochDueDayFor(rawStart, null), createdAt: nowISO, updatedAt: nowISO, clientId: generateUUID() };
   installmentAccounts.push(newAcc);
   // Rev 2.32.560 (SAVE-TERMS): нова ОЧ не збережена ніде — прибирається з пам'яті, шторка лишається з введеним, без «Збережено»
   if(await saveRecordSafely(saveInstallmentAccountsLocal, function(){ return pushInstallmentAccountsPilot(); }, newAcc, installmentAccounts, null, accInCloud) === 'none'){
@@ -11654,6 +11662,7 @@ function openInstallmentEditor(i){
   const acc = installmentAccounts[i];
   if(!acc) return;
   editingInstallmentIdx = i;
+  IDD.month = selectedMonth; // Rev 2.32.581 (MONTH-BIND): місяць форми
   editingInstallmentRef = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name }; // Rev 2.32.572 (OCH-SHEET-ID)
   lastFocusedBeforeDialog = document.activeElement;
   const name = acc.name;
@@ -11724,6 +11733,7 @@ function openInstallmentFromPayments(name){
   return 'none';
 }
 function closeInstallmentEditor(){
+  if(typeof IDD !== 'undefined') IDD.month = null; // Rev 2.32.581 (MONTH-BIND)
   try{ setTimeout(function(){ try{ renderInstallmentLinkHint(); }catch(e){} }, 0); }catch(e){} // Rev 2.32.449 (рев'ю): назва/видалення ОЧ могли змінитись — рядок прив'язки у формі перемальовується
   // Rev 2.23.7 (6D.176) — wasOpen: той самий захист, що closeIncomeEditor().
   const wasOpen = document.getElementById('installment-drawer').classList.contains('open');
@@ -11753,7 +11763,7 @@ function payInstallmentQuick(){
     if(!isNaN(v) && v>0) amount = v;
   }
   if(amount == null){
-    const typical = typicalMonthlyPayment(acc.name, 'installment', selectedMonth);
+    const typical = typicalMonthlyPayment(acc.name, 'installment', formMonthOf(IDD));
     if(typical != null) amount = typical;
   }
   closeInstallmentEditor();
@@ -11830,6 +11840,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   if(iddGoneClose()) return; // Rev 2.32.572 (OCH-SHEET-ID): відкриту ОЧ видалено — іншої не чіпаємо
   const acc = installmentAccounts[iddCurrentIdx()];
   if(!acc || !selectedMonth) return;
+  const fMonth = formMonthOf(IDD); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
   const paidBefore = installmentPaidOffNow(acc.name); // Rev 2.32.441 (OCH-CLOSE): стан ДО будь-яких змін рахунку й запису боргу (за рев'ю)
   const rawName = document.getElementById('iddfielda1').value.trim();
   const newInitial = parseAmount(document.getElementById('idd-initial').value);
@@ -11912,7 +11923,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   // самий принцип, що saveIncomeDrawer(): має знайти tombstoned запис і для
   // повторного "видалення" (guard нижче), і для "воскресіння" (той самий id,
   // природний ключ назва+kind+місяць не змінився).
-  const monthDebt = findAccountMonthDebt(debts, acc, selectedMonth, 'installment'); // Rev 2.32.185 (ID-BIND-3): спершу за accountId, потім за назвою — без другого боргу місяця зі застарілою назвою
+  const monthDebt = findAccountMonthDebt(debts, acc, fMonth, 'installment'); // Rev 2.32.185 (ID-BIND-3): спершу за accountId, потім за назвою — без другого боргу місяця зі застарілою назвою
   const existingIdx = monthDebt ? debts.indexOf(monthDebt) : -1;
   let pushedRecord = null;
   const keepSnap = existingIdx>=0 ? saveKeepSnapshot(debts[existingIdx]) : null; // Rev 2.32.553 (SAVE-KEEP)
@@ -11942,7 +11953,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
       pushedRecord = debts[existingIdx];
     }else{
       const nowISO = new Date().toISOString();
-      const rec = { id: generateUUID(), name:newName, kind:'installment', month:selectedMonth, balance, monthlyPayment, createdAt: nowISO, updatedAt: nowISO };
+      const rec = { id: generateUUID(), name:newName, kind:'installment', month:fMonth, balance, monthlyPayment, createdAt: nowISO, updatedAt: nowISO };
       if(acc.cloudId) rec.accountId = acc.cloudId; // Rev 2.32.185: id рахунку для зіставлення (лише читання, до push не додається)
       debts.push(rec);
       pushedRecord = rec;
@@ -12404,7 +12415,7 @@ function cddSetMode(mode){
 // Створення картки — шторка замість діалогу «Новий банк/картка:» (FORM-1). Дублі — entityNameCheck (DUP-GUARD), як і раніше.
 function openAddBankModal(){
   lastFocusedBeforeDialog = document.activeElement;
-  cdd.idx = -1; cdd.entered = false; cdd.savedBalance = null; cdd.savedLimit = null;
+  cdd.idx = -1; cdd.entered = false; cdd.savedBalance = null; cdd.savedLimit = null; cdd.month = selectedMonth; // Rev 2.32.581 (MONTH-BIND): місяць форми
   cddSetMode('new');
   ['cddfielda1', 'cdd-limit', 'cdd-payday', 'cdd-balance', 'cdd-minpay'].forEach(function(id){ cddEl(id).value = ''; });
   cddSetPaid(false);
@@ -12427,6 +12438,7 @@ function openCardDebtEditor(i){
   const balance = existing ? existing.balance : null;
   const minPayment = existing ? existing.minPayment : null;
   // Rev 2.32.458 (FORM-1): одна шторка для внесення й редагування; місяць не внесено — поля порожні, фокус у «Борг по картці», є «Боргу немає».
+  cdd.month = selectedMonth; // Rev 2.32.581 (MONTH-BIND): місяць форми
   cdd.idx = i; cdd.entered = !!existing; cdd.savedBalance = balance; cdd.savedLimit = acc.creditLimit || null;
   cddSetMode('edit');
   cddEl('cdd-heading').textContent = stripLeadingEmoji(name);
@@ -12446,6 +12458,7 @@ function openCardDebtEditor(i){
   lockBackgroundScroll();
 }
 function closeCardDebtEditor(){
+  cdd.month = null; // Rev 2.32.581 (MONTH-BIND)
   // Rev 2.23.7 (6D.176) — wasOpen: той самий захист, що closeIncomeEditor().
   const wasOpen = document.getElementById('card-debt-drawer').classList.contains('open');
   document.getElementById('card-debt-backdrop').classList.remove('open');
@@ -12468,6 +12481,7 @@ async function saveCardDebtDrawerCore(confirmedDup){
   if(cdd.mode === 'new') return cddCreate();
   const acc = bankAccounts[editingBankIdx];
   if(!acc || !selectedMonth) return;
+  const fMonth = formMonthOf(cdd); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
   const rawName = document.getElementById('cddfielda1').value.trim();
   // Rev 2.32.458 (FORM-1): ліміт необов'язковий (порожній = не задано → null); вказаний має бути > 0
   const limitRaw = document.getElementById('cdd-limit').value.trim();
@@ -12521,7 +12535,7 @@ async function saveCardDebtDrawerCore(confirmedDup){
   const balRaw = document.getElementById('cdd-balance').value.trim();
   const balAmount = parseAmount(balRaw);
   // Rev #30 (6D.44) — existingIdx сирий, той самий принцип, що saveInstallmentDrawer().
-  const existingIdx = debts.indexOf(findAccountMonthDebt(debts, acc, selectedMonth, 'card')); // Rev 2.32.237 (CARD-BY-ID): за id (назва вже оновлена), запасний варіант — назва; -1, якщо запису нема
+  const existingIdx = debts.indexOf(findAccountMonthDebt(debts, acc, fMonth, 'card')); // Rev 2.32.237 (CARD-BY-ID): за id (назва вже оновлена), запасний варіант — назва; -1, якщо запису нема
   let pushedRecord = null;
   const keepSnap = existingIdx>=0 ? saveKeepSnapshot(debts[existingIdx]) : null; // Rev 2.32.553 (SAVE-KEEP)
   if(!balRaw || isNaN(balAmount) || balAmount<0){
@@ -12554,7 +12568,7 @@ async function saveCardDebtDrawerCore(confirmedDup){
       pushedRecord = debts[existingIdx];
     }else{
       const nowISO = new Date().toISOString();
-      const rec = { id: generateUUID(), name:newName, kind:'card', month:selectedMonth, balance:balAmount, minPayment, minPaymentDone, createdAt: nowISO, updatedAt: nowISO };
+      const rec = { id: generateUUID(), name:newName, kind:'card', month:fMonth, balance:balAmount, minPayment, minPaymentDone, createdAt: nowISO, updatedAt: nowISO };
       debts.push(rec);
       pushedRecord = rec;
     }
@@ -12581,13 +12595,13 @@ function deleteCardDebtFromDrawer(){
 // самий showInstallmentModal, що для ОЧ, з іншим підписом суми) — користувач
 // явно попросив вводити ліміт одразу при створенні картки, а не окремим
 // кроком. addBankAccount() приймає обидва значення параметрами.
-async function addBankAccount(name, creditLimit, paymentDay){
+async function addBankAccount(name, creditLimit, paymentDay, month){
   if(!name) return;
   if(!entityNameCheck('card', name).ok) return; // Rev 2.32.450 (DUP-GUARD)
   // Rev #30 (6D, bank_accounts Варіант А) — createdAt/updatedAt при
   // створенні, той самий принцип, що categories/incomes/debts.
   const nowISO = new Date().toISOString();
-  const rec = { name, creditLimit: creditLimit || null, createdAt: newCardCreatedAt(selectedMonth, nowISO), updatedAt: nowISO, clientId: generateUUID() }; // Rev 2.32.244 (ID-ALL)
+  const rec = { name, creditLimit: creditLimit || null, createdAt: newCardCreatedAt(month || selectedMonth, nowISO), updatedAt: nowISO, clientId: generateUUID() }; // Rev 2.32.244 (ID-ALL)
   if(paymentDay) rec.paymentDay = paymentDay; // Rev 2.32.458 (FORM-1): день платежу з шторки створення
   bankAccounts.push(rec);
   // Rev 2.32.560 (SAVE-TERMS): нова картка не збережена ніде — прибирається з пам'яті, викликач лишає шторку відкритою (false)
@@ -12617,7 +12631,7 @@ async function cddCreate(){
   if(dayRaw && day === null){ cddFlash('cdd-payday'); return; }
   const chk = entityNameCheck('card', name);
   if(!chk.ok){ nameCheckWarn(chk, 'cddfielda1'); return; } // Rev 2.32.450 (DUP-GUARD)
-  if(await addBankAccount(name, limit, day) === false) return; // Rev 2.32.560 (SAVE-TERMS): не збережено ніде — шторка лишається з введеним
+  if(await addBankAccount(name, limit, day, formMonthOf(cdd)) === false) return; // Rev 2.32.560 (SAVE-TERMS): не збережено ніде — шторка лишається з введеним
   closeCardDebtEditor();
   renderAll();
   showToast({ kind: 'success', title: 'Збережено', subtitle: stripLeadingEmoji(name) });
@@ -14083,7 +14097,7 @@ const SAVE_GATE_FIELDS = {
 };
 const SAVE_GATE_BTN = { income: '#income-drawer .submit-btn.income', card: '#card-debt-drawer .submit-btn.debt', inst: '#installment-drawer .submit-btn.debt' };
 const saveGateSnaps = {};
-const cdd = { mode: 'edit', idx: -1, entered: false, savedBalance: null, savedLimit: null }; // Rev 2.32.458 (FORM-1): стан шторки картки (створення/редагування)
+const cdd = { mode: 'edit', idx: -1, entered: false, savedBalance: null, savedLimit: null, month: null }; // Rev 2.32.458 (FORM-1): стан шторки картки (створення/редагування)
 function saveGateNorm(v, type){
   if(type === 'chk') return !!v;
   const t = String(v == null ? '' : v);

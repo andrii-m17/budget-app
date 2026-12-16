@@ -88,7 +88,7 @@ test('(б) борг місяця шукається спершу за accountId,
   const c3 = env({ debts: [D('x', 'Предмет А', '2026-07', { accountId: 'id-інша' })], installmentAccounts: [acc] });
   assert.equal(c3.findAccountMonthDebt(c3.debts, acc, '2026-07', 'installment'), undefined, 'борг іншої ОЧ з тією самою назвою не береться');
   const form = fn('saveInstallmentDrawerCore');
-  assert.match(form, /findAccountMonthDebt\(debts, acc, selectedMonth, 'installment'\)/);
+  assert.match(form, /findAccountMonthDebt\(debts, acc, fMonth, 'installment'\)/);
   assert.ok(!/const existingIdx = debts\.findIndex\(function\(d\)\{ return d\.name===newName/.test(form));
 });
 

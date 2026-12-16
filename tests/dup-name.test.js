@@ -56,7 +56,7 @@ test('картка: текст «Така назва вже є…»; видал�
   assert.match(SRC, /async function iddCreate\(\)\{[\s\S]*?entityNameCheck\('installment', name\)/); // Rev 2.32.462 (FORM-2): створення ОЧ — шторка, перевірка в iddCreate
   assert.match(SRC, /async function cddCreate\(\)\{[\s\S]*?entityNameCheck\('card', name\)/); // Rev 2.32.458 (FORM-1): створення картки — шторка, перевірка в cddCreate
   assert.match(SRC, /async function addInstallmentAccount\(name, amount\)\{[\s\S]*?entityNameCheck\('installment'/);
-  assert.match(SRC, /async function addBankAccount\(name, creditLimit, paymentDay\)\{[\s\S]*?entityNameCheck\('card'/);
+  assert.match(SRC, /async function addBankAccount\(name, creditLimit, paymentDay, month\)\{[\s\S]*?entityNameCheck\('card'/);
 });
 test('перейменування: збіг із іншим записом → заборона до будь-яких змін даних (ОЧ і картка)', function(){
   const inst = SRC.slice(SRC.indexOf('async function saveInstallmentDrawerCore('), SRC.indexOf('async function saveInstallmentDrawerCore(') + 3600);
