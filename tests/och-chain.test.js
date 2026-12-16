@@ -127,6 +127,6 @@ test('«Найближчі платежі»: очікуваний платіж �
 });
 test('охоронні: усі читачі залишку ОЧ — через ланцюжок (lastKnownBalance більше не викликається)', function(){
   assert.ok(!/lastKnownBalance\(/.test(SRC.replace(/function lastKnownBalance\(/, '').replace(/\/\/[^\n]*/g, '')), 'lastKnownBalance ніде не викликається');
-  assert.match(SRC, /prevBalance: installmentBalanceBefore\(name, selectedMonth\)/);
+  assert.match(SRC, /prevBalance: installmentBalanceBefore\(name, fm\)/);
   assert.match(SRC, /const chainBefore = installmentChainCalc\(chainSpec, month\)\.before;/);
 });
