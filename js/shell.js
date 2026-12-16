@@ -121,7 +121,10 @@ const AMOUNT_ERRORS = {
   'zero': 'Мінімум 1 ₴',
   'too-small': 'Мінімум 1 ₴',
   'too-big': 'Не більше 2 147 483 647 ₴',
+  'ambiguous': 'Незрозуміло: 1 250 чи 1,25? Напишіть без роздільника тисяч',
+  'multiple': 'Вставте одну суму',
 };
+// Rev 2.32.582 (AMOUNT-GATE, C): правила розбору посилено, однакові для всіх джерел (поле, вставлення, Excel, JSON). (1) Пробіл (звичайний, нерозривний, вузький) — лише роздільник тисяч, групи по 3 цифри («1 250»); інакше відмова. Раніше всі пробіли й переноси мовчки зникали, тож «125 ₴⏎40 ₴» ставало 12 540. (2) Перенос рядка, табуляція чи кілька чисел → 'multiple'; один кінцевий перенос дозволений. (3) Один роздільник і рівно 3 цифри після нього («1,250») → 'ambiguous' (раніше мовчки 1,25 → 1); 1–2 цифри — дріб. (4) Однакові роздільники — лише групи по 3 («1.250.000»); мішані — ціла частина з групами по 3 одним роздільником і дріб 1–2 цифри («1.250,50»); «12.50,00» → відмова (раніше 1 250). (5) allowZero дозволяє лише точний 0: додатне < 0,5 → 'too-small' (раніше 0,49 тихо ставало 0, а для доходу 0 = «видалити»). Округлення одне, на вході (≥ 0,5 вгору). Ризик: під час набору «1,250» ще читається як дріб; помилка показується на blur і при збереженні. Альтернатива «вгадувати» відкинута: мовчки виправлене число — це чужі гроші.
 function normalizeAmount(input, opts){
   const o = opts || {};
   const fail = function(reason){ return { ok: false, value: NaN, reason: reason, error: AMOUNT_ERRORS[reason] }; };
@@ -134,22 +137,39 @@ function normalizeAmount(input, opts){
     if(!isFinite(input)) return fail('non-numeric');
     if(input < 0) return fail('negative');
     const r = Math.floor(input + 0.5);
-    if(r < 1){ if(o.allowZero) return done(0); return fail(input === 0 ? 'zero' : 'too-small'); }
+    if(r < 1){ if(o.allowZero && input === 0) return done(0); return fail(input === 0 ? 'zero' : 'too-small'); }
     return done(r);
   }
-  let t = String(input).replace(/[\s\u00A0\u202F\u2009]/g, '').replace(/₴/g, '').replace(/грн\.?/gi, '');
+  let t = String(input);
+  if((t.match(/₴|грн\.?/gi) || []).length > 1) return fail('multiple');
+  t = t.replace(/₴/g, '').replace(/грн\.?/gi, '').replace(/\r?\n$/, '').replace(/^[    ]+|[    ]+$/g, '');
   if(t === '') return fail('non-numeric');
+  if(/[\r\n\t]/.test(t)) return fail('multiple');
   let negative = false;
-  if(t[0] === '-' || t[0] === '\u2212'){ negative = true; t = t.slice(1); }
+  if(t[0] === '-' || t[0] === '−'){ negative = true; t = t.slice(1); }
   else if(t[0] === '+'){ t = t.slice(1); }
+  const WS = '[ \\u00A0\\u202F\\u2009]';
+  if(new RegExp(WS).test(t)){
+    if(!new RegExp('^\\d{1,3}(?:' + WS + '\\d{3})+(?:[.,]\\d{1,2})?$').test(t)) return fail('non-numeric');
+    t = t.replace(new RegExp(WS, 'g'), '');
+  }
   if(!/^[\d.,]+$/.test(t) || !/\d/.test(t)) return fail('non-numeric');
   const seps = t.match(/[.,]/g) || [];
   let intPart, frac = '';
   if(seps.length === 0){ intPart = t; }
-  else if(seps.length === 1){ const i = t.search(/[.,]/); intPart = t.slice(0, i); frac = t.slice(i + 1); }
-  else if(seps.every(function(c){ return c === seps[0]; })){ if(!/^\d{1,3}([.,]\d{3})+$/.test(t)) return fail('non-numeric'); intPart = t.replace(/[.,]/g, ''); }
-  else{ const i = Math.max(t.lastIndexOf('.'), t.lastIndexOf(',')); intPart = t.slice(0, i).replace(/[.,]/g, ''); frac = t.slice(i + 1); }
-  if(/[.,]/.test(frac)) return fail('non-numeric');
+  else if(seps.length === 1){
+    const i = t.search(/[.,]/); intPart = t.slice(0, i); frac = t.slice(i + 1);
+    if(frac.length === 3 && !/^0*$/.test(intPart)) return fail('ambiguous');
+    if(frac.length > 3) return fail('non-numeric');
+  }
+  else if(seps.every(function(ch){ return ch === seps[0]; })){ if(!/^\d{1,3}([.,]\d{3})+$/.test(t)) return fail('non-numeric'); intPart = t.replace(/[.,]/g, ''); }
+  else{
+    const i = Math.max(t.lastIndexOf('.'), t.lastIndexOf(','));
+    const head = t.slice(0, i); frac = t.slice(i + 1);
+    const sepCh = t[i] === '.' ? ',' : '.';
+    if(!new RegExp('^\\d{1,3}(?:\\' + sepCh + '\\d{3})+$').test(head) || frac.length < 1 || frac.length > 2) return fail('non-numeric');
+    intPart = head.replace(/[.,]/g, '');
+  }
   intPart = intPart.replace(/^0+(?=\d)/, '');
   if(intPart === '') intPart = '0';
   if(negative) return fail('negative');
@@ -157,7 +177,7 @@ function normalizeAmount(input, opts){
   let v = parseInt(intPart, 10);
   if(frac && frac[0] >= '5') v += 1;
   if(v < 1){
-    if(o.allowZero) return done(0);
+    if(o.allowZero && !/[1-9]/.test(frac)) return done(0);
     return fail(/[1-9]/.test(frac) ? 'too-small' : 'zero');
   }
   return done(v);

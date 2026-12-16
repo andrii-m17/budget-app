@@ -122,7 +122,7 @@ test('дохід: не збережено ніде — новий запис п�
       document: { getElementById: function(){ return { value: '1000' }; } }, normalizeAmount: function(){ return { ok: true }; }, parseAmount: function(v){ return Number(v); },
       sameIncomeSource: function(a, b){ return a === b; }, monthKey: function(d){ return d.slice(0, 7); }, generateUUID: function(){ return 'i1'; },
       saveIncomes: function(){ return Promise.resolve(ok ? { success: true } : quotaFail()); }, pushIncomeRecordPilot: offline,
-      closeIncomeEditor: function(){ closed++; }, renderAll: function(){}, showTextToast: function(){}, flashField: function(){}, actionGateState: {} }, ['formMonthOf', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
+      closeIncomeEditor: function(){ closed++; }, renderAll: function(){}, showTextToast: function(){}, flashField: function(){}, actionGateState: {} }, ['formMonthOf', 'amountFieldIssue', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
     await c.saveIncomeDrawer();
     assert.equal(closed, ok ? 1 : 0);
     assert.equal(c.incomes.length, ok ? 1 : 0);
@@ -145,7 +145,7 @@ test('дохід: другий натиск «Зберегти», поки пе�
     sameIncomeSource: function(a, b){ return a === b; }, monthKey: function(d){ return d.slice(0, 7); }, generateUUID: function(){ return 'i1'; },
     saveIncomes: function(){ return Promise.resolve(quotaFail()); }, pushIncomeRecordPilot: function(){ return pending.then(function(){ return { success: false }; }); },
     closeIncomeEditor: function(){ closed++; }, renderAll: function(){}, showTextToast: function(){}, flashField: function(){}, actionGateState: {} },
-    ['formMonthOf', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
+    ['formMonthOf', 'amountFieldIssue', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
   const first = c.saveIncomeDrawer();
   await new Promise(function(r){ setTimeout(r, 5); });
   await c.saveIncomeDrawer();

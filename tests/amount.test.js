@@ -36,9 +36,10 @@ test('N1: числа (клітинки Excel): half up, межі, від\'ємн
   assert.equal(c.normalizeAmount(NaN).reason, 'non-numeric');
   assert.equal(c.normalizeAmount(Infinity).reason, 'non-numeric');
 });
-test('N1: allowZero — нуль і <0,5 дають 0 (поля боргу/ліміту)', function(){
+// Rev 2.32.582 (AMOUNT-GATE): 0,3 більше не стає 0 (для доходу 0 = «видалити»); allowZero — лише точний 0.
+test('N1: allowZero — лише точний нуль (поля боргу/ліміту)', function(){
   assert.equal(c.normalizeAmount('0', { allowZero: true }).value, 0);
-  assert.equal(c.normalizeAmount('0,3', { allowZero: true }).value, 0);
+  assert.equal(c.normalizeAmount('0,3', { allowZero: true }).reason, 'too-small');
   assert.equal(c.normalizeAmount('-1', { allowZero: true }).ok, false);
 });
 test('N2: parseAmount — вставлене 99.99 дає 100, а не 9999; відмови йдуть у рекордер', function(){

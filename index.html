@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.581">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.581"><link rel="stylesheet" href="./css/app.css?v=2.32.581"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.582">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.582"><link rel="stylesheet" href="./css/app.css?v=2.32.582"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.581</div>
+  <div class="version-footer">Money Tree · Rev 2.32.582</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.581"></script>
-<script src="./js/util-date.js?v=2.32.581"></script>
-<script src="./js/util-safe.js?v=2.32.581"></script>
-<script src="./js/util-misc.js?v=2.32.581"></script>
-<script src="./js/diag.js?v=2.32.581"></script>
-<script src="./js/shell.js?v=2.32.581"></script>
-<script src="./js/structure.js?v=2.32.581"></script>
-<script src="./js/analytics.js?v=2.32.581"></script>
-<script src="./js/payments.js?v=2.32.581"></script>
-<script src="./js/income.js?v=2.32.581"></script>
-<script src="./js/sheets.js?v=2.32.581"></script>
+<script src="./js/util-format.js?v=2.32.582"></script>
+<script src="./js/util-date.js?v=2.32.582"></script>
+<script src="./js/util-safe.js?v=2.32.582"></script>
+<script src="./js/util-misc.js?v=2.32.582"></script>
+<script src="./js/diag.js?v=2.32.582"></script>
+<script src="./js/shell.js?v=2.32.582"></script>
+<script src="./js/structure.js?v=2.32.582"></script>
+<script src="./js/analytics.js?v=2.32.582"></script>
+<script src="./js/payments.js?v=2.32.582"></script>
+<script src="./js/income.js?v=2.32.582"></script>
+<script src="./js/sheets.js?v=2.32.582"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -2892,6 +2892,29 @@ function mergeBackupRecordsByCloudIdOrName(list, backupList, nameField, domKey){
   }
   return { added: added, updated: updated, kept: kept, skipped: skipped, skippedNames: skippedNames };
 }
+// Rev 2.32.582 (AMOUNT-GATE, C): суми з JSON-копії проходять той самий normalizeAmount, що поля й Excel (дріб 12,24 → 12 за загальним правилом). Запис, у якому будь-яка перевірювана сума не пройшла (текст, від'ємна, < 1 ₴ для витрати й доходу, неоднозначне «1,250»), пропускається ЦІЛКОМ і йде в лічильник підсумку з причиною; частково записаних записів не буває. Раніше суми копіювались як є (дріб чи рядок потрапляли в дані). Поля: [ім'я, обов'язкове, allowZero].
+const RESTORE_AMOUNT_REJECTS = { count: 0, reasons: {} }; // об'єкт-лічильник: змінюється на місці (const витягається тестами)
+function sanitizeBackupAmounts(list, fields){
+  if(!Array.isArray(list)) return list;
+  const out = [];
+  list.forEach(function(rec){
+    if(!rec || typeof rec !== 'object'){ out.push(rec); return; }
+    if(rec.deletedAt){ out.push(rec); return; } // надгробок: сума неважлива, видалення має відновитись (інакше запис «воскресне» з хмари)
+    const fixed = {}; let bad = null;
+    fields.forEach(function(f){
+      if(bad) return;
+      let v = rec[f[0]];
+      if(v == null || (typeof v === 'string' && v.trim() === '')){ if(f[1]) bad = 'non-numeric'; return; }
+      let neg = false; // f[3]: від'ємний залишок дозволений (Excel-імпорт свідомо його зберігає — excelImportAmount)
+      if(f[3]){ if(typeof v === 'number' && v < 0){ neg = true; v = -v; } else if(typeof v === 'string' && /^\s*[-\u2212]/.test(v)){ neg = true; v = v.replace(/^\s*[-\u2212]/, ''); } }
+      const r = normalizeAmount(v, { allowZero: !!f[2] });
+      if(!r.ok) bad = r.reason; else fixed[f[0]] = neg && r.value ? -r.value : r.value;
+    });
+    if(bad){ RESTORE_AMOUNT_REJECTS.count++; RESTORE_AMOUNT_REJECTS.reasons[bad] = (RESTORE_AMOUNT_REJECTS.reasons[bad] || 0) + 1; return; }
+    out.push(Object.assign({}, rec, fixed));
+  });
+  return out;
+}
 async function restoreCategoriesFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
@@ -2949,6 +2972,7 @@ async function restoreBankAccountsFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
   catch(e){ backupList = []; }
+  backupList = sanitizeBackupAmounts(backupList, [['creditLimit', false, true]]); // Rev 2.32.582 (AMOUNT-GATE)
   backupList = filterPurgedAccounts(backupList, readPurgedAccounts(), 'card'); // Rev 2.32.4 (T2): видалені назавжди рахунки з бекапу не відновлюються
   if(isCloudSessionReady()) await pullBankAccountsCore();
   const counts = mergeBackupRecordsByCloudIdOrName(bankAccounts, backupList, 'name', 'bankAccounts');
@@ -2998,6 +3022,7 @@ async function restoreInstallmentAccountsFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
   catch(e){ backupList = []; }
+  backupList = sanitizeBackupAmounts(backupList, [['initialAmount', false, true], ['payment', false, false]]); // Rev 2.32.582 (AMOUNT-GATE)
   backupList = filterPurgedAccounts(backupList, readPurgedAccounts(), 'installment'); // Rev 2.32.4 (T2)
   if(isCloudSessionReady()) await pullInstallmentAccountsCore();
   const counts = mergeBackupRecordsByCloudIdOrName(installmentAccounts, backupList, 'name', 'installmentAccounts');
@@ -3015,6 +3040,7 @@ async function restoreExpensesFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
   catch(e){ backupList = []; }
+  backupList = sanitizeBackupAmounts(backupList, [['amount', true, false]]); // Rev 2.32.582 (AMOUNT-GATE)
   backupList = dropPurgedFromBackup(backupList, 'expense'); // Rev 2.32.22 (W): видалені назавжди не повертаються
   if(isCloudSessionReady()) await pullExpensesCore();
   let added = 0, updated = 0, kept = 0;
@@ -3053,6 +3079,7 @@ async function restoreIncomesFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
   catch(e){ backupList = []; }
+  backupList = sanitizeBackupAmounts(backupList, [['amount', true, false]]); // Rev 2.32.582 (AMOUNT-GATE)
   backupList = dropPurgedFromBackup(backupList, 'income'); // Rev 2.32.22 (W)
   if(isCloudSessionReady()) await pullIncomesCore();
   let added = 0, updated = 0, kept = 0;
@@ -3093,6 +3120,7 @@ async function restoreDebtsFromBackup(raw){
   let backupList;
   try{ backupList = raw != null ? JSON.parse(raw) : []; }
   catch(e){ backupList = []; }
+  backupList = sanitizeBackupAmounts(backupList, [['balance', true, true, true], ['minPayment', false, true]]); // Rev 2.32.582 (AMOUNT-GATE)
   backupList = filterPurgedDebts(backupList, readPurgedAccounts()); // Rev 2.32.4 (T2): місячні записи видалених назавжди рахунків з бекапу не відновлюються
   if(isCloudSessionReady()) await pullDebtsCore();
   let added = 0, updated = 0, kept = 0;
@@ -5928,7 +5956,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.581';
+const APP_VERSION = '2.32.582';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6030,6 +6058,7 @@ function triggerImportFileInput(){
 // Застосування розпарсених даних копії окремою функцією для тестів (Rev #28.C). Мігровані домени пишуться через ту саму saveX() з перевіркою результату на кожному кроці, а не прямо в localStorage. Повертає { домен: {success, error?} }; reportSaveResult() кличе UI.
 async function applyBackupData(data){
   restoreFilteredCount = 0; // Rev 2.32.22 (W): лічильник відсічених записів для події restore-filtered
+  RESTORE_AMOUNT_REJECTS.count = 0; RESTORE_AMOUNT_REJECTS.reasons = {}; // Rev 2.32.582 (AMOUNT-GATE)
   restoreMerge = { active: true, recs: {} }; // Rev 2.32.232 (RESTORE-MERGE): конфлікти йдуть у журнал без карток; підсумок нижче
   const pilotKeys = pilotBackupKeys();
   // Rev #28.D2 — усі 11 доменних ключів BACKUP_LS_KEYS тепер покриті
@@ -6075,7 +6104,7 @@ async function applyBackupData(data){
     const lost = Math.min(changed, typeof r.notSaved === 'number' ? r.notSaved : (r.success === false ? changed : 0)); // Rev 2.32.566 (RESTORE-COUNT): лише збережене хоча б в одному місці
     total += changed - lost; notSaved += lost; if(lost) notSavedParts.push((RESTORE_DOMAIN_LABELS[k] || k) + ' — ' + lost);
     gone += r.stayedDeleted || 0; skippedN += r.skipped || 0; (r.skippedNames || []).forEach(function(n){ if(n && skipNames.length < 3) skipNames.push(n); }); } });
-  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN, skippedNames: skipNames, notSaved: notSaved, notSavedParts: notSavedParts }; // Rev 2.32.232 (RESTORE-MERGE); 2.32.566: notSaved
+  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN, skippedNames: skipNames, notSaved: notSaved, notSavedParts: notSavedParts, amountRejected: RESTORE_AMOUNT_REJECTS.count, amountReasons: RESTORE_AMOUNT_REJECTS.reasons }; // Rev 2.32.232 (RESTORE-MERGE); 2.32.566: notSaved
   return results;
 }
 // ===== Rev 2.32.235 (RESTORE-SOURCES, клас B+C): копія «Перед відновленням» і вибір джерела відновлення =====
@@ -6219,7 +6248,8 @@ async function performRestore(data, info){
   if(STORAGE_GATE.restoring || STORAGE_GATE.allowWrite) storageGateRestoreDone(Object.values(results).every(function(r){ return !(r && r.success === false); })); // Rev 2.32.454 (OFF-2)
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
   const lostText = restoreNotSavedText(sm); // Rev 2.32.566 (RESTORE-COUNT): незбережене названо прямо, тост червоний, текст лишається в статусі «Сервісу»
-  const restoreTail = (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : '');
+  const restoreAmountText = sm.amountRejected ? ' Не пройшли перевірку суми й пропущені: ' + sm.amountRejected + ' (' + Object.keys(sm.amountReasons || {}).map(function(k){ return (AMOUNT_ERRORS[k] || k) + ' — ' + sm.amountReasons[k]; }).join('; ') + ').' : ''; // Rev 2.32.582 (AMOUNT-GATE)
+  const restoreTail = restoreAmountText + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : '');
   if(lostText){ const all = sm.total + sm.notSaved; showToast({ kind: 'error', title: 'Повернуто ' + sm.total + ' з ' + all + ' ' + (all % 10 === 1 && all % 100 !== 11 ? 'запису' : 'записів'), subtitle: lostText + restoreTail }); } // заголовок і підпис окремо: двокрапки в тексті не ріжуть його (splitToastText)
   else showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + restoreTail, 'success');
   if(statusEl) statusEl.textContent = '';
@@ -10649,7 +10679,7 @@ function incSheetChartRender(patch){
   const box = document.getElementById('ind-chart');
   if(!box || !incSheet.series) return;
   let v = incFieldValue();
-  if(incSheet.mode === 'add') v = Number(String(document.getElementById('ind-amount').value).replace(/\D/g, '')) || null;
+  if(incSheet.mode === 'add') v = incFieldValue() || null; // Rev 2.32.582 (AMOUNT-GATE): раніше replace(/\D/g) читав «12 000,49» як 1 200 049; тепер той самий розбір, що й усюди (NaN → null)
   const model = incomeChartModel(incSheet.series, v > 0 ? v : null);
   if(!model.hasHistory){ box.innerHTML = '<div class="inc-chart-empty">Історія з\'явиться з наступного місяця</div>'; return; }
   const headCls = 'inc-ch-delta ' + (model.head.tone === 'up' ? 'up' : '');
@@ -10811,6 +10841,10 @@ async function saveIncomeDrawerCore(){
   if(!s || !selectedMonth) return;
   const fMonth = formMonthOf(incSheet); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
   const raw = document.getElementById('ind-amount').value.trim();
+  if(incSheet.mode === 'add'){ // Rev 2.32.582 (AMOUNT-GATE): невалідна «додана частина» не зберігається мовчки як +0
+    const addIssue = amountFieldIssue(document.getElementById('fldinc2').value);
+    if(addIssue){ showTextToast(addIssue, 'error'); flashField('fldinc2'); return; }
+  }
   // Rev 2.32.457 (OBLIK-INC): некоректний ввід (від'ємне, завелике, не число) НЕ очищає дохід — показуємо причину й лишаємо шторку (раніше NaN вважався «порожнім» і м'яко видаляв запис).
   if(raw !== ''){
     const chk = normalizeAmount(raw, { allowZero: true });
@@ -11845,6 +11879,8 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const rawName = document.getElementById('iddfielda1').value.trim();
   const newInitial = parseAmount(document.getElementById('idd-initial').value);
   if(!rawName){ iddFlash('iddfielda1'); return; }
+  const gateOchBal = amountFieldIssue(document.getElementById('idd-balance').value); // Rev 2.32.582 (AMOUNT-GATE, C): невалідний залишок місяця не стирає чинний запис
+  if(gateOchBal){ iddFlash('idd-balance'); showTextToast(gateOchBal, 'error'); return; }
   if(!newInitial || isNaN(newInitial) || newInitial<=0){
     iddFlash('idd-initial');
     showTextToast('Вкажіть початкову суму ОЧ: без неї запис не зберігається', 'warning'); // Rev 2.32.125 (BUG-OCH): раніше відмова була тиха (лише мигало поле)
@@ -12251,6 +12287,8 @@ document.addEventListener('click', function(e){
   }catch(err){ try{ i.focus(); }catch(_){} }
 });
 function cddEl(id){ return document.getElementById(id); }
+// Rev 2.32.582 (AMOUNT-GATE, C): порожнє поле — «не вказано» (null), невалідне — текст помилки. Невалідне ніколи не вважається порожнім: раніше -1, abc чи переповнення в полі боргу/мінімуму/залишку стирали чинний запис (tombstone) і казали «Збережено».
+function amountFieldIssue(raw){ const s = String(raw == null ? '' : raw).trim(); if(s === '') return null; const r = normalizeAmount(s, { allowZero: true }); return r.ok ? null : r.error; }
 function cddNum(id){ const raw = cddEl(id).value.trim(); if(!raw) return null; const n = parseAmount(raw); return isNaN(n) ? NaN : n; }
 function cddPaid(){ return cddEl('cdd-paid').getAttribute('aria-checked') === 'true'; }
 function cddSetPaid(v){ cddEl('cdd-paid').setAttribute('aria-checked', v ? 'true' : 'false'); }
@@ -12268,7 +12306,7 @@ function cddUi(fromInput){
   const bal = cddNum('cdd-balance');
   const paidVis = !isNew && cardSheetPaidVisible(bal);
   cddEl('cdd-paid-row').classList.toggle('hidden', !paidVis);
-  if(fromInput === true && !paidVis && !isNew && cddPaid()) cddSetPaid(false); // скидання лише після правки користувача (старі дані з «внесено» при боргу 0 не міняємо мовчки)
+  // Rev 2.32.582 (AMOUNT-GATE, C): скидання позначки «внесено» з поля прибрано: стерти й знову ввести ті самі 8 000 скидало її через проміжний стан поля. Тепер позначка скидається при збереженні, лише якщо борг не додатний.
   cddEl('cdd-nodebt').classList.toggle('hidden', isNew || !cardSheetNoDebtVisible(cdd.entered, cddEl('cdd-balance').value, cddEl('cdd-minpay').value));
   cddEl('cdd-icon').innerHTML = name ? bankIcon(name, 34, true, 'card') : CDD_NEW_ICON;
   cddEl('cdd-icon').classList.toggle('cdd-icon-new', !name);
@@ -12493,6 +12531,12 @@ async function saveCardDebtDrawerCore(confirmedDup){
   const rawPayday = document.getElementById('cdd-payday').value.trim();
   const paydayFromInput = rawPayday ? normalizePaymentDay(rawPayday) : null;
   if(rawPayday && paydayFromInput === null){ cddExpandCard(); cddFlash('cdd-payday'); return; }
+  // Rev 2.32.582 (AMOUNT-GATE, C): борг і мінімум перевіряються ДО будь-яких змін картки. Невалідне — стоп із поясненням, чинний запис місяця не чіпаємо; порожній борг при заповненому мінімумі — теж стоп (раніше мовчки видаляв і мінімум); порожні обидва поля — явне очищення місяця, як раніше.
+  const gateBal = document.getElementById('cdd-balance').value.trim(), gateMin = document.getElementById('cdd-minpay').value.trim();
+  const gateBalIssue = amountFieldIssue(gateBal), gateMinIssue = amountFieldIssue(gateMin);
+  if(gateBalIssue){ cddFlash('cdd-balance'); showTextToast(gateBalIssue, 'error'); return; }
+  if(gateMinIssue){ cddFlash('cdd-minpay'); showTextToast(gateMinIssue, 'error'); return; }
+  if(!gateBal && gateMin){ cddFlash('cdd-balance'); showTextToast('Вкажіть борг або очистіть мінімальний платіж', 'error'); return; }
   const oldName = acc.name;
   // Rev #30 (6D.31) — простий прямий присвоєння: emoji-відновлення (6D.24
   // BugFix) стало зайвим після повного прибирання emoji з name (6D.31) —
@@ -12554,7 +12598,7 @@ async function saveCardDebtDrawerCore(confirmedDup){
     const minPayRaw = document.getElementById('cdd-minpay').value.trim();
     const minPayAmount = parseAmount(minPayRaw);
     const minPayment = (minPayRaw && !isNaN(minPayAmount) && minPayAmount>=0) ? minPayAmount : null;
-    const minPaymentDone = cddPaid();
+    const minPaymentDone = cddPaid() && balAmount > 0; // Rev 2.32.582 (AMOUNT-GATE): «внесено» має сенс лише при боргу > 0; проміжне стирання поля його вже не скидає (скидаємо лише тут, за збереженим числом)
     if(existingIdx>=0 && !debts[existingIdx].deletedAt && debts[existingIdx].balance === balAmount && (debts[existingIdx].minPayment == null ? null : debts[existingIdx].minPayment) === minPayment && !!debts[existingIdx].minPaymentDone === minPaymentDone){
       // Rev 2.32.220 (NO-OP-SAVE): борг місяця без змін — нічого не пишемо й не шлемо
     }else if(existingIdx>=0){
@@ -13225,6 +13269,7 @@ function excelDateToISO(val){
   return null;
 }
 // Чиста трансформація «рядок аркуша «Витрати» → об'єкт витрати» (Rev #26.4), без document і XLSX. Повертає null для невалідного рядка (нема назви, суми чи дати).
+let excelLastReject = null; // Rev 2.32.582 (AMOUNT-GATE): остання причина відмови суми рядка Excel (too-small → «сума менше 1 ₴»)
 function mapExcelExpenseRow(r){
   const name = r['Витрата'];
   const amount = r['Сума'];
@@ -13232,7 +13277,7 @@ function mapExcelExpenseRow(r){
   const iso = excelDateToISO(r['Дата']);
   if(!iso) return null;
   const amountN = normalizeAmount(amount); // Rev 2.32.23 (N): текстові суми з комою/пробілом, від'ємні, нуль і завеликі відхиляються (рядок рахується як пропущений)
-  if(!amountN.ok){ noteAmountRejected(amountN.reason); return null; }
+  if(!amountN.ok){ noteAmountRejected(amountN.reason); excelLastReject = amountN.reason; return null; } // Rev 2.32.582 (AMOUNT-GATE): причина відмови суми доходить до підсумку імпорту
   return {
     date: iso, name: String(name), amount: amountN.value,
     category: r['Категорія'] || '', subcategory: r['Підкатегорія'] || '',
@@ -13382,7 +13427,7 @@ async function handleImportFile(event){
       catch(readErr){ statusEl.textContent = EXCEL_IMPORT_UNREADABLE; recErr('import-read', readErr); console.error(readErr); return; }
       const problem = excelImportProblemText(wb && wb.SheetNames);
       if(problem){ statusEl.textContent = problem; return; } // Rev 2.32.557: жодного аркуша бюджету — нічого не зберігаємо й не пишемо «Готово»
-      let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0;
+      let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0, skippedSmall = 0;
       const importedExpRefs = [], importedIncRefs = []; // Rev 2.32.577 (XLS-SAVED): нові витрати й доходи цього імпорту — щоб за збою сховища прибрати їх із пам'яті
       const importedDebtRefs = [], importedInstRefs = []; // Rev 2.32.246 (IMPORT-ASK): записи, додані цим імпортом, — щоб за відмови прибрати борги нових карток/ОЧ
       let finDebugLines = []; // Rev 2.1.37 — діагностика по кожному рядку аркуша "Фінанси"
@@ -13400,7 +13445,7 @@ async function handleImportFile(event){
         const parsedRows = [];
         for(const r of rows){
           const mapped = mapExcelExpenseRow(r);
-          if(!mapped){ skipped++; continue; }
+          if(!mapped){ if(excelLastReject === 'too-small') skippedSmall++; else skipped++; excelLastReject = null; continue; }
           parsedRows.push(mapped);
         }
         const existingCounts = {};
@@ -13650,7 +13695,7 @@ async function handleImportFile(event){
         : '';
 
       statusEl.textContent = importSummaryText({ expenses: savedExp.saved, incomes: savedInc.saved, debts: savedDebt.saved }, { expenses: savedExp.failed, incomes: savedInc.failed, debts: savedDebt.failed }) +
-        (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
+        (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
     }catch(err){
       statusEl.textContent = 'Помилка при читанні файлу: ' + err.message;
       console.error(err);
