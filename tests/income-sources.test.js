@@ -75,7 +75,7 @@ test('джерело: усі порівняння через sameIncomeSource; �
   assert.equal((SRC.match(/sameIncomeSource\(inc\.source, sourceId\) && monthKey\(inc\.date\) === ym/g) || []).length, 1);
   assert.ok(!/inc\.source===s\.(key|id)/.test(SRC) && !/inc\.source===c\.source/.test(SRC), 'прямих порівнянь не лишилось');
   assert.ok(SRC.includes("sameIncomeSource(i.source, rec.source)"), 'відновлення з копії');
-  ['label: incomeSourceDisplay(inc.source)', "kind==='income' ? incomeSourceDisplay(rec.source)", "title: incomeSourceDisplay(e.source)", "incomeSourceDisplay(rec.source), rec.amount"].forEach(x => assert.ok(SRC.includes(x), x));
+  ['label: incomeSourceDisplay(inc.source)', "kind === 'income' ? incomeSourceDisplay(r.source)", "title: incomeSourceDisplay(e.source)", "incomeSourceDisplay(rec.source), rec.amount"].forEach(x => assert.ok(SRC.includes(x), x));
   assert.ok(SRC.includes("source:s.id, amount, createdAt: nowISO, updatedAt: nowISO"), 'новий дохід пишеться нейтральним id');
   assert.ok(SRC.includes('incomeSourceLabel(s)') && !/s\.label/.test(SRC.slice(SRC.indexOf('function populateIncomeTable'), SRC.indexOf('function updateIncomeTotal'))), 'плитка й шторка — підпис з довідника');
 });
