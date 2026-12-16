@@ -6776,8 +6776,10 @@ function expBackfillLinkId(){
   let n = 0;
   (expenses || []).forEach(function(e){
     if(!e || !e.linkedInstallment || e.linkedInstallmentId) return;
-    const acc = installmentAccounts.find(function(a){ return a.name === e.linkedInstallment; });
-    if(acc && acc.cloudId){ e.linkedInstallmentId = acc.cloudId; n++; }
+    const same = installmentAccounts.filter(function(a){ return a.name === e.linkedInstallment; }); // зокрема приховані: список повний
+    if(same.length !== 1) return; // не знайдено або неоднозначно (дві ОЧ з такою назвою) — чек лишається як є (реєстр 03)
+    const acc = same[0];
+    if(acc.cloudId){ e.linkedInstallmentId = acc.cloudId; n++; }
   });
   return n;
 }
