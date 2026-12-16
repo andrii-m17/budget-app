@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.582">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.582"><link rel="stylesheet" href="./css/app.css?v=2.32.582"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.584">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.584"><link rel="stylesheet" href="./css/app.css?v=2.32.584"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.582</div>
+  <div class="version-footer">Money Tree · Rev 2.32.584</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.582"></script>
-<script src="./js/util-date.js?v=2.32.582"></script>
-<script src="./js/util-safe.js?v=2.32.582"></script>
-<script src="./js/util-misc.js?v=2.32.582"></script>
-<script src="./js/diag.js?v=2.32.582"></script>
-<script src="./js/shell.js?v=2.32.582"></script>
-<script src="./js/structure.js?v=2.32.582"></script>
-<script src="./js/analytics.js?v=2.32.582"></script>
-<script src="./js/payments.js?v=2.32.582"></script>
-<script src="./js/income.js?v=2.32.582"></script>
-<script src="./js/sheets.js?v=2.32.582"></script>
+<script src="./js/util-format.js?v=2.32.584"></script>
+<script src="./js/util-date.js?v=2.32.584"></script>
+<script src="./js/util-safe.js?v=2.32.584"></script>
+<script src="./js/util-misc.js?v=2.32.584"></script>
+<script src="./js/diag.js?v=2.32.584"></script>
+<script src="./js/shell.js?v=2.32.584"></script>
+<script src="./js/structure.js?v=2.32.584"></script>
+<script src="./js/analytics.js?v=2.32.584"></script>
+<script src="./js/payments.js?v=2.32.584"></script>
+<script src="./js/income.js?v=2.32.584"></script>
+<script src="./js/sheets.js?v=2.32.584"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3326,7 +3326,7 @@ function renameStrippingEmoji(list, kind){
     changed = true;
     debts.forEach(function(d){ if(d.kind===kind && d.name===oldName) d.name = stripped; });
     if(kind==='installment'){
-      expenses.forEach(function(e){ if(e.linkedInstallment===oldName) e.linkedInstallment = stripped; });
+      expenses.forEach(function(e){ if(e.linkedInstallment===oldName) e.linkedInstallment = stripped; /* LINK-RENAME */ });
       Object.keys(ignoredDivergences).forEach(function(key){
         if(key.indexOf(oldName + '|') === 0){
           ignoredDivergences[divergenceKey(stripped, key.slice(oldName.length + 1))] = ignoredDivergences[key];
@@ -3558,6 +3558,7 @@ async function loadAll(){
   await ensureBankAccountIdentity();
   await loadInstallmentAccounts(); // після await loadDebts() вище — явно, не порядком рядків
   await ensureInstallmentAccountIdentity();
+  expBackfillLinkId(); // Rev 2.32.584 (LINK-ID): ID прив'язки для старих чеків (в пам'яті, без відправок)
   await loadHiddenFrom();
   await ensureHiddenFromIdentity();
   await loadIgnoredDivergences();
@@ -3707,6 +3708,7 @@ function mdSetFromSnap(dom, rec, vals){
   dom.fields.forEach(function(f){
     if(!(f in vals)) return;
     const v = vals[f];
+    if(dom.key === 'expenses' && f === 'linkedInstallment'){ expSetInstallmentLink(rec, v ? installmentAccounts.find(function(a){ return a.name === v; }) : null, v || null); return; } // Rev 2.32.584 (LINK-ID): назва й ID разом
     if(dom.set){ dom.set(rec, f, v); return; }
     if(dom.optional.indexOf(f) !== -1 && v === '') delete rec[f]; else rec[f] = v;
   });
@@ -4439,7 +4441,12 @@ function conflictStillValid(e, rec){
 async function conflictResolve(id, choice){
   const e = conflictLog.filter(function(x){ return x.id === id; })[0];
   if(!e || e.status !== 'open') return;
-  if(choice === 'kept'){ e.status = 'kept'; }
+  if(choice === 'kept'){
+    // Rev 2.32.583 (CONFIRM-FRESH): «Лишити видаленим» — лише поки запис справді видалений; відновлений іншим учасником → не пишемо «лишили видаленим»
+    const kdom = MERGE_DOMAINS[e.dom || 'expenses'];
+    const krec = e.kind === 'deleted' ? (kdom.find ? kdom.find(e.rid) : kdom.list().find(function(x){ return x.id === e.rid; })) : null;
+    e.status = (e.kind === 'deleted' && (!krec || !krec.deletedAt)) ? 'changed' : 'kept';
+  }
   else{
     const dom = MERGE_DOMAINS[e.dom || 'expenses'];
     const rec = dom.find ? dom.find(e.rid) : dom.list().find(function(x){ return x.id === e.rid; });
@@ -4536,7 +4543,7 @@ async function pushExpenseRecordPilotCore(rec, opts){
     const acc = linkedOwnerAccount(rec); // Rev 2.32.185 (ID-BIND-3): за linkedInstallmentId, запасний варіант — назва
     if(!acc || !acc.cloudId) return { success: true, unresolved: true }; // ОЧ-залежність ще не синхронізована — запис лишається непушнутим, не втрачається
     linkedInstallmentId = acc.cloudId;
-    rec.linkedInstallmentId = acc.cloudId; // Rev 2.32.178 (ID-BIND-1): лише для читання
+    rec.linkedInstallmentId = acc.cloudId; /* ID-MIRROR */ // Rev 2.32.178 (ID-BIND-1): лише для читання
   }
   const client = getSupabaseClient();
   const userId = cloudSession.user.id;
@@ -4630,7 +4637,7 @@ async function pushExpensesBatch(records){
       const acc = linkedOwnerAccount(rec); // Rev 2.32.185
       if(!acc || !acc.cloudId) continue; // той самий тихий пропуск, що pushExpenseRecordPilot()
       linkedInstallmentId = acc.cloudId;
-      rec.linkedInstallmentId = acc.cloudId; // Rev 2.32.178 (ID-BIND-1): лише для читання
+      rec.linkedInstallmentId = acc.cloudId; /* ID-MIRROR */ // Rev 2.32.178 (ID-BIND-1): лише для читання
     }
     resolvable.push({
       rec: rec,
@@ -4991,11 +4998,11 @@ async function pullExpensesCore(opts){
     const { data, error } = await fetchDeltaRows(client, 'expenses', 'id,amount,expense_date,category,subcategory,note,linked_installment_id,deleted_at,created_at,updated_at,created_by,updated_by,source,external_id,edited_at', 'expenses', opts); // Rev 2.32.90 (EDITED-1): + edited_at; Rev 2.32.80 (PAGING-1): сторінками по 500 за (updated_at, id), див. fetchDeltaRows
     if(error || !data) return { skipped: true };
     for(const row of data){
-      let linkedInstallmentName = null;
+      let linkedInstallmentName = null, linkedAccRow = null;
       if(row.linked_installment_id){
         const acc = installmentAccounts.find(function(a){ return a.cloudId === row.linked_installment_id; });
         if(!acc){ skippedFk++; continue; } // ОЧ ще не синхронізована локально — тихий пропуск ЦІЄЇ витрати
-        linkedInstallmentName = acc.name;
+        linkedInstallmentName = acc.name; linkedAccRow = acc;
       }
       const local = expenses.find(function(e){ return e.id === row.id; });
       // Rev 2.32.193 (MERGE-EXP): запис, відкритий для редагування, не змінюється «під руками»: маркер не просувається, рядок прийде знову після закриття.
@@ -5006,8 +5013,11 @@ async function pullExpensesCore(opts){
         const dirtyRes = mdPullDirty(MERGE_DOMAINS.expenses, local, row, { linkedName: linkedInstallmentName }, hadMarker);
         if(dirtyRes){ if(dirtyRes.kind === 'kept') keptLocal++; else updated++; if(dirtyRes.authorFilled) authorFilled = true; continue; }
         // Rev 2.32.178 (ID-BIND-1): лише для читання — id прив'язаної ОЧ із сервера (пошуку й push не стосується)
-        if(row.linked_installment_id && local.linkedInstallmentId !== row.linked_installment_id) local.linkedInstallmentId = row.linked_installment_id;
-        else if(!row.linked_installment_id && local.linkedInstallmentId) delete local.linkedInstallmentId;
+        // Rev 2.32.584 (LINK-ID, рев'ю): ID дзеркалиться лише коли назви збігаються. Брудний локальний запис (щойно перенесений на іншу ОЧ), що ще не пішов на сервер, лишає й назву, й ID свої — інакше id із сервера знову розійшовся б із назвою (ID-MIRROR).
+        if((local.linkedInstallment || '') === (linkedInstallmentName || '')){
+          if(row.linked_installment_id && local.linkedInstallmentId !== row.linked_installment_id) local.linkedInstallmentId = row.linked_installment_id; /* ID-MIRROR */
+          else if(!row.linked_installment_id && local.linkedInstallmentId) delete local.linkedInstallmentId;
+        }
         // Rev 2.32.236 (NO-CLOCK): рішення «чия версія новіша» за годинником пристрою прибрано. Чистий запис приймає серверний рядок; брудний (localRev > syncedRev) іде через mdPullDirty (зі зліпком — потрійне злиття; без зліпка — сервер переміг, значення користувача в політиці конфліктів домену).
         shadowNormalize(local);
         if(shadowDirtyNew(local)){
@@ -5037,8 +5047,7 @@ async function pullExpensesCore(opts){
           local.category = cloudCat;
           local.subcategory = cloudSub;
           local.name = cloudName;
-          if(linkedInstallmentName) local.linkedInstallment = linkedInstallmentName;
-          else delete local.linkedInstallment;
+          expSetInstallmentLink(local, linkedAccRow, null); // Rev 2.32.584 (LINK-ID): назва й ID разом (раніше лише назва)
           if(row.deleted_at) local.deletedAt = row.deleted_at;
           else delete local.deletedAt;
           local.createdAt = row.created_at;
@@ -5067,7 +5076,7 @@ async function pullExpensesCore(opts){
       rec.serverBase = expSnapFromRow(row, linkedInstallmentName); // Rev 2.32.193 (MERGE-EXP)
       if(row.edited_at) rec.editedAt = row.edited_at; // Rev 2.32.90 (EDITED-1)
       if(row.source){ rec.source = row.source; rec.externalId = row.external_id || null; } // Rev 2.32.28 (MB-4)
-      if(linkedInstallmentName){ rec.linkedInstallment = linkedInstallmentName; rec.linkedInstallmentId = row.linked_installment_id; } // Rev 2.32.178 (ID-BIND-1)
+      if(linkedInstallmentName){ expSetInstallmentLink(rec, linkedAccRow, linkedInstallmentName); } // Rev 2.32.178 (ID-BIND-1)
       // Rev #30 (6D.42) — новий для цього пристрою запис, що вже tombstoned
       // у Cloud (напр. видалений на іншому пристрої ДО першого pull тут) —
       // одразу створюється зі своїм deletedAt, activeExpenses() приховає
@@ -5956,7 +5965,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.582';
+const APP_VERSION = '2.32.584';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6756,6 +6765,24 @@ function debtOwnerAccount(rec){
   if(rec.accountId){ const byId = list.find(function(a){ return a.cloudId === rec.accountId; }); if(byId) return byId; }
   return list.find(function(a){ return a.name === rec.name; }) || null;
 }
+// Rev 2.32.584 (LINK-ID, C): прив'язка витрати до ОЧ — назва (для показу й старих записів) і ID (визначає, куди йде push) змінюються ЛИШЕ разом. Раніше правка в Журналі, чистий pull, «Моє» в конфлікті й створення ставили лише назву, а старий linkedInstallmentId лишався; linkedOwnerAccount бере id першим, тож push відправляв СТАРУ ОЧ, а pull повертав її (чек, перенесений з «Ноутбука» на «Телефон», після синхронізації знову зараховувався ноутбуку). acc = null і без nameFallback — прив'язку знято. Є назва, але ОЧ не знайдено / без cloudId — лишається назва, id знімається (запасний пошук за назвою). Структурний тест tests/link-id.test.js: інших присвоєнь linkedInstallment немає, крім перейменувань того самого рахунку (LINK-RENAME).
+function expSetInstallmentLink(rec, acc, nameFallback){
+  if(!acc && !nameFallback){ delete rec.linkedInstallment; delete rec.linkedInstallmentId; return; }
+  rec.linkedInstallment = acc ? acc.name : nameFallback;
+  if(acc && acc.cloudId) rec.linkedInstallmentId = acc.cloudId; else delete rec.linkedInstallmentId;
+}
+// Rev 2.32.584 (LINK-ID): наявним чекам без ID (старі дані) локально дописується ID за назвою ОЧ (cloudId). Лише в пам'яті: updatedAt/syncedUpdatedAt не чіпаємо, запис не стає «брудним», відправок немає; назву не знайдено — чек не змінюється. Повертає кількість дописаних.
+function expBackfillLinkId(){
+  let n = 0;
+  (expenses || []).forEach(function(e){
+    if(!e || !e.linkedInstallment || e.linkedInstallmentId) return;
+    const same = installmentAccounts.filter(function(a){ return a.name === e.linkedInstallment; }); // зокрема приховані: список повний
+    if(same.length !== 1) return; // не знайдено або неоднозначно (дві ОЧ з такою назвою) — чек лишається як є (реєстр 03)
+    const acc = same[0];
+    if(acc.cloudId){ e.linkedInstallmentId = acc.cloudId; n++; }
+  });
+  return n;
+}
 function linkedOwnerAccount(rec){
   if(rec.linkedInstallmentId){ const byId = installmentAccounts.find(function(a){ return a.cloudId === rec.linkedInstallmentId; }); if(byId) return byId; }
   return installmentAccounts.find(function(a){ return a.name === rec.linkedInstallment; }) || null;
@@ -6833,7 +6860,7 @@ function cascadeAccountRename(kind, acc, oldName, newName){
   });
   if(kind === 'installment') expenses.forEach(function(e){
     if(e.linkedInstallment === newName) return;
-    if((id && e.linkedInstallmentId === id) || (!e.linkedInstallmentId && e.linkedInstallment === oldName && !dupOld)){ e.linkedInstallment = newName; info.expenses++; }
+    if((id && e.linkedInstallmentId === id) || (!e.linkedInstallmentId && e.linkedInstallment === oldName && !dupOld)){ e.linkedInstallment = newName; /* LINK-RENAME */ info.expenses++; }
   });
   const idKey = hideKeyForAccount(acc, kind);
   if(id && hiddenFrom[idKey] && hiddenFrom[idKey].accountName !== newName){ hiddenFrom[idKey].accountName = newName; info.hidden = true; } // ключ за id не змінюється, лише підказка назви
@@ -10484,7 +10511,7 @@ async function addExpenseCore(){
   // взагалі не додається до запису (а не залишається порожнім/null) — так
   // linkedExpensesSum() однаково коректно рахує лише реально прив'язані записи.
   if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx]){
-    rec.linkedInstallment = installmentAccounts[confirmedInstallmentLinkIdx].name;
+    expSetInstallmentLink(rec, installmentAccounts[confirmedInstallmentLinkIdx]); // Rev 2.32.584 (LINK-ID)
   }
   const paidBefore = rec.linkedInstallment ? installmentPaidOffNow(rec.linkedInstallment) : true; // Rev 2.32.441 (OCH-CLOSE)
   expenses.unshift(rec);
@@ -10803,10 +10830,17 @@ function incAddPartCancel(){
 function incClearStart(){
   if(!(incSheet.saved > 0)) return;
   const monthName = UA_MONTHS[+formMonthOf(incSheet).slice(5, 7) - 1] || ''; // Rev 2.32.581 (MONTH-BIND): місяць форми
-  showConfirmModal('Очистити дохід за ' + monthName + '?', async function(){
-    document.getElementById('ind-amount').value = '';
-    await saveIncomeDrawer();
-  }, 'Очистити');
+  const srcId = (INCOME_SOURCES[editingIncomeIdx] || {}).id, fMonthClr = formMonthOf(incSheet);
+  // Rev 2.32.583 (CONFIRM-FRESH): очищаємо ту суму, яку бачив користувач; змінилась (доплата з іншого пристрою) — нове підтвердження з актуальною сумою
+  confirmForRecord({
+    read: function(){ return activeIncomes().find(function(inc){ return sameIncomeSource(inc.source, srcId) && monthKey(inc.date) === fMonthClr; }) || null; },
+    goneText: 'Дохід за цей місяць уже очищено',
+    sig: function(r){ return String(r.amount); },
+    text: function(r, changed){ return changed ? 'Дохід змінився: тепер ' + fmt(r.amount) + '. Очистити дохід за ' + monthName + '?' : 'Очистити дохід за ' + monthName + '?'; },
+    onStale: function(){ incSheetDataChanged(); },
+    action: async function(){ document.getElementById('ind-amount').value = ''; await saveIncomeDrawer(); },
+    label: 'Очистити'
+  });
 }
 // Дані змінились (синхронізація з іншого пристрою) при відкритій шторці: якщо суму не редагують — оновлюємо; якщо редагують — лишаємо як є.
 function incSheetDataChanged(){
@@ -11224,8 +11258,16 @@ function confirmDeleteRecord(kind, id){
   const list = kind==='expense' ? expenses : incomes;
   const rec = list.find(r=>r.id===id);
   if(!rec) return;
-  const label = kind==='income' ? incomeSourceDisplay(rec.source) : rec.name;
-  showConfirmModal(`Видалити «${label}» (${fmt(rec.amount)})?`, async function(){ await deleteRecord(kind, id); }, 'Так, видалити');
+  // Rev 2.32.583 (CONFIRM-FRESH): видаляємо саме ту версію запису, яку показав діалог
+  confirmForRecord({
+    read: function(){ return list.find(function(r){ return r.id === id; }) || null; },
+    gone: function(r){ return !!r.deletedAt; },
+    goneText: 'Запис уже видалено',
+    sig: kind === 'income' ? incRecSig : expSig,
+    text: function(r, changed){ const label = kind === 'income' ? incomeSourceDisplay(r.source) : r.name; return (changed ? 'Запис змінився: тепер ' : 'Видалити ') + '«' + label + '» (' + fmt(r.amount) + ')' + (changed ? '. Видалити?' : '?'); },
+    action: function(){ deleteRecord(kind, id); },
+    label: 'Так, видалити'
+  });
 }
 
 /* ============ Борги ============ */
@@ -14675,8 +14717,7 @@ async function saveRecordEditCore(id){
   rec.subcategory = subSel.value;
   // Прив'язку до ОЧ можна змінити й для наявної витрати (Rev 2.20.3); без ОЧ select не рендериться — тоді поле не чіпаємо. Порожнє значення — «без прив'язки»: поле linkedInstallment прибирається повністю.
   if(instSel){
-    if(instSel.value) rec.linkedInstallment = instSel.value;
-    else delete rec.linkedInstallment;
+    expSetInstallmentLink(rec, instSel.value ? installmentAccounts.find(function(a){ return a.name === instSel.value; }) : null, instSel.value || null); // Rev 2.32.584 (LINK-ID): назва й ID разом
   }
   rec.manual = true; // редагування вручну через журнал — вважаємо ручним статусом
   // Ознака «відредаговано» окремо від manual («категорію обрано вручну при створенні») (6D.65).
@@ -20841,6 +20882,21 @@ function presentAppModal({ input = false, amount = false, select = false, select
 }
 // Rev 2.32.45 (FB): variant — 'primary' (зелена, звичайна дія: «Заповнити», «Додати», «Врахувати») або за замовчуванням 'danger' (червона, руйнівна). Раніше червоний стиль був єдиним, а «Заповнити» перебивало окремим присвоєнням класу після виклику.
 function confirmButtonClass(variant){ return variant === 'primary' ? 'submit-btn' : 'submit-btn danger'; }
+// Rev 2.32.583 (CONFIRM-FRESH, C): підтвердження дії над КОНКРЕТНИМ записом. Раніше «Так» виконувало дію над тим, що є в даних на момент кліку, а не над показаним: видалення «Магазин 300 ₴» відправляло в Кошик уже змінений іншим пристроєм запис «Ліки 950 ₴», «Очистити дохід» (1 200) після доплати до 1 500 видаляло 1 500. Тепер при відкритті діалогу береться знімок (sig — за ВМІСТОМ полів, не за updatedAt: його підсуває луна власного запису), а перед дією запис читається знову: збігається — дія; змінився — нове підтвердження з актуальним текстом («Запис змінився: …»), дія не виконується; зник чи вже видалений іншим — пояснення, дія не виконується. o: read() → запис або null; gone(rec) → true, якщо запис уже недоступний для дії; sig(rec); text(rec, changed); action(rec); goneText. Ризик: підтвердження над записом, який читається не за id (дохід — за джерелом і місяцем), покладається на read(). Альтернатива «блокувати синхронізацію на час діалогу» відкинута: діалог може стояти скільки завгодно.
+function confirmForRecord(o, changed){
+  const rec0 = o.read();
+  if(!rec0 || (o.gone && o.gone(rec0))){ showTextToast(o.goneText || 'Запис уже змінено або видалено', 'warning'); return; }
+  const sig0 = o.sig(rec0);
+  showConfirmModal(o.text(rec0, !!changed), function(){
+    const rec = o.read();
+    if(!rec || (o.gone && o.gone(rec))){ showTextToast(o.goneText || 'Запис уже змінено або видалено', 'warning'); if(o.onStale) o.onStale(); return; }
+    if(o.sig(rec) !== sig0){ if(o.onStale) o.onStale(); setTimeout(function(){ confirmForRecord(o, true); }, 0); return; }
+    o.action(rec);
+  }, o.label, o.variant);
+}
+// Сигнатури вмісту: витрата й дохід (поля, що користувач бачить у тексті підтвердження).
+function expSig(e){ return e ? [e.amount, e.date, e.name, e.category, e.subcategory, e.linkedInstallment || '', e.deletedAt || ''].join('|') : ''; }
+function incRecSig(e){ return e ? [e.amount, e.date, e.source, e.deletedAt || ''].join('|') : ''; }
 function showConfirmModal(message, onConfirm, confirmLabel, variant){
   document.getElementById('app-modal-text').textContent = message;
   const btn = document.getElementById('app-modal-confirm-btn');

@@ -571,9 +571,15 @@ function paymentsScreenModel(r, today){
   return { selCaption: selCaption, tiles: payTilesModel(r, today), wait: wait, waitTitle: 'Чекає внесення · ' + wait.length + ' · ' + payTilesModel(r, today)[0].sumText, waitCaption: 'Ці платежі ще не внесено у витрати. «Внести» відкриває готову витрату з прив\'язкою до ОЧ.', window: win, later: later, undated: undated, undatedCaption: 'Це мінімальні платежі з «Обліку». Додайте день платежу в картці, і вона з\'явиться в календарі.', noday: noday, nodayCaption: 'Додайте день платежу в ОЧ («Облік» → ОЧ), і платіж з\'явиться в календарі.', empty: empty, caption: 'Суми з «≈» очікувані за попередніми місяцями.' };
 }
 // Дії для рядка: ОЧ — «Внести платіж»; картка — «Позначити сплаченим» (витрата не створюється).
+// Rev 2.32.583 (CONFIRM-FRESH): у шторці мінімального платежу є дата з роком («20 грудня 2026», без дня — «грудень 2026»): без неї грудень і січень виглядали однаково. Немає ні дати, ні місяця (старі виклики) — без дати.
+function payCardDateText(item){
+  if(item.date && /^\d{4}-\d{2}-\d{2}/.test(item.date)) return ' · ' + (+item.date.slice(8, 10)) + ' ' + PAY_MONTHS_GEN[+item.date.slice(5, 7) - 1] + ' ' + item.date.slice(0, 4);
+  if(item.month && /^\d{4}-\d{2}$/.test(item.month)) return ' · ' + UA_MONTHS[+item.month.slice(5, 7) - 1] + ' ' + item.month.slice(0, 4);
+  return '';
+}
 function payActionModel(item){
   if(item.kind === 'installment') return { title: item.name, sub: (item.date ? +item.date.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+item.date.slice(5, 7) - 1] + ' · ' : '') + payAmountText(item), primary: 'Внести платіж', note: 'Відкриється форма витрати з підставленими сумою, датою й ОЧ. Збереження лише вашим дотиком.' };
-  return { title: item.name, sub: 'Мінімальний платіж · ' + payFmt(item.amount), primary: 'Позначити сплаченим', note: 'Це не витрата: змінюється лише позначка в «Обліку».' };
+  return { title: item.name, sub: 'Мінімальний платіж · ' + (item.amount == null ? 'не вказано' : payFmt(item.amount)) + payCardDateText(item), primary: 'Позначити сплаченим', note: 'Це не витрата: змінюється лише позначка в «Обліку».' };
 }
 // Допоміжні для розмітки екрана (innerHTML лише для логотипа bankIcon, дані — textContent)
 let payLaterOpen = {};
@@ -853,6 +859,12 @@ async function markCardMinPaidCore(item){
   if(idx < 0){ showTextToast('Запис місяця не знайдено', 'error'); return; }
   // Rev 2.32.574 (PAY-MARK-SAVE, клас C): той самий захищений запис, що «Облік» → «Картки» (saveRecordSafely, SAVE-KEEP): позначка не збережена ні на пристрої, ні в хмарі → запис повертається до попереднього стану, шторка лишається відкритою, тост із поясненням, «Позначити сплаченим» можна натиснути знову. Раніше saveDebts() з помилкою лише показував банер, а шторка закривалась із «Позначено сплаченим» і платіж зникав зі списку до перечитування сховища.
   const rec = debts[idx];
+  // Rev 2.32.583 (CONFIRM-FRESH): позначаємо ту суму, яку показала шторка. Інший пристрій змінив мінімум (показ 400, тепер 777) або вже позначив — нічого не пишемо, шторка показує актуальне.
+  if(rec.minPaymentDone){ closePayAction(); renderAll(); showTextToast('Платіж уже позначено сплаченим', 'warning'); return; }
+  if(item.amount !== undefined && (rec.minPayment == null ? null : rec.minPayment) !== (item.amount == null ? null : item.amount)){ // будь-який перехід «значення ↔ порожньо» теж зміна
+    item.amount = rec.minPayment == null ? null : rec.minPayment; if(typeof payActionItem !== 'undefined' && payActionItem) openPayAction(item);
+    showTextToast(rec.minPayment == null ? 'Мінімальний платіж прибрано. Перевірте й позначте ще раз' : 'Мінімальний платіж змінився: тепер ' + payFmt(rec.minPayment) + '. Перевірте й позначте ще раз', 'warning'); return;
+  }
   const keepSnap = saveKeepSnapshot(rec);
   rec.minPaymentDone = true;
   rec.updatedAt = new Date().toISOString();
