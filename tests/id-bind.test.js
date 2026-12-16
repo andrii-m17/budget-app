@@ -35,7 +35,7 @@ test('pull витрат: linkedInstallmentId = linked_installment_id; зніма
   const src = fn('pullExpensesCore');
   assert.match(src, /local\.linkedInstallmentId = row\.linked_installment_id/);
   assert.match(src, /delete local\.linkedInstallmentId/);
-  assert.match(src, /rec\.linkedInstallmentId = row\.linked_installment_id/);
+  assert.match(src, /expSetInstallmentLink\(rec, linkedAccRow, linkedInstallmentName\)/); // Rev 2.32.584 (LINK-ID): новий запис — назва й ID разом через хелпер
 });
 test('Rev 2.32.184: поля id читаються лише в групуванні/каскаді (debtAccount, cascadeInstallmentRename, pull); push-функції їх лише записують', function(){
   const withoutComments = (t) => t.replace(/\/\/[^\n]*/g, '');

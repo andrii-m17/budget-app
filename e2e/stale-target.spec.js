@@ -109,3 +109,69 @@ test.describe('CONFIRM-FRESH', () => {
     expect(r).toBe('kept');
   });
 });
+
+// ---------- LINK-ID (2.32.584) ----------
+test.describe('LINK-ID', () => {
+  const seed = (page) => page.evaluate(() => {
+    const now = new Date().toISOString(), m = selectedMonth;
+    installmentAccounts.push({ name: 'ST Ноутбук', initialAmount: 12000, firstMonth: shiftMonth(m, -2), termMonths: 12, createdAt: monthStartISO('2025-01'), updatedAt: now, clientId: 'st-nb', cloudId: 'cl-nb' });
+    installmentAccounts.push({ name: 'ST Телефон', initialAmount: 9000, firstMonth: shiftMonth(m, -2), termMonths: 12, createdAt: monthStartISO('2025-01'), updatedAt: now, clientId: 'st-ph', cloudId: 'cl-ph' });
+    expenses.unshift({ id: 'st-x1', name: 'Платіж ОЧ', amount: 1000, date: m + '-05', category: 'Інше', subcategory: '', linkedInstallment: 'ST Ноутбук', linkedInstallmentId: 'cl-nb', createdAt: now, updatedAt: now });
+  });
+  test('X5: перенесення чека з «Ноутбук» на «Телефон» у Журналі міняє назву й ID разом — push відправляє нову ОЧ', async ({ page }) => {
+    await boot(page); await seed(page);
+    await page.evaluate(() => { switchTab('journal'); }); await page.waitForTimeout(500);
+    await page.evaluate(() => startEditRecord('expense', 'st-x1')); await page.waitForTimeout(500);
+    await page.evaluate(() => { const s = document.getElementById('edit-installment-st-x1'); s.value = 'ST Телефон'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.evaluate(() => saveRecordEdit('st-x1')); await page.waitForTimeout(700);
+    const r = await page.evaluate(() => { const e = expenses.find(x => x.id === 'st-x1'); return { name: e.linkedInstallment, id: e.linkedInstallmentId, push: MERGE_DOMAINS.expenses.pushCtx(e).linkedInstallmentId, owner: linkedOwnerAccount(e).name }; });
+    expect(r).toEqual({ name: 'ST Телефон', id: 'cl-ph', push: 'cl-ph', owner: 'ST Телефон' });
+  });
+  test('X5б: чужа зміна прив\'язки (pull чистого запису / «Моє» в конфлікті) теж міняє назву й ID разом', async ({ page }) => {
+    await boot(page); await seed(page);
+    const r = await page.evaluate(() => {
+      const e = expenses.find(x => x.id === 'st-x1');
+      mdSetFromSnap(MERGE_DOMAINS.expenses, e, { linkedInstallment: 'ST Телефон' });
+      const a = [e.linkedInstallment, e.linkedInstallmentId];
+      mdSetFromSnap(MERGE_DOMAINS.expenses, e, { linkedInstallment: '' });
+      return { a, cleared: [e.linkedInstallment, e.linkedInstallmentId] };
+    });
+    expect(r.a).toEqual(['ST Телефон', 'cl-ph']); expect(r.cleared).toEqual([undefined, undefined]);
+  });
+  test('X6: перейменування ОЧ не рве прив\'язку; backfill дописує ID чеку без нього, не чіпаючи updatedAt', async ({ page }) => {
+    await boot(page); await seed(page);
+    const r = await page.evaluate(() => {
+      const e = expenses.find(x => x.id === 'st-x1'); const before = e.updatedAt;
+      delete e.linkedInstallmentId; // «старий» чек без ID
+      const n = expBackfillLinkId();
+      const afterId = e.linkedInstallmentId;
+      const upd = e.updatedAt === before;
+      installmentAccounts.find(a => a.name === 'ST Ноутбук').name = 'ST Ноутбук 2';
+      return { n, afterId, upd, owner: linkedOwnerAccount(e).name };
+    });
+    expect(r).toEqual({ n: 1, afterId: 'cl-nb', upd: true, owner: 'ST Ноутбук 2' });
+  });
+  test('X6б: чек з назвою неіснуючої ОЧ лишається як є', async ({ page }) => {
+    await boot(page); await seed(page);
+    const r = await page.evaluate(() => { const e = expenses.find(x => x.id === 'st-x1'); e.linkedInstallment = 'Немає такої'; delete e.linkedInstallmentId; const n = expBackfillLinkId(); return [n, e.linkedInstallment, e.linkedInstallmentId]; });
+    expect(r).toEqual([0, 'Немає такої', undefined]);
+  });
+});
+
+test('X5в: після перенесення push+pull не повертають стару ОЧ (мок хмари)', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const now = new Date().toISOString(), m = selectedMonth;
+    const mk = async (name) => { installmentAccounts.push({ name, initialAmount: 9000, firstMonth: shiftMonth(m, -2), termMonths: 12, createdAt: monthStartISO('2025-01'), updatedAt: now, clientId: 'c-' + name }); await saveInstallmentAccounts(); await pushInstallmentAccountsPilot(); };
+    await mk('ST Ноутбук'); await mk('ST Телефон');
+    const nb = installmentAccounts.find(a => a.name === 'ST Ноутбук'), ph = installmentAccounts.find(a => a.name === 'ST Телефон');
+    if (!nb.cloudId || !ph.cloudId) return { skip: true };
+    const e = { id: generateUUID(), name: 'Платіж ОЧ', amount: 1000, date: m + '-05', category: 'Інше', subcategory: '', createdAt: now, updatedAt: now };
+    expSetInstallmentLink(e, nb); expenses.unshift(e); await saveExpenses(); await pushExpenseRecordPilot(e);
+    expSetInstallmentLink(e, ph); e.updatedAt = new Date().toISOString(); await saveExpenses(); await pushExpenseRecordPilot(e);
+    await pullExpensesCore();
+    const f = expenses.find(x => x.id === e.id);
+    return { name: f.linkedInstallment, ok: f.linkedInstallmentId === ph.cloudId };
+  });
+  if (r.skip) test.skip(true, 'мок не видав cloudId ОЧ'); else expect(r).toEqual({ name: 'ST Телефон', ok: true });
+});
