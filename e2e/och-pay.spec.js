@@ -41,6 +41,10 @@ test('596: «Оплатити» за місяць, що вже сплачено 
   await page.evaluate(() => { closeInstallmentEditor && closeInstallmentEditor(); switchTab('vytraty'); const acc = installmentAccounts[0]; document.getElementById('expfielda7').value = acc.name; document.getElementById('f-amount').value = '1000'; document.getElementById('f-date').value = window.__m1 + '-28'; rememberInstallmentLink(0); payLinkMonth = window.__m1; });
   await save(page);
   await expect(page.locator('#app-modal-confirm-btn')).toBeVisible();
+  await page.evaluate(() => document.getElementById('app-modal-cancel-btn').click()); // скасування не «залипає»: повторне збереження знову питає
+  await page.waitForTimeout(400);
+  await save(page);
+  await expect(page.locator('#app-modal-confirm-btn')).toBeVisible();
   expect(await page.locator('#app-modal-title, .app-modal-text, #app-modal-msg').first().textContent().catch(() => '')).toBeDefined();
   expect((await status(page)).count).toBe(1); // без підтвердження — не створено
   await page.locator('#app-modal-confirm-btn').click();

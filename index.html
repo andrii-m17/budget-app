@@ -10587,12 +10587,13 @@ function payMonthWarn(mis, date){
   const cancelBtn = document.getElementById('app-modal-cancel-btn'); if(cancelBtn) cancelBtn.textContent = 'Залишити ' + payDateShort(date);
   appModalCancelAction = function(){ payLinkMonth = null; renderInstallmentLinkHint(); addExpense(); };
 }
-const OCH_DUP_OK = { flag: false }; // Rev 2.32.596 (OCH-PAIDSTATUS): підтверджено «додати ще один платіж» — діє на одне наступне збереження
+const OCH_DUP_OK = { flag: false, now: false }; // Rev 2.32.596 (OCH-PAIDSTATUS): підтверджено «додати ще один платіж» — діє на одне наступне збереження
 async function addExpense(){
-  if(!actionGateEnter('addExpense')){ debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
+  OCH_DUP_OK.now = OCH_DUP_OK.flag; OCH_DUP_OK.flag = false; // Rev 2.32.596 (рев'ю): підтвердження діє рівно на цей виклик, не «залипає» після скасування чи відмови
+  if(!actionGateEnter('addExpense')){ OCH_DUP_OK.now = false; debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
   let ok = false;
   try{ ok = await addExpenseCore(); }
-  finally{ actionGateLeave('addExpense', ok); }
+  finally{ OCH_DUP_OK.now = false; actionGateLeave('addExpense', ok); }
   if(ok) debugAddResult('added');
 }
 async function addExpenseCore(){
@@ -10628,13 +10629,12 @@ async function addExpenseCore(){
   if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx]){
     const dupAcc = installmentAccounts[confirmedInstallmentLinkIdx];
     const dupPaid = ochPaidForMonth(activeExpenses(), { month: monthKey(date), accountId: dupAcc.cloudId || null, accountName: dupAcc.name, excludeId: (ADD_EXPENSE_RETRY.sig && ADD_EXPENSE_RETRY.id) || null });
-    if(dupPaid.sum > 0 && !OCH_DUP_OK.flag && !installmentPaidOffNow(dupAcc.name)){ // погашена ОЧ має власний шлях (OCH-CLOSE), без другого діалогу
+    if(dupPaid.sum > 0 && !OCH_DUP_OK.now && !installmentPaidOffNow(dupAcc.name)){ // погашена ОЧ має власний шлях (OCH-CLOSE), без другого діалогу
       showConfirmModal('За ' + (UA_MONTHS[+monthKey(date).slice(5, 7) - 1] || '').toLowerCase() + ' уже внесено ' + payFmt(Math.round(dupPaid.sum)) + '. Додати ще один платіж?', function(){ OCH_DUP_OK.flag = true; addExpense(); }, 'Додати', 'primary');
       const dupCancel = document.getElementById('app-modal-cancel-btn'); if(dupCancel) dupCancel.textContent = 'Скасувати';
       debugAddResult('rejected', 'och-paid-ask');
       return false;
     }
-    OCH_DUP_OK.flag = false;
   }
   const linkKey = confirmedInstallmentLinkRef ? (confirmedInstallmentLinkRef.cloudId || confirmedInstallmentLinkRef.name) : '';
   const retrySig = [date, name, amount, category, subcategory, linkKey].join('|'); // Rev 2.32.553 (SAVE-KEEP): повтор тієї самої невдалої витрати — той самий id (дубля в хмарі не буде, навіть якщо попередня спроба таки дійшла)
