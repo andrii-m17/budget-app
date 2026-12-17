@@ -21,7 +21,7 @@ test('«Перед відновленням» створюється перед 
   assert.equal(a.kind, 'before'); assert.equal(a.source, 'file'); assert.equal(a.label, 'до 5 жовтня, 09:00');
   assert.deepEqual(J(JSON.parse(st.blobs[a.id])), { e: '[1]' }, 'тіло — той самий формувач, що файл копії');
   const b = await g.abBeforeRestore(st, D('2026-10-21T10:00:00Z'), 'undo');
-  assert.deepEqual(Object.keys(st.metas), [b.id], 'старіша замінена новішою');
+  assert.deepEqual(Object.keys(st.metas).sort(), [a.id, b.id].sort(), 'Rev 2.32.606: стара лишається до кінця відновлення'); await g.abCurrent(st, D('2026-10-21T10:00:01Z')); assert.deepEqual(Object.keys(st.metas), [b.id], 'після успіху (abCurrent) лишається лише остання');
   assert.equal((await g.abCurrent(st, D('2026-11-04T09:59:00Z'))).id, b.id, '13 діб 23 год — ще живе');
   assert.equal(await g.abCurrent(st, D('2026-11-04T10:00:00Z')), null, '14 діб — прибрано');
   assert.deepEqual(Object.keys(st.metas), [], 'прострочена видалена зі сховища');
@@ -29,7 +29,7 @@ test('«Перед відновленням» створюється перед 
 test('обмеження розміру: завелика копія не зберігається', async () => {
   const g = env('x'.repeat(31 * 1024 * 1024)), st = fakeStore();
   st.metas.old = { id: 'old', at: new Date().toISOString() }; st.blobs.old = '[]';
-  assert.equal(await g.abBeforeRestore(st, new Date(), 'file'), null); assert.deepEqual(Object.keys(st.metas), [], 'стара копія теж прибрана');
+  assert.equal(await g.abBeforeRestore(st, new Date(), 'file'), null); assert.deepEqual(Object.keys(st.metas), ['old'], 'Rev 2.32.606 (SAFETY-KEEP): справна стара копія НЕ прибрана');
 });
 test('форматування дат: завжди «число місяць, год:хв», строк = створення + 14 діб', () => {
   const g = buildSandbox({}, []);

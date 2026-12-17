@@ -1222,7 +1222,7 @@ test('33. відновлення: без копії — одразу вибір 
   await chooser2.setFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(file) });
   await page.locator('#rs-pane [data-rs="yes"]').click();
   await expect.poll(() => page.evaluate(i => expenses.find(r => r.id === i).amount, ex.id), { timeout: 15000 }).toBe(ex.amount);
-  await expect(page.locator('#backup-status')).toHaveText(/^Дані повернуто до \d+ \S+, \d\d:\d\d\. Стан до відновлення збережено до \d+ \S+: щоб повернутись, оберіть «Відновити» → «Повернути стан до відновлення»\.$/);
+  await expect(page.locator('#backup-status')).toHaveText(/^Дані повернуто до \d+ \S+, \d\d:\d\d\. Стан до відновлення збережено до \d+ \S+: щоб повернутись, оберіть «Відновити» → «Повернути стан до відновлення»\.\s*На пристрої: \d+ \S+/); // Rev 2.32.605: + рядки підсумку
   const l1 = await abList(page);
   expect(l1.length, 'створено «Перед відновленням»').toBe(1); expect(l1[0].kind).toBe('before');
   // 3. тепер лист із двома рядками (екран 3)
