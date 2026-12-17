@@ -98,7 +98,7 @@ test('«Очистити»: копія зберігається, тост «По
   log.toasts[0].onAction();
   assert.equal(log.applied.length, 1);
   const d = JSON.parse(JSON.stringify(log.applied[0].d));
-  assert.deepEqual(d, { name: 'Тестовий запис', amount: '300', date: '2026-11-28', category: 'Кат-1', subcategory: 'Під-1', manualCat: true, manualSub: false, manualNone: false, categoryId: '', subcategoryId: '', linkedInstallmentIdx: 2 });
+  assert.deepEqual(d, { name: 'Тестовий запис', amount: '300', date: '2026-11-28', dateManual: false, dateSource: null, category: 'Кат-1', subcategory: 'Під-1', manualCat: true, manualSub: false, manualNone: false, categoryId: '', subcategoryId: '', linkedInstallmentIdx: 2 });
   assert.equal(log.closed, 0, 'успішне повернення тост сам не закриває (його закриває натискання кнопки)');
 });
 test('копії немає (повторне натискання, минуло 6 с): нічого не змінюється, тост тихо закривається, помилки нема', () => {

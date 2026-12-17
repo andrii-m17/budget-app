@@ -813,7 +813,7 @@ function payApplyPrefill(item, i){
   const amt = payPrefillAmount(item.amount);
   document.getElementById('f-amount').value = amt != null ? formatThousands(amt) : '';
   const date = payFormDate(item.month || String(item.date || '').slice(0, 7), item.date || today, today);
-  document.getElementById('f-date').value = date; rolloverState.dateManual = date !== localDateISO(); updateDateCaption();
+  document.getElementById('f-date').value = date; rolloverState.dateManual = date !== localDateISO(); rolloverState.dateSource = rolloverState.dateManual ? 'calendar' : null; updateDateCaption(); // Rev 2.32.591 (DATE-KEEP): дата з «Платежів» — не ручна, після збереження повертається на сьогодні
   const ochCat = CATEGORIES.find(function(c){ return c.active && c.name === '🏦 Оплати Частинами'; });
   if(ochCat){ setCategorySelect(ochCat.name, true); markSubManual(false); setSubcategorySelect(''); } // Rev 2.32.589 (CLASSIFY-KEEP): внесок ОЧ не успадковує підкатегорію й ручні прапорці попередньої витрати
   rememberInstallmentLink(i); // Rev 2.32.564 (PAY-LINK-ID): прив'язка за самою ОЧ, не за позицією
