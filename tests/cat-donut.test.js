@@ -8,7 +8,7 @@ const ex = require('./extract');
 const SRC = ex.readIndexWithCss();
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const ctx = ex.buildSandbox({ escapeHtml: esc, balCatData: null }, ['CAT_NONE_KEY', 'CAT_NONE_LABEL', 'SUB_PAIR_SEP', 'restLabel', 'tileForName', 'splitLeadingEmoji', 'catBreakdown', 'donutModel', 'catPctText', 'catColorIndex', 'catColor', 'catRowHtml', 'stripLeadingEmoji', 'escapeAttr', 'fmt', 'DONUT_LABEL_MIN', 'DONUT_R', 'DONUT_SHADES']);
+const ctx = ex.buildSandbox({ escapeHtml: esc, balCatData: null }, ['largestRemainderPcts', 'catPctItem', 'CAT_NONE_KEY', 'CAT_NONE_LABEL', 'SUB_PAIR_SEP', 'restLabel', 'tileForName', 'splitLeadingEmoji', 'catBreakdown', 'donutModel', 'catPctText', 'catColorIndex', 'catColor', 'catRowHtml', 'stripLeadingEmoji', 'escapeAttr', 'fmt', 'DONUT_LABEL_MIN', 'DONUT_R', 'DONUT_SHADES']);
 const j = code => JSON.parse(ex.evalInSandbox(ctx, 'JSON.stringify(' + code + ')'));
 const exps = [
   { amount: 6900, category: '🛒 Продукти', subcategory: '' }, { amount: 4800, category: '🛒 Продукти', subcategory: '🏪 Супермаркет' }, { amount: 2100, category: '🛒 Продукти', subcategory: '🥬 Ринок' },
@@ -77,7 +77,7 @@ test('donutModel: порожньо, нульові й від\'ємні суми,
 test('catPctText: ціле, «<1%» для дуже малих, порожньо без витрат; частка від суми витрат (F9), а не доходу', () => {
   assert.equal(j('catPctText(6900,23600)'), '29%'); assert.equal(j('catPctText(1,10000)'), '<1%'); assert.equal(j('catPctText(10,0)'), ''); assert.equal(j('catPctText(23600,23600)'), '100%');
   const m = SRC.slice(SRC.indexOf('function catRowHtml'), SRC.indexOf('function syncCatSegs'));
-  assert.ok(/catPctText\(item\.sum, balCatData\.total\)/.test(m) && !/totalIncome/.test(m));
+  assert.ok(/catPctItem\(item, balCatData\.total\)/.test(m) && !/totalIncome/.test(m));
 });
 
 test('колір: категорії --k1…--k5 за рангом, «Решта» й решта --k6; підкатегорія — відтінок кольору категорії 100/64/42 %; без батька --k6', () => {
@@ -152,4 +152,26 @@ test('X1: однакові підкатегорії різних категор�
 });
 test('X1: «Ще N категорій» — відмінювання', () => {
   assert.equal(ctx.restLabel(2), 'Ще 2 категорії'); assert.equal(ctx.restLabel(5), 'Ще 5 категорій'); assert.equal(ctx.restLabel(21), 'Ще 21 категорія'); assert.equal(ctx.restLabel(12), 'Ще 12 категорій');
+});
+
+// Rev 2.32.615 (ROUND-PACE) X6: частки найбільшого залишку, симетрична зміна, 1,5k, річна оцінка без проміжного округлення, «на день» вниз.
+const ctx2 = ex.buildSandbox({}, ['largestRemainderPcts', 'percentChange', 'barLabel', 'typicalMonth', 'roundSym', 'freePerDay', 'daysLeftCount']);
+test('X6: частки 49,5 + 50,5 дають 100 %, а не 101', () => {
+  const p = JSON.parse(JSON.stringify(ctx2.largestRemainderPcts([495, 505], 1000)));
+  assert.equal(p[0] + p[1], 100);
+  const q = JSON.parse(JSON.stringify(ctx2.largestRemainderPcts([333, 333, 334], 1000)));
+  assert.equal(q.reduce((s, x) => s + x, 0), 100);
+});
+test('X6: +0,5 % і −0,5 % симетрично', () => {
+  assert.equal(ctx2.percentChange(1005, 1000), 1); assert.equal(ctx2.percentChange(995, 1000), -1);
+  assert.equal(ctx2.percentChange(1000, 1000), 0);
+});
+test('X6: підписи стовпців 1 499 → 1,5k; 2 000 → 2k; 400 → 400', () => {
+  assert.equal(ctx2.barLabel(1499), '1,5k'); assert.equal(ctx2.barLabel(2000), '2k'); assert.equal(ctx2.barLabel(400), '400');
+});
+test('X6: річна оцінка 49 ₴ × 3 місяці = ≈588 ₴ (без проміжного округлення до 100)', () => {
+  assert.equal(JSON.parse(JSON.stringify(ctx2.typicalMonth([49, 49, 49]))).year, 588);
+});
+test('X7: «на день» 255 на 17 днів = 15 ₴ (вниз)', () => {
+  assert.equal(ctx2.freePerDay(255, { N: 30, T: 14, phase: 'current' }), 15);
 });

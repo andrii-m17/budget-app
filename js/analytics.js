@@ -827,7 +827,7 @@ function roundSym(x, step){
 }
 // F1: S = витрачено / дохід × N; заповнення сегмента d = clamp(S − (d−1), 0, 1); різниця з темпом = round100(витрачено − дохід × T / N) (алгебраїчно те саме, що (витрачено/дохід − T/N) × дохід, але без ділення на дохід).
 // tone: future | noincome | over | done | ahead | behind | even.
-function dayBarModel(spent, income, pos){
+function dayBarModel(spent, income, pos, spentToDate){ // Rev 2.32.615: spentToDate — витрати з датою не пізніше сьогодні (майбутня витрата не перевертає «на сьогодні»)
   const N = pos.N, T = pos.T, phase = pos.phase;
   const sp = Number(spent) || 0, inc = Number(income) || 0;
   const hasIncome = inc > 0;
@@ -838,7 +838,7 @@ function dayBarModel(spent, income, pos){
     S = sp / inc * N;
     if(phase !== 'future') for(let d = 1; d <= N; d++) fills[d - 1] = Math.max(0, Math.min(1, S - (d - 1)));
     spentPct = Math.round(sp / inc * 100);
-    if(phase === 'current') diff = roundSym(sp - inc * T / N, 100);
+    if(phase === 'current') diff = roundSym((spentToDate == null ? sp : Number(spentToDate) || 0) - inc * T / N, 100);
   }
   let tone;
   if(phase === 'future') tone = 'future';
@@ -868,7 +868,10 @@ function sameDayLimits(pos, prevMonth){
 // F2: зміна в % до минулого (ціле); минулий 0 або немає — null (без «нескінченного» відсотка).
 function percentChange(cur, prev){
   const p = Number(prev) || 0;
-  return p > 0 ? Math.round(((Number(cur) || 0) - p) / p * 100) : null;
+  if(!(p > 0)) return null;
+  const d = ((Number(cur) || 0) - p) / p * 100; // Rev 2.32.615 (ROUND-PACE): симетрично за модулем (+0,5 % і −0,5 % → ±1)
+  const v = Math.sign(d) * Math.round(Math.abs(d));
+  return v === 0 ? 0 : v;
 }
 // F3 (виправлено 18.11): «решта» = вільні (дохід − обов'язкові) − уже витрачене на необов'язкове (витрати − обов'язкові). Обов'язкові вже входять у витрати й віднімаються один раз, тому решта = дохід − витрати.
 // «≈ на день» = решта / (N − T + 1) до 10 ₴: поточний місяць — з сьогодні; наступний — решта / N; минулий — без «на день»; решта ≤ 0 — без «на день» (картка пише «Перевищено на …»).
@@ -882,7 +885,7 @@ function balanceRest(income, spent, mandatory){
 function daysLeftCount(pos){ return pos.phase === 'current' ? pos.N - pos.T + 1 : (pos.phase === 'future' ? pos.N : null); }
 function freePerDay(rest, pos){
   if(pos.phase === 'past' || !(Number(rest) > 0)) return null;
-  return roundSym(Number(rest) / daysLeftCount(pos), 10);
+  return Math.floor(Number(rest) / daysLeftCount(pos)); // Rev 2.32.615 (ROUND-PACE): вниз до цілої гривні — дотримання підказки не перевищить залишок
 }
 function dayWord(n){
   const m10 = n % 10, m100 = n % 100;
@@ -980,7 +983,9 @@ function renderBalanceCard(ctx, replay){
   const big = document.getElementById('kpi-savings');
   if(big){ big.dataset.final = String(Math.round(ctx.savings)); big.classList.toggle('neg', ctx.savings < 0); odoRender(big, ctx.savings === 0 ? fmt(0) : fmtSigned(ctx.savings), replay); }
   // смуга днів
-  const m = dayBarModel(spent, income, pos);
+  const todayISO = localDateISO();
+  const spentToDate = pos.phase === 'current' ? (ctx.curExp || []).reduce(function(s, e){ return s + (e && e.date && e.date <= todayISO ? (Number(e.amount) || 0) : 0); }, 0) : null;
+  const m = dayBarModel(spent, income, pos, spentToDate);
   const abbr = monthGenitive(ctx.month).slice(0, 3);
   const left = daysLeftCount(pos);
   let stateHtml;
@@ -1037,7 +1042,7 @@ function renderBalanceCard(ctx, replay){
   const ff = document.getElementById('bal-f-fill'); if(ff) ff.classList.toggle('over', rb.rest < 0);
   setText('bal-f-pct', rb.rest < 0 ? 'Перевищено на ' + fmt(rb.over) : 'решта ' + fmt(rb.rest));
   const pd = freePerDay(rb.rest, pos);
-  setText('bal-f-hint', pd === null ? '' : (pd > 0 ? '≈ ' + fmt(pd) + ' на день' : 'менше 10 ₴ на день'));
+  setText('bal-f-hint', pd === null ? '' : (pd > 0 ? '≈ ' + fmt(pd) + ' на день' : 'менше 1 ₴ на день'));
   if(balOpen) drawBalCharts();
 }
 function drawBalCharts(){
@@ -1360,6 +1365,7 @@ function catBreakdown(monthExp){
     return o;
   });
   subs.sort(desc);
+  [cats, subs].forEach(function(list){ const p = largestRemainderPcts(list.map(function(i){ return i.sum; }), total); list.forEach(function(i, k){ i.pct = p[k]; }); });
   return { total: total, subTotal: subTotal, cats: cats, subs: subs };
 }
 // Кільце: частки, «Решта», межа підпису, дуги. maxNamed = 5.
@@ -1382,8 +1388,20 @@ function donutModel(items, maxNamed, base){
     a += arc;
     return out;
   });
+  const lr = largestRemainderPcts(segs.map(function(s){ return s.sum; }), total); segs.forEach(function(s, i){ s.pct = lr[i]; }); // Rev 2.32.615: сума часток = 100 %
   return { total: total, covered: covered, count: list.length, empty: false, segs: segs };
 }
+// Rev 2.32.615 (ROUND-PACE): частки методом найбільшого залишку (разом 100 %); values — суми позицій, total — знаменник (залишок total−Σ — прихований кошик)
+function largestRemainderPcts(values, total){
+  const t = Number(total) || 0; if(!(t > 0)) return values.map(function(){ return 0; });
+  const raw = values.map(function(v){ return (Number(v) || 0) / t * 100; });
+  const rest = Math.max(0, 100 - raw.reduce(function(s, x){ return s + x; }, 0));
+  const base = raw.map(Math.floor), left = Math.round(raw.reduce(function(s, x){ return s + x; }, 0) + rest) - base.reduce(function(s, x){ return s + x; }, 0) - Math.floor(rest);
+  const order = raw.map(function(x, i){ return [x - Math.floor(x), i]; }).concat([[rest - Math.floor(rest), -1]]).sort(function(p, q){ return q[0] - p[0] || p[1] - q[1]; });
+  for(let k = 0; k < left; k++){ const i = order[k] ? order[k][1] : -1; if(i >= 0) base[i]++; }
+  return base;
+}
+function catPctItem(item, total){ return item && item.pct != null ? (item.pct === 0 && item.sum > 0 ? '<1%' : item.pct + '%') : catPctText(item.sum, total); }
 function catPctText(sum, total){
   if(!(total > 0)) return '';
   const p = Math.round(sum / total * 100);
@@ -1409,7 +1427,7 @@ function catRowHtml(item, max, mode, color, inSheet){
   const w = max > 0 ? item.sum / max : 0;
   const emoji = escapeHtml(item.icon || '?'); // емодзі з початку назви, без емодзі — перша літера (як у «Структурі», tileForName); крапка зарезервована за неповними даними
   return '<button type="button" class="bal-crow" data-k="' + escapeAttr(item.key) + '"><span class="bal-cli"><span class="bal-em" aria-hidden="true">' + emoji + '</span><span class="bal-cnm">' + escapeHtml(item.name) +
-    (mode === 'sub' && item.parent ? '<span class="bal-csub">' + escapeHtml(stripLeadingEmoji(item.parent)) + '</span>' : '') + '</span><span class="bal-cam">' + fmt(item.sum) + '</span><span class="bal-cpc">' + catPctText(item.sum, balCatData.total) + '</span></span>' +
+    (mode === 'sub' && item.parent ? '<span class="bal-csub">' + escapeHtml(stripLeadingEmoji(item.parent)) + '</span>' : '') + '</span><span class="bal-cam">' + fmt(item.sum) + '</span><span class="bal-cpc">' + catPctItem(item, balCatData.total) + '</span></span>' +
     '<span class="bal-ctrack"><span class="bal-cfill' + (inSheet ? '' : (mode === 'cat' ? ' cat' : ' sub')) + '" style="--v:' + Math.max(0, Math.min(1, w)).toFixed(4) + (inSheet ? ';background:' + color : '') + '"></span></span></button>';
 }
 function syncCatSegs(){
@@ -1455,11 +1473,11 @@ function catCenterHtml(){
   }
   if(balCatSel === '__other'){
     const m = donutModel(items, 5, balCatBase()), o = m.segs.filter(function(s){ return s.other; })[0];
-    return o ? '<span class="bal-ce">' + escapeHtml(o.icon) + '</span><b>' + fmt(o.sum) + '</b><span>' + escapeHtml(o.name) + ' · ' + catPctText(o.sum, total) + '</span>' : '<b>' + fmt(total) + '</b>';
+    return o ? '<span class="bal-ce">' + escapeHtml(o.icon) + '</span><b>' + fmt(o.sum) + '</b><span>' + escapeHtml(o.name) + ' · ' + catPctItem(o, total) + '</span>' : '<b>' + fmt(total) + '</b>';
   }
   const it = items.filter(function(i){ return i.key === balCatSel; })[0];
   if(!it) return '<b>' + fmt(total) + '</b>';
-  return '<span class="bal-ce">' + escapeHtml(it.icon || '?') + '</span><b>' + fmt(it.sum) + '</b><span>' + escapeHtml(it.name) + ' · ' + catPctText(it.sum, total) + '</span>';
+  return '<span class="bal-ce">' + escapeHtml(it.icon || '?') + '</span><b>' + fmt(it.sum) + '</b><span>' + escapeHtml(it.name) + ' · ' + catPctItem(it, total) + '</span>';
 }
 function applyCatSel(){
   const body = document.getElementById('bal-sheet-cats-body'); if(!body) return;
@@ -1566,7 +1584,7 @@ function typicalMonth(values){
   if(n >= 5){ base = v.slice().sort(function(a, b){ return a - b; }).slice(1, -1); } // без найбільшого й найменшого
   const mean = base.reduce(function(a, b){ return a + b; }, 0) / base.length;
   const typical = roundSym(mean, 100);
-  return { typical: typical, year: 12 * typical, n: n, few: n < 3, trimmed: n >= 5 };
+  return { typical: typical, year: Math.round(12 * mean), /* Rev 2.32.615: без проміжного округлення до 100 */ n: n, few: n < 3, trimmed: n >= 5 };
 }
 // Вікно F8: до 6 календарних місяців перед вибраним, але лише ПОВНІ: поточний (ще неповний) місяць і пізніші ніколи не входять — навіть коли вибрано наступний місяць (інакше неповний місяць занижує типовий).
 function potentialWindowMonths(month, todayKey){
@@ -1645,6 +1663,12 @@ function axisModel(max){
   return { step: step, top: top, ticks: ticks };
 }
 // Підпис «Nk»: від 1 000 — округлене до тисяч, менше — число як є (інакше 400 стало б «0k»).
+function barLabel(v){ // Rev 2.32.615: підпис над стовпцем з однією десятковою (1 499 → 1,5k, а не 1k→2k)
+  const n = Math.round(Number(v) || 0), ab = Math.abs(n);
+  if(ab < 1000) return String(n);
+  const k = Math.round(ab / 100) / 10;
+  return (n < 0 ? '-' : '') + String(k).replace('.', ',') + 'k';
+}
 function axisLabel(v){
   const n = Math.round(Number(v) || 0);
   return n === 0 ? '0' : (Math.abs(n) >= 1000 ? (n < 0 ? '-' : '') + Math.round(Math.abs(n) / 1000) + 'k' : String(n)); // симетрично для від'ємних (Math.round(−2,5) = −2)
@@ -1667,7 +1691,7 @@ function balAcChart(host, o){
       if(!s.has){ return; }
       const x0 = X(i) - (2 * bw + gap) / 2;
       body += '<g class="grp">' + s.vals.map(function(v, k){ const x = x0 + k * (bw + gap), y = Y(v);
-        return '<path class="bar' + (s.partial ? ' part' : '') + '" style="--n:' + (i * 2 + k) + '" fill="' + o.series[k].color + '" d="' + dynBarPath(x.toFixed(1), y.toFixed(1), bw.toFixed(1), (base - y).toFixed(1), 4) + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + (i * 2 + k) + '" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle">' + axisLabel(v) + '</text>' : ''); }).join('') + '</g>';
+        return '<path class="bar' + (s.partial ? ' part' : '') + '" style="--n:' + (i * 2 + k) + '" fill="' + o.series[k].color + '" d="' + dynBarPath(x.toFixed(1), y.toFixed(1), bw.toFixed(1), (base - y).toFixed(1), 4) + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + (i * 2 + k) + '" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle">' + barLabel(v) + '</text>' : ''); }).join('') + '</g>';
     });
   }else{
     const col = o.series[0].color; let run = [], paths = '';
@@ -1675,7 +1699,7 @@ function balAcChart(host, o){
     o.slots.forEach(function(s, i){ if(s.has && s.vals[0] !== null){ run.push([X(i), Y(s.vals[0])]); } else flush(); });
     flush();
     body = paths + o.slots.map(function(s, i){ if(!(s.has && s.vals[0] !== null)) return ''; const v = s.vals[0];
-      return '<g class="grp"><circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="4" fill="' + col + '" stroke="var(--surface)" stroke-width="1.5" style="--n:' + i + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + i + '" x="' + X(i).toFixed(1) + '" y="' + (Y(v) - 10).toFixed(1) + '" text-anchor="middle">' + axisLabel(v) + '</text>' : '') + '</g>'; }).join('');
+      return '<g class="grp"><circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="4" fill="' + col + '" stroke="var(--surface)" stroke-width="1.5" style="--n:' + i + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + i + '" x="' + X(i).toFixed(1) + '" y="' + (Y(v) - 10).toFixed(1) + '" text-anchor="middle">' + barLabel(v) + '</text>' : '') + '</g>'; }).join('');
   }
   host.classList.remove('has'); // новий малюнок: залишок вибору попереднього графіка (інший режим/дані) не приглушує групи
   host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + escapeAttr(o.aria) + '"><rect class="band" y="' + (pt - 18) + '" height="' + (base - pt + 18) + '" width="' + (gw - 4).toFixed(1) + '" rx="8"/>' + grid + '<line class="vl" y1="' + (pt - 18) + '" y2="' + base.toFixed(1) + '"/>' + body +
