@@ -6114,7 +6114,7 @@ function exportBackup(){
   const statusEl = document.getElementById('backup-status');
   if(statusEl){
     statusEl.textContent = '';
-    statusEl.removeAttribute('data-restore');
+    statusEl.removeAttribute('data-restore'); statusEl.setAttribute('data-export', '1');
     if(!ok){ statusEl.textContent = 'Не вдалося створити бекап.'; }
     else{
       const t = document.createElement('span'); t.textContent = 'Файл копії підготовлено — перевірте «Завантаження» · '; statusEl.appendChild(t);
@@ -6122,6 +6122,7 @@ function exportBackup(){
       btn.addEventListener('click', async function(){
         btn.disabled = true;
         const rec = await recordBackupDate(true);
+        if(rec) statusEl.removeAttribute('data-export');
         statusEl.textContent = rec ? 'Дякуємо: нагадування про копію перенесено.' : 'Дату нагадування не оновлено: потрібен інтернет. Торкніться «Файл є» ще раз, коли він з\'явиться.';
         if(!rec){ const again = document.createElement('button'); again.type = 'button'; again.className = 'restore-act-b'; again.textContent = 'Файл є'; again.addEventListener('click', function(){ btn.disabled = false; btn.click(); }); statusEl.appendChild(document.createTextNode(' ')); statusEl.appendChild(again); }
       });
@@ -6265,11 +6266,12 @@ async function restorePendingClear(){
   try{ localStorage.removeItem(LS_KEY_RESTORE_PENDING); }catch(e){}
   try{ if(typeof indexedDB !== 'undefined') await abStore().delBlob(AB_RESTORE_KEY); }catch(e){}
 }
+let restoreResumeNext = false; // Rev 2.32.611: наступний обраний файл — продовження (без нової страхової копії)
 async function restoreContinue(){
   const p = restorePendingGet(); if(!p) return;
   let data = null;
   try{ const json = typeof indexedDB !== 'undefined' ? await abStore().getBlob(AB_RESTORE_KEY) : null; data = json ? JSON.parse(json) : null; }catch(e){ recErr('restore-continue', e); }
-  if(!data){ showTextToast('Оберіть той самий файл копії ще раз', 'info'); triggerRestoreBackupInput(); return; }
+  if(!data){ showTextToast('Оберіть той самий файл копії ще раз', 'info'); restoreResumeNext = true; triggerRestoreBackupInput(); return; }
   await performRestore(data, { source: p.source, label: p.label, resume: true });
 }
 async function restoreDiscard(){ await restorePendingClear(); try{ await renderBackupStatus(); }catch(e){} }
@@ -6278,7 +6280,8 @@ function restoreCloudCounts(sm){
   if(!sm || !sm.cloudIds) return null;
   let n = 0, m = 0;
   [['expenses', expenses], ['incomes', incomes], ['debts', debts]].forEach(function(p){
-    (sm.cloudIds[p[0]] || []).forEach(function(id){ n++; const r = p[1].find(function(x){ return x && x.id === id; }); if(r && r.syncedUpdatedAt === r.updatedAt) m++; });
+    const byId = new Map(); p[1].forEach(function(x){ if(x) byId.set(x.id, x); });
+    (sm.cloudIds[p[0]] || []).forEach(function(id){ n++; const r = byId.get(id); if(r && r.syncedUpdatedAt === r.updatedAt) m++; });
   });
   return { n: n, m: m };
 }
@@ -6293,6 +6296,7 @@ function restoreSummaryLines(sm){
 async function renderBackupStatus(){
   const el = document.getElementById('backup-status');
   if(!el || typeof indexedDB === 'undefined') return;
+  if(el.getAttribute('data-export')) return; // Rev 2.32.611 (рев'ю п.5): рядок «Файл є» не затирається
   const pend = restorePendingGet();
   if(pend){ // Rev 2.32.605: незавершене відновлення замість «Дані повернуто…»
     el.textContent = ''; el.setAttribute('data-restore', '1');
@@ -6376,8 +6380,8 @@ document.addEventListener('click', function(e){
 // info: { source: 'file' | 'undo', label: «до 31 жовтня, 09:05» (для файлу) }
 async function performRestore(data, info){
   const statusEl = document.getElementById('backup-status');
-  if(statusEl) statusEl.textContent = 'Відновлюю…';
-  const resume = !!(info && info.resume) || !!restorePendingGet();
+  if(statusEl){ statusEl.textContent = 'Відновлюю…'; if(statusEl.removeAttribute) statusEl.removeAttribute('data-export'); }
+  const resume = !!(info && info.resume); // Rev 2.32.611 (рев'ю п.2): лише явне продовження; інший файл — звичайне відновлення з новою страхою копією
   if(!resume && typeof indexedDB !== 'undefined' && abTooBig() && !(await abBigConfirm())){ if(statusEl) statusEl.textContent = ''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); return; } // Rev 2.32.606 (SAFETY-KEEP): попередження до старту // Rev 2.32.605: повтор незавершеного відновлення не робить нової страхової копії (вона затерла б справну)
   if(!resume) createRestoreSafetySnapshot();
   // Rev 2.32.425 (ERR-3, рішення чату): якщо страхова копія «Перед відновленням» не вдалась (виняток IndexedDB), відновлення НЕ продовжується: дані не змінюються, показується тост і лишається слід recErr('restore-no-backup'). Раніше помилку ковтало мовчки, і відновлення йшло без страхової копії. Не вважається збоєм: IndexedDB недоступна взагалі (typeof indexedDB === 'undefined': копію не пробуємо, як і раніше) і завелика копія (abBeforeRestore повертає null без винятку). Діє й для «Повернути» (undo). Ризик: за стійкої несправності IndexedDB відновлення з файлу недоступне, доки її не усунути (файл-знімок createRestoreSafetySnapshot уже збережено).
@@ -6394,7 +6398,7 @@ async function performRestore(data, info){
   let results;
   if(storageGateClosed()) STORAGE_GATE.allowWrite = true; // Rev 2.32.454 (OFF-2): відновлення з копії при закритій брамі («Дані на цьому пристрої не знайдено») — явна дія користувача
   try{ results = await applyBackupData(data); }
-  catch(e){ if(info && info.source === 'undo' && abMeta){ try{ await abStore().del(abMeta.id); }catch(e2){} } /* Rev 2.32.606: невдалий відкат не лишає «найновішою» копію проміжного стану — справна попередня знову пропонується */ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); if(statusEl) statusEl.textContent = 'Не вдалося відновити дані.'; showTextToast('Не вдалося відновити дані', 'error'); return; }
+  catch(e){ try{ renderBackupStatus(); }catch(e3){} /* Rev 2.32.611 (рев'ю п.3): ознака лишилась — «Продовжити» видно */ if(info && info.source === 'undo' && abMeta){ try{ await abStore().del(abMeta.id); }catch(e2){} } /* Rev 2.32.606: невдалий відкат не лишає «найновішою» копію проміжного стану — справна попередня знову пропонується */ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); if(statusEl) statusEl.textContent = 'Не вдалося відновити дані.'; showTextToast('Не вдалося відновити дані', 'error'); return; }
   Object.values(results).forEach(reportSaveResult);
   if(STORAGE_GATE.restoring || STORAGE_GATE.allowWrite) storageGateRestoreDone(Object.values(results).every(function(r){ return !(r && r.success === false); })); // Rev 2.32.454 (OFF-2)
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
@@ -6437,7 +6441,8 @@ function handleRestoreBackupFile(event){
     // Rev 2.32.235 (RESTORE-SOURCES): підтвердження за макетом (заголовок, абзац, «Повернути дані» / «Не треба»); відновлення — спільний performRestore (знімок «Перед відновленням» → звичайні правки зі злиттям → тост і статус).
     const oldSchema = schemaVersion != null && schemaVersion < SCHEMA_VERSION ? 'Файл зі старішої версії структури даних (' + schemaVersion + ' → ' + SCHEMA_VERSION + '): відновлення однаково спрацює.' : '';
     rsConfirm('Відновити дані з файлу?', rsConfirmBody(true), async function(){
-      await performRestore(parsed.data, { source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
+      const resumeFile = restoreResumeNext; restoreResumeNext = false;
+      await performRestore(parsed.data, { resume: resumeFile, source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
       inputEl.value = '';
     }, function(){ inputEl.value = ''; statusEl.textContent = ''; /* Rev 2.32.611: «Не треба» прибирає «Читаю файл…» */ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); }, oldSchema);
   };
@@ -9529,7 +9534,7 @@ function scheduleSyncSettle(){
     syncVisualState = syncHadError ? 'error' : 'done';
     if(!syncHadError && manualSyncOutcome && syncVisualStartedAt > manualSyncAt) manualSyncOutcome = null; // Rev 2.32.608: фонова синхронізація без помилок завершилась — старий результат ручного запуску не актуальний
     renderProfileUI();
-    if(lastRestoreSummary && lastRestoreSummary.cloudIds){ try{ renderBackupStatus(); }catch(e){} } // Rev 2.32.605: рядок «У хмарі» оновлюється після синхронізації
+    if(lastRestoreSummary && lastRestoreSummary.cloudIds){ try{ Promise.resolve(renderBackupStatus()).catch(function(){}); }catch(e){} } // Rev 2.32.605: рядок «У хмарі» оновлюється після синхронізації
     syncSettleTimer = setTimeout(function(){
       if(syncActiveOps > 0) return;
       syncVisualState = 'idle';
@@ -9638,7 +9643,8 @@ function manualSyncVerdict(manualOk, pushFailed){
   const failed = SYNC_TABLE_ORDER.filter(function(t){ return manualOk && manualOk[t] === false; });
   const any = SYNC_TABLE_ORDER.some(function(t){ return manualOk && manualOk[t] === true; });
   if(!any) return { outcome: 'fail', failed: failed };
-  if(failed.length || pushFailed) return { outcome: 'partial', failed: failed };
+  if(failed.length) return { outcome: 'partial', failed: failed };
+  if(pushFailed) return { outcome: 'pushfail', failed: [] }; // Rev 2.32.611 (рев'ю п.6): збій лише відправки — свій заголовок
   return { outcome: null, failed: [] };
 }
 async function syncAllPilotManual(){
@@ -9858,7 +9864,7 @@ function renderProfileUI(){
   const cardBtn = document.getElementById('sync-all-btn');
   if(cardBtn) cardBtn.textContent = manualSyncOutcome && dotClass !== 'syncing' ? 'Повторити' : 'Оновити';
   if(cardTitle){
-    cardTitle.textContent = manualSyncOutcome === 'fail' && dotClass !== 'syncing' ? 'Не вдалося синхронізувати' : manualSyncOutcome === 'partial' && dotClass !== 'syncing' ? 'Не все отримано' : dotClass === 'syncing' ? 'Синхронізація даних…'
+    cardTitle.textContent = manualSyncOutcome === 'fail' && dotClass !== 'syncing' ? 'Не вдалося синхронізувати' : manualSyncOutcome === 'pushfail' && dotClass !== 'syncing' ? 'Не все відправлено' : manualSyncOutcome === 'partial' && dotClass !== 'syncing' ? 'Не все отримано' : dotClass === 'syncing' ? 'Синхронізація даних…'
       : dotClass === 'error' ? 'Не вдалося синхронізувати'
       : dotClass === 'offline' ? 'Синхронізація призупинена'
       : 'Дані синхронізовано';
@@ -10122,6 +10128,7 @@ function accountLocalStorageKeys(){
 }
 async function clearLocalAccountData(){
   let cleared = 0;
+  try{ await restorePendingClear(); }catch(e){} // Rev 2.32.611 (рев'ю п.1): вміст файла копії (IndexedDB) не лишається після виходу з акаунта
   conflictLog = []; conflictAnnounce = []; // Rev 2.32.193 (MERGE-EXP): журнал конфліктів містить назви записів і належить обліковому запису
   const domainOf = function(key){
     return Object.keys(DOMAIN_MIGRATION_KEYS).find(function(d){ return DOMAIN_MIGRATION_KEYS[d].indexOf(key) !== -1; }) || null;
