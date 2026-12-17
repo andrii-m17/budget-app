@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.593">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.593"><link rel="stylesheet" href="./css/app.css?v=2.32.593"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.594">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.594"><link rel="stylesheet" href="./css/app.css?v=2.32.594"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.593</div>
+  <div class="version-footer">Money Tree · Rev 2.32.594</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.593"></script>
-<script src="./js/util-date.js?v=2.32.593"></script>
-<script src="./js/util-safe.js?v=2.32.593"></script>
-<script src="./js/util-misc.js?v=2.32.593"></script>
-<script src="./js/diag.js?v=2.32.593"></script>
-<script src="./js/shell.js?v=2.32.593"></script>
-<script src="./js/structure.js?v=2.32.593"></script>
-<script src="./js/analytics.js?v=2.32.593"></script>
-<script src="./js/payments.js?v=2.32.593"></script>
-<script src="./js/income.js?v=2.32.593"></script>
-<script src="./js/sheets.js?v=2.32.593"></script>
+<script src="./js/util-format.js?v=2.32.594"></script>
+<script src="./js/util-date.js?v=2.32.594"></script>
+<script src="./js/util-safe.js?v=2.32.594"></script>
+<script src="./js/util-misc.js?v=2.32.594"></script>
+<script src="./js/diag.js?v=2.32.594"></script>
+<script src="./js/shell.js?v=2.32.594"></script>
+<script src="./js/structure.js?v=2.32.594"></script>
+<script src="./js/analytics.js?v=2.32.594"></script>
+<script src="./js/payments.js?v=2.32.594"></script>
+<script src="./js/income.js?v=2.32.594"></script>
+<script src="./js/sheets.js?v=2.32.594"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.593';
+const APP_VERSION = '2.32.594';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10810,8 +10810,9 @@ function updateIncomeTotal(){
   setDashFinal('income-summary-total', sum); // Rev 2.29.0 (A): data-final для лічильника «Обліку»
 }
 let editingIncomeIdx = -1;
+const INC_LOST_RAW = {}; // Rev 2.32.594 (INC-SAVE-ISO): сума, яку не вдалося зберегти, коли відкрита вже інша шторка: ключ «джерело|місяць»; лише пам'ять
 // Стан відкритої шторки: mode 'view' (перегляд/редагування суми) | 'add' (додати частину); saved — сума, що зараз у даних (0 = не внесено); shown — значення, яке шторка показала останнім (для оновлення з іншого пристрою).
-const incSheet = { mode: 'view', saved: 0, shown: 0, month: null }; // Rev 2.32.581 (MONTH-BIND): month — місяць форми
+const incSheet = { mode: 'view', saved: 0, shown: 0, month: null, token: 0 }; // Rev 2.32.594 (INC-SAVE-ISO): token — номер відкриття шторки; «та сама форма» = той самий token // Rev 2.32.581 (MONTH-BIND): month — місяць форми
 function incSheetOpen(){ const d = document.getElementById('income-drawer'); return !!d && d.classList.contains('open'); }
 function incFieldValue(){ // число з поля суми: null — порожньо; NaN — некоректно
   const raw = (document.getElementById('ind-amount').value || '').trim();
@@ -10884,6 +10885,7 @@ function openIncomeEditor(i){
   const s = INCOME_SOURCES[i];
   if(!s || !selectedMonth) return;
   editingIncomeIdx = i;
+  incSheet.token = (incSheet.token || 0) + 1; // Rev 2.32.594 (INC-SAVE-ISO)
   incSheet.month = selectedMonth; // Rev 2.32.581 (MONTH-BIND): місяць форми
   lastFocusedBeforeDialog = document.activeElement;
   // Rev #30 (6D.43) — activeIncomes(): видалене джерело має відкриватись порожнім, як ніколи не введене.
@@ -10896,6 +10898,8 @@ function openIncomeEditor(i){
   document.getElementById('ind-amount').value = existing ? formatThousands(existing) : '';
   document.getElementById('fldinc2').value = '';
   beginSaveGate('income', false); // Rev 2.32.144 (SAVE-DIRTY): початкове значення для «Зберегти»
+  const lostKey = s.id + '|' + selectedMonth; // Rev 2.32.594: непідтверджена сума повертається в поле як незбережена правка (після beginSaveGate, щоб «Зберегти» було активне)
+  if(INC_LOST_RAW[lostKey] != null){ document.getElementById('ind-amount').value = INC_LOST_RAW[lostKey]; delete INC_LOST_RAW[lostKey]; refreshSaveGates(); }
   incSheetChartInit();
   incSheetUi();
   document.getElementById('income-backdrop').removeAttribute('inert');
@@ -10956,7 +10960,7 @@ function incAddPartCancel(){
 function incClearStart(){
   if(!(incSheet.saved > 0)) return;
   const monthName = UA_MONTHS[+formMonthOf(incSheet).slice(5, 7) - 1] || ''; // Rev 2.32.581 (MONTH-BIND): місяць форми
-  const srcId = (INCOME_SOURCES[editingIncomeIdx] || {}).id, fMonthClr = formMonthOf(incSheet);
+  const srcId = (INCOME_SOURCES[editingIncomeIdx] || {}).id, fMonthClr = formMonthOf(incSheet), clrToken = incSheet.token; // Rev 2.32.594 (INC-SAVE-ISO): джерело, місяць і форма — з моменту «Очистити»
   // Rev 2.32.583 (CONFIRM-FRESH): очищаємо ту суму, яку бачив користувач; змінилась (доплата з іншого пристрою) — нове підтвердження з актуальною сумою
   confirmForRecord({
     read: function(){ return activeIncomes().find(function(inc){ return sameIncomeSource(inc.source, srcId) && monthKey(inc.date) === fMonthClr; }) || null; },
@@ -10964,7 +10968,7 @@ function incClearStart(){
     sig: function(r){ return String(r.amount); },
     text: function(r, changed){ return changed ? 'Дохід змінився: тепер ' + fmt(r.amount) + '. Очистити дохід за ' + monthName + '?' : 'Очистити дохід за ' + monthName + '?'; },
     onStale: function(){ incSheetDataChanged(); },
-    action: async function(){ document.getElementById('ind-amount').value = ''; await saveIncomeDrawer(); },
+    action: async function(){ await saveIncomeDrawer({ clear: true, raw: '', sourceId: srcId, month: fMonthClr, token: clrToken }); }, // Rev 2.32.594: знімок, живий DOM не чіпаємо
     label: 'Очистити'
   });
 }
@@ -10992,23 +10996,41 @@ function incSheetDataChanged(){
   incSheetUi(); incSheetChartRender(false);
 }
 // Rev 2.32.553 (SAVE-KEEP, рев'ю Р1): невдалий локальний запис чекає хмару до 15 с — другий натиск «Зберегти» за цей час не виконується (інакше знімок відкоту брав би незбережений стан).
-async function saveIncomeDrawer(){
-  if(!actionGateEnter('saveIncomeDrawer')) return;
-  try{ await saveIncomeDrawerCore(); }finally{ actionGateLeave('saveIncomeDrawer', false); }
+// Rev 2.32.594 (INC-SAVE-ISO, C): кожне збереження доходу працює зі ЗНІМКОМ {sourceId, month, raw, addRaw, mode, token}, взятим синхронно в момент натискання, і далі не читає ні editingIncomeIdx, ні живий DOM (крім перевірки «та сама форма»). Раніше загальна заслінка мовчки відкидала друге збереження (інше джерело) під час першого, а завершення першого порівнювало з сумою вже іншої шторки, закривало її й показувало «Збережено»: сума другого джерела не записувалась (1 900 ₴ замість 2 400 ₴). Тепер: подвійний тап тієї самої форми (той самий token) ігнорується, як раніше; інша форма стає в послідовну чергу (помилка попередньої не зупиняє наступну); шторка закривається, лише якщо вона й досі та сама форма; інакше тост «Збережено» з джерелом і місяцем у підзаголовку. Ризик: черга чекає повільний запис попередньої форми.
+function incSaveSnapshot(o){
+  const idx = editingIncomeIdx;
+  const sourceId = o.sourceId || (INCOME_SOURCES[idx] || {}).id;
+  if(!sourceId || !selectedMonth) return null;
+  const val = function(id){ const el = document.getElementById(id); return el ? String(el.value || '') : ''; };
+  return { sourceId: sourceId, month: o.month || formMonthOf(incSheet), raw: o.raw != null ? String(o.raw).trim() : val('ind-amount').trim(),
+    addRaw: val('fldinc2'), mode: o.mode || incSheet.mode, token: o.token != null ? o.token : incSheet.token, clear: !!o.clear };
 }
-async function saveIncomeDrawerCore(){
-  const s = INCOME_SOURCES[editingIncomeIdx];
+async function saveIncomeDrawer(opts){
+  const snap = incSaveSnapshot(opts || {});
+  if(!snap) return;
+  const st = saveIncomeDrawer.st || (saveIncomeDrawer.st = { chain: Promise.resolve(), pending: {} });
+  const key = snap.token + (snap.clear ? ':clear' : ':save');
+  if(st.pending[key]) return; // подвійний тап тієї самої форми (рев'ю Р1)
+  st.pending[key] = true;
+  const run = st.chain.then(function(){ return saveIncomeDrawerCore(snap); });
+  st.chain = run.catch(function(){});
+  try{ await run; }finally{ delete st.pending[key]; }
+}
+async function saveIncomeDrawerCore(snap){
+  const s = INCOME_SOURCES.find(function(x){ return x.id === snap.sourceId; });
   if(!s || !selectedMonth) return;
-  const fMonth = formMonthOf(incSheet); // Rev 2.32.581 (MONTH-BIND): місяць форми, не живий selectedMonth
-  const raw = document.getElementById('ind-amount').value.trim();
-  if(incSheet.mode === 'add'){ // Rev 2.32.582 (AMOUNT-GATE): невалідна «додана частина» не зберігається мовчки як +0
-    const addIssue = amountFieldIssue(document.getElementById('fldinc2').value);
-    if(addIssue){ showTextToast(addIssue, 'error'); flashField('fldinc2'); return; }
+  const fMonth = snap.month; // Rev 2.32.581 (MONTH-BIND): місяць форми; Rev 2.32.594: зі знімка
+  const raw = snap.raw;
+  const sameSheet = function(){ return incSheet.token === snap.token && !!incSheet.month; }; // форма, з якої натиснули, і досі відкрита
+  if(snap.clear && sameSheet()) document.getElementById('ind-amount').value = ''; // «Очистити»: поле тієї самої форми порожнє (раніше це робив виклик)
+  if(snap.mode === 'add' && !snap.clear){ // Rev 2.32.582 (AMOUNT-GATE): невалідна «додана частина» не зберігається мовчки як +0
+    const addIssue = amountFieldIssue(snap.addRaw);
+    if(addIssue){ showTextToast(addIssue, 'error'); if(sameSheet()) flashField('fldinc2'); return; }
   }
   // Rev 2.32.457 (OBLIK-INC): некоректний ввід (від'ємне, завелике, не число) НЕ очищає дохід — показуємо причину й лишаємо шторку (раніше NaN вважався «порожнім» і м'яко видаляв запис).
   if(raw !== ''){
     const chk = normalizeAmount(raw, { allowZero: true });
-    if(!chk.ok){ showTextToast(chk.error, 'error'); flashField(incSheet.mode === 'add' ? 'fldinc2' : 'ind-amount'); return; }
+    if(!chk.ok){ showTextToast(chk.error, 'error'); if(sameSheet()) flashField(snap.mode === 'add' ? 'fldinc2' : 'ind-amount'); return; }
   }
   const amount = parseAmount(raw);
   const sentRaw = raw.replace(/\s/g, ''); // Rev 2.32.565 (SAVE-NEWER): сума в момент «Зберегти»
@@ -11055,7 +11077,16 @@ async function saveIncomeDrawerCore(){
   }
   // Rev 2.32.553 (SAVE-KEEP): не збережено ніде — запис повертається до збереженого, шторка лишається відкритою з введеною сумою
   if(pushedRecord && await saveRecordSafely(saveIncomes, pushIncomeRecordPilot, pushedRecord, incomes, keepSnap) === 'none'){
-    saveKeepNotice('Дохід не збережено');
+    if(sameSheet()) saveKeepNotice('Дохід не збережено');
+    else{ // Rev 2.32.594 (INC-SAVE-ISO, правка): форма вже інша — «лишились у формі» було б неправдою; чесний текст, а суму пам'ятаємо в пам'яті до наступного відкриття цього джерела й місяця (не в сховищі: після перезапуску пропаде)
+      if(!snap.clear) INC_LOST_RAW[s.id + '|' + fMonth] = snap.raw;
+      showToast({ kind: 'error', title: 'Не вдалося зберегти: «' + incomeSourceLabel(s) + ' · ' + (UA_MONTHS[+fMonth.slice(5, 7) - 1] || '') + ' ' + fMonth.slice(0, 4) + '»', subtitle: 'Відкрийте джерело й збережіть ще раз.' });
+    }
+    return;
+  }
+  if(!sameSheet()){ // Rev 2.32.594: шторка вже інша/закрита — її не чіпаємо; запис справді є, тож тост із джерелом і місяцем
+    renderAll();
+    showToast({ kind: 'success', title: snap.clear ? 'Очищено' : 'Збережено', subtitle: incomeSourceLabel(s) + ' · ' + (UA_MONTHS[+fMonth.slice(5, 7) - 1] || '') + ' ' + fMonth.slice(0, 4) });
     return;
   }
   if(document.getElementById('ind-amount').value.trim().replace(/\s/g, '') !== sentRaw){ renderAll(); saveKeepNewerNotice(); return; } // Rev 2.32.565 (SAVE-NEWER): суму змінили під час запису — шторка лишається з новою сумою

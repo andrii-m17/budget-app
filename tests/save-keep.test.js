@@ -118,11 +118,11 @@ test('редагування витрати: не збережено ніде �
 test('дохід: не збережено ніде — новий запис прибрано, шторка не закрита; є місце — закрита', async function(){
   for(const ok of [false, true]){
     let closed = 0;
-    const c = helpersCtx({ INCOME_SOURCES: [{ id: 'salary_1' }], editingIncomeIdx: 0, selectedMonth: '2026-10', incomes: [], incSheet: { mode: 'add' },
+    const c = helpersCtx({ INCOME_SOURCES: [{ id: 'salary_1' }], editingIncomeIdx: 0, selectedMonth: '2026-10', incomes: [], incSheet: { mode: 'add', token: 1, month: '2026-10' },
       document: { getElementById: function(){ return { value: '1000' }; } }, normalizeAmount: function(){ return { ok: true }; }, parseAmount: function(v){ return Number(v); },
       sameIncomeSource: function(a, b){ return a === b; }, monthKey: function(d){ return d.slice(0, 7); }, generateUUID: function(){ return 'i1'; },
       saveIncomes: function(){ return Promise.resolve(ok ? { success: true } : quotaFail()); }, pushIncomeRecordPilot: offline,
-      closeIncomeEditor: function(){ closed++; }, renderAll: function(){}, showTextToast: function(){}, flashField: function(){}, actionGateState: {} }, ['formMonthOf', 'amountFieldIssue', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
+      closeIncomeEditor: function(){ closed++; }, renderAll: function(){}, showTextToast: function(){}, flashField: function(){}, actionGateState: {} }, ['formMonthOf', 'amountFieldIssue', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'incSaveSnapshot', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
     await c.saveIncomeDrawer();
     assert.equal(closed, ok ? 1 : 0);
     assert.equal(c.incomes.length, ok ? 1 : 0);
@@ -140,12 +140,12 @@ test('борги картки й ОЧ: залишок місяця йде чер
 test('дохід: другий натиск «Зберегти», поки перший чекає хмару, не виконується (рев\'ю Р1)', async function(){
   let release; const pending = new Promise(function(r){ release = r; });
   let closed = 0;
-  const c = helpersCtx({ INCOME_SOURCES: [{ id: 'salary_1' }], editingIncomeIdx: 0, selectedMonth: '2026-10', incomes: [], incSheet: { mode: 'add' },
+  const c = helpersCtx({ INCOME_SOURCES: [{ id: 'salary_1' }], editingIncomeIdx: 0, selectedMonth: '2026-10', incomes: [], incSheet: { mode: 'add', token: 1, month: '2026-10' },
     document: { getElementById: function(){ return { value: '1000' }; } }, normalizeAmount: function(){ return { ok: true }; }, parseAmount: function(v){ return Number(v); },
     sameIncomeSource: function(a, b){ return a === b; }, monthKey: function(d){ return d.slice(0, 7); }, generateUUID: function(){ return 'i1'; },
     saveIncomes: function(){ return Promise.resolve(quotaFail()); }, pushIncomeRecordPilot: function(){ return pending.then(function(){ return { success: false }; }); },
     closeIncomeEditor: function(){ closed++; }, renderAll: function(){}, showTextToast: function(){}, flashField: function(){}, actionGateState: {} },
-    ['formMonthOf', 'amountFieldIssue', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
+    ['formMonthOf', 'amountFieldIssue', 'saveIncomeDrawer', 'saveIncomeDrawerCore', 'incSaveSnapshot', 'ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave']);
   const first = c.saveIncomeDrawer();
   await new Promise(function(r){ setTimeout(r, 5); });
   await c.saveIncomeDrawer();
