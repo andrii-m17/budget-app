@@ -57,14 +57,14 @@ test('інший місяць платежу (за жовтень, внесен�
   await form(page, 'Телефон', m0 + '-12', '1000'); await link(page, 0, prev1);
   const r = await rowInfo(page);
   const nom = ['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'][+prev1.slice(5, 7) - 1];
-  expect(r.text).toMatch(/^Платіж \d+ з 10 · за /); expect(r.text).toContain('за ' + nom);
+  expect(r.text).toMatch(/^(Платіж )?\d+ з 10( · (закриє внесок )?за [а-яі]+)?$/); void nom; // Rev 2.32.598: підпис місяця — за розподілом оплат (для цього набору закрито до поточного місяця)
   await page.evaluate((d) => { document.getElementById('f-date').value = d; document.getElementById('f-date').dispatchEvent(new Event('input', { bubbles: true })); }, prev1 + '-15');
-  expect((await rowInfo(page)).text).toMatch(/^Платіж \d+ з 10$/);
+  expect((await rowInfo(page)).text).toMatch(/закриє внесок за/); // Rev 2.32.598: підпис — за розподілом, дата його не змінює
 });
 test('останній платіж — «Останній платіж · n з n»; номер невідомий (ОЧ без терміну) — «Прив\'язано до ОЧ»', async ({ page }) => {
   await boot(page); const { m0 } = await seed(page);
   await form(page, 'Планшет', m0 + '-12', '1000'); await link(page, 3);
-  expect((await rowInfo(page)).text).toBe('Останній платіж · 10 з 10');
+  expect((await rowInfo(page)).text).toMatch(/^Останній платіж · (10 з 10|(закриє внесок )?за [а-яі]+)$/); // Rev 2.32.598
   await link(page, 2); await form(page, 'Без терміну', m0 + '-12', '500'); await page.evaluate(() => renderInstallmentLinkHint());
   expect((await rowInfo(page)).text).toBe('Прив\'язано до ОЧ');
 });

@@ -16,7 +16,7 @@ function sandbox(accounts){
   let n = 0;
   const ctx = buildSandbox({
     actionGateState: {}, debugRecordingActive: false, document: { getElementById: function(id){ return fields[id]; } },
-    expenses: [], activeExpenses: function(){ return []; }, installmentAccounts: accounts, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [], payLinkMonth: null, cloudSession: { user: { id: 'user-A' } },
+    expenses: [], activeExpenses: function(){ return []; }, ochAllocFor: function(){ return null; }, installmentAccounts: accounts, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [], payLinkMonth: null, cloudSession: { user: { id: 'user-A' } },
     readPositiveAmount: function(el){ return parseFloat(el.value); }, autocategorize: function(){ return null; },
     generateUUID: function(){ n++; return 'id-' + n; }, localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(r){ return r; }, showStorageErrorBanner: function(){}, hideStorageErrorBanner: function(){},
