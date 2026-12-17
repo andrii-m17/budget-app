@@ -52,3 +52,19 @@ test('614 X4: місяць без доходу — без «перевищили
   expect(r.cap).toBe('залишок не внесено');
   expect(r.start).toBe(true); expect(r.startAny).toBe(true);
 });
+
+// Rev 2.32.616 (KYIV-DATE) X8: пояс пристрою Нью-Йорк, 31.12 17:30 там = 1.01 00:30 за Києвом → «сьогодні» і поле дати — 1 січня.
+for (const tz of ['America/New_York', 'Europe/Warsaw']) {
+  test('616 X8: пояс ' + tz + ' — «сьогодні», поле дати й місяць за Києвом', async ({ browser }) => {
+    test.setTimeout(120000);
+    const context = await browser.newContext({ timezoneId: tz, viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    await page.clock.install({ time: new Date('2026-12-31T22:30:00Z') });
+    await page.goto('/index.html?fixture=typical');
+    await page.waitForFunction(() => window.MockCloud && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+    await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => ({ today: localDateISO(), field: document.getElementById('f-date').value, kyiv: kyivTodayISO() }));
+    expect(r.today).toBe('2027-01-01'); expect(r.field).toBe('2027-01-01'); expect(r.kyiv).toBe('2027-01-01');
+    await context.close();
+  });
+}

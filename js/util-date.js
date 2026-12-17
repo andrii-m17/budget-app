@@ -51,6 +51,19 @@ function kyivTodayISO(now){
   return g('year') + '-' + g('month') + '-' + g('day');
 }
 
+// Rev 2.32.616 (KYIV-DATE): частини дати/часу за Києвом незалежно від поясу пристрою; kyivView — «вигляд» Date з тими самими getXxx(), але за київським часом (isNaN/getTime/різниця працюють через valueOf)
+function kyivParts(d){
+  d = d || new Date();
+  const f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(d);
+  const g = function(t){ const p = f.filter(function(x){ return x.type === t; })[0]; return p ? parseInt(p.value, 10) : 0; };
+  return { y: g('year'), mo: g('month'), d: g('day'), h: g('hour'), mi: g('minute'), s: g('second') };
+}
+function kyivView(d){
+  const t = d instanceof Date ? d.getTime() : new Date(d).getTime();
+  if(isNaN(t)) return new Date(NaN);
+  const k = kyivParts(new Date(t));
+  return { valueOf: function(){ return t; }, getTime: function(){ return t; }, getFullYear: function(){ return k.y; }, getMonth: function(){ return k.mo - 1; }, getDate: function(){ return k.d; }, getHours: function(){ return k.h; }, getMinutes: function(){ return k.mi; }, getSeconds: function(){ return k.s; }, getDay: function(){ return new Date(Date.UTC(k.y, k.mo - 1, k.d)).getUTCDay(); } };
+}
 function monthKey2(m){ return m || ''; }
 
 function isoToUaDateText(iso){
@@ -73,6 +86,7 @@ function parseUaMonth(text){
 }
 
 function localDateISO(d){
+  if(!d) return kyivTodayISO(); // Rev 2.32.616 (KYIV-DATE): «сьогодні» без аргументу — завжди за Києвом; із аргументом — календарна дата переданого Date за його власними компонентами
   d = d || new Date();
   const y = d.getFullYear();
   const m = String(d.getMonth()+1).padStart(2,'0');
