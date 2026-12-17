@@ -131,3 +131,15 @@ for (const w of [320, 390]) {
     await page.screenshot({ path: dir + '/payments-partial-' + w + '.png' });
   });
 }
+
+test('604 PAY-LABELS (390 pt): знімок «Платежів» з новою плиткою', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await boot(page, { payment: 1000, dueDay: 28 });
+  await page.evaluate(() => { switchTab('analytics'); openPaymentsScreen(null); });
+  await page.waitForTimeout(800);
+  await expect(page.locator('#payments-body .pl-tile-lab').nth(2)).toHaveText(/^Пізніше в /);
+  const bad = await page.evaluate(() => Array.from(document.querySelectorAll('#payments-body .pl-tile-lab')).filter(e => e.scrollWidth > e.clientWidth + 1).length);
+  expect(bad).toBe(0);
+  require('fs').mkdirSync('e2e-results/och-data-shots', { recursive: true });
+  await page.screenshot({ path: 'e2e-results/och-data-shots/pay-labels-390.png' });
+});

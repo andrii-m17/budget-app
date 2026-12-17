@@ -34,7 +34,7 @@ test('один платіж: плитка, група дня «Завтра», �
 });
 test('заголовки днів: Сьогодні, Завтра, Вчора (пільговий день), «<день>, <дата>»', function(){
   const l = (d, t) => j(c.payDayLabel(d, t));
-  assert.equal(l('2026-10-15', '2026-10-15').title, 'Сьогодні'); assert.equal(l('2026-10-16', '2026-10-15').title, 'Завтра'); assert.equal(l('2026-10-14', '2026-10-15').title, 'Вчора');
+  assert.equal(l('2026-10-15', '2026-10-15').title, 'Сьогодні'); assert.equal(l('2026-10-16', '2026-10-15').title, 'Завтра'); assert.equal(l('2026-10-14', '2026-10-15').title, 'Сьогодні · останній день');
   assert.deepEqual(l('2026-10-20', '2026-10-15'), { title: 'Вт, 20 жов', sub: '' });
 });
 test('межі тижня: неділя/понеділок (payWeekEnd), 1, 15, 31 число, грудень → січень', function(){
@@ -84,7 +84,7 @@ test('«Чекає внесення»: lишається installmentDuePassed (�
   const { m, r } = build('2026-10-20', [I('А', 10), I('Б', 18), I('В', 19)], [D('А', '2026-10', { monthlyPayment: 100 }), D('Б', '2026-10', { monthlyPayment: 200 }), D('В', '2026-10', { monthlyPayment: 300 })]);
   assert.deepEqual(m.wait.map(x => x.name), ['А', 'Б']); // В (19-те): вчора — пільговий день
   assert.equal(m.tiles[0].count, 2); assert.equal(m.tiles[0].sum.num, 300); assert.equal(m.tiles[0].amber, true);
-  assert.equal(m.window.days[0].title, 'Вчора'); assert.equal(m.window.days[0].rows[0].name, 'В');
+  assert.equal(m.window.days[0].title, 'Сьогодні · останній день'); assert.equal(m.window.days[0].rows[0].name, 'В');
   assert.equal(m.tiles[1].count, 1, 'вчорашній — у плитці «Цей тиждень»'); assert.equal(r.unconfirmed.length, 2);
 });
 test('«k з n»: з термін/залишок/платіж — «ОЧ · k з n»; без terмінy або без залишку — лише «ОЧ»; останній платіж: k = n', function(){
@@ -101,9 +101,10 @@ test('ОЧ без суми або графіка: «сума невідома»,
 });
 test('сума групи: «≈», якщо хоч одна очікувана або без суми', function(){
   const g = items => j(c.paySum(items));
-  assert.deepEqual(g([{ amount: 100 }, { amount: 50 }]), { num: 150, approx: false, count: 2 });
+  assert.deepEqual(g([{ amount: 100 }, { amount: 50 }]), { num: 150, approx: false, count: 2, unknown: 0 });
   assert.equal(g([{ amount: 100, estimated: true }, { amount: 50 }]).approx, true);
-  assert.deepEqual(g([{ amount: 100 }, { amount: null }]), { num: 100, approx: true, count: 2 });
+  assert.deepEqual(g([{ amount: 100 }, { amount: null }]), { num: 100, approx: false, count: 2, unknown: 1 }); // Rev 2.32.604: «100 ₴ + 1 без суми», не «≈»
+  assert.equal(c.paySumText(c.paySum([{ amount: 650 }, { amount: null }])), '650 ₴ + 1 без суми');
   assert.equal(c.paySumText(c.paySum([{ amount: null }])), 'сума невідома'); assert.equal(c.paySumText(c.paySum([])), '0 ₴');
 });
 test('«Прострочено» прибрано скрізь, де це бачить користувач (payments.js, картка «Найближчі платежі»)', function(){

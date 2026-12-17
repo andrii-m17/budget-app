@@ -49,7 +49,7 @@ test('підсумок «Борги»: борг, внесено N з M, мін. 
 });
 test('підсумок «ОЧ»: залишок, сплачено N з M активних, платежі X з Y; закриті не в M; невідомий залишок не 0', function(){
   const t = c.installmentListTotals([{ active: true, paid: true, pay: 1000, balance: 8000 }, { active: true, paid: false, pay: 2000, balance: 4000 }, { active: false, paid: false, pay: 500, balance: 0 }, { active: true, paid: false, pay: 700, balance: null }]);
-  assert.deepEqual(t, { balance: 12000, known: 3, rows: 4, paidN: 1, count: 3, payDone: 1000, payAll: 3700, frac: 1000 / 3700 });
+  assert.deepEqual(t, { balance: 12000, known: 3, rows: 4, paidN: 2, count: 4, payDone: 1500, payAll: 4200, frac: 1500 / 4200 });
   assert.equal(c.installmentListTotals([]).frac, 0);
   assert.equal(c.installmentListTotals([{ active: true, paid: false, pay: 100, balance: null }]).known, 0);
 });

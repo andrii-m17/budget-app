@@ -32,7 +32,7 @@ test('PAY-PREV межа місяця: пільговий день діє й че
   const d1 = U('2027-01-01', o);
   assert.deepEqual(wait(d1), [], '1 січня: пільговий день');
   assert.ok(d1.items.some(x => x.name === 'Р' && x.date === '2026-12-31' && x.overdue), '1 січня: у «Найближчі» з датою 31 гру');
-  assert.equal(M('2027-01-01', o).window.days[0].title, 'Вчора');
+  assert.equal(M('2027-01-01', o).window.days[0].title, 'Сьогодні · останній день');
   assert.deepEqual(wait(U('2027-01-02', o)), ['Р@2026-12'], '2 січня: «Чекає внесення»');
   const feb = { installments: [I('Л', 31)], debtsByMonth: [D('Л', '2027-02'), D('Л', '2027-03')] };
   assert.deepEqual(wait(U('2027-03-01', feb)), [], 'лютий: 28-ме → 1 березня пільговий');

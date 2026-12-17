@@ -141,7 +141,7 @@ function ochOvalsModel(termMonths, balance, payment, residual){
   if(term <= OCH_OVALS_MAX) return { mode: 'ovals', total: term, done: done };
   // Rev 2.32.174: term > 24 — масштабування до 24 овалів (кожен = term/24 місяців); зафарбований, коли сплачено не менше половини його діапазону; перший платіж фарбує перший овал, останній — усі
   const shown = OCH_OVALS_MAX;
-  const fill = done >= term ? shown : (done > 0 ? Math.max(1, Math.round(done / term * shown)) : 0);
+  const fill = done >= term ? shown : (done > 0 ? Math.min(shown - 1, Math.max(1, Math.round(done / term * shown))) : 0); // Rev 2.32.604 (PAY-LABELS): остання поділка порожня до повного погашення (59 із 60 — не всі 24)
   return { mode: 'ovals', total: shown, done: fill, term: term, paid: done };
 }
 function ochOvalsHtml(model){
@@ -386,8 +386,8 @@ function paymentsCardModel(r, today, hasAccounts){
   const nextItem = r.items.length ? null : (r.later[0] || null);
   if(r.items.length){
     m.state = 'week';
-    m.total = (r.load.total === 0 && r.load.unknown > 0) ? 'Сума невідома' : (r.load.estimated ? '≈ ' : '') + payFmt(r.load.total);
-    m.totalShort = (r.load.total === 0 && r.load.unknown > 0) ? m.total : (r.load.estimated ? '≈ ' : '') + payCompactAmount(r.load.total) + ' ₴';
+    m.total = (r.load.total === 0 && r.load.unknown > 0) ? 'Сума невідома' : (r.load.estimated ? '≈ ' : '') + payFmt(r.load.total) + (r.load.unknown > 0 ? ' + ' + r.load.unknown + ' без суми' : '');
+    m.totalShort = (r.load.total === 0 && r.load.unknown > 0) ? m.total : (r.load.estimated ? '≈ ' : '') + payCompactAmount(r.load.total) + ' ₴' + (r.load.unknown > 0 ? ' + ' + r.load.unknown + ' без суми' : '');
     const f = r.items[0];
     const dp = payDow(f.date) + ' ' + (+f.date.slice(8, 10));
     // Кілька платежів одного дня — один рядок «Наступний · Пт 20 · 2 платежі» із сумою всіх (≈, якщо хоч одна очікувана чи невідома); дотик відкриває «Платежі» на цій даті (Rev 2.32.410).
@@ -538,16 +538,18 @@ function fitPaymentsCard(host){
 let isPaymentsOpen = false;
 let payActionItem = null;
 // ===== Rev 2.32.418 (DS-PAYLIST Rev 1): екран «Платежі» — підсумок, «Чекає внесення», групи за днями, «Пізніше» по місяцях. Лише вигляд: склад і суми списку дає upcomingPayments без змін; внесення (форма) — наявна підстановка payInstallmentPrefill (зміни — Rev 2). Ризики: тиждень — Пн–Нд за київським «сьогодні»; платіж пільгового дня (дата вчора, не «Чекає внесення» за installmentDuePassed) лишається в групах днів із заголовком «Вчора» і в плитці «Цей тиждень»; усі суми цілі гривні (Math.round на рядок), тож плитки сходяться зі списком; невнесені платежі минулого місяця на екрані не показуються (upcomingPayments бере поточний і наступний місяць; вибраний у застосунку місяць екран зараз не знає — див. DS-PAYLIST Rev 2). Rev 2.32.524 (PAY-PREV): попередній місяць тепер береться завжди, рядок не поточного місяця — «За <місяць> · сума». =====
+// Rev 2.32.604 (PAY-LABELS): місяць у місцевому відмінку для плитки «Пізніше в грудні»
+const PAY_MONTHS_LOC = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
 const PAY_MONTHS_NOM = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
 function payWeekEnd(today){ const wd = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))).getUTCDay(); return ppAddDays(today, wd === 0 ? 0 : 7 - wd); } // неділя поточного тижня (Пн = початок)
 function payMonthLast(today){ return ppClampDate(today.slice(0, 7), 31); }
 // Сума групи: відомі суми (цілі гривні); «≈», якщо хоч одна очікувана або без суми; усі без суми — null
 function paySum(items){
   const known = items.filter(function(x){ return x.amount != null; });
-  if(!known.length) return { num: null, approx: false, count: items.length };
-  return { num: known.reduce(function(a, x){ return a + x.amount; }, 0), approx: known.length < items.length || items.some(function(x){ return !!x.estimated; }), count: items.length };
+  if(!known.length) return { num: null, approx: false, count: items.length, unknown: items.length };
+  return { num: known.reduce(function(a, x){ return a + x.amount; }, 0), approx: items.some(function(x){ return !!x.estimated; }), count: items.length, unknown: items.length - known.length }; // Rev 2.32.604 (PAY-LABELS): платежі без суми — окремо («650 ₴ + 1 без суми»), а не «≈»
 }
-function paySumText(sm){ return sm.num == null ? (sm.count ? 'сума невідома' : '0 ₴') : (sm.approx ? '≈ ' : '') + payFmt(sm.num); }
+function paySumText(sm){ return sm.num == null ? (sm.count ? 'сума невідома' : '0 ₴') : (sm.approx ? '≈ ' : '') + payFmt(sm.num) + (sm.unknown > 0 ? ' + ' + sm.unknown + ' без суми' : ''); }
 function payRowModel(it, today){
   const isInst = it.kind === 'installment';
   const amt = it.amount == null ? null : Math.round(it.amount);
@@ -562,7 +564,7 @@ function payDayLabel(date, today){
   const n = ppDayDiff(today, date), dd = payDow(date) + ', ' + payDateShort(date);
   if(n === 0) return { title: 'Сьогодні', sub: dd };
   if(n === 1) return { title: 'Завтра', sub: dd };
-  if(n === -1) return { title: 'Вчора', sub: dd };
+  if(n === -1) return { title: 'Сьогодні · останній день', sub: dd }; // Rev 2.32.604 (PAY-LABELS): вчорашній платіж ще в пільговому строку (було «Вчора»)
   return { title: dd, sub: '' };
 }
 function payDayGroups(items, today){
@@ -583,7 +585,7 @@ function payTilesModel(r, today){
     const rows = list.map(function(x){ return payRowModel(x, today); }), sm = paySum(rows);
     return { key: key, label: label, count: list.length, countText: list.length + ' ' + payPlural(list.length), sum: { num: sm.num, approx: sm.approx }, sumText: paySumText(sm), amber: key === 'wait' && list.length > 0 };
   };
-  return [mk('wait', 'Чекає внесення', sets.wait), mk('week', 'Цей тиждень', sets.week), mk('rest', 'До кінця місяця', sets.rest)];
+  return [mk('wait', 'Чекає внесення', sets.wait), mk('week', 'Цей тиждень', sets.week), mk('rest', 'Пізніше в ' + PAY_MONTHS_LOC[+today.slice(5, 7) - 1], sets.rest)] /* Rev 2.32.604: було «До кінця місяця»; склад плитки той самий */;
 }
 // Модель екрана (без DOM). r — результат upcomingPayments (horizon 14).
 function paymentsScreenModel(r, today){
