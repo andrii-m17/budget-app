@@ -21394,7 +21394,11 @@ function editDictionaryEntry(id){
   if(!entry){ renderStructure(); return; }
   showDictionaryModal('Редагувати слово:', entry.kw, entry.cat, entry.sub, async function(kw, cat, sub){
     // Rev 2.22.80 (6D.153) — той самий фільтр, що openAddDictionaryModal().
-    if(kw !== entry.kw && DICTIONARY.some(d=>d.kw===kw && !d.deletedAt)) return false;
+    if(kw !== entry.kw){ // Rev 2.32.593 (NAME-NORM, правка за рев'ю): правка слова — та сама нормалізація, що й додавання; саме це слово дублем не вважається
+      if(!visibleName(kw)){ showTextToast('Вкажіть слово', 'warning'); return false; }
+      const twinW = dictWordTaken(kw);
+      if(twinW && twinW !== entry){ showTextToast('Таке слово вже є: «' + twinW.kw + '»', 'warning'); return false; }
+    }
     if(kw === entry.kw && cat === entry.cat && (sub || null) === (entry.sub || null)) return; // Rev 2.32.225 (NO-OP-SAVE): без змін — нічого не пишемо й не шлемо
     if(entry.kw !== kw) entry.nameDirty = true; // Rev 2.32.244 (ID-ALL): текст слова шлеться в update без серверного зліпка лише після справжньої правки
     entry.kw = kw; entry.cat = cat; entry.sub = sub;
