@@ -36,7 +36,7 @@ test('те саме autocategorize, що й у новій витраті; пра
   assert.match(EDIT, /autocategorize\(nameInput\.value\)/);
   const form = SRC.slice(SRC.indexOf('function onNameInput(ev){'), SRC.indexOf('// Rev 2.2.2 — Автозв\'язок витрата↔ОЧ'));
   assert.match(form, /const match = name\.trim\(\) \? autocategorize\(name\) : null;/);
-  assert.match(form, /if\(!catSel\.classList\.contains\('manual-flag'\)\)\{ setCategorySelect\(match\.cat, false\); \}/);
+  assert.match(form, /if\(!catLocked\(catSel\)\)\{ setCategorySelect\(match\.cat, false\); \}/);
   const ac = SRC.slice(SRC.indexOf('function autocategorize(name){'), SRC.indexOf('// Rev 2.1.5 — BugFix: якщо текст спершу збігався'));
   assert.match(ac, /dictMatch\(name, DICTIONARY/, 'збіг — через dictMatch (tombstone-слова пропускає він)');
   assert.match(ac, /getCategoryType\(cat\) !== null/);
@@ -55,8 +55,10 @@ test('ручна зміна категорії/підкатегорії в се�
 test('відсутність збігу нічого не стирає (лише ховає підказку); apply виставляє тільки категорію й підкатегорію', () => {
   const h = EDIT.slice(EDIT.indexOf('function onRecordNameInput'), EDIT.indexOf('function focusRecordCategory'));
   const noMatch = h.slice(h.indexOf('}else if(!match && hint){'), h.indexOf('if(debugRecordingActive)'));
-  assert.ok(!/catSel\.value|subSel\.|innerHTML|nameInput\.value =/.test(noMatch), 'no-match не чіпає поля');
-  assert.match(h, /if\(decision\.apply\)\{\s*catSel\.value = match\.cat;\s*subSel\.innerHTML = subcategoryOptionsHtml\(match\.cat, match\.sub\);/);
+  const noMatchHead = noMatch.slice(0, noMatch.indexOf('if(recordEditSession.applied')); // Rev 2.32.589: далі — лише відкат власного проміжного збігу (не чіпає, якщо користувач торкався полів)
+  assert.ok(!/catSel\.value|subSel\.|innerHTML|nameInput\.value =/.test(noMatchHead), 'no-match не чіпає поля');
+  assert.match(noMatch, /if\(recordEditSession\.applied && !recordEditSession\.touched && recordEditSession\.orig\)/);
+  assert.match(h, /if\(decision\.apply\)\{[\s\S]*?catSel\.value = match\.cat;\s*subSel\.innerHTML = subcategoryOptionsHtml\(match\.cat, match\.sub\);/);
   assert.ok(!/amountInput|dateInput|nameInput\.value\s*=|saveRecordEdit|expenses\./.test(h), 'нічого, крім категорії/підкатегорії/підказки');
 });
 

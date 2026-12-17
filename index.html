@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.588">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.588"><link rel="stylesheet" href="./css/app.css?v=2.32.588"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.589">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.589"><link rel="stylesheet" href="./css/app.css?v=2.32.589"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.588</div>
+  <div class="version-footer">Money Tree · Rev 2.32.589</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.588"></script>
-<script src="./js/util-date.js?v=2.32.588"></script>
-<script src="./js/util-safe.js?v=2.32.588"></script>
-<script src="./js/util-misc.js?v=2.32.588"></script>
-<script src="./js/diag.js?v=2.32.588"></script>
-<script src="./js/shell.js?v=2.32.588"></script>
-<script src="./js/structure.js?v=2.32.588"></script>
-<script src="./js/analytics.js?v=2.32.588"></script>
-<script src="./js/payments.js?v=2.32.588"></script>
-<script src="./js/income.js?v=2.32.588"></script>
-<script src="./js/sheets.js?v=2.32.588"></script>
+<script src="./js/util-format.js?v=2.32.589"></script>
+<script src="./js/util-date.js?v=2.32.589"></script>
+<script src="./js/util-safe.js?v=2.32.589"></script>
+<script src="./js/util-misc.js?v=2.32.589"></script>
+<script src="./js/diag.js?v=2.32.589"></script>
+<script src="./js/shell.js?v=2.32.589"></script>
+<script src="./js/structure.js?v=2.32.589"></script>
+<script src="./js/analytics.js?v=2.32.589"></script>
+<script src="./js/payments.js?v=2.32.589"></script>
+<script src="./js/income.js?v=2.32.589"></script>
+<script src="./js/sheets.js?v=2.32.589"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -1572,7 +1572,7 @@ let CATEGORIES = [];
 // з localStorage асинхронно відносно оголошення скрипта, потрібна функція,
 // яка завжди читає АКТУАЛЬНИЙ стан, а не застиглий знімок на момент старту.
 function getCategoryType(name){
-  const cat = CATEGORIES.find(c=>c.name===name);
+  const cat = CATEGORIES.find(c=>c.name===name && c.active) || CATEGORIES.find(c=>c.name===name); // Rev 2.32.589 (CLASSIFY-KEEP): видалена категорія з такою самою назвою не визначає тип активній (Аналітика)
   return cat ? cat.type : null;
 }
 const DEFAULT_SUBCATEGORIES = [
@@ -5989,7 +5989,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.588';
+const APP_VERSION = '2.32.589';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10190,13 +10190,13 @@ function onNameInput(ev){
     // категорію автопідібраною), подальший ввід тексту з тим самим авто-
     // збігом більше не перезаписує підкатегорію назад — раніше захист був
     // прив'язаний лише до категорії, і підкатегорія мовчки перезаписувалась.
-    if(!catSel.classList.contains('manual-flag')){ setCategorySelect(match.cat, false); }
-    if(!subSel.classList.contains('manual-flag')){ setSubcategorySelect(match.sub); }
+    if(!catLocked(catSel)){ setCategorySelect(match.cat, false); }
+    if(!subSel.classList.contains('manual-flag') && !catSel.classList.contains('manual-none')){ setSubcategorySelect(match.sub); }
     hint.classList.add('show');
     hintText.textContent = match.cat + (match.sub ? ' → ' + match.sub : '');
   }else{
     hint.classList.remove('show');
-    if(!catSel.classList.contains('manual-flag')){ setCategorySelect('', false); }
+    if(!catLocked(catSel)){ setCategorySelect('', false); }
   }
   const shouldBeOpen = (!match && !!name.trim()) || catSel.classList.contains('manual-flag') || subSel.classList.contains('manual-flag');
   wrap.classList.toggle('open', shouldBeOpen);
@@ -10395,9 +10395,38 @@ function cancelInstallmentLink(){
 function revealCategoryFields(){
   document.getElementById('cat-fields-wrap').classList.toggle('open');
 }
+// Rev 2.32.589 (CLASSIFY-KEEP, C): вибір категорії/підкатегорії у формі тримається за ID (cloudId/clientId), а назва — лише для показу. Раніше перебудова списків (синхронізація, перейменування) скидала вибір, бо значення зберігалось назвою; ручне «Без категорії» не мало прапорця й після перезапуску поверталась автопідказка. Однойменна заміна (інша сутність зі старою назвою) вибір НЕ підхоплює: він очищується з поясненням. У записі витрати лишаються назви (схему не міняємо).
+function entIdOf(e){ return e ? (e.cloudId || e.clientId || '') : ''; }
+function catById(id){ return id ? CATEGORIES.find(function(c){ return c.cloudId === id || c.clientId === id; }) : null; }
+function subById(id){ return id ? SUBCATEGORIES.find(function(x){ return x.cloudId === id || x.clientId === id; }) : null; }
+function stampFormCatIds(){
+  const cs = document.getElementById('f-category'), ss = document.getElementById('f-subcategory');
+  if(!cs || !ss) return;
+  const c = cs.value ? CATEGORIES.find(function(x){ return x.name === cs.value && x.active; }) : null;
+  const sb = (c && ss.value) ? SUBCATEGORIES.find(function(x){ return x.name === ss.value && x.category === c.name && x.active; }) : null;
+  cs.dataset.catId = entIdOf(c); ss.dataset.subId = entIdOf(sb);
+}
+function markManualNone(on){ const sel = document.getElementById('f-category'); if(sel) sel.classList.toggle('manual-none', !!on); }
+function catLocked(sel){ return sel.classList.contains('manual-flag') || sel.classList.contains('manual-none'); }
 function populateCategorySelect(){
-  const sel = document.getElementById('f-category');
+  const sel = document.getElementById('f-category'), ss = document.getElementById('f-subcategory');
+  const prevName = sel.value, prevId = sel.dataset.catId || '';
+  const prevSub = ss ? ss.value : '', prevSubId = ss ? (ss.dataset.subId || '') : '';
+  const wasManual = sel.classList.contains('manual-flag');
   sel.innerHTML = '<option value="">— не визначено —</option>' + CATEGORIES.filter(c=>c.active).map(c=>`<option value="${escapeAttr(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+  if(!prevName) return;
+  const cat = prevId ? catById(prevId) : CATEGORIES.find(function(c){ return c.name === prevName && c.active; });
+  if(cat && cat.active){
+    sel.value = cat.name;
+    populateSubcategorySelect(cat.name);
+    const sb = prevSubId ? subById(prevSubId) : (prevSub ? SUBCATEGORIES.find(function(x){ return x.name === prevSub && x.category === cat.name && x.active; }) : null);
+    if(sb && sb.active && sb.category === cat.name) ss.value = sb.name; else if(prevSub) markSubManual(false);
+    stampFormCatIds();
+    return;
+  }
+  // категорію видалено або замінено однойменною (інший id): вибір очищується, чужий id не підхоплюється
+  sel.value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds();
+  if(wasManual && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Категорію «' + stripLeadingEmoji(prevName) + '» видалено, оберіть знову', subtitle: 'Витрату не збережено в іншу категорію.' });
 }
 function populateSubcategorySelect(forCategory){
   const sel = document.getElementById('f-subcategory');
@@ -10406,12 +10435,12 @@ function populateSubcategorySelect(forCategory){
 }
 function setCategorySelect(cat, manual){
   const sel = document.getElementById('f-category');
-  sel.value = cat || ''; populateSubcategorySelect(cat || ''); markManual(manual && !!cat);
+  sel.value = cat || ''; populateSubcategorySelect(cat || ''); markManual(manual && !!cat); stampFormCatIds();
 }
-function setSubcategorySelect(sub){ document.getElementById('f-subcategory').value = sub || ''; }
+function setSubcategorySelect(sub){ document.getElementById('f-subcategory').value = sub || ''; stampFormCatIds(); }
 function markManual(isManual){
   const sel = document.getElementById('f-category');
-  if(isManual) sel.classList.add('manual-flag'); else sel.classList.remove('manual-flag');
+  if(isManual) sel.classList.add('manual-flag'); else { sel.classList.remove('manual-flag'); sel.classList.remove('manual-none'); } // Rev 2.32.589: скидання ручного вибору знімає й «ручне Без категорії»
 }
 // Rev 2.1.14 — та сама логіка, що markManual(), але для підкатегорії окремо:
 // підсвітка "вибрано вручну" з'являється лише коли значення реально не
@@ -10419,6 +10448,7 @@ function markManual(isManual){
 function onSubcategoryChange(userTriggered){
   const sub = document.getElementById('f-subcategory').value;
   if(userTriggered) markSubManual(!!sub);
+  stampFormCatIds();
   if(userTriggered) saveExpenseDraft();
 }
 function markSubManual(isManual){
@@ -10430,7 +10460,8 @@ function onCategoryChange(userTriggered){
   const cat = document.getElementById('f-category').value;
   populateSubcategorySelect(cat);
   markSubManual(false);
-  if(userTriggered) markManual(!!cat);
+  if(userTriggered){ markManual(!!cat); markManualNone(!cat); } // Rev 2.32.589: свідомо обране «Без категорії» — теж ручний вибір
+  stampFormCatIds();
   if(userTriggered) saveExpenseDraft();
 }
 
@@ -11027,6 +11058,8 @@ function collectExpenseDraft(){
     subcategory: document.getElementById('f-subcategory').value,
     manualCat: document.getElementById('f-category').classList.contains('manual-flag'),
     manualSub: document.getElementById('f-subcategory').classList.contains('manual-flag'),
+    manualNone: document.getElementById('f-category').classList.contains('manual-none'), // Rev 2.32.589 (CLASSIFY-KEEP): свідоме «Без категорії»
+    categoryId: (document.getElementById('f-category').dataset || {}).catId || '', subcategoryId: (document.getElementById('f-subcategory').dataset || {}).subId || '', // id вибору: відновлення за id, назви — лише для показу й старих чернеток
     linkedInstallmentIdx: (typeof confirmedInstallmentLinkIdx !== 'undefined') ? confirmedInstallmentLinkIdx : -1
   };
   // Rev 2.32.564 (PAY-LINK-ID): id і назва прив'язаної ОЧ — відновлення шукає саме її, а не позицію (без прив'язки ключів нема)
@@ -11095,15 +11128,28 @@ function applyExpenseDraft(draft, hintText, keepAt){
   document.getElementById('f-amount').value = draft.amount || '';
   if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
   updateDateCaption();
-  onNameInput(); // перебудовує auto-hint / installment-hint і сама пере-збереже чернетку
-  if(draft.category){
-    if(draft.manualCat) setCategorySelect(draft.category, true);
-    else{ document.getElementById('f-category').value = draft.category; populateSubcategorySelect(draft.category); }
+  // Rev 2.32.589 (CLASSIFY-KEEP): вибір чернетки відновлюється за id; категорію видалено чи замінено однойменною — очищено з поясненням
+  let dCat = draft.category, dSub = draft.subcategory, lostCat = '';
+  if(draft.categoryId){
+    const dc = catById(draft.categoryId);
+    if(dc && dc.active){
+      dCat = dc.name;
+      const ds = draft.subcategoryId ? subById(draft.subcategoryId) : null;
+      if(draft.subcategoryId) dSub = (ds && ds.active && ds.category === dc.name) ? ds.name : '';
+    }else{ lostCat = draft.category || ''; dCat = ''; dSub = ''; }
   }
-  if(draft.subcategory){
-    setSubcategorySelect(draft.subcategory);
+  if(draft.manualNone && !dCat){ setCategorySelect('', false); markManualNone(true); } // свідоме «Без категорії» блокує підказки ще до onNameInput
+  onNameInput(); // перебудовує auto-hint / installment-hint і сама пере-збереже чернетку
+  if(dCat){
+    if(draft.manualCat) setCategorySelect(dCat, true);
+    else{ document.getElementById('f-category').value = dCat; populateSubcategorySelect(dCat); }
+  }
+  if(dSub){
+    setSubcategorySelect(dSub);
     if(draft.manualSub) markSubManual(true);
   }
+  stampFormCatIds();
+  if(lostCat && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Категорію «' + stripLeadingEmoji(lostCat) + '» видалено, оберіть знову', subtitle: 'Чернетку відновлено без категорії.' });
   // Rev 2.32.564 (PAY-LINK-ID): нова чернетка — за id/назвою ОЧ (позиція могла змінитись); стара (лише індекс) — як раніше
   // Rev 2.32.575 (OLD-DRAFT-LINK, клас C): чернетка без id/назви ОЧ (до 2.32.564) має лише позицію в списку, а список міг змінитись (ретест власника: WebKit і Chromium — прив'язка до іншої ОЧ). Позицію не беремо: прив'язку не відновлюємо, просимо вибрати ОЧ заново (підказку «Прив'язати» за назвою вже перерахував onNameInput вище). Ризик: стара чернетка, де список не змінювався, теж потребує одного дотику.
   const draftOldIdx = !(draft.linkedInstallmentId || draft.linkedInstallmentName) && draft.linkedInstallmentIdx != null && draft.linkedInstallmentIdx !== -1;
@@ -14206,7 +14252,7 @@ function selectNameSuggestion(i){
   // напр. "проїзд самокат"), але лише якщо категорія ще не вибрана вручну.
   const h = nameHistoryMap[name];
   const catSel = document.getElementById('f-category');
-  if(h && h.lastCategory && !catSel.classList.contains('manual-flag') && catSel.value !== h.lastCategory){
+  if(h && h.lastCategory && !catLocked(catSel) && catSel.value !== h.lastCategory){
     setCategorySelect(h.lastCategory, false);
     if(h.lastSubcategory) setSubcategorySelect(h.lastSubcategory);
     const hint = document.getElementById('auto-hint');
@@ -14652,11 +14698,18 @@ function onRecordNameInput(id){
   const match = nameInput.value.trim() ? autocategorize(nameInput.value) : null;
   const decision = shouldAutoFillOnEdit({ matched: match, currentCat: catSel.value, currentSub: subSel.value, touchedByUser: recordEditSession.touched });
   if(decision.apply){
+    if(!recordEditSession.orig) recordEditSession.orig = { cat: catSel.value, sub: subSel.value }; // Rev 2.32.589 (CLASSIFY-KEEP): початкові мітки — щоб проміжний збіг можна було відкотити
+    recordEditSession.applied = true;
     catSel.value = match.cat;
     subSel.innerHTML = subcategoryOptionsHtml(match.cat, match.sub);
     if(hint && hintText){ hintText.textContent = match.cat + (match.sub ? ' → ' + match.sub : ''); hint.classList.add('show'); }
   }else if(!match && hint){
     hint.classList.remove('show'); // збігу нема: категорію/підкатегорію НЕ чіпаємо, ховаємо лише застарілу підказку
+    if(recordEditSession.applied && !recordEditSession.touched && recordEditSession.orig){ // Rev 2.32.589: проміжний збіг зник — повертаємо початкові мітки, не лишаємо чужу категорію
+      catSel.innerHTML = categoryOptionsHtml(recordEditSession.orig.cat); catSel.value = recordEditSession.orig.cat;
+      subSel.innerHTML = subcategoryOptionsHtml(recordEditSession.orig.cat, recordEditSession.orig.sub); subSel.value = recordEditSession.orig.sub;
+      recordEditSession.applied = false;
+    }
   }
   if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'autocat-edit', matched: !!match, applied: decision.apply, skipped: decision.skipped });
   updateEditNameSuggestions(id); // Rev 2.32.3 (E2): підказки назви (при введенні)
@@ -14861,11 +14914,14 @@ async function saveRecordEditCore(id){
 // Списки категорій/підкатегорій для редагування запису (динамічні id). Видалена категорія не пропонується, але якщо вона вже стоїть у записі — лишається з позначкою «(видалено)», щоб редагування не обнулило категорію (Rev 2.1.26).
 function categoryOptionsHtml(selectedCat){
   const cats = CATEGORIES.filter(c=>c.active || c.name===selectedCat);
-  return '<option value="">— не визначено —</option>' + cats.map(c=>`<option value="${escapeAttr(c.name)}"${c.name===selectedCat?' selected':''}>${escapeHtml(c.name)}${!c.active?' (видалено)':''}</option>`).join('');
+  // Rev 2.32.589 (CLASSIFY-KEEP): мітка поза довідником (стара категорія) лишається опцією, інакше правка іншого поля стирала б її
+  const orphan = selectedCat && !CATEGORIES.some(c=>c.name===selectedCat) ? `<option value="${escapeAttr(selectedCat)}" selected>${escapeHtml(selectedCat)}</option>` : '';
+  return '<option value="">— не визначено —</option>' + orphan + cats.map(c=>`<option value="${escapeAttr(c.name)}"${c.name===selectedCat?' selected':''}>${escapeHtml(c.name)}${!c.active?' (видалено)':''}</option>`).join('');
 }
 function subcategoryOptionsHtml(forCategory, selectedSub){
   const subs = SUBCATEGORIES.filter(s=>s.category===forCategory && (s.active || s.name===selectedSub));
-  return '<option value="">—</option>' + subs.map(s=>`<option value="${escapeAttr(s.name)}"${s.name===selectedSub?' selected':''}>${escapeHtml(s.name)}${!s.active?' (видалено)':''}</option>`).join('');
+  const orphan = selectedSub && !SUBCATEGORIES.some(s=>s.category===forCategory && s.name===selectedSub) ? `<option value="${escapeAttr(selectedSub)}" selected>${escapeHtml(selectedSub)}</option>` : ''; // Rev 2.32.589 (CLASSIFY-KEEP)
+  return '<option value="">—</option>' + orphan + subs.map(s=>`<option value="${escapeAttr(s.name)}"${s.name===selectedSub?' selected':''}>${escapeHtml(s.name)}${!s.active?' (видалено)':''}</option>`).join('');
 }
 // Список ОЧ для прив'язки: «без прив'язки» першим (Rev 2.20.3); лише ОЧ, видимі в місяці самого запису (isInstallmentVisibleForMonth, 6D.147). Уже обрана прив'язка, якої нема в списку (перейменована чи поза періодом), лишається окремим пунктом, щоб select мовчки не стер linkedInstallment (6D.145).
 function installmentLinkOptionsHtml(selectedName, month){
