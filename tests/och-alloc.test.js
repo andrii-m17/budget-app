@@ -65,3 +65,13 @@ test('межа за банком не зменшує закрите чеками
   const r = c.ochAllocate(ACC(), recs, [E('a', '2026-01-10', 1000), E('b', '2026-01-31', 1000), E('d', '2026-02-20', 1000)]);
   assert.equal(rowOf(r, '2026-03').state, 'paid'); // три чеки закрили три внески; залишок 11 000 каже «закрито 1» — не відкочуємо
 });
+// Rev 2.32.600 (OCH-DUE): єдине очікуване значення внеску = ochAllocate.due; явний «Платіж на місяць» договору важливіший за моду старих записів
+test('OCH-DUE: договір 1000 → 1350: місяці без власного запису мають due 1350, записи минулих місяців — свої', () => {
+  const recs = [{ kind: 'installment', name: 'ОЧ', month: '2026-01', balance: 12000, monthlyPayment: 1000 }, { kind: 'installment', name: 'ОЧ', month: '2026-02', balance: 11000, monthlyPayment: 1000 }];
+  const r = c.ochAllocate(ACC({ payment: 1350 }), recs, []);
+  assert.equal(rowOf(r, '2026-01').due, 1000); assert.equal(rowOf(r, '2026-02').due, 1000); assert.equal(rowOf(r, '2026-03').due, 1350);
+});
+test('OCH-DUE: partial — зберігається внесене, залишок = due − paid', () => {
+  const r = c.ochAllocate(ACC(), [], [E('a', '2026-01-10', 400)]);
+  assert.equal(rowOf(r, '2026-01').state, 'partial'); assert.equal(rowOf(r, '2026-01').due - rowOf(r, '2026-01').paid, 600);
+});

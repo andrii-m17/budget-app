@@ -31,3 +31,22 @@ test('599 X6: нова ОЧ — типові умови за назвою при
   await typeName(page, 'ПУМБ Диван');
   expect(await seg(page, 'idd-first')).toBe('next_month');
 });
+
+const calItems = (page) => page.evaluate(() => { const up = upcomingPayments({ today: kyivTodayISO(), horizonDays: 40, installments: installmentAccounts, cards: [], debtsByMonth: activeDebts(), expenses: activeExpenses() }); return [].concat(up.items, up.later || [], up.unconfirmed || []).filter(i => i.kind === 'installment').map(i => ({ month: i.month, amount: i.amount, partOf: i.partOf || null })); });
+test('600 X1: 400 + 600, видалено 600 → «½» в «Обліку», календар «600 із 1000»', async ({ page }) => {
+  await boot(page, { payment: null });
+  await page.evaluate(() => { const m0 = window.__m0; expenses.push(window.__E('a', m0 + '-05', 400), window.__E('b', m0 + '-10', 600)); renderAll(); });
+  expect(await page.evaluate(() => instRowModel(installmentAccounts[0], window.__m0).paid)).toBe(true);
+  await page.evaluate(() => { expenses[1].deletedAt = 'x'; renderAll(); });
+  const r = await page.evaluate(() => { const m = instRowModel(installmentAccounts[0], window.__m0); return { paid: m.paid, kind: m.pst.kind }; });
+  expect(r.paid).toBe(false); expect(r.kind).toBe('partial');
+  const m0 = await page.evaluate(() => window.__m0); const cur = (await calItems(page)).find(i => i.month === m0);
+  expect(cur).toMatchObject({ amount: 600, partOf: 1000 });
+});
+test('600 X2: договір 1000 → 1350: шторка місяця, календар і «Облік» показують 1350', async ({ page }) => {
+  await boot(page, { payment: 1000 });
+  await page.evaluate(() => { const acc = installmentAccounts[0], pm = ppPrevMonth(window.__m0); debts.push({ id: 'd1', kind: 'installment', name: acc.name, month: pm, balance: 10000, monthlyPayment: 1000, createdAt: 'x', updatedAt: 'x' }); acc.payment = 1350; renderAll(); });
+  const m0 = await page.evaluate(() => window.__m0); const cur = (await calItems(page)).find(i => i.month === m0);
+  const r = await page.evaluate(() => { const acc = installmentAccounts[0]; const a = ochAllocFor(acc); return { due: a.byMonth[window.__m0].due, row: instRowModel(acc, window.__m0).pst.expected, cal: null }; });
+  expect(r.due).toBe(1350); expect(r.row).toBe(1350); expect(cur.amount).toBe(1350);
+});

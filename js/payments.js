@@ -273,7 +273,12 @@ function upcomingPayments(opts){
       }
       let amount = null, estimated = false;
       const stdPay = installmentStandardPayment(inst); // Rev 2.32.171 (OCH-MODEL): стандартний платіж моделі ОЧ (payment ?? сума ÷ місяці); останній платіж = залишок
-      if(rec){ amount = rec.monthlyPayment; }
+      let partOf = null;
+      if(allocRow && allocRow.due > 0){ // Rev 2.32.600 (OCH-DUE): сума з того самого розподілу, що статуси; для частково сплаченого — залишок, а повна сума другорядна
+        amount = allocRow.state === 'partial' ? Math.max(1, Math.round(allocRow.due - allocRow.paid)) : allocRow.due;
+        if(allocRow.state === 'partial') partOf = allocRow.due;
+      }
+      else if(rec){ amount = rec.monthlyPayment; }
       else if(stdPay != null){ amount = installmentPayAmount(stdPay, chainBefore, ochResidual(inst)); }
       else{
         // Очікуваний платіж — тим самим правилом, що в «Обліку» (typicalMonthlyPayment), щоб суми збігались (Rev 2.32.396).
@@ -284,7 +289,7 @@ function upcomingPayments(opts){
       let kOfN = null, nOfN = null;
       const num = typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay, ochResidual(inst)) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
       if(num){ nOfN = num.n; kOfN = num.k; }
-      place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
+      place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, partOf: partOf, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
     });
     if(!inst.dueDay && firstVisibleMonth === m0) { result.noDay.push(inst.name); if(inst.cloudId) result.noDayIds[inst.name] = inst.cloudId; } // Rev 2.32.587 (SHEET-ID): id лише для переходу в шторку
   });
@@ -318,7 +323,7 @@ const PAY_MONTHS_GEN = ['січня', 'лютого', 'березня', 'кві�
 function payDow(iso){ return PAY_DOW[new Date(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10))).getUTCDay()]; }
 function payDateShort(iso){ return +iso.slice(8, 10) + ' ' + PAY_MONTHS_SHORT[+iso.slice(5, 7) - 1]; }
 function payFmt(n){ return new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 0 }).format(n) + ' ₴'; }
-function payAmountText(it){ return it.amount == null ? 'сума невідома' : (it.estimated ? '≈ ' : '') + payFmt(it.amount); }
+function payAmountText(it){ return it.amount == null ? 'сума невідома' : (it.estimated ? '≈ ' : '') + payFmt(it.amount) + (it.partOf ? ' із ' + payFmt(it.partOf) : ''); }
 function payPlural(n){ return pluralUa(n, ['платіж', 'платежі', 'платежів']); }
 // Rev 2.32.84 (CARD-1, нова специфікація): еталон = картка Rev 2.32.72 (з назвами). Адаптація лише там, де еталонний текст не влізає: кожен адаптивний рядок має ДРАБИНУ текстів від найбагатшого до найкоротшого,
 // вибирається перша сходинка, що влізає поруч із сумою праворуч у ФАКТИЧНУ доступну ширину (вимірювання в DOM, fitPaymentsCard), без обрізання й «…». Суми праворуч не чіпаємо (лише останнім кроком «1,2М»).
@@ -549,7 +554,7 @@ function payRowModel(it, today){
   const kn = isInst && it.k > 0 && it.n > 0 ? ' · ' + it.k + ' з ' + it.n : '';
   return { kind: it.kind, name: it.name, month: it.month, date: it.date, amount: amt, estimated: !!it.estimated, k: it.k || null, n: it.n || null,
     accountId: it.accountId || null, recId: it.recId || null, // Rev 2.32.573 (PAY-MARK-ID): id картки й запису доходять до «Позначити сплаченим»
-    amountPlain: amt == null ? 'сума невідома' : payFmt(amt), approx: amt != null && !!it.estimated, amountText: amt == null ? 'сума невідома' : (it.estimated ? '≈ ' : '') + payFmt(amt),
+    amountPlain: amt == null ? 'сума невідома' : payFmt(amt), approx: amt != null && !!it.estimated, amountText: amt == null ? 'сума невідома' : (it.estimated ? '≈ ' : '') + payFmt(amt) + (it.partOf ? ' із ' + payFmt(Math.round(it.partOf)) : ''), partOf: it.partOf ? Math.round(it.partOf) : null,
     sub: isInst ? 'ОЧ' + kn : (it.date ? 'Кредитка · мінімальний платіж' : 'Мінімальний платіж'), day: it.date ? +it.date.slice(8, 10) : null, mon: it.date ? PAY_MONTHS_SHORT[+it.date.slice(5, 7) - 1] : null };
 }
 // Заголовок групи дня: «Сьогодні» / «Вчора» / «Завтра» (з датою поруч) або «<день тижня>, <дата>»
@@ -772,7 +777,8 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   for(let k = k0; k <= term; k++){
     const rec = recs.filter(function(d){ return String(d.month).slice(0, 7) === m && d.monthlyPayment > 0; })[0];
     const typical = installmentTypicalPay(recs, m);
-    let due = rec ? Number(rec.monthlyPayment) : (typical > 0 ? typical : std);
+    const explicitPay = Number(inst.payment) > 0 ? Number(inst.payment) : null; // Rev 2.32.600 (OCH-DUE): явний платіж договору важливіший за моду старих записів (зміна 1 000 → 1 350)
+    let due = rec ? Number(rec.monthlyPayment) : (explicitPay != null ? explicitPay : (typical > 0 ? typical : std));
     if(k === term && !rec){ const prevSum = rows.reduce(function(s, r){ return s + r.due; }, 0); due = Math.max(1, Math.min(std + Math.max(res, 0), opening - prevSum)); } // останній внесок = залишок після попередніх (не std+residual: у ОЧ, що почалися до застосунку, сума договору — це залишок на момент створення, residual хибний)
     rows.push({ k: k, month: m, due: due, paid: 0, state: 'none', paidAt: null, ids: [], advance: false, late: false });
     m = ppNextMonth(m);
