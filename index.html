@@ -3835,7 +3835,19 @@ async function mdPushCas(dom, rec, ctx, opts, depth){
 function pushInFlight(id){ try{ const e = typeof expSyncEntries !== 'undefined' ? expSyncEntries.get(id) : null; return !!(e && e.n > 0); }catch(x){ return false; } }
 function mdLostToServer(dom, rec, row, ctx){
   const sv = dom.snapFromRow(row, ctx), lc = mdSnap(dom, rec), conflicts = [];
-  dom.fields.forEach(function(f){ if(!mdFieldEq(f, lc[f], sv[f])) conflicts.push({ field: f, mine: lc[f], theirs: sv[f] }); });
+  const pf = {}; (dom.pairs || []).forEach(function(p){ pf[p[0]] = pf[p[1]] = p; }); // Rev 2.32.590: пара — один конфлікт, «Повернути моє» відновлює її цілком
+  const pairDone = {};
+  dom.fields.forEach(function(f){
+    if(mdFieldEq(f, lc[f], sv[f])) return;
+    const p = pf[f];
+    if(p){
+      if(pairDone[p[0]]) return; pairDone[p[0]] = 1;
+      const pair = { fields: [p[0], p[1]], mine: { [p[0]]: lc[p[0]], [p[1]]: lc[p[1]] }, theirs: { [p[0]]: sv[p[0]], [p[1]]: sv[p[1]] } };
+      conflicts.push({ field: p[0], mine: lc[p[0]], theirs: sv[p[0]], pair: pair });
+      return;
+    }
+    conflicts.push({ field: f, mine: lc[f], theirs: sv[f] });
+  });
   if(conflicts.length) mdRecordConflicts(dom, rec, row, { conflicts: conflicts, localOnly: [], deletedConflict: null });
 }
 function mdPullDirty(dom, local, row, ctx, hadMarker){
@@ -4435,8 +4447,9 @@ function conflictVerb(e, m, f){ return e.gender === 'f' ? f : m; }
 function conflictModel(e){
   const nm = e.name || 'без назви';
   if(e.kind === 'deleted') return { title: conflictActor(e) + ' ' + conflictVerb(e, 'видалив', 'видалила') + ' запис «' + nm + '»', body: 'Ви змінювали його без мережі. Можна відновити запис із вашою правкою.', primary: 'Відновити', secondary: 'Лишити видаленим' };
-  const t = conflictValueText(e.field, e.theirs), m = conflictValueText(e.field, e.mine);
-  return { title: nm + ': ' + conflictActor(e) + ' вже ' + conflictVerb(e, 'змінив', 'змінила') + ' ' + (CONFLICT_FIELD_ACC[e.field] || 'поле'), body: '', subtitle: '', rows: [['Зараз у записі', t], ['Ваше значення', m]], primary: 'Повернути моє', secondary: 'Лишити ' + t }; // Rev 2.32.194 (CONFLICT-UI): замість абзацу — два рядки списку
+  const pairTxt = function(o){ return (o.category || '—') + (o.subcategory ? ' → ' + o.subcategory : ''); }; // Rev 2.32.590: картка пари показує обидва поля
+  const t = e.pairTheirs ? pairTxt(e.pairTheirs) : conflictValueText(e.field, e.theirs), m = e.pairMine ? pairTxt(e.pairMine) : conflictValueText(e.field, e.mine);
+  return { title: nm + ': ' + conflictActor(e) + ' вже ' + conflictVerb(e, 'змінив', 'змінила') + ' ' + (e.pairTheirs ? 'категорію й підкатегорію' : (CONFLICT_FIELD_ACC[e.field] || 'поле')), body: '', subtitle: '', rows: [['Зараз у записі', t], ['Ваше значення', m]], primary: 'Повернути моє', secondary: 'Лишити ' + t }; // Rev 2.32.194 (CONFLICT-UI): замість абзацу — два рядки списку
 }
 // Рядки списку (.chk-grp > .chk-row, 48 пт, радіус 14): підпис і значення (без позначок).
 function conflictRowsHtml(rows){
@@ -10585,7 +10598,6 @@ async function addExpenseCore(){
   const category = document.getElementById('f-category').value;
   const pairFix = catPairFix(category, document.getElementById('f-subcategory').value); // Rev 2.32.590 (CATPAIR-MERGE): неможлива пара не записується (підкатегорію очищено, витрату збережено)
   const subcategory = pairFix.subcategory;
-  if(pairFix.fixed && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Підкатегорію очищено', subtitle: 'Вона не належить обраній категорії; витрату збережено без неї.' });
   if(!name || !amount || amount<=0){ flashField(!name ? 'expfielda7' : 'f-amount'); debugAddResult('rejected', !name ? 'name-empty' : 'amount-invalid'); return false; }
   const formSent = expenseFormMark(); // Rev 2.32.558 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
@@ -10610,6 +10622,7 @@ async function addExpenseCore(){
   const retrySig = [date, name, amount, category, subcategory, linkKey].join('|'); // Rev 2.32.553 (SAVE-KEEP): повтор тієї самої невдалої витрати — той самий id (дубля в хмарі не буде, навіть якщо попередня спроба таки дійшла)
   const retryId = (ADD_EXPENSE_RETRY.sig === retrySig && Date.now() - ADD_EXPENSE_RETRY.at < 600000) ? ADD_EXPENSE_RETRY.id : '';
   if(retryId){ const prevIdx = expenses.findIndex(function(e){ return e.id === retryId; }); if(prevIdx !== -1) expenses.splice(prevIdx, 1); }
+  if(pairFix.fixed && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Підкатегорію очищено', subtitle: 'Вона не належить обраній категорії; витрату збережено без неї.' }); // після перевірок назви й суми
   const rec = { id: retryId || generateUUID(), date, name, amount, category, subcategory, manual:isManual, createdAt: nowISO, updatedAt: nowISO };
   const authorId = localAuthorId(); // Rev 2.32.186 (AUTHOR-FRAME): автор виставляється локально в момент створення, незалежно від мережі (сервер лишається джерелом істини: pull перезапише, якщо відрізняється)
   if(authorId) rec.createdBy = authorId;

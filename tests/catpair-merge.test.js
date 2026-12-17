@@ -40,3 +40,9 @@ test('catPairFix: підкатегорія з іншої категорії оч
   assert.deepEqual(J(c.catPairFix('Стара', 'Невідома')), { category: 'Стара', subcategory: 'Невідома', fixed: false });
   assert.deepEqual(J(c.catPairFix('', '')), { category: '', subcategory: '', fixed: false });
 });
+test('без base: різна пара → серверна пара й конфлікт обох полів з одним pair', () => {
+  const c = sb();
+  const r = c.mdMerge(dom, null, { amount: 10, name: 'x', category: 'Дім', subcategory: 'Кава' }, { amount: 10, name: 'x', category: 'Кафе', subcategory: 'Кава' });
+  assert.deepEqual([r.values.category, r.values.subcategory], ['Кафе', 'Кава']);
+  assert.equal(r.conflicts.length, 2); assert.equal(r.conflicts[0].pair, r.conflicts[1].pair);
+});
