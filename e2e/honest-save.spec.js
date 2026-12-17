@@ -129,3 +129,35 @@ test('608 X1b: часткова невдача (лише витрати) → «�
   const t2 = await syncTexts(page);
   expect(t2.title).toBe('Дані синхронізовано'); expect(t2.btn).toBe('Оновити');
 });
+
+test('609 X7: збій залишку відкочує термін (локально й у хмарі), «Збережено» немає; повторне «Зберегти» записує обидва', async ({ page }) => {
+  test.setTimeout(180000);
+  await boot(page);
+  const r0 = await page.evaluate(async () => {
+    switchTab('accounting'); switchAccountingTab('installments');
+    const m = selectedMonth; const now = new Date().toISOString();
+    installmentAccounts.length = 0;
+    const acc = { name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 28, firstMonth: m, startDate: m + '-01', createdAt: now, updatedAt: now };
+    installmentAccounts.push(acc);
+    debts.length = 0; debts.push({ id: crypto.randomUUID(), name: 'Проба ОЧ', kind: 'installment', month: m, balance: 9800, createdAt: now, updatedAt: now, accountId: acc.cloudId });
+    populateMonths(); renderAll(); openInstallmentEditor(0);
+    return { m };
+  });
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    document.getElementById('idd-term').value = '15'; document.getElementById('idd-balance').value = '8 200';
+    window.__sd = saveDebts; saveDebts = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
+    const orig = window.MockCloud.fetch; window.__offlineDebts = true;
+    window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if (window.__offlineDebts && /\/rest\/v1\/debts/.test(url)) return Promise.reject(new TypeError('Failed to fetch')); return orig.apply(this, a); };
+  });
+  await page.evaluate(() => saveInstallmentDrawer());
+  await page.waitForTimeout(1500);
+  const r1 = await page.evaluate(() => ({ term: installmentAccounts[0].termMonths, toast: (document.getElementById('success-toast-host') || { textContent: '' }).textContent, open: !!document.querySelector('#installment-drawer.open, #installment-drawer.show') }));
+  expect(r1.term, 'термін відкочено локально').toBe(12);
+  expect(r1.toast).not.toMatch(/Збережено/); expect(r1.toast).toMatch(/Не збережено/);
+  await page.evaluate(() => { saveDebts = window.__sd; window.__offlineDebts = false; });
+  await page.evaluate(() => saveInstallmentDrawer());
+  await page.waitForTimeout(1500);
+  const r2 = await page.evaluate(() => ({ term: installmentAccounts[0].termMonths, bal: debts.find(d => d.name === 'Проба ОЧ' && !d.deletedAt).balance }));
+  expect(r2.term).toBe(15); expect(r2.bal).toBe(8200);
+});

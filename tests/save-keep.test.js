@@ -131,7 +131,7 @@ test('дохід: не збережено ніде — новий запис п�
 test('борги картки й ОЧ: залишок місяця йде через saveRecordSafely з відкотом (шторка не закривається при «none»)', function(){
   for(const fn of ['saveCardDebtDrawer', 'saveInstallmentDrawer']){
     const i = SRC.indexOf('async function ' + fn + 'Core('), code = SRC.slice(i, SRC.indexOf('\n}\n', i));
-    assert.match(code, /saveRecordSafely\(saveDebts, pushDebtRecordPilot, pushedRecord, debts, keepSnap\) === 'none'\)\{\s*saveKeepNotice\([^)]*\);\s*return;/, fn);
+    assert.match(code, /saveRecordSafely\(saveDebts, pushDebtRecordPilot, pushedRecord, debts, keepSnap\) === 'none'\)\{[\s\S]*?saveKeepNotice\([^)]*\);\s*return;/, fn);
     assert.match(SRC, new RegExp('async function ' + fn + '\\(confirmedDup\\)\\{[^\\n]*\\n  if\\(!actionGateEnter\\(\'' + fn + '\'\\)\\) return;'), fn + ': другий натиск під час очікування не виконується');
     assert.ok(!/pushDebtRecordPilot\(pushedRecord\);/.test(code), fn + ': немає push «у фоні» повз перевірку');
   }
