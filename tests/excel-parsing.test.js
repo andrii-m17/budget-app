@@ -126,7 +126,7 @@ test('mapExcelExpenseRow: "Статус автоматизації" === "авт�
   const base = { 'Витрата': 'Кава', 'Сума': 65, 'Дата': '2026-03-15' };
   assert.equal(ctx.mapExcelExpenseRow({ ...base, 'Статус автоматизації': 'Авто' }).manual, false);
   assert.equal(ctx.mapExcelExpenseRow({ ...base, 'Статус автоматизації': 'вручну' }).manual, true);
-  assert.equal(ctx.mapExcelExpenseRow(base).manual, false); // колонка взагалі відсутня
+  assert.equal(ctx.mapExcelExpenseRow(base).manual, undefined); // колонка відсутня — «невідомо» (Rev 2.32.621)
 });
 
 /* ============ mapExcelIncomeRow (аркуш "Історія", колонки B/C/D) ============ */
