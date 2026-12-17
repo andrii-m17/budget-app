@@ -175,3 +175,10 @@ test('X6: річна оцінка 49 ₴ × 3 місяці = ≈588 ₴ (без 
 test('X7: «на день» 255 на 17 днів = 15 ₴ (вниз)', () => {
   assert.equal(ctx2.freePerDay(255, { N: 30, T: 14, phase: 'current' }), 15);
 });
+
+test('рев\'ю 612–616: частка < 1 % показується «<1%», навіть якщо розподіл залишків дав 1; відсотки кільця збігаються з рядками', () => {
+  assert.equal(ctx.catPctItem({ sum: 4, pct: 1 }, 1000), '<1%');
+  const b = ctx.catBreakdown([{ category: 'A', amount: 495 }, { category: 'B', amount: 505 }]);
+  const d = JSON.parse(JSON.stringify(ctx.donutModel(b.cats, 5, b.total)));
+  assert.deepEqual(d.segs.map(s => s.pct), JSON.parse(JSON.stringify(b.cats)).map(c => c.pct));
+});

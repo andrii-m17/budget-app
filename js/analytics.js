@@ -1388,7 +1388,10 @@ function donutModel(items, maxNamed, base){
     a += arc;
     return out;
   });
-  const lr = largestRemainderPcts(segs.map(function(s){ return s.sum; }), total); segs.forEach(function(s, i){ s.pct = lr[i]; }); // Rev 2.32.615: сума часток = 100 %
+  // рев'ю: відсотки секторів збігаються з рядками списку (item.pct), «Ще N» — сума їхніх pct; без pct у вхідних даних — власний розподіл
+  const withPct = list.every(function(i){ return i.pct != null; });
+  if(withPct){ segs.forEach(function(s, i){ s.pct = i < head.length ? list[i].pct : rest.reduce(function(t, x){ return t + x.pct; }, 0); }); }
+  else { const lr = largestRemainderPcts(segs.map(function(s){ return s.sum; }), total); segs.forEach(function(s, i){ s.pct = lr[i]; }); } // Rev 2.32.615: сума часток = 100 %
   return { total: total, covered: covered, count: list.length, empty: false, segs: segs };
 }
 // Rev 2.32.615 (ROUND-PACE): частки методом найбільшого залишку (разом 100 %); values — суми позицій, total — знаменник (залишок total−Σ — прихований кошик)
@@ -1401,7 +1404,7 @@ function largestRemainderPcts(values, total){
   for(let k = 0; k < left; k++){ const i = order[k] ? order[k][1] : -1; if(i >= 0) base[i]++; }
   return base;
 }
-function catPctItem(item, total){ return item && item.pct != null ? (item.pct === 0 && item.sum > 0 ? '<1%' : item.pct + '%') : catPctText(item.sum, total); }
+function catPctItem(item, total){ if(item && item.pct != null && total > 0 && item.sum > 0 && item.sum / total < 0.01) return '<1%'; /* рев'ю: «<1 %» за справжньою часткою, а не за результатом розподілу залишків */ return item && item.pct != null ? (item.pct === 0 && item.sum > 0 ? '<1%' : item.pct + '%') : catPctText(item.sum, total); }
 function catPctText(sum, total){
   if(!(total > 0)) return '';
   const p = Math.round(sum / total * 100);
