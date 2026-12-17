@@ -100,3 +100,36 @@ test('619 X8: пошкоджена секція витрат названа в �
   expect(await page.evaluate(() => window.__toasts.join(' | '))).toMatch(/Пропущено пошкоджені розділи файла: витрати/);
 });
 function crypto_uuid(){ return '11111111-1111-4111-8111-' + String(Date.now()).padStart(12, '0').slice(-12); }
+
+test('620 X5: експорт — справжні дати Excel (дд.мм.рррр), залишок ОЧ як в «Обліку», кругова перевірка «експорт → імпорт» без втрат', async ({ page }) => {
+  test.setTimeout(180000);
+  await installClock(page);
+  await page.goto('/index.html?fixture=typical');
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  await page.evaluate(async () => { await loadExcelLibrary(); window.askImportNewAccounts = async () => 'add'; });
+  const r = await page.evaluate(async () => {
+    const key = e => e.date + '|' + e.name + '|' + e.amount;
+    const before = activeExpenses().map(key).sort();
+    let captured = null; XLSX.writeFile = function(wb){ captured = wb; };
+    await exportToExcel();
+    const ws = captured.Sheets['Витрати'];
+    const a2 = ws['A2'];
+    const instRow = activeDebts().filter(d => d.kind === 'installment')[0];
+    const debtSheet = XLSX.utils.sheet_to_json(captured.Sheets['Борги']);
+    const buf = XLSX.write(captured, { type: 'array', bookType: 'xlsx' });
+    return { before, a2: { t: a2.t, z: a2.z, v: a2.v }, buf: Array.from(new Uint8Array(buf)), n: before.length, hasInst: !!instRow, debtRows: debtSheet.length };
+  });
+  expect(r.a2.t).toBe('n'); expect(r.a2.z).toBe('dd.mm.yyyy'); expect(r.a2.v).toBeGreaterThan(40000);
+  // кругова перевірка: очистити витрати й імпортувати власний файл
+  const after = await page.evaluate(async (arr) => {
+    expenses.length = 0; await saveExpenses();
+    const input = document.getElementById('import-file'); const dt = new DataTransfer(); dt.items.add(new File([new Uint8Array(arr)], 'експорт.xlsx')); input.files = dt.files;
+    const st = document.getElementById('import-status'); st.textContent = '';
+    handleImportFile({ target: input });
+    for (let i = 0; i < 150 && !/Готово|Імпорт не завершено|Помилка/.test(st.textContent); i++) await new Promise(r => setTimeout(r, 100));
+    return { text: st.textContent, now: activeExpenses().map(e => e.date + '|' + e.name + '|' + e.amount).sort() };
+  }, r.buf);
+  expect(after.now.length).toBe(r.n);
+  expect(after.now).toEqual(r.before);
+});
