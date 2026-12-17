@@ -84,3 +84,15 @@ test('OCH-START-WARN: перелік платежів і записів зали
   assert.deepEqual(J(c2.ochStartShiftImpact(acc, '2026-03-01', exps, debts2)), { payments: 1, paymentsSum: 1000, records: 1 });
   assert.deepEqual(J(c2.ochStartShiftImpact(acc, '2026-01-01', exps, debts2)), { payments: 0, paymentsSum: 0, records: 0 });
 });
+// Rev 2.32.603 (OCH-REACTIVE)
+test('OCH-REACTIVE: прихована ОЧ із боргом → у списку; без боргу чи не прихована → ні', () => {
+  const c3 = buildSandbox({ PAIDOFF_THRESHOLD: 0, hiddenFrom: {}, activeExpenses: () => [], activeDebts: () => [] }, ['ochReactivateList', 'installmentPaidOffState', 'installmentStandardPayment', 'installmentChainCalc', 'installmentTypicalPay', 'ochOpeningBalance', 'ochPlannedPaymentsBefore', 'ochMonthIndex', 'isInstallmentPaidOff', 'ppNextMonth', 'ppPad', 'ppAddDays', 'ppDaysInMonth', 'ppClampDate', 'ochResidual']);
+  const acc = { name: 'ОЧ', cloudId: 'c1', initialAmount: 3000, termMonths: 3, payment: 1000, firstMonth: '2026-01', dueDay: 5 };
+  const pay = (id, d) => ({ id, date: d, amount: 1000, linkedInstallmentId: 'c1', linkedInstallment: 'ОЧ' });
+  const hid = { month: '2026-04' };
+  const all = [pay('a', '2026-01-05'), pay('b', '2026-02-05'), pay('c', '2026-03-05')];
+  assert.deepEqual(J(c3.ochReactivateList([acc], () => hid, all, [])), [], 'погашена — нічого');
+  assert.deepEqual(J(c3.ochReactivateList([acc], () => hid, all.slice(0, 2), [])), [{ name: 'ОЧ', balance: 1000 }], 'видалено останній платіж — є борг');
+  assert.deepEqual(J(c3.ochReactivateList([acc], () => null, all.slice(0, 2), [])), [], 'не прихована — нічого');
+  assert.deepEqual(J(c3.ochReactivateList([acc], () => ({ month: '2026-04', deletedAt: 'x' }), all.slice(0, 2), [])), [], 'приховання знято — нічого');
+});

@@ -81,3 +81,21 @@ test('602 X4: зсув початку вперед з платежем поза 
   await page.waitForTimeout(900);
   expect(await page.evaluate(() => installmentAccounts[0].startDate)).toBe(later);
 });
+
+test('603 X3: прихована після погашення ОЧ, останній платіж видалено → рядок «знову має борг · Показати»; кнопка повертає ОЧ', async ({ page }) => {
+  await boot(page, { termMonths: 2, initialAmount: 2000, payment: 1000, firstMonth: '2026-10', startDate: '2026-10-01' });
+  await page.evaluate(() => {
+    expenses.push(window.__E('a', '2026-10-05', 1000), window.__E('b', '2026-11-05', 1000));
+    hiddenFrom['installment:Проба ОЧ'] = { month: '2026-12', updatedAt: new Date().toISOString() };
+    selectedMonth = '2026-12'; renderAll(); switchTab('accounting'); switchAccountingTab('installments');
+  });
+  await page.waitForTimeout(400);
+  expect(await page.locator('.och-reactive').count(), 'погашена прихована — рядка нема').toBe(0);
+  await page.evaluate(() => { expenses[1].deletedAt = 'x'; renderAll(); });
+  await expect(page.locator('.och-reactive')).toHaveCount(1);
+  await expect(page.locator('.och-reactive-t')).toContainText('знову має борг');
+  await page.locator('.och-reactive-b').click();
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => { const e = hiddenEntryFor('Проба ОЧ', 'installment'); return !e || !!e.deletedAt; })).toBe(true);
+  await expect(page.locator('.och-reactive')).toHaveCount(0);
+});
