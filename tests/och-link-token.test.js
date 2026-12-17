@@ -50,7 +50,7 @@ test('k з n: ochPaymentNumber — та сама функція для «Пла�
   assert.deepEqual(j(c.ochPaymentNumber(10, 5000, 1000)), { n: 10, k: 6 });
   assert.deepEqual(j(c.ochPaymentNumber(10, 1000, 1000)), { n: 10, k: 10 });
   assert.equal(c.ochPaymentNumber(null, 5000, 1000), null);
-  assert.match(SRC, /const num = before === null \|\| before === undefined \? null : ochPaymentNumber\(acc\.termMonths, before, installmentStandardPayment\(acc\), ochResidual\(acc\)\);/);
+  assert.match(SRC, /const num = nextRow \? \{ k: nextRow\.k, n: Math\.round\(Number\(acc\.termMonths\)\) \} : \(before === null \|\| before === undefined \? null : ochPaymentNumber\(acc\.termMonths, before, installmentStandardPayment\(acc\), ochResidual\(acc\)\)\);/);
   const PAY = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'payments.js'), 'utf8');
   assert.match(PAY, /ochPaymentNumber\(inst\.termMonths, chainBefore, stdPay, ochResidual\(inst\)\)/, '«Платежі» використовують ту саму функцію');
 });

@@ -767,8 +767,23 @@ function ochAllocate(inst, debtRecs, expenses, extra){
     rows.push({ k: k, month: m, due: due, paid: 0, state: 'none', paidAt: null, ids: [], advance: false, late: false });
     m = ppNextMonth(m);
   }
+  // Rev 2.32.598 (правка за рев'ю власника): «Залишок за банком» — джерело правди. Кожен запис залишку ПІСЛЯ початку графіка задає межу: закрито term − лишилось(залишок) внесків (формула OCH-LAST); внески до межі закриті без чека, чеки розподіляються лише далі. Межа не зменшує вже закрите чеками. Один забутий чек тоді впливає лише до наступного запису залишку, а не назавжди.
+  const events = pays.map(function(x){ return { at: x.date, ord: 1, pay: x }; });
+  recs.forEach(function(d){
+    const mo = String(d.month).slice(0, 7), b = Number(d.balance);
+    if(d.balance == null || d.balance === '' || isNaN(b) || mo <= st) return;
+    events.push({ at: mo + '-01', ord: 0, bal: b });
+  });
+  events.sort(function(a, b){ return a.at.localeCompare(b.at) || a.ord - b.ord; });
   let j = 0;
-  pays.forEach(function(x){
+  events.forEach(function(ev){
+    if(ev.bal !== undefined){
+      const closedBy = term - installmentPaymentsLeft(ev.bal, std, res); // скільки внесків договору закрито за банком
+      const target = Math.max(0, Math.min(rows.length, closedBy - k0 + 1));
+      while(j < target){ const r = rows[j]; if(r.state !== 'paid'){ r.state = 'paid'; r.bank = true; r.paid = Math.max(r.paid, r.due); } j++; }
+      return;
+    }
+    const x = ev.pay;
     if(!(x.amount > 0)) return;
     if(j >= rows.length) j = rows.length - 1; // оплат більше, ніж внесків: ✓ останнього
     const r = rows[j];
@@ -776,7 +791,7 @@ function ochAllocate(inst, debtRecs, expenses, extra){
     if(r.paid >= r.due - Math.max(2, r.due * 0.01)){ r.state = 'paid'; if(j < rows.length - 1) j++; } else r.state = 'partial';
   });
   rows.forEach(function(r){
-    if(r.state !== 'paid') return;
+    if(r.state !== 'paid' || r.bank || !r.paidAt) return;
     r.advance = r.paidAt.slice(0, 7) < r.month;
     r.late = !!inst.dueDay && r.paidAt > ppAddDays(ppClampDate(r.month, inst.dueDay), 1) && r.paidAt.slice(0, 7) > r.month;
   });
@@ -851,7 +866,7 @@ function ochLinkLadder(m){
   const mk = function(main){ return nameParts.concat([low(main)], tail).join(' · '); };
   const singles = [];
   [fullMain, shortMain].forEach(function(x){ const t = mk(x); if(singles.indexOf(t) === -1) singles.push(t); });
-  if(m.closes && m.monthNom){ const mk2 = function(main){ return nameParts.concat([low(main)], ['за ' + m.monthNom]).join(' · '); }; [shortMain].forEach(function(x){ const t = mk2(x); if(singles.indexOf(t) === -1) singles.push(t); }); const t3 = mk(shortMain).replace(/закриє внесок за /, ''); if(singles.indexOf(t3) === -1) singles.push(t3); } // Rev 2.32.598: вужчі запасні підписи для 320 pt
+  if(m.closes && m.monthNom){ const mk2 = function(main){ return nameParts.concat([low(main)], ['за ' + m.monthNom]).join(' · '); }; [shortMain].forEach(function(x){ const t = mk2(x); if(singles.indexOf(t) === -1) singles.push(t); }); const t3 = mk(shortMain).replace(/закриє внесок за /, ''); if(singles.indexOf(t3) === -1) singles.push(t3); const t4 = nameParts.concat([low(shortMain)]).join(' · '); if(singles.indexOf(t4) === -1) singles.push(t4); } // Rev 2.32.598: вужчі запасні підписи для 320 pt
   const two = withName ? [nameParts.join(' · '), [fullMain].concat(tail).join(' · ')] : null;
   return { singles: singles, two: two };
 }

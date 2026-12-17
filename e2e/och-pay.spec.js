@@ -25,7 +25,9 @@ test('598 X2: січень сплачено, «Внести» за лютий �
   await page.evaluate(() => { const acc = installmentAccounts[0]; payApplyPrefill({ kind: 'installment', name: acc.name, accountId: acc.cloudId, month: window.__m1, date: window.__m1 + '-28', amount: 1000 }, 0); });
   expect(await page.locator('#f-date').inputValue()).toBe(await page.evaluate(() => localDateISO())); // сьогодні
   await save(page);
-  expect(await page.evaluate(() => { const m = document.getElementById('app-modal'); return m && m.classList.contains('open') ? m.innerText : 'closed'; })).toBe('closed'); // жодного попередження про місяць
+  await expect(page.locator('#app-modal-text')).toContainText('наперед. Продовжити?'); // правка за рев'ю: питаємо щоразу, коли чек закриває внесок пізнішого місяця
+  expect(await page.evaluate(() => expenses.filter(e => !e.deletedAt).length)).toBe(1); // без підтвердження чек не створюється
+  await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(800);
   const s = await page.evaluate(() => { const acc = installmentAccounts[0], m1 = window.__m1, a = ochAllocFor(acc), row = a.byMonth[m1], pv = instRowModel(acc, m1); return { count: expenses.filter(e => !e.deletedAt).length, state: row.state, advance: row.advance, paidAt: row.paidAt, today: localDateISO(), rowPaid: pv.paid, text: installmentStateView(pv.pst).text, cal: upcomingPayments({ today: kyivTodayISO(), horizonDays: 40, installments: installmentAccounts, cards: [], debtsByMonth: [], expenses: expenses.filter(e => !e.deletedAt) }).items.concat([]).filter(i => i.month === m1).length }; });
   expect(s.count).toBe(2); expect(s.state).toBe('paid'); expect(s.advance).toBe(true); expect(s.paidAt).toBe(s.today);
   expect(s.rowPaid).toBe(true); expect(s.text).toMatch(/^Внесено наперед · \d\d\.\d\d$/); expect(s.cal).toBe(0);

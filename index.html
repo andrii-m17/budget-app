@@ -10344,7 +10344,7 @@ function ochLinkContext(idx){
   const calMonth = (typeof payLinkMonth === 'string' && payLinkMonth) ? payLinkMonth : expenseMonth; // номер платежу «k з n» — за балансом на початок цього місяця, як і раніше
   const payMonth = nextRow ? nextRow.month : calMonth; // підпис місяця — внесок за розподілом
   const before = installmentBalanceBefore(acc.name, calMonth);
-  const num = before === null || before === undefined ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc), ochResidual(acc));
+  const num = nextRow ? { k: nextRow.k, n: Math.round(Number(acc.termMonths)) } : (before === null || before === undefined ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc), ochResidual(acc))); // Rev 2.32.598: «k з n» — перший незакритий внесок розподілу, як і позначки
   const dup = ochLinkHasDuplicate(installmentAccounts, idx, accountNameKey, function(a){ return isInstallmentVisibleForMonth(a, expenseMonth); });
   const sh = ochLinkShow(acc.name, nameEl ? nameEl.value : '', payMonth, expenseMonth, dup);
   const sm = installmentStartMonthFor(acc);
@@ -10629,13 +10629,13 @@ async function addExpenseCore(){
     if(alBefore && alWith){
       const landed = alWith.rows.find(function(r){ return r.ids.indexOf('__new') !== -1; });
       if(alBefore.rows.length && alBefore.rows.every(function(r){ return r.state === 'paid'; })) askText = 'Усі внески цієї ОЧ уже сплачено. Додати ще один платіж?';
-      else if(landed && landed.month > ppNextMonth(monthKey(date))) askText = 'Цей платіж закриє внесок за ' + (UA_MONTHS[+landed.month.slice(5, 7) - 1] || '').toLowerCase() + ' ' + landed.month.slice(0, 4) + ' — понад місяць наперед. Додати?';
+      else if(landed && landed.month > monthKey(date)) askText = 'Це закриє внесок за ' + (UA_MONTHS[+landed.month.slice(5, 7) - 1] || '').toLowerCase() + ' ' + landed.month.slice(0, 4) + ' наперед. Продовжити?'; // Rev 2.32.598 (правка за рев'ю власника): питаємо щоразу, коли оплата з форми закриває внесок пізнішого місяця; Monobank і синхронізація йдуть повз форму
     }else if(!alBefore){
       const dupPaid = ochPaidForMonth(activeExpenses(), { month: monthKey(date), accountId: dupAcc.cloudId || null, accountName: dupAcc.name });
       if(dupPaid.sum > 0) askText = 'За ' + (UA_MONTHS[+monthKey(date).slice(5, 7) - 1] || '').toLowerCase() + ' уже внесено ' + payFmt(Math.round(dupPaid.sum)) + '. Додати ще один платіж?';
     }
     if(askText && !OCH_DUP_OK.now && !installmentPaidOffNow(dupAcc.name)){ // погашена ОЧ має власний шлях (OCH-CLOSE), без другого діалогу
-      showConfirmModal(askText, function(){ OCH_DUP_OK.flag = true; addExpense(); }, 'Додати', 'primary');
+      showConfirmModal(askText, function(){ OCH_DUP_OK.flag = true; addExpense(); }, 'Продовжити', 'primary');
       const dupCancel = document.getElementById('app-modal-cancel-btn'); if(dupCancel) dupCancel.textContent = 'Скасувати';
       debugAddResult('rejected', 'och-paid-ask');
       return false;

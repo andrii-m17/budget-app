@@ -51,3 +51,17 @@ test('останній внесок за OCH-LAST: 10 019 / 24 → 24-й due = 4
   const r = c.ochAllocate(ACC({ initialAmount: 10019, termMonths: 24, payment: null }), [], []);
   assert.equal(r.rows.length, 24); assert.equal(r.rows[23].due, 428); assert.equal(r.rows[22].due, 417);
 });
+test('«Залишок за банком» — межа: пропущений березневий чек, запис у квітні → з квітня без «із запізненням»', () => {
+  const recs = [{ kind: 'installment', name: 'ОЧ', month: '2026-04', balance: 9000, monthlyPayment: 1000 }]; // закрито 3 внески (січ–бер)
+  const pays = [E('a', '2026-01-28', 1000), E('b', '2026-02-27', 1000), E('d', '2026-04-28', 1000), E('e', '2026-05-28', 1000)];
+  const r = c.ochAllocate(ACC(), recs, pays);
+  assert.equal(rowOf(r, '2026-03').state, 'paid'); assert.equal(rowOf(r, '2026-03').bank, true);
+  ['2026-04', '2026-05'].forEach((m) => { assert.equal(rowOf(r, m).state, 'paid', m); assert.ok(!rowOf(r, m).late && !rowOf(r, m).advance, m); });
+  const no = c.ochAllocate(ACC(), [], pays);
+  assert.equal(rowOf(no, '2026-03').late, true, 'без запису залишку — як раніше: запізнення');
+});
+test('межа за банком не зменшує закрите чеками', () => {
+  const recs = [{ kind: 'installment', name: 'ОЧ', month: '2026-03', balance: 11000, monthlyPayment: 1000 }];
+  const r = c.ochAllocate(ACC(), recs, [E('a', '2026-01-10', 1000), E('b', '2026-01-31', 1000), E('d', '2026-02-20', 1000)]);
+  assert.equal(rowOf(r, '2026-03').state, 'paid'); // три чеки закрили три внески; залишок 11 000 каже «закрито 1» — не відкочуємо
+});
