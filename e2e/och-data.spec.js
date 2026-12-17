@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { installClock } = require('./clock');
 async function boot(page, over) {
-  await installClock(page);
+  if (over && over._now) await page.clock.install({ time: over._now }); else await installClock(page);
   await page.goto('/index.html?fixture=empty');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(1200);
@@ -142,4 +142,16 @@ test('604 PAY-LABELS (390 pt): знімок «Платежів» з новою �
   expect(bad).toBe(0);
   require('fs').mkdirSync('e2e-results/och-data-shots', { recursive: true });
   await page.screenshot({ path: 'e2e-results/och-data-shots/pay-labels-390.png' });
+});
+
+test('604 PAY-LABELS (320 pt): найдовший підпис «Пізніше в листопаді» — три плитки однакової висоти, без «…»', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await boot(page, { payment: 1000, dueDay: 28, _now: new Date(new Date().getFullYear(), 10, 9, 12, 0, 0) });
+  await page.evaluate(() => { switchTab('analytics'); openPaymentsScreen(null); });
+  await page.waitForTimeout(800);
+  await expect(page.locator('#payments-body .pl-tile-lab').nth(2)).toHaveText('Пізніше в листопаді');
+  const r = await page.evaluate(() => ({ h: Array.from(document.querySelectorAll('#payments-body .pl-tile')).map(e => Math.round(e.getBoundingClientRect().height)), cut: Array.from(document.querySelectorAll('#payments-body .pl-tile-lab')).filter(e => e.scrollWidth > e.clientWidth + 1).length }));
+  expect(new Set(r.h).size).toBe(1); expect(r.cut).toBe(0);
+  require('fs').mkdirSync('e2e-results/och-data-shots', { recursive: true });
+  await page.screenshot({ path: 'e2e-results/och-data-shots/pay-labels-320-nov.png' });
 });

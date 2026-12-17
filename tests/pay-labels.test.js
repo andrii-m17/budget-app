@@ -8,7 +8,7 @@ test('плитка «Пізніше в <місяці>»: усі 12 місяці�
   loc.forEach((m, i) => {
     const today = '2026-' + String(i + 1).padStart(2, '0') + '-10';
     const tiles = J(c.payTilesModel({ items: [], later: [], unconfirmed: [] }, today));
-    assert.equal(tiles[2].label, 'Пізніше в ' + m);
+    assert.equal(tiles[2].label, 'Пізніше ' + (i === 8 ? 'у' : 'в') + ' ' + m); // «в в» недопустиме: перед «вересні» — «у»
   });
 });
 test('пільговий день: «Сьогодні · останній день»; інші заголовки без змін', () => {

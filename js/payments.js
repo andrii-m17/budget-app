@@ -585,7 +585,7 @@ function payTilesModel(r, today){
     const rows = list.map(function(x){ return payRowModel(x, today); }), sm = paySum(rows);
     return { key: key, label: label, count: list.length, countText: list.length + ' ' + payPlural(list.length), sum: { num: sm.num, approx: sm.approx }, sumText: paySumText(sm), amber: key === 'wait' && list.length > 0 };
   };
-  return [mk('wait', 'Чекає внесення', sets.wait), mk('week', 'Цей тиждень', sets.week), mk('rest', 'Пізніше в ' + PAY_MONTHS_LOC[+today.slice(5, 7) - 1], sets.rest)] /* Rev 2.32.604: було «До кінця місяця»; склад плитки той самий */;
+  return [mk('wait', 'Чекає внесення', sets.wait), mk('week', 'Цей тиждень', sets.week), mk('rest', 'Пізніше ' + (+today.slice(5, 7) === 9 ? 'у' : 'в') + ' ' + PAY_MONTHS_LOC[+today.slice(5, 7) - 1], sets.rest)] /* Rev 2.32.604: було «До кінця місяця»; склад плитки той самий */;
 }
 // Модель екрана (без DOM). r — результат upcomingPayments (horizon 14).
 function paymentsScreenModel(r, today){
