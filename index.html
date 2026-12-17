@@ -18812,8 +18812,11 @@ function toastHasAction(o){ return !!(o && (o.actionLabel || (Array.isArray(o.ac
 function showToast(opts){
   const o = opts || {};
   if(successToastActive && successToastActive.parentNode){
-    const cur = successToastActive.__toast && successToastActive.__toast.o;
-    if(toastHasAction(cur) && !cur.sticky && !toastHasAction(o) && !successToastActive.classList.contains('leaving')){ successToastActive.__toast.plainPending = o; return; } // очікуване повідомлення зберігається в стані активного тосту (з кількох — останнє)
+    const st0 = successToastActive.__toast;
+    const cur = st0 && (st0.phase === 'out' ? st0.pending : st0.o); // під час заміни вмісту (120 мс) дивимось на новий, а не старий вміст
+    // Помилки (kind 'error') без дії не відкладаються: їх не можна показати із запізненням
+    if(toastHasAction(cur) && !cur.sticky && !toastHasAction(o) && toastKindOf(o) !== 'error' && !successToastActive.classList.contains('leaving')){ st0.plainPending = o; return; } // очікуване повідомлення зберігається в стані активного тосту (з кількох — останнє)
+    if(st0 && !toastHasAction(o)) st0.plainPending = null; // звичайна заміна: застаріле очікуване повідомлення скидається
     replaceSuccessToast(successToastActive, o); return;
   }
   pumpSuccessToast(o);
