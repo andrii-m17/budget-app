@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.618">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.618"><link rel="stylesheet" href="./css/app.css?v=2.32.618"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.619">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.619"><link rel="stylesheet" href="./css/app.css?v=2.32.619"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.618</div>
+  <div class="version-footer">Money Tree · Rev 2.32.619</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.618"></script>
-<script src="./js/util-date.js?v=2.32.618"></script>
-<script src="./js/util-safe.js?v=2.32.618"></script>
-<script src="./js/util-misc.js?v=2.32.618"></script>
-<script src="./js/diag.js?v=2.32.618"></script>
-<script src="./js/shell.js?v=2.32.618"></script>
-<script src="./js/structure.js?v=2.32.618"></script>
-<script src="./js/analytics.js?v=2.32.618"></script>
-<script src="./js/payments.js?v=2.32.618"></script>
-<script src="./js/income.js?v=2.32.618"></script>
-<script src="./js/sheets.js?v=2.32.618"></script>
+<script src="./js/util-format.js?v=2.32.619"></script>
+<script src="./js/util-date.js?v=2.32.619"></script>
+<script src="./js/util-safe.js?v=2.32.619"></script>
+<script src="./js/util-misc.js?v=2.32.619"></script>
+<script src="./js/diag.js?v=2.32.619"></script>
+<script src="./js/shell.js?v=2.32.619"></script>
+<script src="./js/structure.js?v=2.32.619"></script>
+<script src="./js/analytics.js?v=2.32.619"></script>
+<script src="./js/payments.js?v=2.32.619"></script>
+<script src="./js/income.js?v=2.32.619"></script>
+<script src="./js/sheets.js?v=2.32.619"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.618';
+const APP_VERSION = '2.32.619';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6146,7 +6146,31 @@ function triggerImportFileInput(){
   document.getElementById('import-file').click();
 }
 // Застосування розпарсених даних копії окремою функцією для тестів (Rev #28.C). Мігровані домени пишуться через ту саму saveX() з перевіркою результату на кожному кроці, а не прямо в localStorage. Повертає { домен: {success, error?} }; reportSaveResult() кличе UI.
+// Rev 2.32.619 (JSON-GUARD, клас C): перевірка файлу копії ДО відновлення. block — відновлення не починаємо (новіша версія формату / немає даних); bad — пошкоджені секції, які пропускаються з причиною в підсумку (інші відновлюються).
+const BACKUP_SECTION_LABELS = { expenses: 'витрати', incomes: 'доходи', debts: 'борги', banks: 'картки', installments: 'ОЧ', hidden: 'приховані', categories: 'категорії', subcategories: 'підкатегорії', priority: 'пріоритет економії', dictionary: 'словник', ignored: 'ігноровані розбіжності' };
+function backupGuard(parsed){
+  const out = { block: null, bad: [], cleanData: null };
+  const data = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : null;
+  if(!data){ out.block = 'У файлі немає даних. Нічого не змінено.'; return out; }
+  let sv = parsed.schemaVersion; if(sv == null){ const lg = parseInt(data[LS_KEY_SCHEMA_VERSION], 10); sv = isNaN(lg) ? null : lg; }
+  if(sv != null && sv > SCHEMA_VERSION){ out.block = 'Файл з новішої версії застосунку (формат ' + sv + '). Оновіть застосунок перед відновленням. Нічого не змінено.'; return out; }
+  const sections = [[LS_KEY_EXP, 'expenses', true], [LS_KEY_INC, 'incomes', true], [LS_KEY_DEBT, 'debts', true], [LS_KEY_BANKS, 'banks', true], [LS_KEY_INSTALLMENTS, 'installments', true],
+    [LS_KEY_HIDDEN, 'hidden', false], [LS_KEY_CATEGORIES, 'categories', false], [LS_KEY_SUBCATEGORIES, 'subcategories', false], [LS_KEY_SUBCATEGORY_PRIORITY, 'priority', false], [LS_KEY_DICTIONARY, 'dictionary', false], [LS_KEY_IGNORED_DIVERGENCES, 'ignored', false]];
+  const clean = Object.assign({}, data); let present = 0;
+  sections.forEach(function(s){
+    const raw = data[s[0]]; if(raw == null) return; present++;
+    let ok = true;
+    try{ const v = typeof raw === 'string' ? JSON.parse(raw) : raw; if(s[2]) ok = Array.isArray(v) && v.every(function(x){ return x && typeof x === 'object' && !Array.isArray(x); }); }
+    catch(e){ ok = false; }
+    if(!ok){ out.bad.push(BACKUP_SECTION_LABELS[s[1]]); clean[s[0]] = null; }
+  });
+  if(!present){ out.block = 'У файлі немає даних. Нічого не змінено.'; return out; }
+  out.cleanData = clean;
+  return out;
+}
+let restoreSettingsFailed = 0; // Rev 2.32.619: скільки налаштувань не записалось під час відновлення (окремий рядок підсумку)
 async function applyBackupData(data){
+  restoreSettingsFailed = 0;
   restoreFilteredCount = 0; // Rev 2.32.22 (W): лічильник відсічених записів для події restore-filtered
   RESTORE_AMOUNT_REJECTS.count = 0; RESTORE_AMOUNT_REJECTS.reasons = {}; // Rev 2.32.582 (AMOUNT-GATE)
   restoreMerge = { active: true, recs: {} }; // Rev 2.32.232 (RESTORE-MERGE): конфлікти йдуть у журнал без карток; підсумок нижче
@@ -6162,7 +6186,7 @@ async function applyBackupData(data){
   // файлі) — інакше залишки поточних даних лишились би висіти "привидом".
   nonPilotKeys.forEach(function(key){ localStorage.removeItem(key); });
   nonPilotKeys.forEach(function(key){
-    if(data[key] != null) localStorage.setItem(key, data[key]);
+    if(data[key] != null){ try{ localStorage.setItem(key, data[key]); }catch(e){ restoreSettingsFailed++; recErr('restore-settings', e); } } // Rev 2.32.619: збій запису налаштувань — окремо в підсумку
   });
   let results;
   try{
@@ -6405,7 +6429,8 @@ async function performRestore(data, info){
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
   const lostText = restoreNotSavedText(sm); // Rev 2.32.566 (RESTORE-COUNT): незбережене названо прямо, тост червоний, текст лишається в статусі «Сервісу»
   const restoreAmountText = sm.amountRejected ? ' Не пройшли перевірку суми й пропущені: ' + sm.amountRejected + ' (' + Object.keys(sm.amountReasons || {}).map(function(k){ return (AMOUNT_ERRORS[k] || k) + ' — ' + sm.amountReasons[k]; }).join('; ') + ').' : ''; // Rev 2.32.582 (AMOUNT-GATE)
-  const restoreTail = restoreAmountText + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : '');
+  const restoreBadText = (info && info.badSections && info.badSections.length ? ' Пропущено пошкоджені розділи файла: ' + info.badSections.join(', ') + '.' : '') + (typeof restoreSettingsFailed !== 'undefined' && restoreSettingsFailed ? ' Не записано налаштувань: ' + restoreSettingsFailed + '.' : ''); // Rev 2.32.619 (JSON-GUARD)
+  const restoreTail = restoreAmountText + restoreBadText + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : '');
   if(lostText){ const all = sm.total + sm.notSaved; showToast({ kind: 'error', title: 'Повернуто ' + sm.total + ' з ' + all + ' ' + (all % 10 === 1 && all % 100 !== 11 ? 'запису' : 'записів'), subtitle: lostText + restoreTail }); } // заголовок і підпис окремо: двокрапки в тексті не ріжуть його (splitToastText)
   else showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + restoreTail, 'success');
   if(statusEl) statusEl.textContent = '';
@@ -6440,11 +6465,14 @@ function handleRestoreBackupFile(event){
       const legacy = parseInt(parsed.data[LS_KEY_SCHEMA_VERSION], 10);
       schemaVersion = isNaN(legacy) ? null : legacy;
     }
+    // Rev 2.32.619 (JSON-GUARD): перевірка файлу до підтвердження й відновлення
+    const guard = backupGuard(parsed);
+    if(guard.block){ statusEl.textContent = guard.block; showTextToast(guard.block, 'warning'); inputEl.value = ''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); return; }
     // Rev 2.32.235 (RESTORE-SOURCES): підтвердження за макетом (заголовок, абзац, «Повернути дані» / «Не треба»); відновлення — спільний performRestore (знімок «Перед відновленням» → звичайні правки зі злиттям → тост і статус).
     const oldSchema = schemaVersion != null && schemaVersion < SCHEMA_VERSION ? 'Файл зі старішої версії структури даних (' + schemaVersion + ' → ' + SCHEMA_VERSION + '): відновлення однаково спрацює.' : '';
     rsConfirm('Відновити дані з файлу?', rsConfirmBody(true), async function(){
       const resumeFile = restoreResumeNext; restoreResumeNext = false;
-      await performRestore(parsed.data, { resume: resumeFile, source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
+      await performRestore(guard.cleanData, { resume: resumeFile, badSections: guard.bad, source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
       inputEl.value = '';
     }, function(){ inputEl.value = ''; statusEl.textContent = ''; /* Rev 2.32.611: «Не треба» прибирає «Читаю файл…» */ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); }, oldSchema);
   };

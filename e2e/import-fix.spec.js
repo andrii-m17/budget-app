@@ -66,3 +66,37 @@ test('618 X3: збій запису умов ОЧ після боргу → бо
   expect(t2).toMatch(/^Готово/);
   expect(await page.evaluate(() => installmentAccounts.map(a => a.name + ':' + a.initialAmount))).toEqual(['ОЧ-тест:24000']);
 });
+
+async function restoreFile(page, payload){
+  return page.evaluate(async (payload) => {
+    window.__toasts = []; const _t = window.showTextToast; window.showTextToast = function(m, k){ window.__toasts.push(String(m)); return _t.apply(this, arguments); };
+    window.rsConfirm = function(t, b, ok){ Promise.resolve(ok()); }; // підтвердження натиснуто «Повернути дані»
+    const input = document.getElementById('restore-backup-file');
+    const dt = new DataTransfer(); dt.items.add(new File([JSON.stringify(payload)], 'копія.json', { type: 'application/json' })); input.files = dt.files;
+    const st = document.getElementById('backup-status'); st.textContent = '';
+    handleRestoreBackupFile({ target: input });
+    await new Promise(r => setTimeout(r, 1500));
+    return { status: st.textContent, toast: (document.querySelector('.success-toast, .toast') || {}).textContent || '' };
+  }, payload);
+}
+test('619 X8: новіша версія формату — відновлення не починається; порожні data — «У файлі немає даних»', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const before = await page.evaluate(() => expenses.length);
+  const r1 = await restoreFile(page, { __budgetBackup: true, schemaVersion: 99, data: { budget_expenses_v1: '[]' } });
+  expect(r1.status).toMatch(/новішої версії застосунку/);
+  const r2 = await restoreFile(page, { __budgetBackup: true, schemaVersion: 1, data: {} });
+  expect(r2.status).toMatch(/немає даних/);
+  expect(await page.evaluate(() => expenses.length)).toBe(before);
+  expect(await page.evaluate(() => localStorage.getItem('budget_restore_pending_v1'))).toBeNull();
+});
+test('619 X8: пошкоджена секція витрат названа в підсумку, дохід відновлено', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const inc = JSON.stringify([{ id: crypto_uuid(), date: '2026-11-05', source: 'inc-a', amount: 5000, createdAt: '2026-11-05T00:00:00.000Z', updatedAt: '2026-11-05T00:00:00.000Z' }]);
+  await restoreFile(page, { __budgetBackup: true, schemaVersion: 1, data: { [await page.evaluate(() => LS_KEY_EXP)]: '{зламано', [await page.evaluate(() => LS_KEY_INC)]: inc } });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => incomes.length)).toBe(1);
+  expect(await page.evaluate(() => window.__toasts.join(' | '))).toMatch(/Пропущено пошкоджені розділи файла: витрати/);
+});
+function crypto_uuid(){ return '11111111-1111-4111-8111-' + String(Date.now()).padStart(12, '0').slice(-12); }
