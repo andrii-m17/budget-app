@@ -6,7 +6,7 @@ function body(name){ const i = SRC.indexOf('function ' + name + '('); assert.ok(
 test('шторки деталей не закриваються до підтвердження видалення', function(){
   assert.ok(!/function deleteInstallmentFromDrawer\(\)\{\s*const i = editingInstallmentIdx;\s*closeInstallmentEditor\(\);/.test(SRC));
   assert.match(SRC, /removeInstallmentAccount\(iddCurrentIdx\(\), closeInstallmentEditor\)/);
-  assert.match(SRC, /removeBankAccount\(editingBankIdx, closeCardDebtEditor\)/);
+  assert.match(SRC, /removeBankAccount\(cddCurrentIdx\(\), closeCardDebtEditor\)/);
   assert.match(SRC, /sf-delete'\)\.onclick = function\(\)\{ cfg\.del\.onDelete\(closeStructForm\); \}/);
 });
 test('onDone викликається всередині підтвердженої дії (категорія, підкатегорія, слово, ОЧ, картка)', function(){

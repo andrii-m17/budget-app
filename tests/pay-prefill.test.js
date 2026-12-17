@@ -49,8 +49,8 @@ test('схожа витрата: за сумою (±1 ₴), за назвою О
 test('чернетка: порожня форма — підстановка одразу; є дані — підтвердження «Замінити чернетку?»; «Так» замінює, «Ні» лишає без змін', function(){
   const mkCtx = (nameVal, amountVal) => {
     const calls = [], modal = {}, els = { expfielda7: { value: nameVal }, 'f-amount': { value: amountVal }, 'app-modal-cancel-btn': { textContent: 'Скасувати' } };
-    const ctx = buildSandbox({ installmentAccounts: [{ name: 'Тест ОЧ' }], document: { getElementById: id => els[id] || null }, payApplyPrefill: (item, i) => calls.push(['apply', item.name, i]),
-      showConfirmModal: (msg, onConfirm, label, variant) => { modal.msg = msg; modal.onConfirm = onConfirm; modal.label = label; modal.variant = variant; } }, ['payFormDirty', 'payInstallmentPrefill']);
+    const ctx = buildSandbox({ showTextToast: () => calls.push(['toast']), installmentAccounts: [{ name: 'Тест ОЧ' }], document: { getElementById: id => els[id] || null }, payApplyPrefill: (item, i) => calls.push(['apply', item.name, i]),
+      showConfirmModal: (msg, onConfirm, label, variant) => { modal.msg = msg; modal.onConfirm = onConfirm; modal.label = label; modal.variant = variant; } }, ['payFormDirty', 'payInstallmentPrefill', 'payAccountIdx', 'ochLinkFindIdx', 'accountNameKey']);
     return { ctx, calls, modal, els };
   };
   let t = mkCtx('', ''); t.ctx.payInstallmentPrefill({ name: 'Тест ОЧ' }); assert.deepEqual(t.calls, [['apply', 'Тест ОЧ', 0]]); assert.equal(t.modal.msg, undefined, 'порожня форма — без запитання');
@@ -58,7 +58,7 @@ test('чернетка: порожня форма — підстановка о�
   assert.equal(t.modal.msg, 'Замінити чернетку?'); assert.equal(t.modal.label, 'Так'); assert.equal(t.els['app-modal-cancel-btn'].textContent, 'Ні'); assert.deepEqual(t.calls, [], 'до відповіді нічого не змінено («Ні» = закрити без дії)');
   t.modal.onConfirm(); assert.deepEqual(t.calls, [['apply', 'Тест ОЧ', 0]], '«Так» замінює');
   t = mkCtx('', '500'); t.ctx.payInstallmentPrefill({ name: 'Тест ОЧ' }); assert.equal(t.modal.msg, 'Замінити чернетку?', 'лише сума теж чернетка');
-  t = mkCtx('', ''); t.ctx.payInstallmentPrefill({ name: 'Немає такої' }); assert.deepEqual(t.calls, [], 'невідома ОЧ — нічого');
+  t = mkCtx('', ''); t.ctx.payInstallmentPrefill({ name: 'Немає такої' }); assert.deepEqual(t.calls, [['toast']], 'невідома ОЧ — лише пояснення, форма не заповнюється');
   assert.equal(c.payFormDirty(' ', ' '), false); assert.equal(c.payFormDirty('а', ''), true);
 });
 test('підстановка: дата, ціла сума, прив\'язка, блок; витрата не створюється й не зберігається', function(){
