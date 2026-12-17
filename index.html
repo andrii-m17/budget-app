@@ -6152,7 +6152,8 @@ function backupGuard(parsed){
   const out = { block: null, bad: [], cleanData: null };
   const data = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : null;
   if(!data){ out.block = 'У файлі немає даних. Нічого не змінено.'; return out; }
-  let sv = parsed.schemaVersion; if(sv == null){ const lg = parseInt(data[LS_KEY_SCHEMA_VERSION], 10); sv = isNaN(lg) ? null : lg; }
+  const svTop = parseInt(parsed.schemaVersion, 10), svIn = parseInt(data[LS_KEY_SCHEMA_VERSION], 10); // рев'ю п.5: береться більша з двох версій
+  const svList = [svTop, svIn].filter(function(n){ return !isNaN(n); }); const sv = svList.length ? Math.max.apply(null, svList) : null;
   if(sv != null && sv > SCHEMA_VERSION){ out.block = 'Файл з новішої версії застосунку (формат ' + sv + '). Оновіть застосунок перед відновленням. Нічого не змінено.'; return out; }
   const sections = [[LS_KEY_EXP, 'expenses', true], [LS_KEY_INC, 'incomes', true], [LS_KEY_DEBT, 'debts', true], [LS_KEY_BANKS, 'banks', true], [LS_KEY_INSTALLMENTS, 'installments', true],
     [LS_KEY_HIDDEN, 'hidden', false], [LS_KEY_CATEGORIES, 'categories', false], [LS_KEY_SUBCATEGORIES, 'subcategories', false], [LS_KEY_SUBCATEGORY_PRIORITY, 'priority', false], [LS_KEY_DICTIONARY, 'dictionary', false], [LS_KEY_IGNORED_DIVERGENCES, 'ignored', false]];
@@ -6160,7 +6161,7 @@ function backupGuard(parsed){
   sections.forEach(function(s){
     const raw = data[s[0]]; if(raw == null) return; present++;
     let ok = true;
-    try{ const v = typeof raw === 'string' ? JSON.parse(raw) : raw; if(s[2]) ok = Array.isArray(v) && v.every(function(x){ return x && typeof x === 'object' && !Array.isArray(x); }); }
+    try{ const v = typeof raw === 'string' ? JSON.parse(raw) : raw; if(s[2]) ok = Array.isArray(v) && v.every(function(x){ return x && typeof x === 'object' && !Array.isArray(x); }); else ok = v !== null && typeof v === 'object'; }
     catch(e){ ok = false; }
     if(!ok){ out.bad.push(BACKUP_SECTION_LABELS[s[1]]); clean[s[0]] = null; }
   });
@@ -14195,7 +14196,7 @@ async function handleImportFile(event){
       const savedExp = await importSaveDomain(saveExpenses, expenses, importedExpRefs);
       const savedInc = await importSaveDomain(saveIncomes, incomes, importedIncRefs);
       const savedDebt = await importSaveDomain(saveDebts, debts, importedDebtRefs.filter(function(d){ return debts.indexOf(d) !== -1; }));
-      const revertTouched = function(){ touchedAccs.forEach(function(t){ t.acc.initialAmount = t.initialAmount; t.acc.updatedAt = t.updatedAt; }); touchedAccs.length = 0; }; // Rev 2.32.618: відкат умов наявних ОЧ
+      const revertTouched = function(){ touchedAccs.slice().reverse().forEach(function(t){ t.acc.initialAmount = t.initialAmount; t.acc.updatedAt = t.updatedAt; }); touchedAccs.length = 0; }; // Rev 2.32.618: відкат умов наявних ОЧ
       if(!savedDebt.ok){ revertTouched(); importedInstRefs.forEach(function(a){ const i = installmentAccounts.indexOf(a); if(i !== -1) installmentAccounts.splice(i, 1); }); } // нові ОЧ з «Фінансів» без своїх боргів не лишаємо
       const saveFail = [savedExp, savedInc, savedDebt].filter(function(r){ return !r.ok; })[0];
       reportSaveResult(saveFail ? { success: false, error: saveFail.error } : { success: true });
@@ -14210,14 +14211,14 @@ async function handleImportFile(event){
       const instRes = await saveInstallmentAccounts();
       reportSaveResult(instRes);
       // Rev 2.32.618 (SHEETS-ONE): умови й борг рахунку — одна дія. Борг записано, а умови ні → борги ОЧ цього імпорту прибираємо (після повтору початкова сума не губиться)
-      let pairLost = 0;
+      let pairLost = 0, pairRollbackFailed = false; // Rev 2.32.618 (рев'ю п.2): збій самого відкоту показуємо в підсумку
       if(instRes && instRes.success === false && savedDebt.ok){
         const instDebts = importedDebtRefs.filter(function(d){ return d.kind === 'installment' && debts.indexOf(d) !== -1; });
         instDebts.forEach(function(d){ const i = debts.indexOf(d); if(i !== -1) debts.splice(i, 1); });
         revertTouched();
         importedInstRefs.forEach(function(a){ const i = installmentAccounts.indexOf(a); if(i !== -1) installmentAccounts.splice(i, 1); });
         pairLost = instDebts.length;
-        if(pairLost){ try{ await saveDebts(); }catch(e){ recErr('import-pair-rollback', e); } savedDebt.saved -= pairLost; savedDebt.failed += pairLost; }
+        if(pairLost){ try{ const rb = await saveDebts(); if(rb && rb.success === false) pairRollbackFailed = true; }catch(e){ pairRollbackFailed = true; recErr('import-pair-rollback', e); } savedDebt.saved -= pairLost; savedDebt.failed += pairLost; }
       }
       if(saveFail) reportSaveResult({ success: false, error: saveFail.error }); // Rev 2.32.577 (рев'ю В1): успішні записи рахунків вище (і ensureInstallmentFirstMonth) ховали банер — повертаємо його, поки частину імпорту не збережено
       if(ensured.addedCards > 0){ try{ await pushBankAccountsPilot(); }catch(e){ recErr('import-bank-push', e); } } // Rev 2.32.136: нові картки з імпорту одразу йдуть у Cloud (дані місячних боргів пушаться окремо, як раніше)
@@ -14245,7 +14246,7 @@ async function handleImportFile(event){
         : '';
 
       statusEl.textContent = importSummaryText({ expenses: savedExp.saved, incomes: savedInc.saved, debts: savedDebt.saved }, { expenses: savedExp.failed, incomes: savedInc.failed, debts: savedDebt.failed }) +
-        (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
+        (pairRollbackFailed ? `\nУвага: скасувати борги ОЧ на пристрої не вдалося — перевірте «Облік» і повторіть імпорт.` : '') + (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
     }catch(err){
       statusEl.textContent = 'Помилка при читанні файлу: ' + err.message;
       console.error(err);

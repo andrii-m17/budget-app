@@ -22,3 +22,8 @@ test('справний файл — без блоку й без пошкодже
   const r = g({ schemaVersion: 1, data: { e: '[{"id":"a"}]', c: '[]', dc: '{}' } });
   assert.equal(r.block, null); assert.deepEqual(r.bad, []);
 });
+test('рев\'ю п.5–6: більша з двох версій; словник-число — пошкоджена секція', () => {
+  assert.match(g({ schemaVersion: 1, data: { e: '[]', sv: '5' } }).block, /новішої версії/);
+  const r = g({ schemaVersion: 1, data: { e: '[]', dc: '5' } });
+  assert.deepEqual(r.bad, ['словник']);
+});
