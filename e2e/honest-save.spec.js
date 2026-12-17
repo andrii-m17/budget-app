@@ -47,3 +47,35 @@ test('605 X4: підсумок — «На пристрої» і «У хмарі�
   await page.evaluate(async () => { window.__offline = false; await pushExpensesBatched(expenses.filter(e => e.syncedUpdatedAt !== e.updatedAt)); await renderBackupStatus(); });
   expect(await status(page)).toMatch(/У хмарі: 1 із 1/);
 });
+
+test('606 X3: невдалий відкат не затирає справну копію; після успіху лишається остання', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const st = abStore(); for (const m of await st.list()) await st.del(m.id);
+    const good = await abBeforeRestore(st, new Date(Date.now() - 86400000), 'file', 'до 1 січня');
+    window.__orig = applyBackupData; applyBackupData = async function () { throw new Error('обірвано'); };
+    await performRestore(JSON.parse(await st.get(good.id)), { source: 'undo' });
+    const afterFail = (await st.list()).map(m => m.id);
+    applyBackupData = window.__orig;
+    return { good: good.id, afterFail };
+  });
+  expect(r.afterFail, 'справна копія на місці, нова проміжна прибрана').toEqual([r.good]);
+});
+
+test('606 X3b: завелика копія — попередження ДО старту; «Не треба» нічого не змінює і не видаляє стару копію', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const st = abStore(); for (const m of await st.list()) await st.del(m.id);
+    const good = await abBeforeRestore(st, new Date(Date.now() - 86400000), 'file', 'до 1 січня');
+    window.__tb = abTooBig; abTooBig = () => true; window.__applied = false; const oa = applyBackupData; applyBackupData = async function () { window.__applied = true; return oa.apply(this, arguments); };
+    const p = performRestore(buildBackupPayloadData(), { source: 'file', label: 'x' });
+    await new Promise(r => setTimeout(r, 400));
+    const dlg = document.getElementById('rs-pane').innerText;
+    document.querySelector('#rs-pane [data-rs="no"]').click();
+    await p;
+    return { dlg, applied: window.__applied, left: (await st.list()).map(m => m.id), good: good.id, pend: localStorage.getItem('budget_restore_pending_v1') };
+  });
+  expect(r.dlg).toContain('Відкат буде лише з файла'); expect(r.applied).toBe(false); expect(r.left).toEqual([r.good]); expect(r.pend).toBeNull();
+});

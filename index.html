@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.605">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.605"><link rel="stylesheet" href="./css/app.css?v=2.32.605"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.606">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.606"><link rel="stylesheet" href="./css/app.css?v=2.32.606"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.605</div>
+  <div class="version-footer">Money Tree · Rev 2.32.606</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.605"></script>
-<script src="./js/util-date.js?v=2.32.605"></script>
-<script src="./js/util-safe.js?v=2.32.605"></script>
-<script src="./js/util-misc.js?v=2.32.605"></script>
-<script src="./js/diag.js?v=2.32.605"></script>
-<script src="./js/shell.js?v=2.32.605"></script>
-<script src="./js/structure.js?v=2.32.605"></script>
-<script src="./js/analytics.js?v=2.32.605"></script>
-<script src="./js/payments.js?v=2.32.605"></script>
-<script src="./js/income.js?v=2.32.605"></script>
-<script src="./js/sheets.js?v=2.32.605"></script>
+<script src="./js/util-format.js?v=2.32.606"></script>
+<script src="./js/util-date.js?v=2.32.606"></script>
+<script src="./js/util-safe.js?v=2.32.606"></script>
+<script src="./js/util-misc.js?v=2.32.606"></script>
+<script src="./js/diag.js?v=2.32.606"></script>
+<script src="./js/shell.js?v=2.32.606"></script>
+<script src="./js/structure.js?v=2.32.606"></script>
+<script src="./js/analytics.js?v=2.32.606"></script>
+<script src="./js/payments.js?v=2.32.606"></script>
+<script src="./js/income.js?v=2.32.606"></script>
+<script src="./js/sheets.js?v=2.32.606"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.605';
+const APP_VERSION = '2.32.606';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6222,11 +6222,17 @@ async function abCurrent(store, now){
 async function abBeforeRestore(store, now, source, label){
   store = store || abStore(); now = now || new Date();
   const json = JSON.stringify(buildBackupPayloadData());
-  if(json.length > AB_MAX_BYTES){ for(const m of await store.list()) await store.del(m.id); return null; } // завелика: старішу копію теж прибираємо, щоб «Повернути стан» не повертав давніший стан, ніж очікується
+  if(json.length > AB_MAX_BYTES) return null; // Rev 2.32.606 (SAFETY-KEEP): завелика — нової копії нема, але справна попередня НЕ видаляється (раніше видалялась); про відсутність відкату попереджає abTooBig до старту // завелика: старішу копію теж прибираємо, щоб «Повернути стан» не повертав давніший стан, ніж очікується
   const meta = { id: 'b' + now.getTime(), kind: 'before', at: now.toISOString(), bytes: json.length, source: source || 'file', label: label || '' };
-  await store.put(meta, json);
-  await abCurrent(store, now);
+  await store.put(meta, json); // Rev 2.32.606 (SAFETY-KEEP): стара копія лишається, доки відновлення не завершиться (її прибере abCurrent у renderBackupStatus після успіху); раніше нова копія одразу видаляла стару
   return meta;
+}
+// Rev 2.32.606 (SAFETY-KEEP): чи завелика копія поточного стану для відкату (понад AB_MAX_BYTES) — питаємо ДО старту
+function abTooBig(){ try{ return JSON.stringify(buildBackupPayloadData()).length > AB_MAX_BYTES; }catch(e){ return false; } }
+function abBigConfirm(){
+  return new Promise(function(resolve){
+    rsConfirm('Відкат буде лише з файла', 'Дані завеликі для копії в застосунку (понад 30 МБ). Повернути стан до відновлення можна буде лише з файла знімка, який завантажиться зараз. Продовжити?', function(){ resolve(true); }, function(){ resolve(false); });
+  });
 }
 // Статус під плитками після відновлення з файлу (поки жива копія «Перед відновленням»); після повернення стану й через 14 діб — звичний.
 // Rev 2.32.605 (RESTORE-MARK, клас C): відновлення з ознакою «триває» (localStorage budget_restore_pending_v1: ставиться після страхової копії, перед записом доменів; знімається після підсумку). Вміст файла лежить у IndexedDB (ключ restore-pending), щоб «Продовжити» працювало одним торканням; не вдалось зберегти — «Продовжити» просить файл знову. Повтор без дублів: відновлення зіставляє записи за id і updatedAt.
@@ -6355,10 +6361,12 @@ document.addEventListener('click', function(e){
 async function performRestore(data, info){
   const statusEl = document.getElementById('backup-status');
   if(statusEl) statusEl.textContent = 'Відновлюю…';
-  const resume = !!(info && info.resume) || !!restorePendingGet(); // Rev 2.32.605: повтор незавершеного відновлення не робить нової страхової копії (вона затерла б справну)
+  const resume = !!(info && info.resume) || !!restorePendingGet();
+  if(!resume && typeof indexedDB !== 'undefined' && abTooBig() && !(await abBigConfirm())){ if(statusEl) statusEl.textContent = ''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); return; } // Rev 2.32.606 (SAFETY-KEEP): попередження до старту // Rev 2.32.605: повтор незавершеного відновлення не робить нової страхової копії (вона затерла б справну)
   if(!resume) createRestoreSafetySnapshot();
   // Rev 2.32.425 (ERR-3, рішення чату): якщо страхова копія «Перед відновленням» не вдалась (виняток IndexedDB), відновлення НЕ продовжується: дані не змінюються, показується тост і лишається слід recErr('restore-no-backup'). Раніше помилку ковтало мовчки, і відновлення йшло без страхової копії. Не вважається збоєм: IndexedDB недоступна взагалі (typeof indexedDB === 'undefined': копію не пробуємо, як і раніше) і завелика копія (abBeforeRestore повертає null без винятку). Діє й для «Повернути» (undo). Ризик: за стійкої несправності IndexedDB відновлення з файлу недоступне, доки її не усунути (файл-знімок createRestoreSafetySnapshot уже збережено).
-  try{ if(!resume && typeof indexedDB !== 'undefined') await abBeforeRestore(null, null, info.source, info.label); }
+  let abMeta = null;
+  try{ if(!resume && typeof indexedDB !== 'undefined') abMeta = await abBeforeRestore(null, null, info.source, info.label); }
   catch(e){
     recErr('restore-no-backup', e);
     if(STORAGE_GATE.restoring) storageGateRestoreDone(false); // Rev 2.32.454 (OFF-2): екран «Дані не знайдено» повертається
@@ -6370,7 +6378,7 @@ async function performRestore(data, info){
   let results;
   if(storageGateClosed()) STORAGE_GATE.allowWrite = true; // Rev 2.32.454 (OFF-2): відновлення з копії при закритій брамі («Дані на цьому пристрої не знайдено») — явна дія користувача
   try{ results = await applyBackupData(data); }
-  catch(e){ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); if(statusEl) statusEl.textContent = 'Не вдалося відновити дані.'; showTextToast('Не вдалося відновити дані', 'error'); return; }
+  catch(e){ if(info && info.source === 'undo' && abMeta){ try{ await abStore().del(abMeta.id); }catch(e2){} } /* Rev 2.32.606: невдалий відкат не лишає «найновішою» копію проміжного стану — справна попередня знову пропонується */ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); if(statusEl) statusEl.textContent = 'Не вдалося відновити дані.'; showTextToast('Не вдалося відновити дані', 'error'); return; }
   Object.values(results).forEach(reportSaveResult);
   if(STORAGE_GATE.restoring || STORAGE_GATE.allowWrite) storageGateRestoreDone(Object.values(results).every(function(r){ return !(r && r.success === false); })); // Rev 2.32.454 (OFF-2)
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
