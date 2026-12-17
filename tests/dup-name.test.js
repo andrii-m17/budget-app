@@ -33,7 +33,7 @@ test('створення зі збігом: заборона з поясненн
   e.get('app-modal-input').value = '  моно окуляри 2 '; e.get('app-modal-amount-input').value = '3 000';
   await e.get('app-modal-confirm-btn').onclick();
   assert.deepEqual(saved, [], 'нічого не створено');
-  assert.ok(e.log.includes('warn:Така назва вже є. Оберіть іншу.|app-modal-input'), e.log.join(' | '));
+  assert.ok(e.log.includes('warn:Така назва вже є: «Моно Окуляри 2». Оберіть іншу.|app-modal-input'), e.log.join(' | '));
   assert.ok(!e.log.includes('close'), 'вікно не закрито');
   assert.ok(!e.log.some(x => x.startsWith('confirm:')), 'діалогу «Створити ще одну?» більше нема');
 });
@@ -51,7 +51,7 @@ test('без збігу створення звичайне; той самий �
 test('картка: текст «Така назва вже є…»; видалена не враховується; підключення в openAdd*Modal і зберіганнях', function(){
   withLists({ bankAccounts: [{ name: 'Моно Чорна' }, { name: 'Стара', deletedAt: '2026-10-01' }] });
   assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').ok, false);
-  assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').message, 'Така назва вже є. Оберіть іншу.');
+  assert.equal(h2.entityNameCheck('card', 'МОНО ЧОРНА').message, 'Така назва вже є: «Моно Чорна». Оберіть іншу.'); // Rev 2.32.593: повідомлення називає наявну назву
   assert.equal(h2.entityNameCheck('card', 'стара').ok, true, 'видалена не рахується');
   assert.match(SRC, /async function iddCreate\(\)\{[\s\S]*?entityNameCheck\('installment', name\)/); // Rev 2.32.462 (FORM-2): створення ОЧ — шторка, перевірка в iddCreate
   assert.match(SRC, /async function cddCreate\(\)\{[\s\S]*?entityNameCheck\('card', name\)/); // Rev 2.32.458 (FORM-1): створення картки — шторка, перевірка в cddCreate

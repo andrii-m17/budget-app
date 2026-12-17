@@ -37,7 +37,7 @@ test('M: підключення — resume/focus/таймер, ручні мар
   assert.match(SRC, /window\.addEventListener\('focus', function\(\)\{ checkDayRollover\('focus'\); \}\)/);
   assert.match(SRC, /checkDayRollover\('midnight'\)/);
   assert.match(SRC, /rolloverState\.monthManual = true/);
-  assert.match(SRC, /rolloverState\.dateManual = true; \/\/ Rev 2\.32\.26 \(M\)/);
+  assert.match(SRC, /rolloverState\.dateManual = true; rolloverState\.dateSource = 'manual'; \/\/ Rev 2\.32\.26 \(M\)/);
   assert.match(SRC, /type: 'day-rollover'/);
 });
 test('A2-9 (виправлено в 2.32.26): оновлення дати при поверненні з фону', function(){

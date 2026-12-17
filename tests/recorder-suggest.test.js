@@ -80,7 +80,7 @@ test('allowlist пропускає нові поля, але не текст/з�
   assert.match(SRC, /targetRect: debugRectOf\(target\)/);
   assert.match(SRC, /targetRect: ti\.targetRect/);
   assert.match(SRC, /debugAddResult\('rejected', 'gate'\)/);
-  assert.match(SRC, /debugAddResult\('rejected', !name \? 'name-empty' : 'amount-invalid'\)/);
+  assert.match(SRC, /debugAddResult\('rejected', \(!name \|\| !nameVisible\) \? 'name-empty' : 'amount-invalid'\)/);
   assert.match(SRC, /if\(ok\) debugAddResult\('added'\)/);
   assert.match(SRC, /if\(name === 'addExpense'\) debugAddResult\('deferred', 'edit-guard'\)/);
 });

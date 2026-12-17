@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.590">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.590"><link rel="stylesheet" href="./css/app.css?v=2.32.590"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.593">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.593"><link rel="stylesheet" href="./css/app.css?v=2.32.593"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.590</div>
+  <div class="version-footer">Money Tree · Rev 2.32.593</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.590"></script>
-<script src="./js/util-date.js?v=2.32.590"></script>
-<script src="./js/util-safe.js?v=2.32.590"></script>
-<script src="./js/util-misc.js?v=2.32.590"></script>
-<script src="./js/diag.js?v=2.32.590"></script>
-<script src="./js/shell.js?v=2.32.590"></script>
-<script src="./js/structure.js?v=2.32.590"></script>
-<script src="./js/analytics.js?v=2.32.590"></script>
-<script src="./js/payments.js?v=2.32.590"></script>
-<script src="./js/income.js?v=2.32.590"></script>
-<script src="./js/sheets.js?v=2.32.590"></script>
+<script src="./js/util-format.js?v=2.32.593"></script>
+<script src="./js/util-date.js?v=2.32.593"></script>
+<script src="./js/util-safe.js?v=2.32.593"></script>
+<script src="./js/util-misc.js?v=2.32.593"></script>
+<script src="./js/diag.js?v=2.32.593"></script>
+<script src="./js/shell.js?v=2.32.593"></script>
+<script src="./js/structure.js?v=2.32.593"></script>
+<script src="./js/analytics.js?v=2.32.593"></script>
+<script src="./js/payments.js?v=2.32.593"></script>
+<script src="./js/income.js?v=2.32.593"></script>
+<script src="./js/sheets.js?v=2.32.593"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.590';
+const APP_VERSION = '2.32.593';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6859,19 +6859,19 @@ function findAccountMonthDebt(list, acc, month, kind){
 // Rev 2.32.175 (DUP-NAME): попередження про однакову назву картки/ОЧ. Збіг — без урахування регістру й пробілів по краях, лише з живими записами того ж типу (видалені з масиву/з deletedAt не рахуються); exceptIdx — сам запис при перейменуванні. Діалог нічого не змінює, доки не підтверджено «Створити». Увага: дані ОЧ/карток досі прив'язані до назви (борги, прихованість, видалення назавжди), тому два записи з однаковою назвою ділять ці дані — див. Крок 0 «Дубль назви».
 function accountNameKey(n){ return String(n == null ? '' : n).trim().toLowerCase(); }
 // Rev 2.32.450 (DUP-GUARD): однакові назви карток, ОЧ, категорій і підкатегорій заборонені (раніше картки й ОЧ лише попереджали «Створити ще одну?»). Одна перевірка для всіх форм, імпорту й відновлення; підкатегорії — в межах категорії; враховуються й неактивні записи (не видалені).
-const NAME_TAKEN_MSG = 'Така назва вже є. Оберіть іншу.';
+const NAME_TAKEN_MSG = 'Така назва вже є. Оберіть іншу.'; // Rev 2.32.593: entityNameCheck додає message з наявною назвою
 const NAME_EMPTY_MSG = 'Назва має містити хоча б одну літеру чи цифру';
 function entityNameCheck(kind, name, opts){
   const o = opts || {};
-  const key = nameKey(name);
+  const key = nameUniqKey(name); // Rev 2.32.593 (NAME-NORM): унікальність — з NFC, невидимими й апострофами; nameKey лишається для зіставлення збережених даних
   if(!key) return { ok: false, reason: 'empty', message: NAME_EMPTY_MSG };
   let list = [];
   if(kind === 'card') list = bankAccounts;
   else if(kind === 'installment') list = installmentAccounts;
   else if(kind === 'category') list = CATEGORIES;
-  else if(kind === 'subcategory') list = SUBCATEGORIES.filter(function(s){ return nameKey(s.category) === nameKey(o.category); });
-  const taken = (list || []).some(function(r){ return r && r !== o.except && !r.deletedAt && nameKey(r.name) === key; });
-  return taken ? { ok: false, reason: 'taken', message: NAME_TAKEN_MSG } : { ok: true };
+  else if(kind === 'subcategory') list = SUBCATEGORIES.filter(function(s){ return nameUniqKey(s.category) === nameUniqKey(o.category); });
+  const hit = (list || []).find(function(r){ return r && r !== o.except && !r.deletedAt && nameUniqKey(r.name) === key; });
+  return hit ? { ok: false, reason: 'taken', message: NAME_TAKEN_MSG.replace('вже є.', 'вже є: «' + hit.name + '».'), existing: hit.name } : { ok: true };
 }
 // Показ відмови: тост + підсвітка поля
 function nameCheckWarn(chk, fieldId){ try{ showTextToast(chk.message, 'warning'); }catch(e){} if(fieldId) flashField(fieldId); }
@@ -10596,12 +10596,14 @@ async function addExpense(){
 }
 async function addExpenseCore(){
   const name = document.getElementById('expfielda7').value.trim();
+  const nameVisible = visibleName(name); // Rev 2.32.593 (NAME-NORM): лише невидимі символи — не назва (540 ₴ без назви)
   const amount = readPositiveAmount(document.getElementById('f-amount')); // Rev 2.32.23 (N)
-  const date = document.getElementById('f-date').value || localDateISO();
+  const date = document.getElementById('f-date').value;
   const category = document.getElementById('f-category').value;
   const pairFix = catPairFix(category, document.getElementById('f-subcategory').value); // Rev 2.32.590 (CATPAIR-MERGE): неможлива пара не записується (підкатегорію очищено, витрату збережено)
   const subcategory = pairFix.subcategory;
-  if(!name || !amount || amount<=0){ flashField(!name ? 'expfielda7' : 'f-amount'); debugAddResult('rejected', !name ? 'name-empty' : 'amount-invalid'); return false; }
+  if(!name || !nameVisible || !amount || amount<=0){ flashField((!name || !nameVisible) ? 'expfielda7' : 'f-amount'); if(name && !nameVisible) showTextToast('Вкажіть назву', 'warning'); debugAddResult('rejected', (!name || !nameVisible) ? 'name-empty' : 'amount-invalid'); return false; }
+  if(!date){ flashField('f-date'); showTextToast('Вкажіть дату', 'warning'); debugAddResult('rejected', 'date-empty'); return false; } // Rev 2.32.591 (DATE-KEEP): порожня дата не стає мовчки сьогоднішньою (613 ₴ потрапили в січень)
   const formSent = expenseFormMark(); // Rev 2.32.558 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
   const isManual = !auto || auto.cat !== category;
@@ -10660,6 +10662,7 @@ async function addExpenseCore(){
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
   const kept = expenseFormKept(formSent); // Rev 2.32.558 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
   if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
+  if(rolloverState.dateSource === 'calendar'){ resetVytratyDateToToday(); if(kept.name || kept.amount || kept.cat) saveExpenseDraft(); } // Rev 2.32.591 (правка за рев'ю: чернетка наступного запису без старої календарної дати); дата з календаря не лишається наступній витраті (DATE-KEEP): дата з календаря/«Платежів» не лишається наступній витраті
   populateMonths(); renderAll();
   if(ADD_EXPENSE_PENDING.length) retryPendingExpenses(); // Rev 2.32.559 (SAVE-RETRY): запис щойно вдався — зберігаємо й попередню невдалу (без очікування)
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
@@ -11098,6 +11101,7 @@ function collectExpenseDraft(){
   const d = {
     name: nameEl.value, amount: amountEl.value,
     date: document.getElementById('f-date').value,
+    dateManual: !!rolloverState.dateManual, dateSource: rolloverState.dateSource || null, // Rev 2.32.591 (DATE-KEEP)
     category: document.getElementById('f-category').value,
     subcategory: document.getElementById('f-subcategory').value,
     manualCat: document.getElementById('f-category').classList.contains('manual-flag'),
@@ -11114,9 +11118,20 @@ function collectExpenseDraft(){
 function draftLinkRef(){ return (typeof confirmedInstallmentLinkRef !== 'undefined' && confirmedInstallmentLinkRef && confirmedInstallmentLinkIdx !== -1) ? confirmedInstallmentLinkRef : null; } // Rev 2.32.564 (PAY-LINK-ID)
 function hideDraftHint(){ const hint = document.getElementById('draft-restored-hint'); if(hint) hint.classList.remove('show'); }
 // keepAt (необов'язковий): зберегти початковий час чернетки (відновлення не «омолоджує» її, інакше строк 7 днів ніколи б не спрацював).
+// Rev 2.32.591 (DATE-KEEP, C): дата, вибрана вручну, не губиться, поки в формі нема ні назви, ні суми. Раніше чернетка існувала лише з назвою чи сумою, тож перехід на іншу вкладку скидав дату на сьогодні, і витрата записувалась не в той день (чек на 613 ₴ пішов у січень). Чернетка лише з датою діє до кінця поточного київського дня (плашки «від учора» для неї нема, тож вчорашня дата мовчки лишатись не може); з назвою чи сумою — звичайні 7 діб. Джерело дати (dateSource): 'calendar' (префіл «Внести») після збереження повертається на сьогодні; 'manual' лишається, як було.
+function draftDateOnlyKeep(d, now){
+  if(!d || !d.dateManual || !d.date) return false;
+  const t = Number(d.savedAt); if(!isFinite(t) || t <= 0) return false;
+  const n = now || new Date();
+  return kyivTodayISO(new Date(t)) === kyivTodayISO(n);
+}
 function saveExpenseDraft(keepAt){
   const draft = collectExpenseDraft();
   if(!draft) return;
+  // Rev 2.32.591 (DATE-KEEP): без назви й суми чернетка лишається, лише якщо дату вибрано вручну й вона не сьогоднішня
+  if(!draft.name.trim() && !draft.amount.trim() && draft.dateManual && draft.date && draft.date !== localDateISO()){
+    draft.savedAt = Date.now(); localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft)); hideDraftHint(); return;
+  }
   // Rev 2.32.444 (DRAFT-HINT): форму спорожнено вручну — чернетки нема й плашка «Відновлено…» теж зникає
   if(!draft.name.trim() && !draft.amount.trim()){ clearExpenseDraft(); hideDraftHint(); return; }
   draftUndoInvalidate(); // нове введення скасовує «Повернути» (і ховає його тост)
@@ -11129,7 +11144,7 @@ function hasExpenseDraft(){
     const raw = localStorage.getItem(LS_KEY_DRAFT);
     if(!raw) return false;
     const d = JSON.parse(raw);
-    return !!(d && (String(d.name||'').trim() || String(d.amount||'').trim()));
+    return !!(d && (String(d.name||'').trim() || String(d.amount||'').trim() || draftDateOnlyKeep(d))); // Rev 2.32.591 (DATE-KEEP): і чернетка лише з ручною датою
   }catch(e){ return false; }
 }
 // Rev 2.32.444 (DRAFT-HINT): вік чернетки. Строк 7 діб (savedAt старший — не відновлюємо, без плашки); без savedAt — як раніше (не застаріла).
@@ -11162,7 +11177,12 @@ function draftHintText(savedAt, nowMs){
 function restoreExpenseDraft(){
   let draft;
   try{ draft = JSON.parse(localStorage.getItem(LS_KEY_DRAFT) || 'null'); }catch(e){ draft = null; }
-  if(!draft || (!String(draft.name||'').trim() && !String(draft.amount||'').trim())) return;
+  if(draft && !String(draft.name||'').trim() && !String(draft.amount||'').trim()){ // Rev 2.32.591 (DATE-KEEP): чернетка лише з датою
+    if(draftDateOnlyKeep(draft)){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = true; rolloverState.dateSource = draft.dateSource || 'manual'; updateDateCaption(); }
+    else clearExpenseDraft();
+    return;
+  }
+  if(!draft) return;
   if(draftExpired(draft.savedAt)){ clearExpenseDraft(); return; } // Rev 2.32.444 (DRAFT-HINT): старша за 7 діб — відкидаємо без плашки
   applyExpenseDraft(draft, draftHintText(draft.savedAt), draft.savedAt);
 }
@@ -11170,7 +11190,7 @@ function restoreExpenseDraft(){
 function applyExpenseDraft(draft, hintText, keepAt){
   document.getElementById('expfielda7').value = draft.name || '';
   document.getElementById('f-amount').value = draft.amount || '';
-  if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
+  if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); rolloverState.dateSource = draft.dateSource || (rolloverState.dateManual ? 'manual' : null); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
   updateDateCaption();
   // Rev 2.32.589 (CLASSIFY-KEEP): вибір чернетки відновлюється за id; категорію видалено чи замінено однойменною — очищено з поясненням
   let dCat = draft.category, dSub = draft.subcategory, lostCat = '';
@@ -11285,7 +11305,7 @@ function resetExpenseFormKeepingNew(kept){
 // Rev 2.1.3 — стрілочки ±1 день біля поля дати; використовує той самий
 // shiftDate(), що й групування журналу по днях.
 function shiftExpenseDate(delta){
-  rolloverState.dateManual = true; // Rev 2.32.26 (M)
+  rolloverState.dateManual = true; rolloverState.dateSource = 'manual'; // Rev 2.32.26 (M)
   const input = document.getElementById('f-date');
   const current = input.value || localDateISO();
   input.value = shiftDate(current, delta);
@@ -11296,13 +11316,13 @@ function shiftExpenseDate(delta){
 function resetVytratyDateToToday(){
   const input = document.getElementById('f-date');
   if(input) input.value = localDateISO();
-  rolloverState.dateManual = false; // Rev 2.32.26 (M): дату виставила сама програма
+  rolloverState.dateManual = false; rolloverState.dateSource = null; // Rev 2.32.26 (M): дату виставила сама програма
   updateDateCaption();
 }
 // Rev 2.32.26 (M, A2-9) — північ. Раніше дата форми «Витрати» ставилась лише при старті, у resetExpenseForm/перемиканні вкладки; застосунок, що лишився відкритим з вечора, вранці додавав витрату ВЧОРАШНЬОЮ датою, а вибраний місяць не переходив на новий. Тепер при поверненні з фону, фокусі й за таймером опівночі: якщо дату форми не змінювали вручну — вона стає сьогоднішньою; якщо місяць у шапці дорівнював поточному місяцю до півночі й користувач не вибирав місяць вручну — переходимо на новий поточний. Ручно вибране (дата стрілками/пікером, місяць у шапці) не чіпається. Чиста функція rolloverPlan — для тестів. Перенесені значення не зберігаються автоматично (перевірено в аудиті A2).
 // Rev 2.32.581 (MONTH-BIND): місяць форми фіксується при відкритті шторки (cdd/IDD/incSheet .month) і береться звідти, а не з живого selectedMonth, який перехід дня, синхронізація чи перехід зі сповіщення може змінити при відкритій шторці; шторку закрито → null → selectedMonth. Ризик: поле лишається від попередньої шторки, якщо закриття минуло close*Editor; кожне відкриття його перезаписує.
 function formMonthOf(ctx){ return (ctx && typeof ctx.month === 'string' && /^\d{4}-\d{2}$/.test(ctx.month)) ? ctx.month : selectedMonth; }
-const rolloverState = { lastToday: localDateISO(), dateManual: false, monthManual: false };
+const rolloverState = { lastToday: localDateISO(), dateManual: false, dateSource: null, monthManual: false };
 function rolloverPlan(st){
   const today = st.today;
   if(!st.lastToday || st.lastToday === today) return { changed: false, newFormDate: null, newSelectedMonth: null, today: today };
@@ -11335,7 +11355,7 @@ document.addEventListener('visibilitychange', function(){ if(document.visibility
 window.addEventListener('focus', function(){ checkDayRollover('focus'); });
 setTimeout(scheduleMidnightCheck, 0);
 // ручна зміна дати в полі (пікер/клавіатура) — подія input від користувача (програмні зміни .value її не породжують)
-document.addEventListener('input', function(e){ if(e.target && e.target.id === 'f-date') rolloverState.dateManual = true; }, true);
+document.addEventListener('input', function(e){ if(e.target && e.target.id === 'f-date'){ rolloverState.dateManual = true; rolloverState.dateSource = 'manual'; } }, true);
 window.addEventListener('online', function(){ if(ADD_EXPENSE_PENDING.length) retryPendingExpenses(); }); // Rev 2.32.559 (SAVE-RETRY): з'явилась мережа — повтор невдалої витрати в хмару
 // Rev 2.32.558 (SAVE-TYPING): лічильник введення в полях форми «Витрати» (expenseFormKept)
 document.addEventListener('input', function(e){ const id = e.target && e.target.id; if(id === 'expfielda7' || id === 'f-amount') EXPENSE_FORM_EDITS[id] = (EXPENSE_FORM_EDITS[id] || 0) + 1; }, true);
@@ -14897,7 +14917,7 @@ async function saveRecordEditCore(id){
   const name = nameInput.value.trim();
   const amount = readPositiveAmount(amountInput); // Rev 2.32.23 (N)
   const date = dateInput.value;
-  if(!name){ flashField('edtfielda1-'+id); return false; }
+  if(!name || (name !== rec.name && !visibleName(name))){ flashField('edtfielda1-'+id); if(name) showTextToast('Вкажіть назву', 'warning'); return false; } // Rev 2.32.593 (NAME-NORM): нова назва лише з невидимих символів — не назва (стара збережена не блокує інші правки)
   if(!amount || amount<=0){ flashField('edit-amount-'+id); return false; }
   if(!date){ flashField('edit-date-'+id); return false; }
   const sentFields = readEditFields(id); // Rev 2.32.565 (SAVE-NEWER): поля в момент «Зберегти»
@@ -15213,7 +15233,7 @@ async function restoreCategory(name){
   // Захист від колізії: за звичайної роботи UI неможливий (ім'я заблоковане
   // назавжди, доки існує неактивний запис з ним-таки) — але дешевий і
   // коректний запобіжник, явно вимагався ТЗ.
-  if(CATEGORIES.some(function(c){ return c !== cat && c.active && !c.deletedAt && nameKey(c.name) === nameKey(name); })){
+  if(CATEGORIES.some(function(c){ return c !== cat && c.active && !c.deletedAt && nameUniqKey(c.name) === nameUniqKey(name); })){
     return { success: false, error: NAME_TAKEN_MSG };
   }
   const nowISO = new Date().toISOString();
@@ -15240,7 +15260,7 @@ async function restoreSubcategory(cat, name){
   }
   const sub = SUBCATEGORIES.find(function(s){ return s.name === name && s.category === cat && !s.active; });
   if(!sub) return { success: false, error: 'Підкатегорію не знайдено серед видалених.' };
-  if(SUBCATEGORIES.some(function(s){ return s !== sub && !s.deletedAt && s.category === cat && nameKey(s.name) === nameKey(name); })){ // Rev 2.32.450 (DUP-GUARD): у межах категорії, за правилом nameKey, і неактивні теж
+  if(SUBCATEGORIES.some(function(s){ return s !== sub && !s.deletedAt && s.category === cat && nameUniqKey(s.name) === nameUniqKey(name); })){ // Rev 2.32.450 (DUP-GUARD): у межах категорії, за правилом nameKey, і неактивні теж
     return { success: false, error: NAME_TAKEN_MSG };
   }
   const nowISO = new Date().toISOString();
@@ -18788,9 +18808,18 @@ function toastFitText(el){
 // Rev 2.32.297 (TOAST-1): черги немає. Є активна плашка → вона не перестворюється: старий вміст зникає (120 мс, зсув 6 px угору), новий з'являється
 // (160 мс, зсув 6 px униз), плашка плавно міняє розмір (200 мс); той самий вміст лише продовжує час і дає легку пульсацію.
 // Ризик: рух на WAAPI (Element.animate) — без нього (дуже старий WebKit) вміст міняється миттєво (див. toastAnimate). Альтернатива (CSS-класи/transition) відхилена: клас animation перезапускав би stIn.
+// Rev 2.32.592 (KEYS-TOAST, C): (sticky-картки конфліктів не рахуються: вони не зникають самі й заблокували б усі повідомлення) тост з дією («Повернути», кнопки конфлікту) не витісняється тостом без дії (сімейний банер, службове повідомлення): те повідомлення чекає й показується після закриття активного; з кількох очікуваних лишається останнє. Тост з дією замінює будь-який, як і раніше.
+function toastHasAction(o){ return !!(o && (o.actionLabel || (Array.isArray(o.actions) && o.actions.length))); }
 function showToast(opts){
   const o = opts || {};
-  if(successToastActive && successToastActive.parentNode){ replaceSuccessToast(successToastActive, o); return; }
+  if(successToastActive && successToastActive.parentNode){
+    const st0 = successToastActive.__toast;
+    const cur = st0 && (st0.phase === 'out' ? st0.pending : st0.o); // під час заміни вмісту (120 мс) дивимось на новий, а не старий вміст
+    // Помилки (kind 'error') без дії не відкладаються: їх не можна показати із запізненням
+    if(toastHasAction(cur) && !cur.sticky && !toastHasAction(o) && toastKindOf(o) !== 'error' && !successToastActive.classList.contains('leaving')){ st0.plainPending = o; return; } // очікуване повідомлення зберігається в стані активного тосту (з кількох — останнє)
+    if(st0 && !toastHasAction(o)) st0.plainPending = null; // звичайна заміна: застаріле очікуване повідомлення скидається
+    replaceSuccessToast(successToastActive, o); return;
+  }
   pumpSuccessToast(o);
 }
 function toastKindOf(o){ return (o.kind === 'info' || o.kind === 'warning' || o.kind === 'error') ? o.kind : 'success'; }
@@ -18862,7 +18891,7 @@ function closeSuccessToast(el){
   if(el.classList.contains('leaving')) return;
   if(st.phase !== 'out') toastCancelAnims(st); // під час згасання старого вмісту анімації не знімаємо: він не «вертається» на мить
   el.classList.add('leaving');
-  st.leaveTimer = setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); if(successToastActive === el) successToastActive = null; }, 220); // ≈ --motion-s
+  st.leaveTimer = setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); if(successToastActive === el){ successToastActive = null; const nx = st.plainPending; st.plainPending = null; if(nx) showToast(nx); } }, 220); // ≈ --motion-s; Rev 2.32.592: очікуване повідомлення без дії показується після
 }
 // Вміст плашки (іконка, текст, кнопка/ряди/дії); викликається і при першій появі, і при заміні.
 function fillToastContent(el, o){
@@ -21340,7 +21369,9 @@ function openAddDictionaryModal(prefillKw){
   showDictionaryModal('Нове слово словника:', typeof prefillKw === 'string' ? prefillKw : '', activeCats[0].name, null, async function(kw, cat, sub){
     // Rev 2.22.80 (6D.153, Крок A2) — ігноруємо tombstone-записи: інакше
     // раніше видалене слово не можна було б додати знову.
-    if(DICTIONARY.some(d=>d.kw===kw && !d.deletedAt)) return false;
+    if(!visibleName(kw)){ showTextToast('Вкажіть слово', 'warning'); return false; } // Rev 2.32.593 (NAME-NORM)
+    const twinWord = dictWordTaken(kw); // дубль з іншим регістром/кодуванням «ї»/апострофом — з поясненням і наявним словом
+    if(twinWord){ showTextToast('Таке слово вже є: «' + twinWord.kw + '»', 'warning'); return false; }
     // Rev #30 (6D.28) — createdAt/updatedAt при створенні, той самий
     // принцип, що addBankAccount()/addInstallmentAccount()/openAddSubcategoryModal().
     const nowISO = new Date().toISOString();
@@ -21363,7 +21394,11 @@ function editDictionaryEntry(id){
   if(!entry){ renderStructure(); return; }
   showDictionaryModal('Редагувати слово:', entry.kw, entry.cat, entry.sub, async function(kw, cat, sub){
     // Rev 2.22.80 (6D.153) — той самий фільтр, що openAddDictionaryModal().
-    if(kw !== entry.kw && DICTIONARY.some(d=>d.kw===kw && !d.deletedAt)) return false;
+    if(kw !== entry.kw){ // Rev 2.32.593 (NAME-NORM, правка за рев'ю): правка слова — та сама нормалізація, що й додавання; саме це слово дублем не вважається
+      if(!visibleName(kw)){ showTextToast('Вкажіть слово', 'warning'); return false; }
+      const twinW = dictWordTaken(kw);
+      if(twinW && twinW !== entry){ showTextToast('Таке слово вже є: «' + twinW.kw + '»', 'warning'); return false; }
+    }
     if(kw === entry.kw && cat === entry.cat && (sub || null) === (entry.sub || null)) return; // Rev 2.32.225 (NO-OP-SAVE): без змін — нічого не пишемо й не шлемо
     if(entry.kw !== kw) entry.nameDirty = true; // Rev 2.32.244 (ID-ALL): текст слова шлеться в update без серверного зліпка лише після справжньої правки
     entry.kw = kw; entry.cat = cat; entry.sub = sub;
@@ -21458,10 +21493,16 @@ updateDateCaption();
 // Виняток для BUTTON: сама кнопка "Додати витрату" вже природно реагує на
 // Enter кліком браузера — якщо не виключити її тут, addExpense() викликався
 // б двічі й створював два однакових записи замість одного.
+// Rev 2.32.592 (KEYS-TOAST, C): Enter зберігає витрату лише свідомо. Раніше зберігав і з закритих списків «Категорія»/«Підкатегорія» (SELECT), і Enter, що лише завершував набір тексту (автовиправлення/IME: isComposing, keyCode 229), і з поля дати. Тепер з SELECT, під час набору тексту й з поля дати Enter не зберігає; у полях назви й суми — як раніше.
+function expenseEnterSaves(e){
+  if(!e || e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return false;
+  const t = e.target || {};
+  if(t.tagName !== 'INPUT') return false;
+  if(t.id === 'f-date' || t.type === 'date') return false;
+  return true;
+}
 document.getElementById('view-vytraty').addEventListener('keydown', function(e){
-  if(e.key !== 'Enter') return;
-  const tag = e.target.tagName;
-  if(tag !== 'INPUT' && tag !== 'SELECT') return;
+  if(!expenseEnterSaves(e)) return;
   if(!e.target.closest('.expense-entry')) return;
   e.preventDefault();
   addExpense();

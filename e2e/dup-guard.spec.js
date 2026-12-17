@@ -60,7 +60,7 @@ test('X3 (форма): нова категорія з назвою наявно�
       otherCat: entityNameCheck('subcategory', 'Тест Підкат', { category: 'Інша' }),
     };
   });
-  expect(r.caseEmoji).toMatchObject({ ok: false, message: 'Така назва вже є. Оберіть іншу.' });
+  expect(r.caseEmoji).toMatchObject({ ok: false, message: 'Така назва вже є: «Тест Побут». Оберіть іншу.' }); // Rev 2.32.593: повідомлення називає наявну назву
   expect(r.empty.ok).toBe(false);
   expect(r.sameCat.ok).toBe(false);
   expect(r.otherCat.ok).toBe(true);

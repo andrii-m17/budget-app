@@ -21,7 +21,8 @@ test('відновлена чернетка (сьогодні): плашка з 
   expect(await hintShown(page)).toBe(true); expect(await hintText(page)).toBe('Відновлено незбережений запис');
   expect(await page.evaluate(() => document.getElementById('draft-restored-hint').getAttribute('aria-live'))).toBe('polite');
   await page.fill('#expfielda7', ''); await page.fill('#f-amount', '');
-  expect(await hintShown(page)).toBe(false); expect(await stored(page)).toBe(null);
+  // Rev 2.32.591 (DATE-KEEP): ручна дата (28.11 ≠ сьогодні) лишається чернеткою лише з датою — без назви й суми; плашки нема
+  expect(await hintShown(page)).toBe(false); const st = JSON.parse(await stored(page)); expect(st.name).toBe(''); expect(st.amount).toBe(''); expect(st.dateManual).toBe(true);
 });
 test('стерли лише назву (сума лишилась): плашка лишається, чернетка збережена', async ({ page }) => {
   await boot(page, Object.assign({}, base, { ageMs: 60 * 1000 }));
