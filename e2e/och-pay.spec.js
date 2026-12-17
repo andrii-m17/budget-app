@@ -53,8 +53,8 @@ test('596: «Оплатити» за місяць, що вже сплачено 
 });
 
 // OCH-LAST (чекає рішення власника щодо формули кількості внесків; docs/reports/OCH-PAY.md): 10 019 / 24 → 23 внески по 417, 24-й = 428, далі внесків немає
-test.fixme('X1 (OCH-LAST): 10 019 ₴ / 24 місяці: останній внесок 428 ₴, зайвого 25-го немає — відомий червоний до рішення про формулу', async ({ page }) => {
+test('X1 (OCH-LAST): 10 019 ₴ / 24 місяці: останній внесок 428 ₴, зайвого 25-го немає', async ({ page }) => {
   await boot(page);
-  const r = await page.evaluate(() => { const before = 10019 - 23 * 417; return { next: installmentPayAmount(417, before), left: installmentPaymentsLeft(before, 417) }; });
-  expect(r.next).toBe(428); expect(r.left).toBe(1);
+  const r = await page.evaluate(() => { const res = ochResidual({ initialAmount: 10019, termMonths: 24 }), before = 10019 - 23 * 417; return { next: installmentPayAmount(417, before, res), left: installmentPaymentsLeft(before, 417, res), k: ochPaymentNumber(24, before, 417, res).k, after: installmentPaymentsLeft(0, 417, res) }; });
+  expect(r.next).toBe(428); expect(r.left).toBe(1); expect(r.k).toBe(24); expect(r.after).toBe(0);
 });

@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.596">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.596"><link rel="stylesheet" href="./css/app.css?v=2.32.596"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.597">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.597"><link rel="stylesheet" href="./css/app.css?v=2.32.597"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.596</div>
+  <div class="version-footer">Money Tree · Rev 2.32.597</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.596"></script>
-<script src="./js/util-date.js?v=2.32.596"></script>
-<script src="./js/util-safe.js?v=2.32.596"></script>
-<script src="./js/util-misc.js?v=2.32.596"></script>
-<script src="./js/diag.js?v=2.32.596"></script>
-<script src="./js/shell.js?v=2.32.596"></script>
-<script src="./js/structure.js?v=2.32.596"></script>
-<script src="./js/analytics.js?v=2.32.596"></script>
-<script src="./js/payments.js?v=2.32.596"></script>
-<script src="./js/income.js?v=2.32.596"></script>
-<script src="./js/sheets.js?v=2.32.596"></script>
+<script src="./js/util-format.js?v=2.32.597"></script>
+<script src="./js/util-date.js?v=2.32.597"></script>
+<script src="./js/util-safe.js?v=2.32.597"></script>
+<script src="./js/util-misc.js?v=2.32.597"></script>
+<script src="./js/diag.js?v=2.32.597"></script>
+<script src="./js/shell.js?v=2.32.597"></script>
+<script src="./js/structure.js?v=2.32.597"></script>
+<script src="./js/analytics.js?v=2.32.597"></script>
+<script src="./js/payments.js?v=2.32.597"></script>
+<script src="./js/income.js?v=2.32.597"></script>
+<script src="./js/sheets.js?v=2.32.597"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.596';
+const APP_VERSION = '2.32.597';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10341,7 +10341,7 @@ function ochLinkContext(idx){
   const expenseMonth = monthKey(dateEl && dateEl.value ? dateEl.value : localDateISO());
   const payMonth = (typeof payLinkMonth === 'string' && payLinkMonth) ? payLinkMonth : expenseMonth;
   const before = installmentBalanceBefore(acc.name, payMonth);
-  const num = before === null || before === undefined ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc));
+  const num = before === null || before === undefined ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc), ochResidual(acc));
   const dup = ochLinkHasDuplicate(installmentAccounts, idx, accountNameKey, function(a){ return isInstallmentVisibleForMonth(a, expenseMonth); });
   const sh = ochLinkShow(acc.name, nameEl ? nameEl.value : '', payMonth, expenseMonth, dup);
   const sm = installmentStartMonthFor(acc);
@@ -11490,12 +11490,12 @@ function instRowModel(acc, month){
   const resolved = resolveInstallmentFact(name, month, existing);
   const linkedSum = linkedExpensesSum(name, month);
   const lastRec = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === name && monthKey2(d.month) <= month && d.monthlyPayment > 0; }).sort(function(a, b){ return monthKey2(a.month).localeCompare(monthKey2(b.month)); }).pop();
-  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, month) });
+  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, month), residual: ochResidual(acc) });
   const pst = installmentPaymentState({ linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: month, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
   const pview = installmentStateView(pst);
   const paidOff = installmentPaidOffOffer(name, month);
   const before = installmentBalanceBefore(name, month);
-  const num = before == null ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc));
+  const num = before == null ? null : ochPaymentNumber(acc.termMonths, before, installmentStandardPayment(acc), ochResidual(acc));
   return { balance: resolved.balance, pay: resolved.pay != null ? resolved.pay : 0, pst: pst, pview: pview, paid: pview.badge === 'check', paidOff: paidOff, num: num };
 }
 function updateInstallmentSummary(){
@@ -11809,8 +11809,8 @@ function ochScheduleSummary(total, term, pay, startDate, firstPayment, curYear){
   return head + ' · перший ' + ochDateShort(d.first, cy) + ', останній ' + ochDateShort(d.last, cy);
 }
 // Прогрес для шапки й смуги: тією ж моделлю овалів, що й список (ochOvalsModel). null — терміну чи платежу нема
-function ochProgressView(term, balance, pay){
-  const m = ochOvalsModel(term, balance, pay);
+function ochProgressView(term, balance, pay, residual){
+  const m = ochOvalsModel(term, balance, pay, residual); // Rev 2.32.597 (OCH-LAST)
   if(m.mode !== 'ovals') return null;
   const n = m.term || m.total, done = m.paid !== undefined ? m.paid : m.done;
   return { model: m, n: n, done: done, text: 'Сплачено ' + done + ' з ' + n + ' · залишок ' + formatThousands(Math.max(0, Number(balance) || 0)) + ' ₴', sub: 'Оплата частинами · ' + done + ' з ' + n + ' платежів' };
@@ -11848,7 +11848,7 @@ function iddUi(){
   // смуга й шапка за поточними (навіть незбереженими) сумою, місяцями й платежем: залишок зсувається на різницю суми
   const base = iddEl('idd-prog').dataset.balance;
   const bal = base === '' || base == null ? null : Number(base) + ((total > 0 ? total : 0) - (Number(acc.initialAmount) || 0));
-  const pv = bal != null && !isNaN(bal) ? ochProgressView(term, bal, payRaw > 0 ? payRaw : null) : null;
+  const pv = bal != null && !isNaN(bal) ? ochProgressView(term, bal, payRaw > 0 ? payRaw : null, ochResidual({ initialAmount: total, termMonths: term, payment: payRaw > 0 ? payRaw : null })) : null;
   iddEl('idd-prog').classList.toggle('hidden', !pv);
   iddEl('idd-ovals').innerHTML = pv ? ochOvalsHtml(pv.model) : '';
   iddEl('idd-prog-txt').textContent = pv ? pv.text : '';
@@ -11861,7 +11861,7 @@ function iddMonthRender(acc){
   const existing = activeDebts().find(function(d){ return d.name === name && d.kind === 'installment' && d.month === fm; });
   const linkedSum = linkedExpensesSum(name, fm);
   const lastRec = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === name && monthKey2(d.month) <= fm && d.monthlyPayment > 0; }).sort(function(a, b){ return monthKey2(a.month).localeCompare(monthKey2(b.month)); }).pop();
-  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, fm) });
+  const expected = installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, fm), residual: ochResidual(acc) });
   const pst = installmentPaymentState({ linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: fm, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
   const std = installmentStandardPayment(acc);
   const blk = ochMonthBlock({ amount: expected != null ? expected : std, dueDate: acc.dueDay ? ppClampDate(fm, acc.dueDay) : null, paid: pst.kind === 'paid' });

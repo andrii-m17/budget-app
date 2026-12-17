@@ -1269,7 +1269,7 @@ function instSheetHtml(c){
   if(!act.length) return h + '</div>';
   act.forEach(function(d){
     const acc = installmentAccFor(d), std = acc ? installmentStandardPayment(acc) : null, pay = std != null ? std : d.monthlyPayment;
-    const model = ochOvalsModel(acc ? acc.termMonths : null, d.balance, std);
+    const model = ochOvalsModel(acc ? acc.termMonths : null, d.balance, std, ochResidual(acc)); // Rev 2.32.597 (OCH-LAST)
     const k = model.mode === 'ovals' ? (model.paid !== undefined ? model.paid : model.done) : null, n = model.term || model.total;
     const ini = acc && Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null;
     const incomplete = acc ? installmentIncompleteReasons(acc).length > 0 : false;

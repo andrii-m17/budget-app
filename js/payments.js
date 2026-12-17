@@ -6,7 +6,8 @@ const INSTALLMENT_BANG_SVG = '<svg viewBox="0 0 24 24" width="9" height="9" fill
 function installmentExpectedPayment(x){
   const base = x && x.monthPay > 0 ? x.monthPay : (x && x.lastPay > 0 ? x.lastPay : null);
   if(base == null) return null;
-  return (x.prevBalance != null && x.prevBalance > 0 && x.prevBalance < base) ? x.prevBalance : base;
+  const res = x && x.residual > 0 ? x.residual : 0; // Rev 2.32.597 (OCH-LAST): останній внесок вміщує різницю округлення договору
+  return (x.prevBalance != null && x.prevBalance > 0 && x.prevBalance <= base + res) ? x.prevBalance : base;
 }
 // Чисте: чи платіж повний. Очікуване невідоме → будь-яка внесена сума = повний (як раніше без історії). Повертає { paid, more }.
 function installmentPaidFull(linked, expected){
@@ -97,24 +98,33 @@ function installmentStandardPayment(acc){
   if(init > 0 && term > 0) return Math.round(init / term);
   return null;
 }
-// Скільки платежів лишилось: ceil(залишок ÷ платіж); залишок ≤ 0 → 0; платежу нема → null.
-function installmentPaymentsLeft(balance, payment){
+// Rev 2.32.597 (OCH-LAST, рішення власника 17.12): різниця округлення договору residual = сума − внесок × термін (може бути від'ємною); без суми чи терміну — 0.
+function ochResidual(acc){
+  if(!acc) return 0;
+  const total = Number(acc.initialAmount), term = Math.round(Number(acc.termMonths)), std = installmentStandardPayment(acc);
+  if(!(total > 0) || !(term >= 1) || !(std > 0)) return 0;
+  return total - std * term;
+}
+// Скільки платежів лишилось: залишок ≤ 0 → 0; платежу нема → null. Rev 2.32.597 (OCH-LAST): max(1, ceil((залишок − max(residual,0)) ÷ платіж)) — різниця округлення сидить в останньому внеску, а не додає зайвий (10 019 / 24 було 25). Без residual — як раніше (ceil).
+function installmentPaymentsLeft(balance, payment, residual){
   const b = Number(balance), p = Number(payment);
   if(balance == null || isNaN(b) || !(p > 0)) return null;
-  return b <= 0 ? 0 : Math.ceil(b / p);
+  if(b <= 0) return 0;
+  const res = residual > 0 ? Number(residual) : 0;
+  return Math.max(1, Math.ceil((b - res) / p));
 }
 // Платіж місяця за ланцюжком: стандартний, але останній платіж = залишок (не більше за залишок).
-function installmentPayAmount(standard, balanceBefore){
+function installmentPayAmount(standard, balanceBefore, residual){
   if(!(standard > 0)) return null;
-  const b = Number(balanceBefore);
-  return balanceBefore != null && !isNaN(b) && b > 0 && b < standard ? b : standard;
+  const b = Number(balanceBefore), res = residual > 0 ? Number(residual) : 0; // Rev 2.32.597 (OCH-LAST): останній внесок = залишок, якщо він ≤ внесок + різниця округлення
+  return balanceBefore != null && !isNaN(b) && b > 0 && (b < standard || b <= standard + res) ? b : standard;
 }
 // Овали таблиці «Оплати частинами»: { mode: 'none' | 'ovals' | 'solid', total, done }; none — немає term_months (або платежу, щоб порахувати); solid — term_months > 24 (суцільна смуга); done = term − лишилось платежів у межах 0..term.
 const OCH_OVALS_MAX = 24; // Rev 2.32.174: понад 24 місяці овалів усе одно 24 (кожен = кілька місяців), без суцільної смуги
-function ochOvalsModel(termMonths, balance, payment){
+function ochOvalsModel(termMonths, balance, payment, residual){
   const term = Math.round(Number(termMonths));
   if(!(term >= 1)) return { mode: 'none', total: 0, done: 0 };
-  const left = installmentPaymentsLeft(balance, payment);
+  const left = installmentPaymentsLeft(balance, payment, residual); // Rev 2.32.597 (OCH-LAST)
   if(left === null) return { mode: 'none', total: term, done: 0 };
   const done = Math.max(0, Math.min(term, term - left));
   if(term <= OCH_OVALS_MAX) return { mode: 'ovals', total: term, done: done };
@@ -191,9 +201,9 @@ function installmentChainCalc(spec, month){
   return empty;
 }
 // Rev 2.32.449 (OCH-LINK-TOKEN): «k з n» платежу ОЧ за місяць — з тієї самої моделі овалів, що прогрес ОЧ (n = термін, k = min(n, сплачено + 1)); null — номер невідомий (нема терміну або режим не «овали»). Єдина функція для «Платежів», рядка прив'язки у формі витрат і картки.
-function ochPaymentNumber(termMonths, chainBefore, stdPay){
+function ochPaymentNumber(termMonths, chainBefore, stdPay, residual){
   if(typeof ochOvalsModel !== 'function') return null;
-  const ov = ochOvalsModel(termMonths, chainBefore, stdPay);
+  const ov = ochOvalsModel(termMonths, chainBefore, stdPay, residual); // Rev 2.32.597 (OCH-LAST)
   if(!ov || ov.mode !== 'ovals') return null;
   const n = ov.term || ov.total; const paid = ov.paid !== undefined ? ov.paid : ov.done;
   if(!(n > 0)) return null;
@@ -244,13 +254,13 @@ function upcomingPayments(opts){
       // Залишок на початок місяця потрібен і без прив'язаних витрат (Rev 2.32.183); попередній залишок — з обчисленого ланцюжка, як в «Обліку» (Rev 2.32.164).
       if(linkedSum > 0){
         const lastRec = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month && d.monthlyPayment > 0; }).sort(function(a, b){ return a.month.localeCompare(b.month); }).pop();
-        const expected = installmentExpectedPayment({ monthPay: rec ? rec.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: chainBefore });
+        const expected = installmentExpectedPayment({ monthPay: rec ? rec.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: chainBefore, residual: ochResidual(inst) });
         if(installmentPaidFull(linkedSum, expected).paid) return; // сплачено
       }
       let amount = null, estimated = false;
       const stdPay = installmentStandardPayment(inst); // Rev 2.32.171 (OCH-MODEL): стандартний платіж моделі ОЧ (payment ?? сума ÷ місяці); останній платіж = залишок
       if(rec){ amount = rec.monthlyPayment; }
-      else if(stdPay != null){ amount = installmentPayAmount(stdPay, chainBefore); }
+      else if(stdPay != null){ amount = installmentPayAmount(stdPay, chainBefore, ochResidual(inst)); }
       else{
         // Очікуваний платіж — тим самим правилом, що в «Обліку» (typicalMonthlyPayment), щоб суми збігались (Rev 2.32.396).
         const mode = installmentTypicalPay(debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), month);
@@ -258,7 +268,7 @@ function upcomingPayments(opts){
       }
       // Rev 2.32.418 (DS-PAYLIST Rev 1): «k з n» — з тієї самої моделі овалів, що прогрес ОЧ на картці «ОЧ» (F5-джерело: ochOvalsModel(термін, залишок, стандартний платіж)); k = сплачено + 1 (номер цього платежу), n = термін; без terмін/залишку/платежу — k, n відсутні, тоді показується лише «ОЧ». Лише додаткові поля, склад і суми списку не змінені.
       let kOfN = null, nOfN = null;
-      const num = typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
+      const num = typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay, ochResidual(inst)) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
       if(num){ nOfN = num.n; kOfN = num.k; }
       place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
     });
