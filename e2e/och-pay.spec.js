@@ -62,3 +62,16 @@ test('X1 (OCH-LAST): 10 019 ₴ / 24 місяці: останній внесок
   const r = await page.evaluate(() => { const res = ochResidual({ initialAmount: 10019, termMonths: 24 }), before = 10019 - 23 * 417; return { next: installmentPayAmount(417, before, res), left: installmentPaymentsLeft(before, 417, res), k: ochPaymentNumber(24, before, 417, res).k, after: installmentPaymentsLeft(0, 417, res) }; });
   expect(r.next).toBe(428); expect(r.left).toBe(1); expect(r.k).toBe(24); expect(r.after).toBe(0);
 });
+
+test('598: два чеки в одному місяці з форми → на другому підтвердження «наперед»; без підтвердження другого чека немає', async ({ page }) => {
+  await boot(page);
+  const m0 = await page.evaluate(() => monthKey(localDateISO()));
+  await seedPaid(page, 1000, m0 + '-10'); // поточний внесок закрито
+  await page.evaluate(() => { const acc = installmentAccounts[0]; payApplyPrefill({ kind: 'installment', name: acc.name, accountId: acc.cloudId, month: window.__m1, date: window.__m1 + '-28', amount: 1000 }, 0); });
+  await save(page);
+  await expect(page.locator('#app-modal-text')).toContainText('наперед. Продовжити?');
+  expect(await page.evaluate(() => expenses.filter(e => !e.deletedAt).length)).toBe(1);
+  await page.evaluate(() => document.getElementById('app-modal-cancel-btn').click());
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => expenses.filter(e => !e.deletedAt).length)).toBe(1);
+});
