@@ -6165,7 +6165,7 @@ function backupGuard(parsed){
     catch(e){ ok = false; }
     if(!ok){ out.bad.push(BACKUP_SECTION_LABELS[s[1]]); clean[s[0]] = null; }
   });
-  if(!present){ out.block = 'У файлі немає даних. Нічого не змінено.'; return out; }
+  if(!present){ if(Object.keys(data).length){ out.settingsOnly = true; out.cleanData = clean; return out; } /* Rev 2.32.619 (правка чату): у файлі лише налаштування — це не «порожній» файл */ out.block = 'У файлі немає даних. Нічого не змінено.'; return out; }
   out.cleanData = clean;
   return out;
 }
@@ -6430,7 +6430,7 @@ async function performRestore(data, info){
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
   const lostText = restoreNotSavedText(sm); // Rev 2.32.566 (RESTORE-COUNT): незбережене названо прямо, тост червоний, текст лишається в статусі «Сервісу»
   const restoreAmountText = sm.amountRejected ? ' Не пройшли перевірку суми й пропущені: ' + sm.amountRejected + ' (' + Object.keys(sm.amountReasons || {}).map(function(k){ return (AMOUNT_ERRORS[k] || k) + ' — ' + sm.amountReasons[k]; }).join('; ') + ').' : ''; // Rev 2.32.582 (AMOUNT-GATE)
-  const restoreBadText = (info && info.badSections && info.badSections.length ? ' Пропущено пошкоджені розділи файла: ' + info.badSections.join(', ') + '.' : '') + (typeof restoreSettingsFailed !== 'undefined' && restoreSettingsFailed ? ' Не записано налаштувань: ' + restoreSettingsFailed + '.' : ''); // Rev 2.32.619 (JSON-GUARD)
+  const restoreBadText = (info && info.settingsOnly ? ' Відновлено лише налаштування.' : '') + (info && info.badSections && info.badSections.length ? ' Пропущено пошкоджені розділи файла: ' + info.badSections.join(', ') + '.' : '') + (typeof restoreSettingsFailed !== 'undefined' && restoreSettingsFailed ? ' Не записано налаштувань: ' + restoreSettingsFailed + '.' : ''); // Rev 2.32.619 (JSON-GUARD)
   const restoreTail = restoreAmountText + restoreBadText + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : '');
   if(lostText){ const all = sm.total + sm.notSaved; showToast({ kind: 'error', title: 'Повернуто ' + sm.total + ' з ' + all + ' ' + (all % 10 === 1 && all % 100 !== 11 ? 'запису' : 'записів'), subtitle: lostText + restoreTail }); } // заголовок і підпис окремо: двокрапки в тексті не ріжуть його (splitToastText)
   else showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + restoreTail, 'success');
@@ -6473,7 +6473,7 @@ function handleRestoreBackupFile(event){
     const oldSchema = schemaVersion != null && schemaVersion < SCHEMA_VERSION ? 'Файл зі старішої версії структури даних (' + schemaVersion + ' → ' + SCHEMA_VERSION + '): відновлення однаково спрацює.' : '';
     rsConfirm('Відновити дані з файлу?', rsConfirmBody(true), async function(){
       const resumeFile = restoreResumeNext; restoreResumeNext = false;
-      await performRestore(guard.cleanData, { resume: resumeFile, badSections: guard.bad, source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
+      await performRestore(guard.cleanData, { resume: resumeFile, badSections: guard.bad, settingsOnly: !!guard.settingsOnly, source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
       inputEl.value = '';
     }, function(){ inputEl.value = ''; statusEl.textContent = ''; /* Rev 2.32.611: «Не треба» прибирає «Читаю файл…» */ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); }, oldSchema);
   };
@@ -13798,7 +13798,7 @@ function mapExcelExpenseRow(r, d1904){
   const amount = r['Сума'];
   if(!name || amount==null || amount==='') return null;
   const iso = excelDateToISO(r['Дата'], d1904);
-  if(!iso){ if(typeof r['Дата'] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(r['Дата'])) excelLastReject = 'bad-date'; return null; } // Rev 2.32.617: неіснуюча дата — окрема причина в підсумку
+  if(!iso){ if(typeof r['Дата'] === 'string' && (/^\d{4}-\d{2}-\d{2}/.test(r['Дата']) || /^\s*\d{2}\.\d{2}\.\d{4}\s*$/.test(r['Дата']))) excelLastReject = 'bad-date'; return null; } // Rev 2.32.617: неіснуюча дата — окрема причина в підсумку
   const amountN = normalizeAmount(amount); // Rev 2.32.23 (N): текстові суми з комою/пробілом, від'ємні, нуль і завеликі відхиляються (рядок рахується як пропущений)
   if(!amountN.ok){ noteAmountRejected(amountN.reason); excelLastReject = amountN.reason; return null; } // Rev 2.32.582 (AMOUNT-GATE): причина відмови суми доходить до підсумку імпорту
   return {
@@ -14066,6 +14066,10 @@ async function handleImportFile(event){
       let skippedDuplicateDebts = 0;
       const finUsable = !!wsFin && excelFinHasData(XLSX.utils.sheet_to_json(wsFin, {header:1, defval:null})); // Rev 2.32.618 (SHEETS-ONE): одне джерело ОЧ на місяць — «Фінанси» мають перевагу, порожній аркуш не перекриває «Історію»
       const finEmptyNote = (wsFin && !finUsable) ? '\nУвага: аркуш «Фінанси» порожній — використано «Історію».' : '';
+      // Rev 2.32.618 (правка чату): перевага «Фінансів» — по місяцю: місяць знімка «Фінансів» береться звідти, інші місяці — з «Історії» (колонка ОЧ)
+      let finSnapMonth = null;
+      if(finUsable){ const fr0 = XLSX.utils.sheet_to_json(wsFin, {header:1, defval:null}); finSnapMonth = selectedMonth || monthKey(localDateISO()); for(const r0 of fr0){ if(r0 && typeof r0[1]==='string' && r0[1].trim()==='Сьогодні:' && r0[4]){ const iso0 = excelDateToISO(r0[4], book1904); if(iso0) finSnapMonth = monthKey(iso0); break; } } }
+      let histOchMonths = 0;
       const touchedAccs = []; // Rev 2.32.618: умови наявних ОЧ, змінені цим імпортом (для відкату, якщо запис не вдався)
       if(wsHist){
         const rows = XLSX.utils.sheet_to_json(wsHist, {header:1, defval:null});
@@ -14079,7 +14083,9 @@ async function handleImportFile(event){
           if(!row || !row[0]) continue;
           const monthKeyVal = parseUaMonth(row[0]);
           if(!monthKeyVal) continue;
-          const candidates = mapExcelDebtColumnsRow(row, monthKeyVal, debtCols);
+          const rowCols = (finUsable && monthKeyVal !== finSnapMonth) ? excelDebtColumnsFor(false) : debtCols; // місяць, якого немає у «Фінансах», — ОЧ з колонки «Історії»
+          const candidates = mapExcelDebtColumnsRow(row, monthKeyVal, rowCols);
+          if(finUsable && monthKeyVal !== finSnapMonth && candidates.some(function(c0){ return c0.kind === 'installment'; })) histOchMonths++;
           for(const c of candidates){
             // Rev 2.9.0 — той самий ключ (назва+тип+місяць), що carry-forward
             // логіка застосунку вже вважає "одним записом" — якщо вже є,
@@ -14246,7 +14252,7 @@ async function handleImportFile(event){
         : '';
 
       statusEl.textContent = importSummaryText({ expenses: savedExp.saved, incomes: savedInc.saved, debts: savedDebt.saved }, { expenses: savedExp.failed, incomes: savedInc.failed, debts: savedDebt.failed }) +
-        (pairRollbackFailed ? `\nУвага: скасувати борги ОЧ на пристрої не вдалося — перевірте «Облік» і повторіть імпорт.` : '') + (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
+        (pairRollbackFailed ? `\nУвага: скасувати борги ОЧ на пристрої не вдалося — перевірте «Облік» і повторіть імпорт.` : '') + (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + (finUsable && histOchMonths ? `\nОЧ: з «Фінансів» — 1 місяць, з «Історії» — ${histOchMonths}.` : '') + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
     }catch(err){
       statusEl.textContent = 'Помилка при читанні файлу: ' + err.message;
       console.error(err);

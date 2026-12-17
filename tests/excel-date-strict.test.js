@@ -21,3 +21,8 @@ test('X4: книга з календарем 1904 — числова дата п
   assert.equal(ctx.excelDateToISO(46365, false), '2026-12-09');
   assert.equal(ctx.excelDateToISO(46365 - 1462, true), '2026-12-09');
 });
+
+test('правка чату: ДД.ММ.РРРР з неіснуючою датою (31.04, 29.02.2027) — окрема причина bad-date', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(src, /\\d\{2\}\\\.\\d\{2\}\\\.\\d\{4\}\\s\*\$\/\.test\(r\['Дата'\]\)\)\) excelLastReject = 'bad-date'/);
+});

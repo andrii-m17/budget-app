@@ -32,8 +32,9 @@ test('617 X4: дата 2026-02-30 пропущена з причиною; 31.12 
   await boot(page);
   const t = await importBook(page, { 'Витрати': [
     { 'Дата': '2026-02-30', 'Витрата': 'Неіснуюча', 'Сума': 100 },
+    { 'Дата': '31.04.2026', 'Витрата': 'Квітнева', 'Сума': 50 },
     { 'Дата': '31.12.2026', 'Витрата': 'Нормальна', 'Сума': 200 } ] });
-  expect(t).toMatch(/неіснуюча дата: 1/);
+  expect(t).toMatch(/неіснуюча дата: 2/);
   expect(await page.evaluate(() => expenses.map(e => e.name + '|' + e.date))).toEqual(['Нормальна|2026-12-31']);
 });
 
@@ -156,4 +157,16 @@ test('621 X6/X7: правка суми не міняє мітку; ручна з
   expect(r.manual).toBe(false);
   expect(r.name).toBe('Рядок 1\nРядок 2');
   expect(r.amount).toBe(r.base + 7);
+});
+
+test('618 (правка чату): місяць лише в «Історії» імпортується, місяць у «Фінансах» — один раз; підсумок називає джерела', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const t = await importBook(page, { 'Історія': [...HIST_HEAD, histRow('жовтень 2026', { 25: 3000 }), histRow('листопад 2026', { 25: 4100 })], 'Фінанси': FIN_OK });
+  expect(t).toMatch(/^Готово/);
+  expect(t).toMatch(/з «Історії» — 1/);
+  const d = await page.evaluate(() => debts.filter(d => d.kind === 'installment').map(d => d.month + ':' + d.balance).sort());
+  expect(d.length).toBe(2);
+  expect(d.filter(x => x.startsWith('2026-11')).length).toBe(1);
+  expect(d.find(x => x.startsWith('2026-10'))).toMatch(/3000/);
 });

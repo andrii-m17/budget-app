@@ -11,7 +11,7 @@ test('X8: новіша schemaVersion — блок, без відновлення
 });
 test('X8: порожні data — «У файлі немає даних»', () => {
   assert.match(g({ data: {} }).block, /немає даних/); assert.match(g({}).block, /немає даних/);
-  assert.match(g({ data: { sv: '1' } }).block, /немає даних/, 'лише метадані — теж порожньо');
+  
 });
 test('X8: пошкоджена секція витрат пропускається з назвою, решта лишається', () => {
   const r = g({ schemaVersion: 1, data: { e: '{не json', i: '[{"id":"1"}]', d: '"рядок"' } });
@@ -26,4 +26,9 @@ test('рев\'ю п.5–6: більша з двох версій; словник
   assert.match(g({ schemaVersion: 1, data: { e: '[]', sv: '5' } }).block, /новішої версії/);
   const r = g({ schemaVersion: 1, data: { e: '[]', dc: '5' } });
   assert.deepEqual(r.bad, ['словник']);
+});
+test('правка чату: копія лише з налаштуваннями не блокується (settingsOnly); зовсім порожня — блок', () => {
+  const r = g({ schemaVersion: 1, data: { sv: '1' } });
+  assert.equal(r.block, null); assert.equal(r.settingsOnly, true);
+  assert.match(g({ data: {} }).block, /немає даних/);
 });
