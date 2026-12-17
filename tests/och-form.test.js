@@ -8,7 +8,7 @@ const { buildSandbox, evalInSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const CSS = require('./extract').readAppCss(); // Rev 2.32.333 (STRUCT-1)
 const j = v => JSON.parse(JSON.stringify(v));
-const g = buildSandbox({ parseAmount: v => Number(String(v).replace(/[\s ]/g, '')), ppPad: undefined }, ['ppPad', 'ppDaysInMonth', 'ppClampDate', 'OCH_FIRST_PAYMENTS', 'OCH_PAY_MODES', 'ochModelDiffers', 'applyOchModelFromRow', 'ochDefaultSegments', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'OCH_OVALS_MAX', 'ochOvalsModel', 'ochOvalsHtml', 'ochDueDayFor', 'ochCalcAutoPay', 'ochEnterNext', 'FIELD_HINT_MS', 'clearFieldHint', 'hintField', 'ochCondSummary', 'ochBalanceDiffers']);
+const g = buildSandbox({ parseAmount: v => Number(String(v).replace(/[\s ]/g, '')), ppPad: undefined }, ['ppPad', 'ppDaysInMonth', 'ppClampDate', 'OCH_FIRST_PAYMENTS', 'OCH_PAY_MODES', 'ochModelDiffers', 'applyOchModelFromRow', 'ochDefaultSegments', 'ochBankKey', 'ochNameDefaultsPlan', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'OCH_OVALS_MAX', 'ochOvalsModel', 'ochOvalsHtml', 'ochDueDayFor', 'ochCalcAutoPay', 'ochEnterNext', 'FIELD_HINT_MS', 'clearFieldHint', 'hintField', 'ochCondSummary', 'ochBalanceDiffers']);
 
 test('стандартний платіж: payment, інакше round(сума ÷ місяці); без даних — null; однаковий для всіх банків', function(){
   assert.equal(g.installmentStandardPayment({ initialAmount: 3000, termMonths: 3 }), 1000);
@@ -241,4 +241,17 @@ test('OCH-LABEL: у полях .ff немає placeholder; підпис «Зал
   assert.ok(/<label for="idd-start">Дата<\/label>[\s\S]{0,200}id="idd-start" aria-label="Дата оформлення"/.test(SRC));
   assert.ok(/\.ff input\.mono\{ word-spacing:-\.32em; \}/.test(SRC));
   assert.ok(/#installment-drawer \.ff label\{ right:var\(--sp-4\); overflow:hidden; text-overflow:ellipsis; \}/.test(SRC));
+});
+// Rev 2.32.599 (OCH-BANKDEF): назва банку без урахування регістру, пробілів, розділювачів і написань; типові умови перераховуються при введенні назви нової ОЧ, ручний вибір не перезаписується
+test('OCH-BANKDEF: написання monobank / Монобанк / mono / PUMB / ПриватБанк / PrivatBank / «П У М Б» і ручний вибір', () => {
+  const d = n => j(g.ochDefaultSegments(n));
+  ['monobank', 'Монобанк Ноутбук', 'MONO bank', 'ПриватБанк', 'PrivatBank iPhone', 'Приват-24'].forEach(n => assert.deepEqual(d(n), { firstPayment: 'same_day', payMode: 'auto' }, n));
+  ['PUMB', 'пумб', 'П У М Б Телефон', 'П.У.М.Б.', 'ПУМБ-Dyson'].forEach(n => assert.deepEqual(d(n), { firstPayment: 'next_month', payMode: 'manual' }, n));
+  assert.deepEqual(d('Райф'), { firstPayment: 'same_day', payMode: 'manual' });
+  assert.equal(typeof g.ochNameDefaultsPlan, 'function');
+  // план: ставимо типові лише для нової ОЧ і лише для сегментів, яких користувач не торкався
+  assert.deepEqual(j(g.ochNameDefaultsPlan('new', { first: false, mode: false }, 'ПУМБ Диван')), { first: 'next_month', mode: 'manual' });
+  assert.deepEqual(j(g.ochNameDefaultsPlan('new', { first: true, mode: false }, 'Моно Диван')), { mode: 'auto' });
+  assert.deepEqual(j(g.ochNameDefaultsPlan('new', { first: true, mode: true }, 'Моно Диван')), {});
+  assert.deepEqual(j(g.ochNameDefaultsPlan('edit', { first: false, mode: false }, 'Моно Диван')), {});
 });

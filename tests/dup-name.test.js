@@ -59,7 +59,7 @@ test('картка: текст «Така назва вже є…»; видал�
   assert.match(SRC, /async function addBankAccount\(name, creditLimit, paymentDay, month\)\{[\s\S]*?entityNameCheck\('card'/);
 });
 test('перейменування: збіг із іншим записом → заборона до будь-яких змін даних (ОЧ і картка)', function(){
-  const inst = SRC.slice(SRC.indexOf('async function saveInstallmentDrawerCore('), SRC.indexOf('async function saveInstallmentDrawerCore(') + 3600);
+  const inst = SRC.slice(SRC.indexOf('async function saveInstallmentDrawerCore('), SRC.indexOf('async function saveInstallmentDrawerCore(') + 6000);
   assert.match(inst, /entityNameCheck\('installment', newName, \{ except: acc \}\)/);
   assert.ok(inst.indexOf("entityNameCheck('installment'") < inst.indexOf('cascadeInstallmentRename(acc, oldName, newName)'), 'перевірка до будь-яких змін даних');
   const card = SRC.slice(SRC.indexOf('async function saveCardDebtDrawerCore('), SRC.indexOf('async function saveCardDebtDrawerCore(') + 7000);

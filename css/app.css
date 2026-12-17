@@ -2805,3 +2805,7 @@
 }
 /* Rev 2.32.461 (FORM-COLLAPSE): згортний блок без руху при «зменшити рух» (вище не ставимо: тест dialog-motion бере перший reduced-motion після hover-блоку) */
 @media (prefers-reduced-motion: reduce){ .fold-head .fold-chev, .fold-body, .cdd-cf-open .fold-body{ transition:none; } }
+  /* Rev 2.32.603 (OCH-REACTIVE): рядок «ОЧ «…» знову має борг · Показати» над списком ОЧ в «Обліку» */
+  .och-reactive{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); margin:0 0 var(--sp-3); padding:var(--sp-3); border-radius:var(--r-m); background:var(--surface); border:1px solid var(--line-strong); color:var(--text); font-size:var(--fs-subhead); }
+  .och-reactive-t{ min-width:0; overflow-wrap:anywhere; }
+  .och-reactive-b{ flex:none; min-height:44px; padding:0 var(--sp-3); border:0; background:none; color:var(--accent); font:inherit; font-weight:600; }
