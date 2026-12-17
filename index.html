@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.601">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.601"><link rel="stylesheet" href="./css/app.css?v=2.32.601"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.602">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.602"><link rel="stylesheet" href="./css/app.css?v=2.32.602"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.601</div>
+  <div class="version-footer">Money Tree · Rev 2.32.602</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.601"></script>
-<script src="./js/util-date.js?v=2.32.601"></script>
-<script src="./js/util-safe.js?v=2.32.601"></script>
-<script src="./js/util-misc.js?v=2.32.601"></script>
-<script src="./js/diag.js?v=2.32.601"></script>
-<script src="./js/shell.js?v=2.32.601"></script>
-<script src="./js/structure.js?v=2.32.601"></script>
-<script src="./js/analytics.js?v=2.32.601"></script>
-<script src="./js/payments.js?v=2.32.601"></script>
-<script src="./js/income.js?v=2.32.601"></script>
-<script src="./js/sheets.js?v=2.32.601"></script>
+<script src="./js/util-format.js?v=2.32.602"></script>
+<script src="./js/util-date.js?v=2.32.602"></script>
+<script src="./js/util-safe.js?v=2.32.602"></script>
+<script src="./js/util-misc.js?v=2.32.602"></script>
+<script src="./js/diag.js?v=2.32.602"></script>
+<script src="./js/shell.js?v=2.32.602"></script>
+<script src="./js/structure.js?v=2.32.602"></script>
+<script src="./js/analytics.js?v=2.32.602"></script>
+<script src="./js/payments.js?v=2.32.602"></script>
+<script src="./js/income.js?v=2.32.602"></script>
+<script src="./js/sheets.js?v=2.32.602"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.601';
+const APP_VERSION = '2.32.602';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12130,9 +12130,11 @@ document.addEventListener('pointerdown', function(e){
 // Rev 2.16.6 — єдина точка збереження ОЧ: назва+початкова сума
 // (installmentAccounts) і залишок+платіж (debts, цей місяць) разом, один тап
 // "Зберегти" в шторці — той самий принцип, що saveCardDebtDrawer() для карток.
+const OCH_START_OK = { flag: false, now: false }; // Rev 2.32.602 (OCH-START-WARN): підтвердження діє на один виклик збереження
 async function saveInstallmentDrawer(confirmedDup){ // Rev 2.32.553 (SAVE-KEEP, Р1): той самий захист від другого натиску
   if(!actionGateEnter('saveInstallmentDrawer')) return;
-  try{ await saveInstallmentDrawerCore(confirmedDup); }finally{ actionGateLeave('saveInstallmentDrawer', false); }
+  OCH_START_OK.now = OCH_START_OK.flag; OCH_START_OK.flag = false;
+  try{ await saveInstallmentDrawerCore(confirmedDup); }finally{ OCH_START_OK.now = false; actionGateLeave('saveInstallmentDrawer', false); }
 }
 async function saveInstallmentDrawerCore(confirmedDup){
   if(IDD.mode === 'new'){ await iddCreate(); return; } // Rev 2.32.463 (FORM-2): створення з тієї ж шторки
@@ -12200,6 +12202,16 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const stdPayVal = rawStdPay ? Math.round(parseAmount(rawStdPay)) : null;
   if(ochPayManual && rawStdPay && (isNaN(stdPayVal) || stdPayVal <= 0)){ iddFlash('idd-pay'); return; }
   if(dirtyI('term', fNow.term)) acc.termMonths = termVal; // Rev 2.32.586 (FORM-DIRTY): лише змінені поля
+  // Rev 2.32.602 (OCH-START-WARN, C): початок зсунуто так, що наявні платежі чи записи залишку опиняються поза графіком — спершу перелік і підтвердження; без нього нічого не змінюємо (дані лишаються в Журналі)
+  if(dirtyI('start', fNow.start) && rawStart && !OCH_START_OK.now){
+    const imp = ochStartShiftImpact(acc, rawStart, activeExpenses(), activeDebts());
+    if(imp.payments > 0 || imp.records > 0){
+      const parts = []; if(imp.payments > 0) parts.push(imp.payments + ' ' + (imp.payments === 1 ? 'платіж' : 'платежі') + ' (' + payFmt(Math.round(imp.paymentsSum)) + ')'); if(imp.records > 0) parts.push(imp.records + ' ' + (imp.records === 1 ? 'запис залишку' : 'записи залишку'));
+      showConfirmModal('Поза новим графіком опиняться: ' + parts.join(', ') + '. Вони лишаться в Журналі, але не рахуватимуться для ОЧ. Продовжити?', function(){ OCH_START_OK.flag = true; saveInstallmentDrawer(); }, 'Продовжити', 'primary');
+      const sc = document.getElementById('app-modal-cancel-btn'); if(sc) sc.textContent = 'Скасувати';
+      return;
+    }
+  }
   if(dirtyI('start', fNow.start)){ acc.startDate = rawStart || null; if(rawStart) acc.dueDay = ochDueDayFor(rawStart, acc.dueDay); }
   if(dirtyI('pay', fNow.pay)) acc.payment = ochPayManual && stdPayVal > 0 ? stdPayVal : null;
   // Незадані (null) значення за замовчуванням, показані в формі, пишуться як і раніше (розрахунок читає acc.payMode напряму); задані чужі — не відкочуються.

@@ -814,6 +814,15 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   const byMonth = {}; rows.forEach(function(r){ byMonth[r.month] = r; });
   return { rows: rows, byMonth: byMonth, start: st, closed: false };
 }
+// Rev 2.32.602 (OCH-START-WARN, C): що опиниться ПОЗА графіком, якщо початок ОЧ перенести на newStart (YYYY-MM-DD): прив'язані платежі й записи залишку раніше нового початкового місяця. Лише рахує; дані не змінює (вони лишаються в Журналі й базі, але до статусів ОЧ не входять).
+function ochStartShiftImpact(acc, newStart, expenseList, debtList){
+  const nm = String(newStart || '').slice(0, 7), out = { payments: 0, paymentsSum: 0, records: 0 };
+  if(!acc || !/^\d{4}-\d{2}$/.test(nm)) return out;
+  const q = { accountId: acc.cloudId || null, accountName: acc.name };
+  (expenseList || []).forEach(function(x){ if(x && !x.deletedAt && x.date && String(x.date).slice(0, 7) < nm && ochExpenseIsMine(x, q)){ out.payments++; out.paymentsSum += Number(x.amount) || 0; } });
+  (debtList || []).forEach(function(d){ if(d && !d.deletedAt && d.kind === 'installment' && d.month && String(d.month).slice(0, 7) < nm && (acc.cloudId && d.accountId ? d.accountId === acc.cloudId : d.name === acc.name)) out.records++; });
+  return out;
+}
 function ochExpenseIsMine(e, q){
   if(!e || e.deletedAt) return false;
   if(e.linkedInstallmentId) return q.accountId != null && e.linkedInstallmentId === q.accountId;

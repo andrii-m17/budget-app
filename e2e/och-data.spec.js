@@ -62,3 +62,22 @@ test('601 X5: перейменування прив\'язаного платеж
   await page.evaluate(() => cancelInstallmentLink());
   expect(await page.evaluate(() => confirmedInstallmentLinkIdx)).toBe(-1);
 });
+
+test('602 X4: зсув початку вперед з платежем поза графіком → підтвердження з переліком; без підтвердження нічого не змінено', async ({ page }) => {
+  await boot(page);
+  const before = await page.evaluate(() => { const m0 = window.__m0, pm = ppPrevMonth(m0); expenses.push(window.__E('a', pm + '-10', 1000)); debts.push({ id: 'd1', kind: 'installment', name: 'Проба ОЧ', month: pm, balance: 10000, monthlyPayment: 1000, createdAt: 'x', updatedAt: 'x' }); renderAll(); selectedMonth = m0; openInstallmentEditor(0); return installmentAccounts[0].startDate; });
+  await page.waitForTimeout(500);
+  const later = await page.evaluate(() => ppNextMonth(window.__m0) + '-01');
+  await page.evaluate((d) => { const el = document.getElementById('idd-start'); el.value = d; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, later);
+  await page.evaluate(() => saveInstallmentDrawer());
+  await expect(page.locator('#app-modal-text')).toContainText('Поза новим графіком опиняться: 1 платіж');
+  await expect(page.locator('#app-modal-text')).toContainText('1 запис залишку');
+  expect(await page.evaluate(() => installmentAccounts[0].startDate), 'без підтвердження нічого не змінено').toBe(before);
+  await page.evaluate(() => document.getElementById('app-modal-cancel-btn').click());
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => installmentAccounts[0].startDate)).toBe(before);
+  await page.evaluate(() => saveInstallmentDrawer());
+  await page.locator('#app-modal-confirm-btn').click();
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => installmentAccounts[0].startDate)).toBe(later);
+});

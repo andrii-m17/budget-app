@@ -75,3 +75,12 @@ test('OCH-DUE: partial — зберігається внесене, залишо
   const r = c.ochAllocate(ACC(), [], [E('a', '2026-01-10', 400)]);
   assert.equal(rowOf(r, '2026-01').state, 'partial'); assert.equal(rowOf(r, '2026-01').due - rowOf(r, '2026-01').paid, 600);
 });
+// Rev 2.32.602 (OCH-START-WARN): вплив зсуву початку на наявні дані
+const c2 = buildSandbox({}, ['ochStartShiftImpact', 'ochExpenseIsMine', 'monthKey']);
+test('OCH-START-WARN: перелік платежів і записів залишку, що опиняться поза новим графіком', () => {
+  const acc = { name: 'ОЧ', cloudId: 'c1' };
+  const exps = [{ id: 'a', date: '2026-01-10', amount: 1000, linkedInstallmentId: 'c1', linkedInstallment: 'ОЧ' }, { id: 'b', date: '2026-03-10', amount: 500, linkedInstallmentId: 'c1', linkedInstallment: 'ОЧ' }, { id: 'x', date: '2026-01-11', amount: 7, linkedInstallment: 'інша' }, { id: 'd', date: '2026-01-12', amount: 9, deletedAt: 'z', linkedInstallmentId: 'c1' }];
+  const debts2 = [{ kind: 'installment', name: 'ОЧ', month: '2026-01', balance: 10000 }, { kind: 'installment', name: 'ОЧ', month: '2026-04', balance: 5000 }, { kind: 'card', name: 'ОЧ', month: '2026-01', balance: 1 }];
+  assert.deepEqual(J(c2.ochStartShiftImpact(acc, '2026-03-01', exps, debts2)), { payments: 1, paymentsSum: 1000, records: 1 });
+  assert.deepEqual(J(c2.ochStartShiftImpact(acc, '2026-01-01', exps, debts2)), { payments: 0, paymentsSum: 0, records: 0 });
+});
