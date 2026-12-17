@@ -12150,6 +12150,17 @@ async function saveInstallmentDrawerCore(confirmedDup){
   if(!rawName){ iddFlash('iddfielda1'); return; }
   const gateOchBal = amountFieldIssue(document.getElementById('idd-balance').value); // Rev 2.32.582 (AMOUNT-GATE, C): невалідний залишок місяця не стирає чинний запис
   if(gateOchBal){ iddFlash('idd-balance'); showTextToast(gateOchBal, 'error'); return; }
+  // Rev 2.32.602 (OCH-START-WARN, C): (правка за рев'ю: ДО будь-яких змін acc/перейменування) початок зсунуто так, що наявні платежі чи записи залишку опиняються поза графіком — спершу перелік і підтвердження; без нього нічого не змінюємо (дані лишаються в Журналі)
+  const rawStart0 = document.getElementById('idd-start').value.trim();
+  if(dirtyI('start', fNow.start) && /^\d{4}-\d{2}-\d{2}$/.test(rawStart0) && !OCH_START_OK.now){
+    const imp = ochStartShiftImpact(acc, rawStart0, activeExpenses(), activeDebts());
+    if(imp.payments > 0 || imp.records > 0){
+      const parts = []; if(imp.payments > 0) parts.push(imp.payments + ' ' + (imp.payments === 1 ? 'платіж' : 'платежі') + ' (' + payFmt(Math.round(imp.paymentsSum)) + ')'); if(imp.records > 0) parts.push(imp.records + ' ' + (imp.records === 1 ? 'запис залишку' : 'записи залишку'));
+      showConfirmModal('Поза новим графіком опиняться: ' + parts.join(', ') + '. Вони лишаться в Журналі, але не рахуватимуться для ОЧ. Продовжити?', function(){ OCH_START_OK.flag = true; Promise.resolve(saveInstallmentDrawer()).finally(function(){ OCH_START_OK.flag = false; }); }, 'Продовжити', 'primary');
+      const sc = document.getElementById('app-modal-cancel-btn'); if(sc) sc.textContent = 'Скасувати';
+      return;
+    }
+  }
   if(!newInitial || isNaN(newInitial) || newInitial<=0){
     iddFlash('idd-initial');
     showTextToast('Вкажіть початкову суму ОЧ: без неї запис не зберігається', 'warning'); // Rev 2.32.125 (BUG-OCH): раніше відмова була тиха (лише мигало поле)
@@ -12202,16 +12213,6 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const stdPayVal = rawStdPay ? Math.round(parseAmount(rawStdPay)) : null;
   if(ochPayManual && rawStdPay && (isNaN(stdPayVal) || stdPayVal <= 0)){ iddFlash('idd-pay'); return; }
   if(dirtyI('term', fNow.term)) acc.termMonths = termVal; // Rev 2.32.586 (FORM-DIRTY): лише змінені поля
-  // Rev 2.32.602 (OCH-START-WARN, C): початок зсунуто так, що наявні платежі чи записи залишку опиняються поза графіком — спершу перелік і підтвердження; без нього нічого не змінюємо (дані лишаються в Журналі)
-  if(dirtyI('start', fNow.start) && rawStart && !OCH_START_OK.now){
-    const imp = ochStartShiftImpact(acc, rawStart, activeExpenses(), activeDebts());
-    if(imp.payments > 0 || imp.records > 0){
-      const parts = []; if(imp.payments > 0) parts.push(imp.payments + ' ' + (imp.payments === 1 ? 'платіж' : 'платежі') + ' (' + payFmt(Math.round(imp.paymentsSum)) + ')'); if(imp.records > 0) parts.push(imp.records + ' ' + (imp.records === 1 ? 'запис залишку' : 'записи залишку'));
-      showConfirmModal('Поза новим графіком опиняться: ' + parts.join(', ') + '. Вони лишаться в Журналі, але не рахуватимуться для ОЧ. Продовжити?', function(){ OCH_START_OK.flag = true; saveInstallmentDrawer(); }, 'Продовжити', 'primary');
-      const sc = document.getElementById('app-modal-cancel-btn'); if(sc) sc.textContent = 'Скасувати';
-      return;
-    }
-  }
   if(dirtyI('start', fNow.start)){ acc.startDate = rawStart || null; if(rawStart) acc.dueDay = ochDueDayFor(rawStart, acc.dueDay); }
   if(dirtyI('pay', fNow.pay)) acc.payment = ochPayManual && stdPayVal > 0 ? stdPayVal : null;
   // Незадані (null) значення за замовчуванням, показані в формі, пишуться як і раніше (розрахунок читає acc.payMode напряму); задані чужі — не відкочуються.
@@ -12376,7 +12377,8 @@ function ochReactivateList(accs, hiddenEntryOf, expenseList, debtList, th){
 }
 function ochReactivateHtml(){
   const list = ochReactivateList(installmentAccounts, function(n){ return hiddenEntryFor(n, 'installment'); }, activeExpenses(), activeDebts());
-  return list.map(function(x){ return '<div class="och-reactive" role="status"><span class="och-reactive-t">ОЧ «' + escapeHtml(stripLeadingEmoji(x.name)) + '» знову має борг ' + escapeHtml(fmt(x.balance)) + '</span><button type="button" class="och-reactive-b" data-name="' + escapeAttr(x.name) + '" onclick="ochReactivate(this.getAttribute(\'data-name\'))">Показати</button></div>'; }).join('');
+  const shown = list.filter(function(x){ const acc = installmentAccounts.find(function(q){ return q.name === x.name; }); return acc && !isInstallmentVisibleForMonth(acc, selectedMonth); }); // правка за рев'ю: лише в місяцях, де ОЧ справді прихована
+  return shown.map(function(x){ return '<div class="och-reactive" role="status"><span class="och-reactive-t">ОЧ «' + escapeHtml(stripLeadingEmoji(x.name)) + '» знову має борг ' + escapeHtml(fmt(x.balance)) + '</span><button type="button" class="och-reactive-b" data-name="' + escapeAttr(x.name) + '" onclick="ochReactivate(this.getAttribute(\'data-name\'))">Показати</button></div>'; }).join('');
 }
 async function ochReactivate(name){
   const r = await unhideEntity('installment', name);

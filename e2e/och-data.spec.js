@@ -99,3 +99,15 @@ test('603 X3: прихована після погашення ОЧ, остан�
   expect(await page.evaluate(() => { const e = hiddenEntryFor('Проба ОЧ', 'installment'); return !e || !!e.deletedAt; })).toBe(true);
   await expect(page.locator('.och-reactive')).toHaveCount(0);
 });
+
+test('602 X4b: початок разом з іншими полями + «Скасувати» → нічого не змінено (ні назва, ні сума)', async ({ page }) => {
+  await boot(page);
+  const snap = await page.evaluate(() => { const m0 = window.__m0, pm = ppPrevMonth(m0); expenses.push(window.__E('a', pm + '-10', 1000)); renderAll(); selectedMonth = m0; openInstallmentEditor(0); const a = installmentAccounts[0]; return { name: a.name, initial: a.initialAmount, term: a.termMonths, start: a.startDate }; });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { const set = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }; set('iddfielda1', 'Нова назва ОЧ'); set('idd-term', '12'); set('idd-start', ppNextMonth(window.__m0) + '-01'); });
+  await page.evaluate(() => saveInstallmentDrawer());
+  await expect(page.locator('#app-modal-text')).toContainText('Поза новим графіком опиняться');
+  await page.evaluate(() => document.getElementById('app-modal-cancel-btn').click());
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => { const a = installmentAccounts[0]; return { name: a.name, initial: a.initialAmount, term: a.termMonths, start: a.startDate }; })).toEqual(snap);
+});
