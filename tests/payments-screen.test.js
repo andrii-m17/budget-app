@@ -86,7 +86,7 @@ test('пільговий день dueDate+1: ОЧ у «Найближчих» з
   assert.equal(g.load.total, 5000); assert.equal(g.load.count, 1);
   const m = j(c.paymentsScreenModel(g, '2026-10-16'));
   assert.ok(!/Через -\d/.test(JSON.stringify(m)), 'жодного від\'ємного «Через -1 дні»');
-  assert.equal(m.wait.length, 0, 'пільговий день — не в «Чекає внесення»'); assert.equal(m.window.days[0].title, 'Вчора'); assert.equal(m.window.days[0].date, '2026-10-15');
+  assert.equal(m.wait.length, 0, 'пільговий день — не в «Чекає внесення»'); assert.equal(m.window.days[0].title, 'Сьогодні · останній день'); assert.equal(m.window.days[0].date, '2026-10-15');
   const d2 = mk('2026-10-17'); assert.equal(d2.unconfirmed.length, 1); assert.equal(d2.items.length, 0);
 });
 

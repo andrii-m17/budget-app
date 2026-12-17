@@ -31,7 +31,7 @@ test('PAYLIST 1. екран: плитки збігаються з моделлю
   expect(info.dom.tiles).toEqual(info.model.tiles); expect(info.dom.wait).toBe(info.model.wait); expect(info.dom.days).toBe(info.model.days); expect(info.dom.later).toBe(info.model.later);
   info.dom.waitBtn.forEach(t => expect(t).toBe('Внести')); expect(info.dom.waitCards).toBe(info.model.wait ? 1 : 0);
   expect(info.text).not.toMatch(/Прострочено/); expect(info.text).not.toMatch(/NaN|undefined/);
-  expect(info.dom.tiles.map(t => t[0])).toEqual(['Чекає внесення', 'Цей тиждень', 'До кінця місяця']);
+  expect(info.dom.tiles.map(t => t[0])).toEqual(['Чекає внесення', 'Цей тиждень', 'Пізніше в ' + ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'][+(await page.evaluate(() => kyivTodayISO())).slice(5, 7) - 1]]); // Rev 2.32.604 (PAY-LABELS)
 });
 test('PAYLIST 2. «Пізніше»: місяці згорнуті за замовчуванням, дотик розгортає групи за днями, повторний згортає', async ({ page }) => {
   await openScreen(page);
