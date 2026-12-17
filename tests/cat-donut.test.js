@@ -8,7 +8,7 @@ const ex = require('./extract');
 const SRC = ex.readIndexWithCss();
 const HTML = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const ctx = ex.buildSandbox({ escapeHtml: esc, balCatData: null }, ['tileForName', 'splitLeadingEmoji', 'catBreakdown', 'donutModel', 'catPctText', 'catColorIndex', 'catColor', 'catRowHtml', 'stripLeadingEmoji', 'escapeAttr', 'fmt', 'DONUT_LABEL_MIN', 'DONUT_R', 'DONUT_SHADES']);
+const ctx = ex.buildSandbox({ escapeHtml: esc, balCatData: null }, ['largestRemainderPcts', 'catPctItem', 'CAT_NONE_KEY', 'CAT_NONE_LABEL', 'SUB_PAIR_SEP', 'restLabel', 'tileForName', 'splitLeadingEmoji', 'catBreakdown', 'donutModel', 'catPctText', 'catColorIndex', 'catColor', 'catRowHtml', 'stripLeadingEmoji', 'escapeAttr', 'fmt', 'DONUT_LABEL_MIN', 'DONUT_R', 'DONUT_SHADES']);
 const j = code => JSON.parse(ex.evalInSandbox(ctx, 'JSON.stringify(' + code + ')'));
 const exps = [
   { amount: 6900, category: '🛒 Продукти', subcategory: '' }, { amount: 4800, category: '🛒 Продукти', subcategory: '🏪 Супермаркет' }, { amount: 2100, category: '🛒 Продукти', subcategory: '🥬 Ринок' },
@@ -39,7 +39,7 @@ test('catBreakdown: суми категорій і підкатегорій (р�
 test('catBreakdown: порожньо, суми ≤ 0 і нечислові ігноруються, без категорії — «Без категорії»', () => {
   assert.deepEqual(j('catBreakdown([])'), { total: 0, subTotal: 0, cats: [], subs: [] }); assert.deepEqual(j('catBreakdown(undefined)'), { total: 0, subTotal: 0, cats: [], subs: [] });
   const b = j('catBreakdown(' + JSON.stringify([{ amount: 0, category: 'A' }, { amount: -5, category: 'A' }, { amount: 'x', category: 'A' }, { amount: 700, category: '', subcategory: '' }]) + ')');
-  assert.equal(b.total, 700); assert.equal(b.cats.length, 1); assert.equal(b.cats[0].name, 'Без категорії'); assert.equal(b.subs.length, 0, 'без підкатегорій — порожній список підкатегорій'); assert.equal(b.subTotal, 0);
+  assert.equal(b.total, 700); assert.equal(b.cats.length, 1); assert.equal(b.cats[0].name, 'Не визначено'); assert.equal(b.subs.length, 0, 'без підкатегорій — порожній список підкатегорій'); assert.equal(b.subTotal, 0);
 });
 
 test('donutModel: частки в сумі 100 %, відсортовано, межа підпису 7 %, дуги без перекриття', () => {
@@ -60,7 +60,7 @@ test('donutModel: топ-5 + «Решта» (у «Решті» щонаймен�
   const mk = n => Array.from({ length: n }, (_, i) => ({ key: 'k' + i, name: 'n' + i, sum: 1000 - i * 10 }));
   const six = j('donutModel(' + JSON.stringify(mk(6)) + ')'); assert.equal(six.segs.length, 6); assert.equal(six.segs.some(s => s.other), false, 'в «Решті» була б одна позиція — лишаємо назву');
   const seven = j('donutModel(' + JSON.stringify(mk(7)) + ')'); assert.equal(seven.segs.length, 6); const o = seven.segs[5];
-  assert.equal(o.other, true); assert.equal(o.key, '__other'); assert.equal(o.name, 'Решта'); assert.deepEqual(o.restKeys, ['k5', 'k6']); assert.equal(o.sum, (1000 - 50) + (1000 - 60));
+  assert.equal(o.other, true); assert.equal(o.key, '__other'); assert.equal(o.name, 'Ще 2 категорії'); assert.deepEqual(o.restKeys, ['k5', 'k6']); assert.equal(o.sum, (1000 - 50) + (1000 - 60));
   assert.ok(Math.abs(seven.segs.reduce((s, x) => s + x.share, 0) - 100) < 1e-9); assert.equal(seven.count, 7);
   const many = j('donutModel(' + JSON.stringify(mk(40)) + ')'); assert.equal(many.segs.length, 6); assert.equal(many.segs[5].restKeys.length, 35);
   // багато дрібних: усі дрібні в «Решта»
@@ -77,7 +77,7 @@ test('donutModel: порожньо, нульові й від\'ємні суми,
 test('catPctText: ціле, «<1%» для дуже малих, порожньо без витрат; частка від суми витрат (F9), а не доходу', () => {
   assert.equal(j('catPctText(6900,23600)'), '29%'); assert.equal(j('catPctText(1,10000)'), '<1%'); assert.equal(j('catPctText(10,0)'), ''); assert.equal(j('catPctText(23600,23600)'), '100%');
   const m = SRC.slice(SRC.indexOf('function catRowHtml'), SRC.indexOf('function syncCatSegs'));
-  assert.ok(/catPctText\(item\.sum, balCatData\.total\)/.test(m) && !/totalIncome/.test(m));
+  assert.ok(/catPctItem\(item, balCatData\.total\)/.test(m) && !/totalIncome/.test(m));
 });
 
 test('колір: категорії --k1…--k5 за рангом, «Решта» й решта --k6; підкатегорія — відтінок кольору категорії 100/64/42 %; без батька --k6', () => {
@@ -135,4 +135,50 @@ test('FIX-1119 п.6–7: сірої доріжки немає в рендері;
   const m = j('donutModel([{ key: "s:a", name: "a", sum: 9400 }, { key: "s:b", name: "b", sum: 600 }], 5, 100000)');
   assert.deepEqual(m.segs.map(s => s.label), [true, false], 'дуга 6 % вужча за межу 7 % — підпису немає');
   assert.ok(m.segs[1].arc < 7 && m.segs[0].arc > 90);
+});
+
+// Rev 2.32.612 (CAT-PAIR-VIEW) X1: пара «категорія + підкатегорія», службові ключі, «Ще N категорій».
+test('X1: однакові підкатегорії різних категорій — два рядки; службова «Не визначено» окремо від власної «Без категорії»', () => {
+  const b = ctx.catBreakdown([
+    { category: 'Продукти', subcategory: 'Щоденні', amount: 600 }, { category: 'Транспорт', subcategory: 'Щоденні', amount: 350 },
+    { category: '', amount: 300 }, { category: '🧾 Без категорії', amount: 700 }]);
+  const subs = JSON.parse(JSON.stringify(b.subs));
+  assert.equal(subs.length, 2); assert.deepEqual(subs.map(s => [s.parent, s.sum]), [['Продукти', 600], ['Транспорт', 350]]);
+  assert.equal(new Set(subs.map(s => s.key)).size, 2);
+  const cats = JSON.parse(JSON.stringify(b.cats));
+  assert.equal(cats.length, 4, 'Продукти, Транспорт, Не визначено, власна Без категорії');
+  assert.equal(cats.find(c => c.name === 'Не визначено').sum, 300);
+  assert.equal(cats.find(c => c.name === 'Без категорії').sum, 700);
+});
+test('X1: «Ще N категорій» — відмінювання', () => {
+  assert.equal(ctx.restLabel(2), 'Ще 2 категорії'); assert.equal(ctx.restLabel(5), 'Ще 5 категорій'); assert.equal(ctx.restLabel(21), 'Ще 21 категорія'); assert.equal(ctx.restLabel(12), 'Ще 12 категорій');
+});
+
+// Rev 2.32.615 (ROUND-PACE) X6: частки найбільшого залишку, симетрична зміна, 1,5k, річна оцінка без проміжного округлення, «на день» вниз.
+const ctx2 = ex.buildSandbox({}, ['largestRemainderPcts', 'percentChange', 'barLabel', 'typicalMonth', 'roundSym', 'freePerDay', 'daysLeftCount']);
+test('X6: частки 49,5 + 50,5 дають 100 %, а не 101', () => {
+  const p = JSON.parse(JSON.stringify(ctx2.largestRemainderPcts([495, 505], 1000)));
+  assert.equal(p[0] + p[1], 100);
+  const q = JSON.parse(JSON.stringify(ctx2.largestRemainderPcts([333, 333, 334], 1000)));
+  assert.equal(q.reduce((s, x) => s + x, 0), 100);
+});
+test('X6: +0,5 % і −0,5 % симетрично', () => {
+  assert.equal(ctx2.percentChange(1005, 1000), 1); assert.equal(ctx2.percentChange(995, 1000), -1);
+  assert.equal(ctx2.percentChange(1000, 1000), 0);
+});
+test('X6: підписи стовпців 1 499 → 1,5k; 2 000 → 2k; 400 → 400', () => {
+  assert.equal(ctx2.barLabel(1499), '1,5k'); assert.equal(ctx2.barLabel(2000), '2k'); assert.equal(ctx2.barLabel(400), '400');
+});
+test('X6: річна оцінка 49 ₴ × 3 місяці = ≈588 ₴ (без проміжного округлення до 100)', () => {
+  assert.equal(JSON.parse(JSON.stringify(ctx2.typicalMonth([49, 49, 49]))).year, 588);
+});
+test('X7: «на день» 255 на 17 днів = 15 ₴ (вниз)', () => {
+  assert.equal(ctx2.freePerDay(255, { N: 30, T: 14, phase: 'current' }), 15);
+});
+
+test('рев\'ю 612–616: частка < 1 % показується «<1%», навіть якщо розподіл залишків дав 1; відсотки кільця збігаються з рядками', () => {
+  assert.equal(ctx.catPctItem({ sum: 4, pct: 1 }, 1000), '<1%');
+  const b = ctx.catBreakdown([{ category: 'A', amount: 495 }, { category: 'B', amount: 505 }]);
+  const d = JSON.parse(JSON.stringify(ctx.donutModel(b.cats, 5, b.total)));
+  assert.deepEqual(d.segs.map(s => s.pct), JSON.parse(JSON.stringify(b.cats)).map(c => c.pct));
 });

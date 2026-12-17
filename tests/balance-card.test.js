@@ -122,15 +122,15 @@ test('F2: percentChange — приклад зі звіту; минулий 0 →
 
 test('F3: «≈ на день» = вільні / (N − T + 1), до 10; лише поточний місяць і вільні > 0', () => {
   assert.equal(j("daysLeftCount({N:30,T:16,phase:'current'})"), 15, 'знаменник з сьогодні');
-  assert.equal(j("freePerDay(16700,{N:30,T:16,phase:'current'})"), 1110, '16 700 / 15 = 1 113 → 1 110');
+  assert.equal(j("freePerDay(16700,{N:30,T:16,phase:'current'})"), 1113, '16 700 / 15 = 1 113,3 → 1 113 (вниз, Rev 2.32.615)');
   assert.equal(j("daysLeftCount({N:31,T:31,phase:'current'})"), 1, 'останній день: знаменник 1');
   assert.equal(j("freePerDay(5000,{N:31,T:31,phase:'current'})"), 5000);
   assert.equal(j("freePerDay(3100,{N:31,T:1,phase:'current'})"), 100, '1-ше: 3100 / 31');
-  assert.equal(j("freePerDay(3,{N:30,T:16,phase:'current'})"), 0, 'менше 10 → 0 (картка напише «менше 10 ₴»)');
+  assert.equal(j("freePerDay(3,{N:30,T:16,phase:'current'})"), 0, 'менше 1 ₴ → 0 (картка напише «менше 1 ₴»)');
   assert.equal(j("freePerDay(0,{N:30,T:16,phase:'current'})"), null);
   assert.equal(j("freePerDay(-500,{N:30,T:16,phase:'current'})"), null, 'перевитрата — без «на день»');
   assert.equal(j("freePerDay(16700,{N:30,T:30,phase:'past'})"), null);
-  assert.equal(j("freePerDay(16700,{N:31,T:0,phase:'future'})"), 540, 'наступний місяць: решта / N');
+  assert.equal(j("freePerDay(16700,{N:31,T:0,phase:'future'})"), 538, 'наступний місяць: решта / N, вниз');
   assert.equal(j("daysLeftCount({N:31,T:0,phase:'future'})"), 31);
   assert.equal(j("daysLeftCount({N:30,T:30,phase:'past'})"), null);
 });
@@ -144,7 +144,7 @@ test('F3 (виправлено 18.11): решта = вільні − витра�
   const k = j('balanceRest(42000,23600,15000)');
   assert.equal(k.free, 27000); assert.equal(k.nonMand, 8600); assert.equal(k.rest, 18400); assert.equal(k.over, 0);
   assert.ok(Math.abs(k.fill - 8600 / 27000) < 1e-9);
-  assert.equal(j("freePerDay(18400,{N:30,T:16,phase:'current'})"), 1230, '18 400 / 15 = 1 226,7 → 1 230');
+  assert.equal(j("freePerDay(18400,{N:30,T:16,phase:'current'})"), 1226, '18 400 / 15 = 1 226,7 → 1 226 (вниз)');
   // решта завжди = дохід − витрати (без подвійного врахування обов'язкових)
   [[30000, 40000, 9000], [42000, 23600, 15000], [0, 5000, 0], [10000, 0, 0], [10000, 10000, 10000], [5000, 8000, 8000], [1e9, 123, 100]].forEach(([i, s, m]) => assert.equal(j(`balanceRest(${i},${s},${m}).rest`), i - s, [i, s, m].join('/')));
   // межі

@@ -651,7 +651,7 @@ function renderDashboard(){
   // Rev #30 (6D.44) — activeDebts(): якщо всі борги tombstoned, це логічно "немає даних", не "є дані".
   const hasDebtData = activeDebts().length > 0;
   const debtChange = debtPrev.total - debtNow.total; // позитивне = борг зменшився (за місяць)
-  const startMonth = earliestDebtMonth();
+  const startMonth = earliestDebtMonth('card'); // Rev 2.32.614 (NO-DATA): початок історії карток
   const debtStart = startMonth ? debtTotalsForMonth(startMonth) : { total: 0 };
   const paidSinceStart = debtStart.total - debtNow.total; // позитивне = борг зменшився з початку обліку
   const prevMonth = shiftMonth(month, -1);
@@ -697,7 +697,7 @@ function renderDashboard(){
 
   /* --- Найбільша категорія для висновків (top5/byCat); рядки категорій малює renderCatCard --- */
   const byCat = {};
-  monthExp.forEach(e=>{ const key = e.category || '🧾 Без категорії'; byCat[key] = (byCat[key]||0)+e.amount; });
+  monthExp.forEach(e=>{ const key = e.category || CAT_NONE_LABEL; byCat[key] = (byCat[key]||0)+e.amount; });
   const allCatSorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const top5 = allCatSorted.slice(0,5);
 
@@ -713,9 +713,9 @@ function renderDashboard(){
   // Звичка — лише за підкатегоріями, без фолбеку на категорію: інакше завжди перемагала б велика категорія без підкатегорій (Rev 2.1.21).
   const countBySub = {};
   monthExp.forEach(e=>{
-    const key = e.subcategory;
-    if(!key) return;
-    countBySub[key] = countBySub[key] || {count:0, sum:0};
+    if(!e.subcategory) return;
+    const key = (e.category || CAT_NONE_KEY) + SUB_PAIR_SEP + e.subcategory; // Rev 2.32.612: пара, не назва
+    countBySub[key] = countBySub[key] || {count:0, sum:0, name:e.subcategory};
     countBySub[key].count++; countBySub[key].sum += e.amount;
   });
   const habitEntries = Object.entries(countBySub).sort((a,b)=>b[1].count-a[1].count);
@@ -740,6 +740,10 @@ function renderDashboard(){
         desc: totalIncome>0
           ? `Цього місяця у вас профіцит ${fmtSigned(savings)} або ${fmtPercent1(savings/totalIncome*100)} від доходу.`
           : `Цього місяця у вас профіцит ${fmtSigned(savings)}.`});
+    }else if(totalIncome===0){
+      // Rev 2.32.614 (NO-DATA): «не внесено» ≠ 0 — без доходу немає чого «перевищувати»
+      insights.push({icon:'dot', color:'muted', title:'Фінансовий результат',
+        desc:'Дохід за цей місяць ще не внесено, тож порівняти витрати з доходом поки не можна.'});
     }else{
       insights.push({icon:'alert', color:'error', title:'Фінансовий результат',
         desc: totalIncome>0
@@ -756,7 +760,7 @@ function renderDashboard(){
     if(habitEntries.length){
       const h = habitEntries[0];
       insights.push({icon:'dot', color:'info', title:'Звичка місяця',
-        desc:`«${escapeHtml(h[0])}» — ${h[1].count} ${habitCountWord(h[1].count)} цього місяця.`});
+        desc:`«${escapeHtml(h[1].name)}» — ${h[1].count} ${habitCountWord(h[1].count)} цього місяця.`});
     }
     // 4. Оплати частинами (лише якщо є активні платежі)
     const activeOchCount = hasDebtData ? debtNow.list.filter(d=>d.kind==='installment').length : 0;
@@ -823,7 +827,7 @@ function roundSym(x, step){
 }
 // F1: S = витрачено / дохід × N; заповнення сегмента d = clamp(S − (d−1), 0, 1); різниця з темпом = round100(витрачено − дохід × T / N) (алгебраїчно те саме, що (витрачено/дохід − T/N) × дохід, але без ділення на дохід).
 // tone: future | noincome | over | done | ahead | behind | even.
-function dayBarModel(spent, income, pos){
+function dayBarModel(spent, income, pos, spentToDate){ // Rev 2.32.615: spentToDate — витрати з датою не пізніше сьогодні (майбутня витрата не перевертає «на сьогодні»)
   const N = pos.N, T = pos.T, phase = pos.phase;
   const sp = Number(spent) || 0, inc = Number(income) || 0;
   const hasIncome = inc > 0;
@@ -834,7 +838,7 @@ function dayBarModel(spent, income, pos){
     S = sp / inc * N;
     if(phase !== 'future') for(let d = 1; d <= N; d++) fills[d - 1] = Math.max(0, Math.min(1, S - (d - 1)));
     spentPct = Math.round(sp / inc * 100);
-    if(phase === 'current') diff = roundSym(sp - inc * T / N, 100);
+    if(phase === 'current') diff = roundSym((spentToDate == null ? sp : Number(spentToDate) || 0) - inc * T / N, 100);
   }
   let tone;
   if(phase === 'future') tone = 'future';
@@ -864,7 +868,10 @@ function sameDayLimits(pos, prevMonth){
 // F2: зміна в % до минулого (ціле); минулий 0 або немає — null (без «нескінченного» відсотка).
 function percentChange(cur, prev){
   const p = Number(prev) || 0;
-  return p > 0 ? Math.round(((Number(cur) || 0) - p) / p * 100) : null;
+  if(!(p > 0)) return null;
+  const d = ((Number(cur) || 0) - p) / p * 100; // Rev 2.32.615 (ROUND-PACE): симетрично за модулем (+0,5 % і −0,5 % → ±1)
+  const v = Math.sign(d) * Math.round(Math.abs(d));
+  return v === 0 ? 0 : v;
 }
 // F3 (виправлено 18.11): «решта» = вільні (дохід − обов'язкові) − уже витрачене на необов'язкове (витрати − обов'язкові). Обов'язкові вже входять у витрати й віднімаються один раз, тому решта = дохід − витрати.
 // «≈ на день» = решта / (N − T + 1) до 10 ₴: поточний місяць — з сьогодні; наступний — решта / N; минулий — без «на день»; решта ≤ 0 — без «на день» (картка пише «Перевищено на …»).
@@ -878,7 +885,7 @@ function balanceRest(income, spent, mandatory){
 function daysLeftCount(pos){ return pos.phase === 'current' ? pos.N - pos.T + 1 : (pos.phase === 'future' ? pos.N : null); }
 function freePerDay(rest, pos){
   if(pos.phase === 'past' || !(Number(rest) > 0)) return null;
-  return roundSym(Number(rest) / daysLeftCount(pos), 10);
+  return Math.floor(Number(rest) / daysLeftCount(pos)); // Rev 2.32.615 (ROUND-PACE): вниз до цілої гривні — дотримання підказки не перевищить залишок
 }
 function dayWord(n){
   const m10 = n % 10, m100 = n % 100;
@@ -976,7 +983,9 @@ function renderBalanceCard(ctx, replay){
   const big = document.getElementById('kpi-savings');
   if(big){ big.dataset.final = String(Math.round(ctx.savings)); big.classList.toggle('neg', ctx.savings < 0); odoRender(big, ctx.savings === 0 ? fmt(0) : fmtSigned(ctx.savings), replay); }
   // смуга днів
-  const m = dayBarModel(spent, income, pos);
+  const todayISO = localDateISO();
+  const spentToDate = pos.phase === 'current' ? (ctx.curExp || []).reduce(function(s, e){ return s + (e && e.date && e.date <= todayISO ? (Number(e.amount) || 0) : 0); }, 0) : null;
+  const m = dayBarModel(spent, income, pos, spentToDate);
   const abbr = monthGenitive(ctx.month).slice(0, 3);
   const left = daysLeftCount(pos);
   let stateHtml;
@@ -1033,7 +1042,7 @@ function renderBalanceCard(ctx, replay){
   const ff = document.getElementById('bal-f-fill'); if(ff) ff.classList.toggle('over', rb.rest < 0);
   setText('bal-f-pct', rb.rest < 0 ? 'Перевищено на ' + fmt(rb.over) : 'решта ' + fmt(rb.rest));
   const pd = freePerDay(rb.rest, pos);
-  setText('bal-f-hint', pd === null ? '' : (pd > 0 ? '≈ ' + fmt(pd) + ' на день' : 'менше 10 ₴ на день'));
+  setText('bal-f-hint', pd === null ? '' : (pd > 0 ? '≈ ' + fmt(pd) + ' на день' : 'менше 1 ₴ на день'));
   if(balOpen) drawBalCharts();
 }
 function drawBalCharts(){
@@ -1218,13 +1227,14 @@ function renderDebtOchTiles(c, replay){
   setText('bal-debt-cap2', !pm.has ? '' : (pm.grew ? 'борг зріс на ' + Math.abs(pm.pct) + '% від старту' : 'погашено ' + pm.pct + '%'));
   renderDataStatusDot('bal-debt-asof', c.status, c.month);
   // «ОЧ»
-  const hasInst = c.hasDebtData && instList.length > 0;
+  const accVisible = (typeof installmentAccounts !== 'undefined' ? installmentAccounts : []).filter(function(x){ return x && !x.deletedAt && isInstallmentVisibleForMonth(x, c.month); }).length; // Rev 2.32.614 (NO-DATA): нова ОЧ без залишку видна з умов договору
+  const hasInst = (c.hasDebtData && instList.length > 0) || accVisible > 0;
   const items = instList.map(function(d){ const acc = installmentAccFor(d); return { initial: acc ? acc.initialAmount : null, balance: d.balance }; });
   const fr = ochPaidFraction(items);
   const ochEl = document.getElementById('kpi-och');
   if(ochEl){ if(hasInst) ochEl.dataset.final = String(Math.round(c.debtNow.totalMonthlyInstallment)); else delete ochEl.dataset.final; odoRender(ochEl, hasInst ? fmt(c.debtNow.totalMonthlyInstallment) : '—', replay); }
   const unit = document.getElementById('bal-inst-unit'); if(unit) unit.classList.toggle('hidden', !hasInst);
-  setText('bal-inst-cap', hasInst ? 'залишок ' + fmt(c.debtNow.totalInstallment) : (c.hasDebtData ? 'активних ОЧ немає' : 'ОЧ немає'));
+  setText('bal-inst-cap', hasInst ? (instList.length ? 'залишок ' + fmt(c.debtNow.totalInstallment) : 'залишок не внесено') : (c.hasDebtData ? 'активних ОЧ немає' : 'ОЧ немає'));
   setFill('bal-inst-fill', !hasInst ? 0 : (fr.active === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction)));
   setText('bal-inst-cap2', !hasInst ? '' : (fr.active === 0 ? 'усі ОЧ сплачено' : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
   renderInstDot();
@@ -1324,6 +1334,10 @@ const DONUT_LABEL_MIN = 7;     // підпис (емодзі й %) на сект
 const DONUT_R = 80.9;          // радіус підписів у кільці 208 pt
 const DONUT_SHADES = [100, 64, 42];
 // Розбивка витрат місяця: cats (усі категорії), subs (усі підкатегорії + «Без підкатегорії»); кожна позиція { key, name, sum, emoji, parent }; total — сума витрат. Записи з сумою ≤ 0 не рахуються.
+const CAT_NONE_KEY = '__none__';
+const CAT_NONE_LABEL = 'Не визначено';
+const SUB_PAIR_SEP = '\u203a';
+function restLabel(n){ const m10 = n % 10, m100 = n % 100; return 'Ще ' + n + ' ' + (m10 === 1 && m100 !== 11 ? 'категорія' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'категорії' : 'категорій')); }
 function catBreakdown(monthExp){
   const byCat = {}, bySub = {}, subCat = {};
   let total = 0, subTotal = 0; // Rev 2.32.398 (FIX-SUB): витрати без підкатегорії окремим рядком більше не показуються; subTotal — сума витрат з підкатегорією
@@ -1331,22 +1345,27 @@ function catBreakdown(monthExp){
     const a = Number(e && e.amount);
     if(!(a > 0)) return;
     total += a;
-    const cat = e.category || '🧾 Без категорії';
+    // Rev 2.32.612 (CAT-PAIR-VIEW): витрати без категорії — службовий ключ CAT_NONE_KEY (підпис «Не визначено»), а не назва; власна «🧾 Без категорії» лишається окремою. Підкатегорія групується лише за парою (категорія + підкатегорія).
+    const cat = e.category || CAT_NONE_KEY;
     byCat[cat] = (byCat[cat] || 0) + a;
     if(e.subcategory){
       subTotal += a;
-      bySub[e.subcategory] = (bySub[e.subcategory] || 0) + a;
-      (subCat[e.subcategory] = subCat[e.subcategory] || {})[cat] = ((subCat[e.subcategory] || {})[cat] || 0) + a;
+      const pk = cat + SUB_PAIR_SEP + e.subcategory;
+      bySub[pk] = (bySub[pk] || 0) + a;
+      subCat[pk] = { cat: cat, sub: e.subcategory };
     }
   });
   const desc = function(x, y){ return y.sum - x.sum || (x.name < y.name ? -1 : 1); };
-  const mk = function(raw, sum, kind, parent){ return { key: kind + ':' + raw, name: stripLeadingEmoji(raw) || raw, sum: sum, icon: tileForName(raw).text, parent: parent || '' }; };
-  const cats = Object.keys(byCat).map(function(k){ return mk(k, byCat[k], 'c', ''); }).sort(desc);
+  const mk = function(raw, sum, kind, parent, parentKey){ const none = raw === CAT_NONE_KEY; return { key: kind + ':' + raw, name: none ? CAT_NONE_LABEL : (stripLeadingEmoji(raw) || raw), sum: sum, icon: none ? '❔' : tileForName(raw).text, parent: parent || '', parentKey: parentKey || '' }; };
+  const cats = Object.keys(byCat).map(function(k){ return mk(k, byCat[k], 'c', '', ''); }).sort(desc);
   const subs = Object.keys(bySub).map(function(k){
-    const pc = subCat[k]; let best = '', bs = -1; Object.keys(pc).forEach(function(c){ if(pc[c] > bs){ bs = pc[c]; best = c; } }); // батько — категорія з більшою сумою
-    return mk(k, bySub[k], 's', best);
+    const p = subCat[k]; // батько — категорія пари
+    const o = mk(p.sub, bySub[k], 's', p.cat === CAT_NONE_KEY ? CAT_NONE_LABEL : p.cat, 'c:' + p.cat);
+    o.key = 's:' + k;
+    return o;
   });
   subs.sort(desc);
+  [cats, subs].forEach(function(list){ const p = largestRemainderPcts(list.map(function(i){ return i.sum; }), total); list.forEach(function(i, k){ i.pct = p[k]; }); });
   return { total: total, subTotal: subTotal, cats: cats, subs: subs };
 }
 // Кільце: частки, «Решта», межа підпису, дуги. maxNamed = 5.
@@ -1359,7 +1378,7 @@ function donutModel(items, maxNamed, base){
   let head = list, rest = [];
   if(list.length - mx > 1){ head = list.slice(0, mx); rest = list.slice(mx); } // «Решта» лише коли в них щонайменше дві позиції
   const raw = head.map(function(i){ return { key: i.key, name: i.name, sum: Number(i.sum), icon: i.icon || '', parent: i.parent || '', other: false, restKeys: [] }; });
-  if(rest.length) raw.push({ key: '__other', name: 'Решта', sum: rest.reduce(function(s, i){ return s + Number(i.sum); }, 0), icon: '📦', parent: '', other: true, restKeys: rest.map(function(i){ return i.key; }) });
+  if(rest.length) raw.push({ key: '__other', name: restLabel(rest.length), sum: rest.reduce(function(s, i){ return s + Number(i.sum); }, 0), icon: '📦', parent: '', other: true, restKeys: rest.map(function(i){ return i.key; }) });
   // Сектори ділять усе коло (arc — частка серед показаних), а відсоток — від усіх витрат місяця; вузький сектор без підпису (DONUT_LABEL_MIN). Rev 2.32.412.
   let a = 0;
   const segs = raw.map(function(s){
@@ -1369,8 +1388,23 @@ function donutModel(items, maxNamed, base){
     a += arc;
     return out;
   });
+  // рев'ю: відсотки секторів збігаються з рядками списку (item.pct), «Ще N» — сума їхніх pct; без pct у вхідних даних — власний розподіл
+  const withPct = list.every(function(i){ return i.pct != null; });
+  if(withPct){ segs.forEach(function(s, i){ s.pct = i < head.length ? list[i].pct : rest.reduce(function(t, x){ return t + x.pct; }, 0); }); }
+  else { const lr = largestRemainderPcts(segs.map(function(s){ return s.sum; }), total); segs.forEach(function(s, i){ s.pct = lr[i]; }); } // Rev 2.32.615: сума часток = 100 %
   return { total: total, covered: covered, count: list.length, empty: false, segs: segs };
 }
+// Rev 2.32.615 (ROUND-PACE): частки методом найбільшого залишку (разом 100 %); values — суми позицій, total — знаменник (залишок total−Σ — прихований кошик)
+function largestRemainderPcts(values, total){
+  const t = Number(total) || 0; if(!(t > 0)) return values.map(function(){ return 0; });
+  const raw = values.map(function(v){ return (Number(v) || 0) / t * 100; });
+  const rest = Math.max(0, 100 - raw.reduce(function(s, x){ return s + x; }, 0));
+  const base = raw.map(Math.floor), left = Math.round(raw.reduce(function(s, x){ return s + x; }, 0) + rest) - base.reduce(function(s, x){ return s + x; }, 0) - Math.floor(rest);
+  const order = raw.map(function(x, i){ return [x - Math.floor(x), i]; }).concat([[rest - Math.floor(rest), -1]]).sort(function(p, q){ return q[0] - p[0] || p[1] - q[1]; });
+  for(let k = 0; k < left; k++){ const i = order[k] ? order[k][1] : -1; if(i >= 0) base[i]++; }
+  return base;
+}
+function catPctItem(item, total){ if(item && item.pct != null && total > 0 && item.sum > 0 && item.sum / total < 0.01) return '<1%'; /* рев'ю: «<1 %» за справжньою часткою, а не за результатом розподілу залишків */ return item && item.pct != null ? (item.pct === 0 && item.sum > 0 ? '<1%' : item.pct + '%') : catPctText(item.sum, total); }
 function catPctText(sum, total){
   if(!(total > 0)) return '';
   const p = Math.round(sum / total * 100);
@@ -1382,8 +1416,8 @@ function catColor(item, mode, cats, subs){
   if(item.other || item.key === '__other') return 'var(--k6)';
   if(mode === 'cat') return 'var(--k' + catColorIndex(cats.findIndex(function(c){ return c.key === item.key; })) + ')';
   if(!item.parent) return 'var(--k6)';
-  const pr = cats.findIndex(function(c){ return c.key === 'c:' + item.parent; });
-  const sib = subs.filter(function(s){ return s.parent === item.parent; });
+  const pr = cats.findIndex(function(c){ return c.key === (item.parentKey || ('c:' + item.parent)); });
+  const sib = subs.filter(function(s){ return (s.parentKey || s.parent) === (item.parentKey || item.parent); });
   const r = Math.min(sib.findIndex(function(s){ return s.key === item.key; }), DONUT_SHADES.length - 1);
   return 'color-mix(in srgb, var(--k' + catColorIndex(pr < 0 ? 5 : pr) + ') ' + DONUT_SHADES[Math.max(0, r)] + '%, var(--surface))';
 }
@@ -1396,7 +1430,7 @@ function catRowHtml(item, max, mode, color, inSheet){
   const w = max > 0 ? item.sum / max : 0;
   const emoji = escapeHtml(item.icon || '?'); // емодзі з початку назви, без емодзі — перша літера (як у «Структурі», tileForName); крапка зарезервована за неповними даними
   return '<button type="button" class="bal-crow" data-k="' + escapeAttr(item.key) + '"><span class="bal-cli"><span class="bal-em" aria-hidden="true">' + emoji + '</span><span class="bal-cnm">' + escapeHtml(item.name) +
-    (mode === 'sub' && item.parent ? '<span class="bal-csub">' + escapeHtml(stripLeadingEmoji(item.parent)) + '</span>' : '') + '</span><span class="bal-cam">' + fmt(item.sum) + '</span><span class="bal-cpc">' + catPctText(item.sum, balCatData.total) + '</span></span>' +
+    (mode === 'sub' && item.parent ? '<span class="bal-csub">' + escapeHtml(stripLeadingEmoji(item.parent)) + '</span>' : '') + '</span><span class="bal-cam">' + fmt(item.sum) + '</span><span class="bal-cpc">' + catPctItem(item, balCatData.total) + '</span></span>' +
     '<span class="bal-ctrack"><span class="bal-cfill' + (inSheet ? '' : (mode === 'cat' ? ' cat' : ' sub')) + '" style="--v:' + Math.max(0, Math.min(1, w)).toFixed(4) + (inSheet ? ';background:' + color : '') + '"></span></span></button>';
 }
 function syncCatSegs(){
@@ -1442,11 +1476,11 @@ function catCenterHtml(){
   }
   if(balCatSel === '__other'){
     const m = donutModel(items, 5, balCatBase()), o = m.segs.filter(function(s){ return s.other; })[0];
-    return o ? '<span class="bal-ce">' + escapeHtml(o.icon) + '</span><b>' + fmt(o.sum) + '</b><span>Решта · ' + catPctText(o.sum, total) + '</span>' : '<b>' + fmt(total) + '</b>';
+    return o ? '<span class="bal-ce">' + escapeHtml(o.icon) + '</span><b>' + fmt(o.sum) + '</b><span>' + escapeHtml(o.name) + ' · ' + catPctItem(o, total) + '</span>' : '<b>' + fmt(total) + '</b>';
   }
   const it = items.filter(function(i){ return i.key === balCatSel; })[0];
   if(!it) return '<b>' + fmt(total) + '</b>';
-  return '<span class="bal-ce">' + escapeHtml(it.icon || '?') + '</span><b>' + fmt(it.sum) + '</b><span>' + escapeHtml(it.name) + ' · ' + catPctText(it.sum, total) + '</span>';
+  return '<span class="bal-ce">' + escapeHtml(it.icon || '?') + '</span><b>' + fmt(it.sum) + '</b><span>' + escapeHtml(it.name) + ' · ' + catPctItem(it, total) + '</span>';
 }
 function applyCatSel(){
   const body = document.getElementById('bal-sheet-cats-body'); if(!body) return;
@@ -1486,7 +1520,7 @@ let balCatSheetSig = null;
 function renderCatsSheet(force){
   const body = document.getElementById('bal-sheet-cats-body');
   if(!body || !balCatData) return;
-  const sig = chartSignature([balCatMode, balCatItems().map(function(i){ return [i.key, i.sum]; })]);
+  const sig = chartSignature([balCatMode, balCatData.total, balCatData.subTotal, balCatItems().map(function(i){ return [i.key, i.sum, i.name, i.parent]; })]); // Rev 2.32.613 (FRESH-DAY): підпис враховує загальну суму, назви й батька — інакше після перерозподілу при тій самій сумі рядки не оновлювались
   if(!force && sig === balCatSheetSig && body.firstElementChild){ applyCatSel(); return; } // дані не змінились: кільце не перемальовується й анімація не стартує знову
   balCatSheetSig = sig;
   const drawer = document.getElementById('bal-sheet-cats'), top = drawer ? drawer.scrollTop : 0;
@@ -1553,7 +1587,7 @@ function typicalMonth(values){
   if(n >= 5){ base = v.slice().sort(function(a, b){ return a - b; }).slice(1, -1); } // без найбільшого й найменшого
   const mean = base.reduce(function(a, b){ return a + b; }, 0) / base.length;
   const typical = roundSym(mean, 100);
-  return { typical: typical, year: 12 * typical, n: n, few: n < 3, trimmed: n >= 5 };
+  return { typical: typical, year: Math.round(12 * mean), /* Rev 2.32.615: без проміжного округлення до 100 */ n: n, few: n < 3, trimmed: n >= 5 };
 }
 // Вікно F8: до 6 календарних місяців перед вибраним, але лише ПОВНІ: поточний (ще неповний) місяць і пізніші ніколи не входять — навіть коли вибрано наступний місяць (інакше неповний місяць занижує типовий).
 function potentialWindowMonths(month, todayKey){
@@ -1632,6 +1666,12 @@ function axisModel(max){
   return { step: step, top: top, ticks: ticks };
 }
 // Підпис «Nk»: від 1 000 — округлене до тисяч, менше — число як є (інакше 400 стало б «0k»).
+function barLabel(v){ // Rev 2.32.615: підпис над стовпцем з однією десятковою (1 499 → 1,5k, а не 1k→2k)
+  const n = Math.round(Number(v) || 0), ab = Math.abs(n);
+  if(ab < 1000) return String(n);
+  const k = Math.round(ab / 100) / 10;
+  return (n < 0 ? '-' : '') + String(k).replace('.', ',') + 'k';
+}
 function axisLabel(v){
   const n = Math.round(Number(v) || 0);
   return n === 0 ? '0' : (Math.abs(n) >= 1000 ? (n < 0 ? '-' : '') + Math.round(Math.abs(n) / 1000) + 'k' : String(n)); // симетрично для від'ємних (Math.round(−2,5) = −2)
@@ -1654,7 +1694,7 @@ function balAcChart(host, o){
       if(!s.has){ return; }
       const x0 = X(i) - (2 * bw + gap) / 2;
       body += '<g class="grp">' + s.vals.map(function(v, k){ const x = x0 + k * (bw + gap), y = Y(v);
-        return '<path class="bar' + (s.partial ? ' part' : '') + '" style="--n:' + (i * 2 + k) + '" fill="' + o.series[k].color + '" d="' + dynBarPath(x.toFixed(1), y.toFixed(1), bw.toFixed(1), (base - y).toFixed(1), 4) + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + (i * 2 + k) + '" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle">' + axisLabel(v) + '</text>' : ''); }).join('') + '</g>';
+        return '<path class="bar' + (s.partial ? ' part' : '') + '" style="--n:' + (i * 2 + k) + '" fill="' + o.series[k].color + '" d="' + dynBarPath(x.toFixed(1), y.toFixed(1), bw.toFixed(1), (base - y).toFixed(1), 4) + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + (i * 2 + k) + '" x="' + (x + bw / 2).toFixed(1) + '" y="' + (y - 5).toFixed(1) + '" text-anchor="middle">' + barLabel(v) + '</text>' : ''); }).join('') + '</g>';
     });
   }else{
     const col = o.series[0].color; let run = [], paths = '';
@@ -1662,7 +1702,7 @@ function balAcChart(host, o){
     o.slots.forEach(function(s, i){ if(s.has && s.vals[0] !== null){ run.push([X(i), Y(s.vals[0])]); } else flush(); });
     flush();
     body = paths + o.slots.map(function(s, i){ if(!(s.has && s.vals[0] !== null)) return ''; const v = s.vals[0];
-      return '<g class="grp"><circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="4" fill="' + col + '" stroke="var(--surface)" stroke-width="1.5" style="--n:' + i + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + i + '" x="' + X(i).toFixed(1) + '" y="' + (Y(v) - 10).toFixed(1) + '" text-anchor="middle">' + axisLabel(v) + '</text>' : '') + '</g>'; }).join('');
+      return '<g class="grp"><circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="4" fill="' + col + '" stroke="var(--surface)" stroke-width="1.5" style="--n:' + i + '"/>' + (v > 0 ? '<text class="vt" style="--n:' + i + '" x="' + X(i).toFixed(1) + '" y="' + (Y(v) - 10).toFixed(1) + '" text-anchor="middle">' + barLabel(v) + '</text>' : '') + '</g>'; }).join('');
   }
   host.classList.remove('has'); // новий малюнок: залишок вибору попереднього графіка (інший режим/дані) не приглушує групи
   host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + escapeAttr(o.aria) + '"><rect class="band" y="' + (pt - 18) + '" height="' + (base - pt + 18) + '" width="' + (gw - 4).toFixed(1) + '" rx="8"/>' + grid + '<line class="vl" y1="' + (pt - 18) + '" y2="' + base.toFixed(1) + '"/>' + body +
@@ -1703,7 +1743,7 @@ function renderDynCard(c, replay){
     const part = slots.filter(function(s){ return s.partial && s.has; })[0];
     if(note) note.textContent = part ? mname(part.m) + ' неповний: ' + balancePosition(part.m, localDateISO()).T + ' ' + dayWord(balancePosition(part.m, localDateISO()).T) + '. Торкніться місяця.' : 'Торкніться місяця або проведіть пальцем.';
     draw = function(){ balAcChart(host, { type: 'bars', slots: slots, series: [{ color: 'var(--income)' }, { color: 'var(--expense)' }], aria: 'Доходи і витрати за шість місяців', keep: replay ? -1 : dynSel,
-      ro: function(i){ if(!leg) return; leg.innerHTML = i < 0 ? def : '<span><b>' + escapeHtml(mname(slots[i].m)) + '</b></span><span><i class="sq" style="background:var(--income)"></i><b>' + (slots[i].has ? fmt(slots[i].vals[0]) : '—') + '</b></span><span><i class="sq" style="background:var(--expense)"></i><b>' + (slots[i].has ? fmt(slots[i].vals[1]) : '—') + '</b></span>'; } }); };
+      ro: function(i){ if(!leg) return; leg.innerHTML = i < 0 ? def : '<span><b>' + escapeHtml(mname(slots[i].m)) + '</b></span><span><i class="sq" style="background:var(--income)"></i><b>' + (slots[i].has ? (slots[i].vals[0] > 0 || !(slots[i].vals[1] > 0) ? fmt(slots[i].vals[0]) : 'не внесено') : '—') + '</b></span><span><i class="sq" style="background:var(--expense)"></i><b>' + (slots[i].has ? fmt(slots[i].vals[1]) : '—') + '</b></span>'; } }); };
   }else{
     if(!c.hasDebtData){ host.innerHTML = '<div class="empty-hint">Ще немає даних. Додай борги на вкладці «Облік» або імпортуй з Excel у «Сервіс».</div>'; host.dataset.sig = ''; if(leg) leg.innerHTML = ''; if(note) note.textContent = ''; dynSel = -1; return; }
     const slots = c.months.map(function(m, i){ const d = c.debts[i], ok = !!c.startMonth && m >= c.startMonth && d.actual; return { m: m, label: monthLabelShort(m), cur: m === c.month, partial: false, has: true, vals: [ok ? d.total : null] }; });

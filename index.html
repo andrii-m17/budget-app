@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.611">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.611"><link rel="stylesheet" href="./css/app.css?v=2.32.611"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.616">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.616"><link rel="stylesheet" href="./css/app.css?v=2.32.616"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.611</div>
+  <div class="version-footer">Money Tree · Rev 2.32.616</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.611"></script>
-<script src="./js/util-date.js?v=2.32.611"></script>
-<script src="./js/util-safe.js?v=2.32.611"></script>
-<script src="./js/util-misc.js?v=2.32.611"></script>
-<script src="./js/diag.js?v=2.32.611"></script>
-<script src="./js/shell.js?v=2.32.611"></script>
-<script src="./js/structure.js?v=2.32.611"></script>
-<script src="./js/analytics.js?v=2.32.611"></script>
-<script src="./js/payments.js?v=2.32.611"></script>
-<script src="./js/income.js?v=2.32.611"></script>
-<script src="./js/sheets.js?v=2.32.611"></script>
+<script src="./js/util-format.js?v=2.32.616"></script>
+<script src="./js/util-date.js?v=2.32.616"></script>
+<script src="./js/util-safe.js?v=2.32.616"></script>
+<script src="./js/util-misc.js?v=2.32.616"></script>
+<script src="./js/diag.js?v=2.32.616"></script>
+<script src="./js/shell.js?v=2.32.616"></script>
+<script src="./js/structure.js?v=2.32.616"></script>
+<script src="./js/analytics.js?v=2.32.616"></script>
+<script src="./js/payments.js?v=2.32.616"></script>
+<script src="./js/income.js?v=2.32.616"></script>
+<script src="./js/sheets.js?v=2.32.616"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.611';
+const APP_VERSION = '2.32.616';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -7074,7 +7074,7 @@ function installmentStartMonthFor(acc){ return installmentStartMonth(acc, debts,
 // Rev 2.32.137 (CARD-START, рішення чату): картка показується (список «Борги», крапки, підсумки, дашборд) лише з місяця createdAt і далі; жодних запасних правил на кшталт «найраніший запис боргу». Місяць створення — за локальною датою пристрою. Картка без createdAt не обмежується (мігрована без мітки дістає її при старті, див. stampBankAccountTimestamps). Для ОЧ без змін (firstMonth).
 function cardCreatedMonth(acc){
   if(!acc || !acc.createdAt) return null;
-  const d = new Date(acc.createdAt);
+  const d = kyivView(acc.createdAt); // Rev 2.32.616 (KYIV-DATE): місяць створення за Києвом
   if(isNaN(d.getTime())) return null;
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 }
@@ -11503,9 +11503,10 @@ function checkDayRollover(reason){
 let midnightTimer = null;
 function scheduleMidnightCheck(){
   clearTimeout(midnightTimer);
-  const now = new Date();
-  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
-  midnightTimer = setTimeout(function(){ checkDayRollover('midnight'); scheduleMidnightCheck(); }, Math.max(1000, next - now));
+  // Rev 2.32.616 (KYIV-DATE): північ — за Києвом (мс до наступної київської півночі), а не за поясом пристрою
+  const kp = kyivParts(new Date());
+  const msToMidnight = ((23 - kp.h) * 3600 + (59 - kp.mi) * 60 + (60 - kp.s)) * 1000 + 1000;
+  midnightTimer = setTimeout(function(){ checkDayRollover('midnight'); scheduleMidnightCheck(); }, Math.max(1000, msToMidnight));
 }
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible'){ checkDayRollover('resume'); scheduleMidnightCheck(); } });
 window.addEventListener('focus', function(){ checkDayRollover('focus'); });
@@ -11925,7 +11926,7 @@ function ochScheduleSummary(total, term, pay, startDate, firstPayment, curYear){
   const head = t + ' × ' + formatThousands(p) + ' ₴';
   const d = ochScheduleDates(startDate, firstPayment, t);
   if(!d) return head;
-  const cy = curYear != null ? curYear : new Date().getFullYear(); // Rev 2.32.466 (FORM-2B): короткі місяці, рік лише коли він не поточний
+  const cy = curYear != null ? curYear : kyivParts(new Date()).y; // Rev 2.32.616: рік за Києвом; Rev 2.32.466 (FORM-2B): короткі місяці, рік лише коли він не поточний
   return head + ' · перший ' + ochDateShort(d.first, cy) + ', останній ' + ochDateShort(d.last, cy);
 }
 // Прогрес для шапки й смуги: тією ж моделлю овалів, що й список (ochOvalsModel). null — терміну чи платежу нема
@@ -13123,7 +13124,7 @@ async function addBankAccount(name, creditLimit, paymentDay, month){
 }
 // Rev 2.32.138 (CARD-START, рішення чату): картка, додана під час перегляду місяця РАНІШЕ за поточний календарний, дістає createdAt = початок вибраного місяця (інакше введений за цей місяць борг «зникав» би, бо картки до createdAt немає в списку); для поточного й майбутнього місяців — момент створення. Поточний місяць — за локальною датою пристрою. updatedAt лишається «зараз».
 function newCardCreatedAt(viewMonth, nowISO){
-  const now = new Date(nowISO);
+  const now = kyivView(nowISO); // Rev 2.32.616: київський місяць
   const cur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
   if(viewMonth && /^\d{4}-\d{2}$/.test(viewMonth) && viewMonth < cur) return monthStartISO(viewMonth);
   return nowISO;
@@ -13398,9 +13399,10 @@ document.addEventListener('scroll', function(e){ if(!(e.target && e.target.close
 })();
 // Найперший місяць, за який взагалі є хоч один запис боргу — "точка відліку"
 // для картки "Скорочення боргу" (прогрес з початку ведення обліку, Rev 1.3).
-function earliestDebtMonth(){
+function earliestDebtMonth(kind){
   // Rev #30 (6D.44) — activeDebts(), той самий принцип, що earliestActivityMonth() для expenses/incomes.
-  const active = activeDebts();
+  // Rev 2.32.614 (NO-DATA): kind — початок історії саме цього виду (картки), старіший запис ОЧ не ховає прогрес карток.
+  const active = activeDebts().filter(function(d){ return !kind || d.kind === kind; });
   if(!active.length) return null;
   return active.reduce((min,d)=> d.month < min ? d.month : min, active[0].month);
 }
@@ -15921,7 +15923,7 @@ function formatTrashDeletedAt(iso){
 }
 // Короткий список «Витрат» — останні SHORT_JOURNAL_LIMIT записів; повна історія — у повноекранному Журналі з навігацією по місяцях (Rev 2.18.0). Групи й рядки будує спільна buildRecordGroupsHtml().
 const SHORT_JOURNAL_LIMIT = 6;
-function buildRecordGroupsHtml(items){
+function buildRecordGroupsHtml(items, dayNets){ // Rev 2.32.613 (FRESH-DAY): dayNets — підсумок дня за ВСІМА записами дня (до обрізання списку)
   // Групуємо по даті (рядки вже відсортовані спаданням, тому однакові дати
   // завжди йдуть підряд — досить порівнювати з попереднім ключем "на льоту").
   const groups = [];
@@ -15939,7 +15941,7 @@ function buildRecordGroupsHtml(items){
   return groups.map(function(g){
     const dayIncome = g.items.filter(e=>e.kind==='income').reduce((s,e)=>s+e.amount,0);
     const dayExpense = g.items.filter(e=>e.kind==='expense').reduce((s,e)=>s+e.amount,0);
-    const net = dayIncome - dayExpense;
+    const net = dayNets && Object.prototype.hasOwnProperty.call(dayNets, g.key) ? dayNets[g.key] : dayIncome - dayExpense;
     const d = new Date(g.key);
     const validDate = g.key && !isNaN(d);
     const headLabel = validDate ? dayHeaderLabel(g.key) : 'Без дати';
@@ -16068,6 +16070,12 @@ function compareRecordsForDisplay(a, b){
     || (b.createdAt||'').localeCompare(a.createdAt||'')
     || (b.id||'').localeCompare(a.id||'');
 }
+function recentRecordsPlan(all, today, limit){
+  const dayNets = {};
+  (all || []).forEach(function(e){ const k = e.date || ''; dayNets[k] = (dayNets[k] || 0) + (e.kind === 'income' ? e.amount : -e.amount); });
+  const past = (all || []).filter(function(e){ return !e.date || e.date <= today; });
+  return { shown: past.slice(0, limit), dayNets: dayNets, planned: (all || []).length - past.length };
+}
 function renderRecords(){
   editHeldFlush(); // Rev 2.32.568 (EDIT-KEEP): кожне закриття редагування (Скасувати, Зберегти, повторний дотик) перемальовує список — тут і підтягується утримана зміна
   const container = document.getElementById('records-list');
@@ -16090,7 +16098,7 @@ function renderRecords(){
     ...activeExpenses().map((e,i)=>({...e, kind:'expense', __srcIdx:i}))
   ].sort(compareRecordsForDisplay);
 
-  if(showJournalBtn) showJournalBtn.classList.toggle('hidden', combined.length <= SHORT_JOURNAL_LIMIT);
+  if(showJournalBtn) showJournalBtn.classList.toggle('hidden', combined.length <= SHORT_JOURNAL_LIMIT); // кнопка «весь журнал» — коли записів більше за ліміт (включно з плановими)
 
   if(combined.length===0){
     // Rev 2.32.233: раніше тут передавався третій аргумент keepIfSame, якого в renderRecords немає (він з renderJournalView, Rev 2.32.224) — ReferenceError у порожньому журналі; короткий журнал завжди перебудовується.
@@ -16098,7 +16106,9 @@ function renderRecords(){
     return;
   }
 
-  writeRecordsListHtml(container, buildRecordGroupsHtml(combined.slice(0, SHORT_JOURNAL_LIMIT))); // Rev 2.32.568 (EDIT-KEEP)
+  // Rev 2.32.613 (FRESH-DAY): сума дня — за всім днем; сьогоднішні записи не витісняються майбутніми (вони окремим рядком «Заплановано: N»)
+  const rp = recentRecordsPlan(combined, localDateISO(), SHORT_JOURNAL_LIMIT);
+  writeRecordsListHtml(container, buildRecordGroupsHtml(rp.shown, rp.dayNets) + (rp.planned ? '<div class="records-planned">Заплановано: ' + rp.planned + '</div>' : '')); // Rev 2.32.568 (EDIT-KEEP)
 }
 /* ============ Повноекранний Журнал усіх записів (Rev 2.18.0) ============
    Оверлей поверх поточної вкладки (не окрема вкладка bottom nav, не новий
@@ -17471,7 +17481,7 @@ const MONO_MONTHS_GEN = ['січня','лютого','березня','квіт�
 // «сьогодні, 14:32» / «вчора» / «12 жовтня» / «немає»
 function formatLastEvent(date, now){
   if(!date) return 'немає';
-  const d = new Date(date), n = now ? new Date(now) : new Date();
+  const d = kyivView(date), n = kyivView(now ? new Date(now) : new Date()); // Rev 2.32.616: день і час за Києвом
   if(isNaN(d)) return 'немає';
   const day = function(x){ return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
   const diff = Math.round((day(n) - day(d)) / 86400000);
@@ -17785,12 +17795,12 @@ function monoFmtUah(n){ return new Intl.NumberFormat('uk-UA', { maximumFractionD
 function monoOpsAcc(n){ const m10 = n % 10, m100 = n % 100; return (m10 === 1 && m100 !== 11) ? 'операцію' : ([2, 3, 4].indexOf(m10) !== -1 && [12, 13, 14].indexOf(m100) === -1) ? 'операції' : 'операцій'; }
 // Групи за днями (за місцевим часом): «Сьогодні», «Вчора», далі «12 жовтня»; групи й рядки — від новіших.
 function groupInboxByDay(rows, now){
-  const n = now ? new Date(now) : new Date();
+  const n = kyivView(now ? new Date(now) : new Date()); // Rev 2.32.616 (KYIV-DATE): групи за київським днем, як на сервері
   const dayKey = function(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const today = dayKey(n), y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1), yesterday = dayKey(y);
   const map = {}, order = [];
   (rows || []).slice().sort(function(a, b){ return String(b.tx_time).localeCompare(String(a.tx_time)); }).forEach(function(r){
-    const d = new Date(r.tx_time);
+    const d = kyivView(r.tx_time);
     const key = isNaN(d) ? 'unknown' : dayKey(d);
     if(!map[key]){
       map[key] = { key: key, label: key === today ? 'Сьогодні' : key === yesterday ? 'Вчора' : (isNaN(d) ? 'Без дати' : d.getDate() + ' ' + MONO_MONTHS_GEN[d.getMonth()]), rows: [] };
@@ -17816,7 +17826,7 @@ function monoRefundedUah(row){
 function monoShortMonth(d){ return ['січ','лют','бер','кві','тра','чер','лип','сер','вер','жов','лис','гру'][d.getMonth()]; }
 // Мітка рядка-підказки: «↩ Повернення до витрати 12 лис, 1 200 ₴ ›». charge — рядок списання (id,tx_time,amount_uah); немає даних → без дати й суми.
 function monoSuggestLabelText(charge){
-  const d = charge ? new Date(charge.tx_time) : null;
+  const d = charge ? kyivView(charge.tx_time) : null;
   const a = charge && charge.amount_uah != null ? monoFmtUah(Math.abs(Number(charge.amount_uah))).replace(/ /g, '\u00a0') : ''; // нерозривний пробіл: «₴» не відривається від суми при переносі мітки
   const parts = [d && !isNaN(d) ? d.getDate() + ' ' + monoShortMonth(d) : '', a].filter(Boolean).join(', ');
   return '↩ Повернення до витрати' + (parts ? ' ' + parts : '') + '\u00a0›';
@@ -17825,7 +17835,7 @@ function monoSuggestLabelText(charge){
 // Rev 2.32.330 (MONO-REFUND): сума списання — чиста (net_uah), стара сума закреслена, мітка «Повернено N ₴ із M ₴»; рядок-підказка (skipped + refund_suggest) — мітка-кнопка; рядок refunded: «враховано автоматично» (refund_auto).
 function inboxRowModel(row, accounts, suggestMap){
   const acc = (accounts || []).filter(function(a){ return a.mono_account_id === row.mono_account_id; })[0];
-  const d = new Date(row.tx_time);
+  const d = kyivView(row.tx_time);
   const pad = function(v){ return String(v).padStart(2, '0'); };
   const time = isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes());
   const card = acc ? monoAccountLabel(acc) : '';
@@ -17872,7 +17882,7 @@ function monoAutoGroupModel(rows, expensesList){
   return (rows || []).map(function(r){
     const e = r.expense_id ? (expensesList || []).filter(function(x){ return x && x.id === r.expense_id; })[0] : null;
     if(e && e.deletedAt) return null;
-    const d = new Date(r.tx_time), time = isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes());
+    const d = kyivView(r.tx_time), time = isNaN(d) ? '' : pad(d.getHours()) + ':' + pad(d.getMinutes());
     const cat = e ? e.category : r.suggested_category, sub = e ? e.subcategory : r.suggested_subcategory;
     const amt = e ? Math.abs(Number(e.amount) || 0) : monoNetUah(r);
     return { id: r.id, name: (e && e.name) || r.description || 'Без назви', sub: [cat, sub, time].filter(Boolean).join(' · '), amount: amt == null ? '' : '−' + monoFmtUah(amt) };
@@ -18251,7 +18261,7 @@ function openMonoDetail(id){
   const body = document.getElementById('mono-detail-body'); body.textContent = '';
   const grp = document.createElement('div'); grp.className = 'sf-group'; body.appendChild(grp); // Rev 2.32.59 (F2): інформаційні рядки — підпис ліворуч, значення праворуч (як у формах «Структури»)
   const add = function(label, value){ if(!value) return; const r = document.createElement('div'); r.className = 'sf-row'; const a = document.createElement('span'); a.className = 'sf-label'; a.textContent = label; const b = document.createElement('span'); b.className = 'sf-value'; b.textContent = value; r.appendChild(a); r.appendChild(b); grp.appendChild(r); };
-  const d = new Date(row.tx_time);
+  const d = kyivView(row.tx_time);
   if(row.description && row.description !== m.merchant) add('Опис', row.description); // Rev 2.32.59 (F2): збігається із заголовком — не дублюємо
   add('Сума', m.amount);
   if(m.refundLabel) add('Повернено', monoFmtUah(monoRefundedUah(row)) + ' із ' + monoFmtUah(Math.abs(Number(row.amount_uah)))); // Rev 2.32.330 (MONO-REFUND)
@@ -18343,7 +18353,7 @@ function monoInstFill(row, show){
   if(!rowEl || !sel) return;
   rowEl.style.display = show ? '' : 'none';
   if(!show) return;
-  const d = new Date(row.tx_time);
+  const d = kyivView(row.tx_time);
   const month = isNaN(d) ? selectedMonth : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   const eff = monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts);
   const opts = installmentAccounts.filter(function(a){ return a.cloudId && (a.cloudId === eff || isInstallmentVisibleForMonth(a, month)); });
@@ -18572,20 +18582,20 @@ function notificationRowStyle(unread){
 function unreadBadge(count){ const n = Number(count) || 0; return n <= 0 ? '' : (n >= 10 ? '9+' : String(n)); }
 // Групи «Сьогодні / Вчора / Раніше» (місцевий час); усередині — від новіших; порожні групи не повертаються.
 function groupNotificationsByDay(rows, now){
-  const n = now ? new Date(now) : new Date();
+  const n = kyivView(now ? new Date(now) : new Date()); // Rev 2.32.616 (KYIV-DATE)
   const key = function(d){ return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
   const today = key(n), yesterday = key(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1));
   const g = { today: [], yesterday: [], earlier: [] };
   (rows || []).slice().sort(function(a, b){ return String(b.created_at).localeCompare(String(a.created_at)); }).forEach(function(r){
-    const d = new Date(r.created_at), k = isNaN(d) ? '' : key(d);
+    const d = kyivView(r.created_at), k = isNaN(d) ? '' : key(d);
     (k === today ? g.today : k === yesterday ? g.yesterday : g.earlier).push(r);
   });
   return [{ key: 'today', label: 'Сьогодні', rows: g.today }, { key: 'yesterday', label: 'Вчора', rows: g.yesterday }, { key: 'earlier', label: 'Раніше', rows: g.earlier }].filter(function(x){ return x.rows.length; });
 }
 // Час у рядку: сьогодні/вчора — «14:32»; раніше — «12 жовтня».
 function notifTimeLabel(iso, now){
-  const d = new Date(iso); if(isNaN(d)) return '';
-  const n = now ? new Date(now) : new Date();
+  const d = kyivView(iso); if(isNaN(d)) return '';
+  const n = kyivView(now ? new Date(now) : new Date());
   const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
   if(days <= 1) return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   return d.getDate() + ' ' + MONO_MONTHS_GEN[d.getMonth()];
