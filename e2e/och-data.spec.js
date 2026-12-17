@@ -50,3 +50,15 @@ test('600 X2: договір 1000 → 1350: шторка місяця, кале�
   const r = await page.evaluate(() => { const acc = installmentAccounts[0]; const a = ochAllocFor(acc); return { due: a.byMonth[window.__m0].due, row: instRowModel(acc, window.__m0).pst.expected, cal: null }; });
   expect(r.due).toBe(1350); expect(r.row).toBe(1350); expect(cur.amount).toBe(1350);
 });
+
+test('601 X5: перейменування прив\'язаного платежу не знімає прив\'язку; «Відв\'язати» знімає', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { const acc = installmentAccounts[0]; payApplyPrefill({ kind: 'installment', name: acc.name, accountId: acc.cloudId, month: window.__m0, date: window.__m0 + '-28', amount: 1000 }, 0); });
+  expect(await page.evaluate(() => confirmedInstallmentLinkIdx)).toBe(0);
+  await page.evaluate(() => { const el = document.getElementById('expfielda7'); el.value = 'Щомісячний внесок'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => confirmedInstallmentLinkIdx), 'назва не знімає явну прив\'язку').toBe(0);
+  await expect(page.locator('#installment-link-hint.show')).toHaveCount(1);
+  await page.evaluate(() => cancelInstallmentLink());
+  expect(await page.evaluate(() => confirmedInstallmentLinkIdx)).toBe(-1);
+});
