@@ -697,7 +697,7 @@ function renderDashboard(){
 
   /* --- Найбільша категорія для висновків (top5/byCat); рядки категорій малює renderCatCard --- */
   const byCat = {};
-  monthExp.forEach(e=>{ const key = e.category || '🧾 Без категорії'; byCat[key] = (byCat[key]||0)+e.amount; });
+  monthExp.forEach(e=>{ const key = e.category || CAT_NONE_LABEL; byCat[key] = (byCat[key]||0)+e.amount; });
   const allCatSorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
   const top5 = allCatSorted.slice(0,5);
 
@@ -713,9 +713,9 @@ function renderDashboard(){
   // Звичка — лише за підкатегоріями, без фолбеку на категорію: інакше завжди перемагала б велика категорія без підкатегорій (Rev 2.1.21).
   const countBySub = {};
   monthExp.forEach(e=>{
-    const key = e.subcategory;
-    if(!key) return;
-    countBySub[key] = countBySub[key] || {count:0, sum:0};
+    if(!e.subcategory) return;
+    const key = (e.category || CAT_NONE_KEY) + SUB_PAIR_SEP + e.subcategory; // Rev 2.32.612: пара, не назва
+    countBySub[key] = countBySub[key] || {count:0, sum:0, name:e.subcategory};
     countBySub[key].count++; countBySub[key].sum += e.amount;
   });
   const habitEntries = Object.entries(countBySub).sort((a,b)=>b[1].count-a[1].count);
@@ -756,7 +756,7 @@ function renderDashboard(){
     if(habitEntries.length){
       const h = habitEntries[0];
       insights.push({icon:'dot', color:'info', title:'Звичка місяця',
-        desc:`«${escapeHtml(h[0])}» — ${h[1].count} ${habitCountWord(h[1].count)} цього місяця.`});
+        desc:`«${escapeHtml(h[1].name)}» — ${h[1].count} ${habitCountWord(h[1].count)} цього місяця.`});
     }
     // 4. Оплати частинами (лише якщо є активні платежі)
     const activeOchCount = hasDebtData ? debtNow.list.filter(d=>d.kind==='installment').length : 0;
@@ -1324,6 +1324,10 @@ const DONUT_LABEL_MIN = 7;     // підпис (емодзі й %) на сект
 const DONUT_R = 80.9;          // радіус підписів у кільці 208 pt
 const DONUT_SHADES = [100, 64, 42];
 // Розбивка витрат місяця: cats (усі категорії), subs (усі підкатегорії + «Без підкатегорії»); кожна позиція { key, name, sum, emoji, parent }; total — сума витрат. Записи з сумою ≤ 0 не рахуються.
+const CAT_NONE_KEY = '__none__';
+const CAT_NONE_LABEL = 'Не визначено';
+const SUB_PAIR_SEP = '\u203a';
+function restLabel(n){ const m10 = n % 10, m100 = n % 100; return 'Ще ' + n + ' ' + (m10 === 1 && m100 !== 11 ? 'категорія' : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'категорії' : 'категорій')); }
 function catBreakdown(monthExp){
   const byCat = {}, bySub = {}, subCat = {};
   let total = 0, subTotal = 0; // Rev 2.32.398 (FIX-SUB): витрати без підкатегорії окремим рядком більше не показуються; subTotal — сума витрат з підкатегорією
@@ -1331,20 +1335,24 @@ function catBreakdown(monthExp){
     const a = Number(e && e.amount);
     if(!(a > 0)) return;
     total += a;
-    const cat = e.category || '🧾 Без категорії';
+    // Rev 2.32.612 (CAT-PAIR-VIEW): витрати без категорії — службовий ключ CAT_NONE_KEY (підпис «Не визначено»), а не назва; власна «🧾 Без категорії» лишається окремою. Підкатегорія групується лише за парою (категорія + підкатегорія).
+    const cat = e.category || CAT_NONE_KEY;
     byCat[cat] = (byCat[cat] || 0) + a;
     if(e.subcategory){
       subTotal += a;
-      bySub[e.subcategory] = (bySub[e.subcategory] || 0) + a;
-      (subCat[e.subcategory] = subCat[e.subcategory] || {})[cat] = ((subCat[e.subcategory] || {})[cat] || 0) + a;
+      const pk = cat + SUB_PAIR_SEP + e.subcategory;
+      bySub[pk] = (bySub[pk] || 0) + a;
+      subCat[pk] = { cat: cat, sub: e.subcategory };
     }
   });
   const desc = function(x, y){ return y.sum - x.sum || (x.name < y.name ? -1 : 1); };
-  const mk = function(raw, sum, kind, parent){ return { key: kind + ':' + raw, name: stripLeadingEmoji(raw) || raw, sum: sum, icon: tileForName(raw).text, parent: parent || '' }; };
-  const cats = Object.keys(byCat).map(function(k){ return mk(k, byCat[k], 'c', ''); }).sort(desc);
+  const mk = function(raw, sum, kind, parent, parentKey){ const none = raw === CAT_NONE_KEY; return { key: kind + ':' + raw, name: none ? CAT_NONE_LABEL : (stripLeadingEmoji(raw) || raw), sum: sum, icon: none ? '❔' : tileForName(raw).text, parent: parent || '', parentKey: parentKey || '' }; };
+  const cats = Object.keys(byCat).map(function(k){ return mk(k, byCat[k], 'c', '', ''); }).sort(desc);
   const subs = Object.keys(bySub).map(function(k){
-    const pc = subCat[k]; let best = '', bs = -1; Object.keys(pc).forEach(function(c){ if(pc[c] > bs){ bs = pc[c]; best = c; } }); // батько — категорія з більшою сумою
-    return mk(k, bySub[k], 's', best);
+    const p = subCat[k]; // батько — категорія пари
+    const o = mk(p.sub, bySub[k], 's', p.cat === CAT_NONE_KEY ? CAT_NONE_LABEL : p.cat, 'c:' + p.cat);
+    o.key = 's:' + k;
+    return o;
   });
   subs.sort(desc);
   return { total: total, subTotal: subTotal, cats: cats, subs: subs };
@@ -1359,7 +1367,7 @@ function donutModel(items, maxNamed, base){
   let head = list, rest = [];
   if(list.length - mx > 1){ head = list.slice(0, mx); rest = list.slice(mx); } // «Решта» лише коли в них щонайменше дві позиції
   const raw = head.map(function(i){ return { key: i.key, name: i.name, sum: Number(i.sum), icon: i.icon || '', parent: i.parent || '', other: false, restKeys: [] }; });
-  if(rest.length) raw.push({ key: '__other', name: 'Решта', sum: rest.reduce(function(s, i){ return s + Number(i.sum); }, 0), icon: '📦', parent: '', other: true, restKeys: rest.map(function(i){ return i.key; }) });
+  if(rest.length) raw.push({ key: '__other', name: restLabel(rest.length), sum: rest.reduce(function(s, i){ return s + Number(i.sum); }, 0), icon: '📦', parent: '', other: true, restKeys: rest.map(function(i){ return i.key; }) });
   // Сектори ділять усе коло (arc — частка серед показаних), а відсоток — від усіх витрат місяця; вузький сектор без підпису (DONUT_LABEL_MIN). Rev 2.32.412.
   let a = 0;
   const segs = raw.map(function(s){
@@ -1382,8 +1390,8 @@ function catColor(item, mode, cats, subs){
   if(item.other || item.key === '__other') return 'var(--k6)';
   if(mode === 'cat') return 'var(--k' + catColorIndex(cats.findIndex(function(c){ return c.key === item.key; })) + ')';
   if(!item.parent) return 'var(--k6)';
-  const pr = cats.findIndex(function(c){ return c.key === 'c:' + item.parent; });
-  const sib = subs.filter(function(s){ return s.parent === item.parent; });
+  const pr = cats.findIndex(function(c){ return c.key === (item.parentKey || ('c:' + item.parent)); });
+  const sib = subs.filter(function(s){ return (s.parentKey || s.parent) === (item.parentKey || item.parent); });
   const r = Math.min(sib.findIndex(function(s){ return s.key === item.key; }), DONUT_SHADES.length - 1);
   return 'color-mix(in srgb, var(--k' + catColorIndex(pr < 0 ? 5 : pr) + ') ' + DONUT_SHADES[Math.max(0, r)] + '%, var(--surface))';
 }
@@ -1442,7 +1450,7 @@ function catCenterHtml(){
   }
   if(balCatSel === '__other'){
     const m = donutModel(items, 5, balCatBase()), o = m.segs.filter(function(s){ return s.other; })[0];
-    return o ? '<span class="bal-ce">' + escapeHtml(o.icon) + '</span><b>' + fmt(o.sum) + '</b><span>Решта · ' + catPctText(o.sum, total) + '</span>' : '<b>' + fmt(total) + '</b>';
+    return o ? '<span class="bal-ce">' + escapeHtml(o.icon) + '</span><b>' + fmt(o.sum) + '</b><span>' + escapeHtml(o.name) + ' · ' + catPctText(o.sum, total) + '</span>' : '<b>' + fmt(total) + '</b>';
   }
   const it = items.filter(function(i){ return i.key === balCatSel; })[0];
   if(!it) return '<b>' + fmt(total) + '</b>';
