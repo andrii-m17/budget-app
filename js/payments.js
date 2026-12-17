@@ -1031,6 +1031,8 @@ function clearAllData(){
     ignoredDivergences = {}; // Rev 2.16.2 — той самий принцип: без боргів ігноровані розбіжності теж втрачають сенс
     // Маркери синхронізації скидаються разом із даними: інакше інкрементальний pull після очищення тягнув лише найновіші рядки (6D.63).
     clearSyncMarkers();
+    // Rev 2.32.607 (CLEAR-QUEUE, клас C): очищення локальних даних прибирає й чергу «Повторити», підпис повтору, чернетку форми та незавершене відновлення (хмарна копія лишається): інакше витрата з черги повернулась би після очищення, а чернетка — після запуску
+    try{ ADD_EXPENSE_PENDING.length = 0; RETRY_PENDING_AGAIN.flag = false; ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; ADD_EXPENSE_RETRY.at = 0; clearExpenseDraft(); hideDraftHint(); restorePendingClear(); }catch(e){ recErr('clear-queue', e); }
     // Rev #28.D2 — 3 нижче тепер теж routing-aware (той самий принцип, що 4 D1 нижче).
     reportSaveResult(await saveExpenses());
     reportSaveResult(await saveIncomes());

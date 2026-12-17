@@ -79,3 +79,20 @@ test('606 X3b: завелика копія — попередження ДО с�
   });
   expect(r.dlg).toContain('Відкат буде лише з файла'); expect(r.applied).toBe(false); expect(r.left).toEqual([r.good]); expect(r.pend).toBeNull();
 });
+
+test('607 X8: «Очистити дані» прибирає чергу «Повторити», підпис повтору й чернетку; після повернення мережі в хмару нічого не йде', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await page.evaluate(() => {
+    ADD_EXPENSE_PENDING.push({ id: crypto.randomUUID(), name: 'Черга', amount: 737, date: kyivTodayISO(), category: '', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    ADD_EXPENSE_RETRY.sig = 'x'; ADD_EXPENSE_RETRY.id = 'y'; ADD_EXPENSE_RETRY.at = Date.now();
+    localStorage.setItem(LS_KEY_DRAFT, JSON.stringify({ name: 'Чернетка', amount: '838', savedAt: Date.now() }));
+    clearAllData();
+  });
+  await page.click('#app-modal-confirm-btn');
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(() => ({ q: ADD_EXPENSE_PENDING.length, sig: ADD_EXPENSE_RETRY.sig, draft: localStorage.getItem(LS_KEY_DRAFT) }));
+  expect(r.q).toBe(0); expect(r.sig).toBe(''); expect(r.draft).toBeNull();
+  const calls = await page.evaluate(async () => { const before = expenses.length; await retryPendingExpenses(); return { before, after: expenses.length }; });
+  expect(calls.after, 'повтор нічого не повертає').toBe(calls.before);
+});
