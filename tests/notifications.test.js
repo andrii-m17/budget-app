@@ -352,9 +352,10 @@ test('Z: маршрут backup без focus() і клавіатури; невд�
   assert.match(h, /performSwitchTab\('service'\)/);
   assert.match(h, /classList\.remove\('kb-open'\)/);
   assert.ok(!/\.focus\(/.test(h));
-  const e = SRC.slice(SRC.indexOf('function exportBackup'), SRC.indexOf('function exportBackup') + 500);
-  assert.match(e, /recordBackupDate\(ok\); \/\/ не блокує експорт/);
-  assert.ok(!/await/.test(e));
+  const e = SRC.slice(SRC.indexOf('function exportBackup'), SRC.indexOf('// Автоматичний тихий знімок'));
+  assert.match(e, /if\(!ok\) recordBackupDate\(false\); \/\/ не блокує експорт/); // Rev 2.32.611 (FILE-HONEST): дата — лише після «Файл є»
+  assert.match(e, /await recordBackupDate\(true\)/);
+  assert.ok(!/збережено у завантаження/.test(e));
   const rec = SRC.slice(SRC.indexOf('async function recordBackupDate'), SRC.indexOf('function exportBackup'));
   assert.match(rec, /shouldRecordBackupDate\(\{ ok: ok, online: navigator\.onLine, hasSession: isCloudSessionReady\(\) && !isWriteBlocked\(\) \}\)/);
   assert.match(rec, /last_backup_at: new Date\(\)\.toISOString\(\)/);

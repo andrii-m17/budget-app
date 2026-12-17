@@ -232,3 +232,29 @@ test('610 X6d: після пізнього успіху Кошик не проп
   expect(r.opened).toBeTruthy();
   expect(r.key).toBeFalsy();
 });
+
+test('611 X5: експорт → «Файл копії підготовлено — перевірте «Завантаження»», без «збережено»; дата нагадування лише після «Файл є»', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await page.evaluate(() => { window.__rec = 0; const o = recordBackupDate; recordBackupDate = function () { window.__rec++; return o.apply(this, arguments); }; });
+  await page.evaluate(() => exportBackup());
+  const s1 = await status(page);
+  expect(s1).toContain('Файл копії підготовлено — перевірте «Завантаження»'); expect(s1).not.toMatch(/збережено/i); expect(s1).toContain('Файл є');
+  expect(await page.evaluate(() => window.__rec), 'дату не оновлено до підтвердження').toBe(0);
+  await page.evaluate(() => { document.querySelector('#backup-status button').click(); });
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.__rec)).toBe(1);
+  expect(await status(page)).not.toContain('Файл є');
+});
+
+test('611 X5b: «Не треба» на відновленні з файла прибирає «Читаю файл…»', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const json = await page.evaluate(() => JSON.stringify({ __budgetBackup: true, createdAt: new Date().toISOString(), appVersion: 'x', data: buildBackupPayloadData() }));
+  await page.setInputFiles('#restore-backup-file', { name: 'k.json', mimeType: 'application/json', buffer: Buffer.from(json) });
+  await page.waitForSelector('#rs-pane [data-rs="no"]', { timeout: 10000 });
+  expect(await status(page)).toContain('Читаю файл');
+  await page.click('#rs-pane [data-rs="no"]');
+  await page.waitForTimeout(300);
+  expect(await status(page)).not.toContain('Читаю файл');
+});
