@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.616">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.616"><link rel="stylesheet" href="./css/app.css?v=2.32.616"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.617">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.617"><link rel="stylesheet" href="./css/app.css?v=2.32.617"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.616</div>
+  <div class="version-footer">Money Tree · Rev 2.32.617</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.616"></script>
-<script src="./js/util-date.js?v=2.32.616"></script>
-<script src="./js/util-safe.js?v=2.32.616"></script>
-<script src="./js/util-misc.js?v=2.32.616"></script>
-<script src="./js/diag.js?v=2.32.616"></script>
-<script src="./js/shell.js?v=2.32.616"></script>
-<script src="./js/structure.js?v=2.32.616"></script>
-<script src="./js/analytics.js?v=2.32.616"></script>
-<script src="./js/payments.js?v=2.32.616"></script>
-<script src="./js/income.js?v=2.32.616"></script>
-<script src="./js/sheets.js?v=2.32.616"></script>
+<script src="./js/util-format.js?v=2.32.617"></script>
+<script src="./js/util-date.js?v=2.32.617"></script>
+<script src="./js/util-safe.js?v=2.32.617"></script>
+<script src="./js/util-misc.js?v=2.32.617"></script>
+<script src="./js/diag.js?v=2.32.617"></script>
+<script src="./js/shell.js?v=2.32.617"></script>
+<script src="./js/structure.js?v=2.32.617"></script>
+<script src="./js/analytics.js?v=2.32.617"></script>
+<script src="./js/payments.js?v=2.32.617"></script>
+<script src="./js/income.js?v=2.32.617"></script>
+<script src="./js/sheets.js?v=2.32.617"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.616';
+const APP_VERSION = '2.32.617';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -13704,22 +13704,26 @@ async function exportToExcel(){
 
 /* ============ Імпорт з Excel ============ */
 // Дата з SheetJS (cellDates:true): рік/місяць/день — з локальних getter'ів, а не toISOString() (UTC зсував дату на день назад у Києві) (BugFix 1.5.2-01).
-function excelDateToISO(val){
+function excelDateToISO(val, d1904){ // Rev 2.32.617 (DATE-STRICT): d1904 — книга з календарем 1904; час відкидається без округлення; неіснуюча дата → null
   if(val instanceof Date && !isNaN(val)){
     // База numdate() SheetJS іноді на кілька секунд не дотягує до локальної півночі (≈−4 с для Києва), тож мітку часу спершу округлюємо до найближчої доби (BugFix 1.5.2-02).
     const oneDay = 86400000;
     const localTs = val.getTime() - val.getTimezoneOffset()*60000;
-    const rounded = new Date(Math.round(localTs / oneDay) * oneDay);
+    // Rev 2.32.617: раніше Math.round → 18:30 переносило запис на наступний день. Тепер календарна дата (floor); +30 с компенсує похибку SheetJS (≈−4 с до півночі).
+    const rounded = new Date(Math.floor((localTs + 30000) / oneDay) * oneDay);
     const y = rounded.getUTCFullYear();
     const m = String(rounded.getUTCMonth()+1).padStart(2,'0');
     const d = String(rounded.getUTCDate()).padStart(2,'0');
     return `${y}-${m}-${d}`;
   }
   if(typeof val === 'number'){
-    const d = XLSX.SSF.parse_date_code(val);
+    const d = XLSX.SSF.parse_date_code(val, { date1904: !!d1904 });
     if(d) return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
   }
-  if(typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) return val.slice(0,10);
+  if(typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)){ // Rev 2.32.617: 2026-02-30 більше не проходить
+    const yy = +val.slice(0,4), mm = +val.slice(5,7), dd = +val.slice(8,10);
+    return (mm >= 1 && mm <= 12 && dd >= 1 && dd <= new Date(Date.UTC(yy, mm, 0)).getUTCDate()) ? val.slice(0,10) : null;
+  }
   // Rev 2.32.545 (MT-06): власний експорт (exportToExcel, Rev 2.1.31) пише «Дату» текстом ДД.ММ.РРРР, а імпорт його не розумів:
   // файл «Сервіс → Експорт в Excel» імпортувався як 0 із N витрат («без суми/дати»). Тепер рядок ДД.ММ.РРРР (рівно дві цифри
   // дня й місяця, чотири року; пробіли по краях допускаються) перетворюється на YYYY-MM-DD без Date і часових поясів.
@@ -13737,12 +13741,12 @@ function excelDateToISO(val){
 }
 // Чиста трансформація «рядок аркуша «Витрати» → об'єкт витрати» (Rev #26.4), без document і XLSX. Повертає null для невалідного рядка (нема назви, суми чи дати).
 let excelLastReject = null; // Rev 2.32.582 (AMOUNT-GATE): остання причина відмови суми рядка Excel (too-small → «сума менше 1 ₴»)
-function mapExcelExpenseRow(r){
+function mapExcelExpenseRow(r, d1904){
   const name = r['Витрата'];
   const amount = r['Сума'];
   if(!name || amount==null || amount==='') return null;
-  const iso = excelDateToISO(r['Дата']);
-  if(!iso) return null;
+  const iso = excelDateToISO(r['Дата'], d1904);
+  if(!iso){ if(typeof r['Дата'] === 'string' && /^\d{4}-\d{2}-\d{2}/.test(r['Дата'])) excelLastReject = 'bad-date'; return null; } // Rev 2.32.617: неіснуюча дата — окрема причина в підсумку
   const amountN = normalizeAmount(amount); // Rev 2.32.23 (N): текстові суми з комою/пробілом, від'ємні, нуль і завеликі відхиляються (рядок рахується як пропущений)
   if(!amountN.ok){ noteAmountRejected(amountN.reason); excelLastReject = amountN.reason; return null; } // Rev 2.32.582 (AMOUNT-GATE): причина відмови суми доходить до підсумку імпорту
   return {
@@ -13894,7 +13898,8 @@ async function handleImportFile(event){
       catch(readErr){ statusEl.textContent = EXCEL_IMPORT_UNREADABLE; recErr('import-read', readErr); console.error(readErr); return; }
       const problem = excelImportProblemText(wb && wb.SheetNames);
       if(problem){ statusEl.textContent = problem; return; } // Rev 2.32.557: жодного аркуша бюджету — нічого не зберігаємо й не пишемо «Готово»
-      let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0, skippedSmall = 0;
+      let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0, skippedSmall = 0, skippedBadDate = 0;
+      const book1904 = !!(wb && wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904); // Rev 2.32.617: календар книги
       const importedExpRefs = [], importedIncRefs = []; // Rev 2.32.577 (XLS-SAVED): нові витрати й доходи цього імпорту — щоб за збою сховища прибрати їх із пам'яті
       const importedDebtRefs = [], importedInstRefs = []; // Rev 2.32.246 (IMPORT-ASK): записи, додані цим імпортом, — щоб за відмови прибрати борги нових карток/ОЧ
       let finDebugLines = []; // Rev 2.1.37 — діагностика по кожному рядку аркуша "Фінанси"
@@ -13911,8 +13916,8 @@ async function handleImportFile(event){
         }
         const parsedRows = [];
         for(const r of rows){
-          const mapped = mapExcelExpenseRow(r);
-          if(!mapped){ if(excelLastReject === 'too-small') skippedSmall++; else skipped++; excelLastReject = null; continue; }
+          const mapped = mapExcelExpenseRow(r, book1904);
+          if(!mapped){ if(excelLastReject === 'too-small') skippedSmall++; else if(excelLastReject === 'bad-date') skippedBadDate++; else skipped++; excelLastReject = null; continue; }
           parsedRows.push(mapped);
         }
         const existingCounts = {};
@@ -14037,7 +14042,7 @@ async function handleImportFile(event){
         let finMonth = selectedMonth || monthKey(localDateISO());
         for(const r of finRows){
           if(r && typeof r[1]==='string' && r[1].trim()==='Сьогодні:' && r[4]){
-            const isoToday = excelDateToISO(r[4]);
+            const isoToday = excelDateToISO(r[4], book1904);
             if(isoToday) finMonth = monthKey(isoToday);
             break;
           }
@@ -14162,7 +14167,7 @@ async function handleImportFile(event){
         : '';
 
       statusEl.textContent = importSummaryText({ expenses: savedExp.saved, incomes: savedInc.saved, debts: savedDebt.saved }, { expenses: savedExp.failed, incomes: savedInc.failed, debts: savedDebt.failed }) +
-        (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
+        (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
     }catch(err){
       statusEl.textContent = 'Помилка при читанні файлу: ' + err.message;
       console.error(err);
