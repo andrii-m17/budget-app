@@ -101,14 +101,16 @@ test.describe('INC-SAVE-ISO · правка тексту', () => {
     expect(await sheet(page)).toMatchObject({ open: true });
     await page.evaluate(() => { saveIncomes = window.__origSave; pushIncomeRecordPilot = window.__origPush; closeIncomeEditor(); openIncomeEditor(0); });
     expect((await sheet(page)).val.replace(/\s/g, '')).toBe('1900');
-    // «Очистити» при іншій шторці → «Очищено»
+    // «Очистити» при іншій шторці → точно «Очищено» (запис повільний, шторку встигаємо змінити)
     await page.evaluate(() => { document.getElementById('ind-amount').value = '1900'; return saveIncomeDrawer(); });
     await page.waitForTimeout(500);
-    await page.evaluate(() => { openIncomeEditor(0); incClearStart(); });
+    await delaySaves(page, 800);
+    await page.evaluate(() => { closeIncomeEditor(); openIncomeEditor(0); incClearStart(); });
     await page.locator('#app-modal-confirm-btn').click();
     await page.evaluate(() => { closeIncomeEditor(); openIncomeEditor(1); });
-    await page.waitForTimeout(2200);
-    expect((await page.locator('[class*="toast"]').allTextContents()).join(' | ')).toMatch(/Очищено|Збережено/);
+    await page.waitForTimeout(1800);
+    const after = (await page.locator('[class*="toast"]').allTextContents()).join(' | ');
+    expect(after).toContain('Очищено');
     expect(await amountOf(page, 0)).toBe(null);
   });
 });
