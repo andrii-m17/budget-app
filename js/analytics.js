@@ -651,7 +651,7 @@ function renderDashboard(){
   // Rev #30 (6D.44) — activeDebts(): якщо всі борги tombstoned, це логічно "немає даних", не "є дані".
   const hasDebtData = activeDebts().length > 0;
   const debtChange = debtPrev.total - debtNow.total; // позитивне = борг зменшився (за місяць)
-  const startMonth = earliestDebtMonth();
+  const startMonth = earliestDebtMonth('card'); // Rev 2.32.614 (NO-DATA): початок історії карток
   const debtStart = startMonth ? debtTotalsForMonth(startMonth) : { total: 0 };
   const paidSinceStart = debtStart.total - debtNow.total; // позитивне = борг зменшився з початку обліку
   const prevMonth = shiftMonth(month, -1);
@@ -740,6 +740,10 @@ function renderDashboard(){
         desc: totalIncome>0
           ? `Цього місяця у вас профіцит ${fmtSigned(savings)} або ${fmtPercent1(savings/totalIncome*100)} від доходу.`
           : `Цього місяця у вас профіцит ${fmtSigned(savings)}.`});
+    }else if(totalIncome===0){
+      // Rev 2.32.614 (NO-DATA): «не внесено» ≠ 0 — без доходу немає чого «перевищувати»
+      insights.push({icon:'dot', color:'muted', title:'Фінансовий результат',
+        desc:'Дохід за цей місяць ще не внесено, тож порівняти витрати з доходом поки не можна.'});
     }else{
       insights.push({icon:'alert', color:'error', title:'Фінансовий результат',
         desc: totalIncome>0
@@ -1218,13 +1222,14 @@ function renderDebtOchTiles(c, replay){
   setText('bal-debt-cap2', !pm.has ? '' : (pm.grew ? 'борг зріс на ' + Math.abs(pm.pct) + '% від старту' : 'погашено ' + pm.pct + '%'));
   renderDataStatusDot('bal-debt-asof', c.status, c.month);
   // «ОЧ»
-  const hasInst = c.hasDebtData && instList.length > 0;
+  const accVisible = (typeof installmentAccounts !== 'undefined' ? installmentAccounts : []).filter(function(x){ return x && !x.deletedAt && isInstallmentVisibleForMonth(x, c.month); }).length; // Rev 2.32.614 (NO-DATA): нова ОЧ без залишку видна з умов договору
+  const hasInst = (c.hasDebtData && instList.length > 0) || accVisible > 0;
   const items = instList.map(function(d){ const acc = installmentAccFor(d); return { initial: acc ? acc.initialAmount : null, balance: d.balance }; });
   const fr = ochPaidFraction(items);
   const ochEl = document.getElementById('kpi-och');
   if(ochEl){ if(hasInst) ochEl.dataset.final = String(Math.round(c.debtNow.totalMonthlyInstallment)); else delete ochEl.dataset.final; odoRender(ochEl, hasInst ? fmt(c.debtNow.totalMonthlyInstallment) : '—', replay); }
   const unit = document.getElementById('bal-inst-unit'); if(unit) unit.classList.toggle('hidden', !hasInst);
-  setText('bal-inst-cap', hasInst ? 'залишок ' + fmt(c.debtNow.totalInstallment) : (c.hasDebtData ? 'активних ОЧ немає' : 'ОЧ немає'));
+  setText('bal-inst-cap', hasInst ? (instList.length ? 'залишок ' + fmt(c.debtNow.totalInstallment) : 'залишок не внесено') : (c.hasDebtData ? 'активних ОЧ немає' : 'ОЧ немає'));
   setFill('bal-inst-fill', !hasInst ? 0 : (fr.active === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction)));
   setText('bal-inst-cap2', !hasInst ? '' : (fr.active === 0 ? 'усі ОЧ сплачено' : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
   renderInstDot();
@@ -1711,7 +1716,7 @@ function renderDynCard(c, replay){
     const part = slots.filter(function(s){ return s.partial && s.has; })[0];
     if(note) note.textContent = part ? mname(part.m) + ' неповний: ' + balancePosition(part.m, localDateISO()).T + ' ' + dayWord(balancePosition(part.m, localDateISO()).T) + '. Торкніться місяця.' : 'Торкніться місяця або проведіть пальцем.';
     draw = function(){ balAcChart(host, { type: 'bars', slots: slots, series: [{ color: 'var(--income)' }, { color: 'var(--expense)' }], aria: 'Доходи і витрати за шість місяців', keep: replay ? -1 : dynSel,
-      ro: function(i){ if(!leg) return; leg.innerHTML = i < 0 ? def : '<span><b>' + escapeHtml(mname(slots[i].m)) + '</b></span><span><i class="sq" style="background:var(--income)"></i><b>' + (slots[i].has ? fmt(slots[i].vals[0]) : '—') + '</b></span><span><i class="sq" style="background:var(--expense)"></i><b>' + (slots[i].has ? fmt(slots[i].vals[1]) : '—') + '</b></span>'; } }); };
+      ro: function(i){ if(!leg) return; leg.innerHTML = i < 0 ? def : '<span><b>' + escapeHtml(mname(slots[i].m)) + '</b></span><span><i class="sq" style="background:var(--income)"></i><b>' + (slots[i].has ? (slots[i].vals[0] > 0 || !(slots[i].vals[1] > 0) ? fmt(slots[i].vals[0]) : 'не внесено') : '—') + '</b></span><span><i class="sq" style="background:var(--expense)"></i><b>' + (slots[i].has ? fmt(slots[i].vals[1]) : '—') + '</b></span>'; } }); };
   }else{
     if(!c.hasDebtData){ host.innerHTML = '<div class="empty-hint">Ще немає даних. Додай борги на вкладці «Облік» або імпортуй з Excel у «Сервіс».</div>'; host.dataset.sig = ''; if(leg) leg.innerHTML = ''; if(note) note.textContent = ''; dynSel = -1; return; }
     const slots = c.months.map(function(m, i){ const d = c.debts[i], ok = !!c.startMonth && m >= c.startMonth && d.actual; return { m: m, label: monthLabelShort(m), cur: m === c.month, partial: false, has: true, vals: [ok ? d.total : null] }; });

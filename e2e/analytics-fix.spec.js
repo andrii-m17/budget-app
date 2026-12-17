@@ -25,3 +25,30 @@ test('613 X2: відкрита деталізація оновлюється, к
   });
   expect(r.after, 'відсотки в деталізації перераховані').not.toBe(r.before);
 });
+
+test('614 X4: місяць без доходу — без «перевищили дохід»; нова ОЧ видна з «залишок не внесено»; X5 прогрес карток', async ({ page }) => {
+  test.setTimeout(120000);
+  await installClock(page);
+  await page.goto('/index.html?fixture=empty');
+  await page.waitForFunction(() => window.MockCloud && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1200);
+  const r = await page.evaluate(() => {
+    const month = monthKey(localDateISO());
+    expenses.push({ id: 'x-1', name: 'Тест', amount: 1800, date: month + '-10', category: 'Продукти', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    selectedMonth = month;
+    renderDashboard();
+    const txt = document.getElementById('summary-container').textContent;
+    // нова ОЧ без запису залишку
+    installmentAccounts.push({ id: 'ia-1', name: 'Нова ОЧ', initialAmount: 4000, monthlyPayment: 400, startMonth: month, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    renderDashboard();
+    const cap = (document.getElementById('bal-inst-cap') || {}).textContent;
+    // старіший запис ОЧ не ховає прогрес карток
+    const earlier = shiftMonth(month, -5);
+    debts.push({ id: 'd-i', name: 'Нова ОЧ', kind: 'installment', balance: 3000, month: earlier, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    debts.push({ id: 'd-c1', name: 'Картка А', kind: 'card', balance: 1000, month: shiftMonth(month, -2), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    return { txt, cap, start: earliestDebtMonth('card') === shiftMonth(month, -2), startAny: earliestDebtMonth() === earlier };
+  });
+  expect(r.txt).not.toMatch(/перевищили дохід/); expect(r.txt).toMatch(/не внесено/);
+  expect(r.cap).toBe('залишок не внесено');
+  expect(r.start).toBe(true); expect(r.startAny).toBe(true);
+});
