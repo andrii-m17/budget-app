@@ -369,6 +369,9 @@ function paymentsCardModel(r, today, hasAccounts){
     m.state = 'empty'; m.calm = 'Тиждень без платежів';
     const dp = payDow(nextItem.date) + ' ' + payDateShort(nextItem.date);
     m.next = { label: 'Наступний · ' + dp + ' · ' + nextItem.name, amount: payAmountText(nextItem), amountShort: payAmountShortText(nextItem), ladder: payNextLadder(dp, nextItem.name) };
+  }else if(r.unconfirmed.length){ // Rev 2.32.595 (PAY-ALLPAID): є платежі без позначки (прострочені ОЧ, мінімум картки) — «Усе сплачено» було б неправдою; спокійний стан, а непозначені показує повідомлення нижче. Ризик: рядок «Наступний» може бути відсутній, якщо найближчий платіж не в поточному місяці
+    m.state = 'empty'; m.calm = 'Тиждень без платежів';
+    if(nextItem && nextItem.month === today.slice(0, 7)){ const dp = payDow(nextItem.date) + ' ' + payDateShort(nextItem.date); m.next = { label: 'Наступний · ' + dp + ' · ' + nextItem.name, amount: payAmountText(nextItem), amountShort: payAmountShortText(nextItem), ladder: payNextLadder(dp, nextItem.name) }; }
   }else{
     m.state = 'allpaid'; m.showStrip = false;
     const dp = nextItem ? payDateShort(nextItem.date) : '';
