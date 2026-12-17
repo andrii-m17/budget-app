@@ -6569,7 +6569,7 @@ function storageGateOpened(why){
   STORAGE_GATE.domains = {}; STORAGE_GATE.writeFailed = false; STORAGE_GATE.cloudErr = false; STORAGE_GATE.shown = '';
   storageGateStopTimer(); mtHideFailScreen();
   storageWriteCanary();
-  try{ hideStorageErrorBanner(); populateMonths(); renderAll(); renderStructure(); populateCategorySelect(); populateSubcategorySelect(''); }catch(e){}
+  try{ hideStorageErrorBanner(); populateMonths(); renderAll(); renderStructure(); populateCategorySelect(); }catch(e){} // Rev 2.32.589: populateCategorySelect сама перебудовує підкатегорії; скидання підкатегорії тут стирало вибір
   try{ if(isCloudSessionReadyRaw()) syncCheck('storage-' + why); }catch(e){}
 }
 async function storageRecover(){
@@ -11213,7 +11213,7 @@ function discardExpenseDraft(){
 // "Витрати" з іншої вкладки, див. switchTab()/resetVytratyDateToToday().
 function resetExpenseForm(){
   document.getElementById('expfielda7').value=''; document.getElementById('f-amount').value='';
-  document.getElementById('f-category').value=''; populateSubcategorySelect(''); markManual(false); markSubManual(false);
+  document.getElementById('f-category').value=''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); // Rev 2.32.589: id попередньої витрати не лишається в чернетці наступної
   document.getElementById('auto-hint').classList.remove('show');
   // Rev 2.1.6 — після збереження форма повертається у згорнутий стан:
   // наступна витрата знову починається з "чистого" прогресивного розкриття.
@@ -11232,7 +11232,7 @@ function resetExpenseForm(){
 function resetExpenseFormKeepingNew(kept){
   if(!kept.amount) document.getElementById('f-amount').value = '';
   pendingInstallmentMatchIndices = []; rememberInstallmentLink(-1); payLinkMonth = null; // Rev 2.32.564
-  if(!kept.cat){ document.getElementById('f-category').value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); }
+  if(!kept.cat){ document.getElementById('f-category').value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); }
   if(!kept.name) document.getElementById('expfielda7').value = '';
   hideDraftHint();
   onNameInput(null);
