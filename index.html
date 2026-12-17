@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.621">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.621"><link rel="stylesheet" href="./css/app.css?v=2.32.621"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.622">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.622"><link rel="stylesheet" href="./css/app.css?v=2.32.622"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.621</div>
+  <div class="version-footer">Money Tree · Rev 2.32.622</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.621"></script>
-<script src="./js/util-date.js?v=2.32.621"></script>
-<script src="./js/util-safe.js?v=2.32.621"></script>
-<script src="./js/util-misc.js?v=2.32.621"></script>
-<script src="./js/diag.js?v=2.32.621"></script>
-<script src="./js/shell.js?v=2.32.621"></script>
-<script src="./js/structure.js?v=2.32.621"></script>
-<script src="./js/analytics.js?v=2.32.621"></script>
-<script src="./js/payments.js?v=2.32.621"></script>
-<script src="./js/income.js?v=2.32.621"></script>
-<script src="./js/sheets.js?v=2.32.621"></script>
+<script src="./js/util-format.js?v=2.32.622"></script>
+<script src="./js/util-date.js?v=2.32.622"></script>
+<script src="./js/util-safe.js?v=2.32.622"></script>
+<script src="./js/util-misc.js?v=2.32.622"></script>
+<script src="./js/diag.js?v=2.32.622"></script>
+<script src="./js/shell.js?v=2.32.622"></script>
+<script src="./js/structure.js?v=2.32.622"></script>
+<script src="./js/analytics.js?v=2.32.622"></script>
+<script src="./js/payments.js?v=2.32.622"></script>
+<script src="./js/income.js?v=2.32.622"></script>
+<script src="./js/sheets.js?v=2.32.622"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.621';
+const APP_VERSION = '2.32.622';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6068,16 +6068,37 @@ function buildBackupPayloadData(){
   });
   return data;
 }
+// Rev 2.32.622 (BACKUP-FROM-STORE, клас C): файл копії збирається зі сховища пристрою (IndexedDB для мігрованих доменів, localStorage для решти), а не з масивів у пам'яті: зміна, яку не вдалося записати, у копію не потрапляє. Збій читання кидає виняток (файла не буде). Порожній у сховищі ключ у копію не йде. Страхова копія перед відновленням (синхронна) лишається з пам'яті — свідомо не чіпали.
+// Ризики: await перед завантаженням файла (iOS Safari для blob-посилань це допускає); читання 11 ключів IndexedDB — десятки мс.
+const BACKUP_DOMAIN_LABELS = { categories: 'категорії', subcategories: 'підкатегорії', subcategoryPriority: 'пріоритет економії', dictionary: 'словник', bankAccounts: 'картки', installmentAccounts: 'ОЧ', hiddenFrom: 'приховані', ignoredDivergences: 'ігноровані розбіжності', expenses: 'витрати', incomes: 'доходи', debts: 'борги' };
+async function buildBackupPayloadDataFromStore(){
+  const data = {};
+  const domainOf = {};
+  Object.keys(DOMAIN_MIGRATION_KEYS).forEach(function(dom){ DOMAIN_MIGRATION_KEYS[dom].forEach(function(k){ domainOf[k] = dom; }); });
+  for(const key of BACKUP_LS_KEYS){
+    const dom = domainOf[key];
+    const raw = (dom && isDomainMigrated(dom)) ? await idbAdapterGet(key) : localStorage.getItem(key);
+    const emptyShape = function(s){ return s == null || s === '' || s === '[]' || s === '{}' || s === 'null'; };
+    if(dom){
+      const mem = pilotBackupValue(key);
+      // Rev 2.32.622 (правка чату): розділ є в пам'яті, але не записаний на пристрій — копія не створюється (інакше вона мовчки неповна)
+      if(emptyShape(raw) && !emptyShape(mem)) throw new Error('розділ «' + (BACKUP_DOMAIN_LABELS[dom] || dom) + '» не записаний на пристрій');
+      if(raw == null){ if(mem === '[]' || mem === '{}') data[key] = mem; }
+      else data[key] = raw;
+    }else if(raw != null) data[key] = raw;
+  }
+  return data;
+}
 // Rev #30 (6D.48) — винесено з exportBackup() окремою функцією (без
 // статус-тексту/DOM-специфічних побічних ефектів exportBackup), щоб той
 // самий механізм міг використати і безшумний safety snapshot нижче.
-function downloadBackupBlob(filename){
+function downloadBackupBlob(filename, dataOverride){
   const payload = {
     __budgetBackup: true,
     appVersion: APP_VERSION,
     schemaVersion: SCHEMA_VERSION,
     createdAt: new Date().toISOString(),
-    data: buildBackupPayloadData()
+    data: dataOverride || buildBackupPayloadData()
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -6108,15 +6129,35 @@ async function recordBackupDate(ok){
 }
 // Rev 2.32.611 (FILE-HONEST, клас C): застосунок не знає, чи браузер справді зберіг файл, тому пише «підготовлено — перевірте «Завантаження»» (не «збережено»), а дату нагадування про копію переносить лише після явного «Файл є» (раніше — одразу, навіть при заблокованому завантаженні й офлайн).
 // Ризики: одне торкання «Файл є» раз на місяць; офлайн «Файл є» не оновлює дату (потрібен інтернет) і так і каже.
-function exportBackup(){
-  let ok = true;
-  try{ downloadBackupBlob(`MoneyTree-бекап-${localDateISO()}.json`); }catch(e){ ok = false; }
+let exportBackupBusy = false; // Rev 2.32.622 (рев'ю п.2): подвійний дотик не дає двох файлів
+async function exportBackup(){
+  if(exportBackupBusy) return;
+  exportBackupBusy = true;
+  try{ await exportBackupRun(); }finally{ exportBackupBusy = false; }
+}
+async function exportBackupRun(){
+  let ok = true, failReason = '';
+  const backupName = `MoneyTree-бекап-${localDateISO()}.json`; let readyData = null;
+  try{ const t0 = performance.now(); const storeData = await buildBackupPayloadDataFromStore(); if(performance.now() - t0 > 500) readyData = storeData; /* Rev 2.32.622 (правка чату): Safari дозволяє завантаження лише одразу після дотику — після довгого читання даємо кнопку «Файл готовий · Завантажити» */ else downloadBackupBlob(backupName, storeData); }catch(e){ ok = false; failReason = (e && e.message) ? String(e.message).slice(0, 120) : 'сховище недоступне'; try{ recErr('backup-read', e); }catch(x){} } // Rev 2.32.622
   const statusEl = document.getElementById('backup-status');
   if(statusEl){
     statusEl.textContent = '';
     statusEl.removeAttribute('data-restore'); statusEl.setAttribute('data-export', '1');
-    if(!ok){ statusEl.textContent = 'Не вдалося створити бекап.'; }
-    else{
+    if(!ok){ statusEl.textContent = 'Не вдалося створити копію: ' + failReason + '. Файл не створено, дані не змінено.'; }
+    else if(readyData){
+      const t2 = document.createElement('span'); t2.textContent = 'Копію підготовлено · '; statusEl.appendChild(t2);
+      const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'restore-act-b'; dl.id = 'backup-ready-dl'; dl.textContent = 'Файл готовий · Завантажити';
+      dl.addEventListener('click', function(){ try{ downloadBackupBlob(backupName, readyData); }catch(e){ statusEl.textContent = 'Не вдалося створити копію: ' + String(e && e.message || 'помилка').slice(0, 120) + '. Файл не створено, дані не змінено.'; return; } statusEl.textContent = ''; renderBackupFileIs(statusEl); });
+      statusEl.appendChild(dl);
+    }
+    else renderBackupFileIs(statusEl);
+  }
+  if(!ok) recordBackupDate(false); // не блокує експорт, помилок не кидає (подію самописця лишаємо)
+}
+// Rev 2.32.622: рядок «Файл копії підготовлено — перевірте «Завантаження» · Файл є» (винесено, щоб показувати і після кнопки «Файл готовий»)
+function renderBackupFileIs(statusEl){
+  {
+    {
       const t = document.createElement('span'); t.textContent = 'Файл копії підготовлено — перевірте «Завантаження» · '; statusEl.appendChild(t);
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'restore-act-b'; btn.textContent = 'Файл є';
       btn.addEventListener('click', async function(){
@@ -6129,7 +6170,6 @@ function exportBackup(){
       statusEl.appendChild(btn);
     }
   }
-  if(!ok) recordBackupDate(false); // не блокує експорт, помилок не кидає (подію самописця лишаємо)
 }
 // Автоматичний тихий знімок поточного стану перед застосуванням стороннього файлу відновлення — страховка поверх злиття (6D.48); назва з часом, бо відновлень за день може бути кілька.
 function createRestoreSafetySnapshot(){
