@@ -96,3 +96,36 @@ test('607 X8: «Очистити дані» прибирає чергу «Пов
   const calls = await page.evaluate(async () => { const before = expenses.length; await retryPendingExpenses(); return { before, after: expenses.length }; });
   expect(calls.after, 'повтор нічого не повертає').toBe(calls.before);
 });
+
+async function breakTables(page, re) {
+  await page.evaluate((src) => {
+    const orig = window.MockCloud.fetch; window.__brk = new RegExp(src);
+    window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if (window.__brk && !/\/auth\/v1\//.test(url) && window.__brk.test(url)) return Promise.reject(new TypeError('Failed to fetch')); return orig.apply(this, a); };
+  }, re);
+}
+const syncTexts = (page) => page.evaluate(() => ({ title: document.getElementById('sync-card-title').textContent, sub: document.getElementById('sync-all-status').textContent, btn: document.getElementById('sync-all-btn').textContent }));
+
+test('608 X1: повна невдача → без «Дані синхронізовано», кнопка «Повторити»', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await breakTables(page, '/rest/v1/');
+  await page.evaluate(() => syncAllPilotManual());
+  await page.waitForTimeout(1500);
+  const t = await syncTexts(page);
+  expect(t.title).not.toContain('Дані синхронізовано'); expect(t.title).toMatch(/Не вдалося/); expect(t.sub).toMatch(/Не вдалося синхронізувати/); expect(t.btn).toBe('Повторити');
+});
+
+test('608 X1b: часткова невдача (лише витрати) → «Не все отримано», без «змін немає»', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await breakTables(page, '/rest/v1/expenses');
+  await page.evaluate(() => syncAllPilotManual());
+  await page.waitForTimeout(1500);
+  const t = await syncTexts(page);
+  expect(t.title).toBe('Не все отримано'); expect(t.sub).toContain('Не все отримано'); expect(t.sub).toContain('витрати'); expect(t.sub).not.toMatch(/змін немає/); expect(t.btn).toBe('Повторити');
+  await page.evaluate(() => { window.__brk = null; });
+  await page.evaluate(() => syncAllPilotManual());
+  await page.waitForFunction(() => document.getElementById('sync-card-title').textContent === 'Дані синхронізовано', null, { timeout: 15000 });
+  const t2 = await syncTexts(page);
+  expect(t2.title).toBe('Дані синхронізовано'); expect(t2.btn).toBe('Оновити');
+});

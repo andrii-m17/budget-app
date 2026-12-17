@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.607">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.607"><link rel="stylesheet" href="./css/app.css?v=2.32.607"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.608">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.608"><link rel="stylesheet" href="./css/app.css?v=2.32.608"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.607</div>
+  <div class="version-footer">Money Tree · Rev 2.32.608</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.607"></script>
-<script src="./js/util-date.js?v=2.32.607"></script>
-<script src="./js/util-safe.js?v=2.32.607"></script>
-<script src="./js/util-misc.js?v=2.32.607"></script>
-<script src="./js/diag.js?v=2.32.607"></script>
-<script src="./js/shell.js?v=2.32.607"></script>
-<script src="./js/structure.js?v=2.32.607"></script>
-<script src="./js/analytics.js?v=2.32.607"></script>
-<script src="./js/payments.js?v=2.32.607"></script>
-<script src="./js/income.js?v=2.32.607"></script>
-<script src="./js/sheets.js?v=2.32.607"></script>
+<script src="./js/util-format.js?v=2.32.608"></script>
+<script src="./js/util-date.js?v=2.32.608"></script>
+<script src="./js/util-safe.js?v=2.32.608"></script>
+<script src="./js/util-misc.js?v=2.32.608"></script>
+<script src="./js/diag.js?v=2.32.608"></script>
+<script src="./js/shell.js?v=2.32.608"></script>
+<script src="./js/structure.js?v=2.32.608"></script>
+<script src="./js/analytics.js?v=2.32.608"></script>
+<script src="./js/payments.js?v=2.32.608"></script>
+<script src="./js/income.js?v=2.32.608"></script>
+<script src="./js/sheets.js?v=2.32.608"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.607';
+const APP_VERSION = '2.32.608';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -9511,6 +9511,7 @@ function scheduleSyncSettle(){
   syncSettleTimer = setTimeout(function(){
     if(syncActiveOps > 0) return; // нова операція почалась за час очікування — syncOpEnd() перепланує сам
     syncVisualState = syncHadError ? 'error' : 'done';
+    if(!syncHadError && manualSyncOutcome && syncVisualStartedAt > manualSyncAt) manualSyncOutcome = null; // Rev 2.32.608: фонова синхронізація без помилок завершилась — старий результат ручного запуску не актуальний
     renderProfileUI();
     if(lastRestoreSummary && lastRestoreSummary.cloudIds){ try{ renderBackupStatus(); }catch(e){} } // Rev 2.32.605: рядок «У хмарі» оновлюється після синхронізації
     syncSettleTimer = setTimeout(function(){
@@ -9613,6 +9614,17 @@ function installSyncIndicatorHooks(){
 // (skippedFk) до наступного разу. Кожен виклик — той самий *Core(), що
 // вже викликають *Pilot()-обгортки — жоден статус-текст не пишеться
 // проміжно, лише один сумарний рядок наприкінці.
+// Rev 2.32.608 (SYNC-TRUTH, клас C): результат ручної синхронізації керує заголовком картки, підсумком і кнопкою; раніше заголовок брався зі стану індикатора («Дані синхронізовано» при помилці), а невдалий крок давав «Уже синхронізовано, змін немає».
+// Ризики: результат живе до наступної синхронізації/ручного запуску (скидається в renderProfileUI при 'syncing'); часткова невдача рахується за кроками pull (manualOk) і push (pushFailed).
+const SYNC_TABLE_LABELS = { categories: 'категорії', subcategories: 'підкатегорії', dictionary: 'словник', bank_accounts: 'картки', installment_accounts: 'ОЧ', hidden_entities: 'приховане', expenses: 'витрати', incomes: 'доходи', debts: 'борги' };
+let manualSyncAt = 0, manualSyncOutcome = null, manualSyncText = ''; // null | 'partial' | 'fail'
+function manualSyncVerdict(manualOk, pushFailed){
+  const failed = SYNC_TABLE_ORDER.filter(function(t){ return manualOk && manualOk[t] === false; });
+  const any = SYNC_TABLE_ORDER.some(function(t){ return manualOk && manualOk[t] === true; });
+  if(!any) return { outcome: 'fail', failed: failed };
+  if(failed.length || pushFailed) return { outcome: 'partial', failed: failed };
+  return { outcome: null, failed: [] };
+}
 async function syncAllPilotManual(){
   const statusEl = document.getElementById('sync-all-status');
   statusEl.classList.remove('hidden');
@@ -9626,6 +9638,7 @@ async function syncAllPilotManual(){
     return;
   }
   statusEl.textContent = 'Синхронізація…';
+  manualSyncOutcome = null;
   const steps = [
     pullCategoriesCore, pullSubcategoriesCore, pullDictionaryCore,
     pullBankAccountsCore, pullInstallmentAccountsCore, pullHiddenEntitiesCore,
@@ -9647,6 +9660,7 @@ async function syncAllPilotManual(){
   }
   if(!anySucceeded){
     statusEl.textContent = "Не вдалося синхронізувати — перевірте з'єднання.";
+    manualSyncOutcome = 'fail'; manualSyncAt = Date.now(); manualSyncText = statusEl.textContent; renderProfileUI(); // Rev 2.32.608
     return;
   }
   await recordManualFullSync(manualHeads, manualOk); // Rev 2.32.74 (U): «Синхронізувати все» = повна звірка; запам'ятовуємо її в «головах»
@@ -9724,7 +9738,11 @@ async function syncAllPilotManual(){
       .join(', ');
     parts.push(pushFailed + ' НЕ вдалося відправити: ' + failDetails);
   }
-  statusEl.textContent = parts.length ? ('Синхронізовано: ' + parts.join(', ') + '.') : 'Уже синхронізовано, змін немає.';
+  const verdict = manualSyncVerdict(manualOk, pushFailed); // Rev 2.32.608
+  manualSyncOutcome = verdict.outcome; manualSyncAt = Date.now();
+  const failedText = verdict.failed.length ? 'Не все отримано: не вдалося завантажити ' + verdict.failed.map(function(t){ return SYNC_TABLE_LABELS[t] || t; }).join(', ') + '.' : '';
+  statusEl.textContent = (failedText ? failedText + (parts.length ? ' ' : '') : '') + (parts.length ? ('Синхронізовано: ' + parts.join(', ') + '.') : (failedText ? '' : 'Уже синхронізовано, змін немає.'));
+  manualSyncText = statusEl.textContent; renderProfileUI();
   // Rev #30 (6D.85) — ручна кнопка "Синхронізувати зараз" НЕ веде до
   // live-toast (користувач і так дивиться на екран із власним текстовим
   // статусом вище) — черга дренується без показу, щоб НЕ протекти в
@@ -9821,8 +9839,10 @@ function renderProfileUI(){
       : dotClass === 'offline' ? CLOUD_ICON_SVG
       : SYNC_DONE_ICON_SVG; // 'done' і 'online' (щойно/уже синхронізовано) — та сама галочка
   }
+  const cardBtn = document.getElementById('sync-all-btn');
+  if(cardBtn) cardBtn.textContent = manualSyncOutcome && dotClass !== 'syncing' ? 'Повторити' : 'Оновити';
   if(cardTitle){
-    cardTitle.textContent = dotClass === 'syncing' ? 'Синхронізація даних…'
+    cardTitle.textContent = manualSyncOutcome === 'fail' && dotClass !== 'syncing' ? 'Не вдалося синхронізувати' : manualSyncOutcome === 'partial' && dotClass !== 'syncing' ? 'Не все отримано' : dotClass === 'syncing' ? 'Синхронізація даних…'
       : dotClass === 'error' ? 'Не вдалося синхронізувати'
       : dotClass === 'offline' ? 'Синхронізація призупинена'
       : 'Дані синхронізовано';
@@ -9835,7 +9855,8 @@ function renderProfileUI(){
   // переходу "щойно були syncing" → "done": інакше "Оновлення даних…"
   // лишилось би застряглим текстом назавжди після завершення.
   if(cardSub){
-    if(dotClass === 'syncing') cardSub.textContent = 'Оновлення даних…';
+    if(manualSyncOutcome && dotClass !== 'syncing'){ cardSub.textContent = manualSyncText; /* Rev 2.32.608: текст результату ручної синхронізації не затирається загальним станом індикатора */ }
+    else if(dotClass === 'syncing') cardSub.textContent = 'Оновлення даних…';
     else if(dotClass === 'offline') cardSub.textContent = "Немає інтернету — синхронізація призупинена";
     else if(dotClass === 'error') cardSub.textContent = "Не вдалося синхронізувати — перевірте з'єднання";
     else if(cardSub.textContent === 'Оновлення даних…') cardSub.textContent = 'Синхронізовано щойно';
