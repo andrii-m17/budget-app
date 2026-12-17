@@ -6070,6 +6070,7 @@ function buildBackupPayloadData(){
 }
 // Rev 2.32.622 (BACKUP-FROM-STORE, клас C): файл копії збирається зі сховища пристрою (IndexedDB для мігрованих доменів, localStorage для решти), а не з масивів у пам'яті: зміна, яку не вдалося записати, у копію не потрапляє. Збій читання кидає виняток (файла не буде). Порожній у сховищі ключ у копію не йде. Страхова копія перед відновленням (синхронна) лишається з пам'яті — свідомо не чіпали.
 // Ризики: await перед завантаженням файла (iOS Safari для blob-посилань це допускає); читання 11 ключів IndexedDB — десятки мс.
+const BACKUP_DOMAIN_LABELS = { categories: 'категорії', subcategories: 'підкатегорії', subcategoryPriority: 'пріоритет економії', dictionary: 'словник', bankAccounts: 'картки', installmentAccounts: 'ОЧ', hiddenFrom: 'приховані', ignoredDivergences: 'ігноровані розбіжності', expenses: 'витрати', incomes: 'доходи', debts: 'борги' };
 async function buildBackupPayloadDataFromStore(){
   const data = {};
   const domainOf = {};
@@ -6077,8 +6078,14 @@ async function buildBackupPayloadDataFromStore(){
   for(const key of BACKUP_LS_KEYS){
     const dom = domainOf[key];
     const raw = (dom && isDomainMigrated(dom)) ? await idbAdapterGet(key) : localStorage.getItem(key);
-    if(raw != null) data[key] = raw;
-    else if(dom){ const mem = pilotBackupValue(key); if(mem === '[]' || mem === '{}') data[key] = mem; } // у сховищі нічого, у пам'яті порожньо — формат як раніше; непорожнє з пам'яті НЕ береться
+    const emptyShape = function(s){ return s == null || s === '' || s === '[]' || s === '{}' || s === 'null'; };
+    if(dom){
+      const mem = pilotBackupValue(key);
+      // Rev 2.32.622 (правка чату): розділ є в пам'яті, але не записаний на пристрій — копія не створюється (інакше вона мовчки неповна)
+      if(emptyShape(raw) && !emptyShape(mem)) throw new Error('розділ «' + (BACKUP_DOMAIN_LABELS[dom] || dom) + '» не записаний на пристрій');
+      if(raw == null){ if(mem === '[]' || mem === '{}') data[key] = mem; }
+      else data[key] = raw;
+    }else if(raw != null) data[key] = raw;
   }
   return data;
 }
@@ -6130,13 +6137,27 @@ async function exportBackup(){
 }
 async function exportBackupRun(){
   let ok = true, failReason = '';
-  try{ const storeData = await buildBackupPayloadDataFromStore(); downloadBackupBlob(`MoneyTree-бекап-${localDateISO()}.json`, storeData); }catch(e){ ok = false; failReason = (e && e.message) ? String(e.message).slice(0, 120) : 'сховище недоступне'; try{ recErr('backup-read', e); }catch(x){} } // Rev 2.32.622
+  const backupName = `MoneyTree-бекап-${localDateISO()}.json`; let readyData = null;
+  try{ const t0 = performance.now(); const storeData = await buildBackupPayloadDataFromStore(); if(performance.now() - t0 > 500) readyData = storeData; /* Rev 2.32.622 (правка чату): Safari дозволяє завантаження лише одразу після дотику — після довгого читання даємо кнопку «Файл готовий · Завантажити» */ else downloadBackupBlob(backupName, storeData); }catch(e){ ok = false; failReason = (e && e.message) ? String(e.message).slice(0, 120) : 'сховище недоступне'; try{ recErr('backup-read', e); }catch(x){} } // Rev 2.32.622
   const statusEl = document.getElementById('backup-status');
   if(statusEl){
     statusEl.textContent = '';
     statusEl.removeAttribute('data-restore'); statusEl.setAttribute('data-export', '1');
     if(!ok){ statusEl.textContent = 'Не вдалося створити копію: ' + failReason + '. Файл не створено, дані не змінено.'; }
-    else{
+    else if(readyData){
+      const t2 = document.createElement('span'); t2.textContent = 'Копію підготовлено · '; statusEl.appendChild(t2);
+      const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'restore-act-b'; dl.id = 'backup-ready-dl'; dl.textContent = 'Файл готовий · Завантажити';
+      dl.addEventListener('click', function(){ try{ downloadBackupBlob(backupName, readyData); }catch(e){ statusEl.textContent = 'Не вдалося створити копію: ' + String(e && e.message || 'помилка').slice(0, 120) + '. Файл не створено, дані не змінено.'; return; } statusEl.textContent = ''; renderBackupFileIs(statusEl); });
+      statusEl.appendChild(dl);
+    }
+    else renderBackupFileIs(statusEl);
+  }
+  if(!ok) recordBackupDate(false); // не блокує експорт, помилок не кидає (подію самописця лишаємо)
+}
+// Rev 2.32.622: рядок «Файл копії підготовлено — перевірте «Завантаження» · Файл є» (винесено, щоб показувати і після кнопки «Файл готовий»)
+function renderBackupFileIs(statusEl){
+  {
+    {
       const t = document.createElement('span'); t.textContent = 'Файл копії підготовлено — перевірте «Завантаження» · '; statusEl.appendChild(t);
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'restore-act-b'; btn.textContent = 'Файл є';
       btn.addEventListener('click', async function(){
@@ -6149,7 +6170,6 @@ async function exportBackupRun(){
       statusEl.appendChild(btn);
     }
   }
-  if(!ok) recordBackupDate(false); // не блокує експорт, помилок не кидає (подію самописця лишаємо)
 }
 // Автоматичний тихий знімок поточного стану перед застосуванням стороннього файлу відновлення — страховка поверх злиття (6D.48); назва з часом, бо відновлень за день може бути кілька.
 function createRestoreSafetySnapshot(){

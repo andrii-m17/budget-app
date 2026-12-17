@@ -66,3 +66,37 @@ test('X4: 3 000+ витрат — копія зі сховища не повіл
   });
   expect(r.store).toBeLessThan(r.mem * 2 + 50);
 });
+
+test('Safari-жест: читання 800 мс → автозавантаження немає, кнопка «Файл готовий · Завантажити», торкання створює файл', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await capture(page);
+  await page.evaluate(() => { const o = idbAdapterGet; idbAdapterGet = async function () { await new Promise(r => setTimeout(r, 80)); return o.apply(this, arguments); }; });
+  await page.evaluate(() => exportBackup());
+  expect(await page.evaluate(() => window.__cap)).toBeNull();
+  await expect(page.locator('#backup-ready-dl')).toHaveCount(1);
+  await page.evaluate(() => document.getElementById('backup-ready-dl').click());
+  expect(await page.evaluate(() => window.__cap && window.__cap.name)).toMatch(/^MoneyTree-бекап-/);
+  expect(await page.evaluate(() => document.getElementById('backup-status').textContent)).toContain('Файл копії підготовлено');
+});
+test('швидке читання (≤ 500 мс): завантаження одразу, без кнопки', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await capture(page);
+  await page.evaluate(() => exportBackup());
+  expect(await page.evaluate(() => window.__cap && window.__cap.name)).toMatch(/^MoneyTree-бекап-/);
+  await expect(page.locator('#backup-ready-dl')).toHaveCount(0);
+});
+test('розділ у пам\'яті є, у сховищі немає → файла немає, пояснення з назвою розділу', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await capture(page);
+  const r = await page.evaluate(async () => {
+    const o = idbAdapterGet; idbAdapterGet = async function (k) { return k === LS_KEY_BANKS ? null : o.apply(this, arguments); };
+    await exportBackup();
+    return { cap: window.__cap, st: document.getElementById('backup-status').textContent, hasBanks: bankAccounts.length > 0 };
+  });
+  expect(r.hasBanks).toBe(true);
+  expect(r.cap).toBeNull();
+  expect(r.st).toMatch(/Не вдалося створити копію: розділ «картки» не записаний на пристрій\. Файл не створено, дані не змінено\./);
+});
