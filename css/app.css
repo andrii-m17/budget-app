@@ -2809,3 +2809,6 @@
   .och-reactive{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); margin:0 0 var(--sp-3); padding:var(--sp-3); border-radius:var(--r-m); background:var(--surface); border:1px solid var(--line-strong); color:var(--text); font-size:var(--fs-subhead); }
   .och-reactive-t{ min-width:0; overflow-wrap:anywhere; }
   .och-reactive-b{ flex:none; min-height:44px; padding:0 var(--sp-3); border:0; background:none; color:var(--accent); font:inherit; font-weight:600; }
+
+/* Rev 2.32.605 (RESTORE-MARK): кнопки «Продовжити» / «Скасувати» під статусом відновлення */
+.restore-act-b { margin-top: var(--sp-2); margin-right: var(--sp-3); padding: var(--sp-2) 0; background: none; border: 0; color: var(--accent); font-size: var(--fs-sm); font-weight: 600; }

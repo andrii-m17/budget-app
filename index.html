@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.604">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.604"><link rel="stylesheet" href="./css/app.css?v=2.32.604"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.605">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.605"><link rel="stylesheet" href="./css/app.css?v=2.32.605"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.604</div>
+  <div class="version-footer">Money Tree · Rev 2.32.605</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.604"></script>
-<script src="./js/util-date.js?v=2.32.604"></script>
-<script src="./js/util-safe.js?v=2.32.604"></script>
-<script src="./js/util-misc.js?v=2.32.604"></script>
-<script src="./js/diag.js?v=2.32.604"></script>
-<script src="./js/shell.js?v=2.32.604"></script>
-<script src="./js/structure.js?v=2.32.604"></script>
-<script src="./js/analytics.js?v=2.32.604"></script>
-<script src="./js/payments.js?v=2.32.604"></script>
-<script src="./js/income.js?v=2.32.604"></script>
-<script src="./js/sheets.js?v=2.32.604"></script>
+<script src="./js/util-format.js?v=2.32.605"></script>
+<script src="./js/util-date.js?v=2.32.605"></script>
+<script src="./js/util-safe.js?v=2.32.605"></script>
+<script src="./js/util-misc.js?v=2.32.605"></script>
+<script src="./js/diag.js?v=2.32.605"></script>
+<script src="./js/shell.js?v=2.32.605"></script>
+<script src="./js/structure.js?v=2.32.605"></script>
+<script src="./js/analytics.js?v=2.32.605"></script>
+<script src="./js/payments.js?v=2.32.605"></script>
+<script src="./js/income.js?v=2.32.605"></script>
+<script src="./js/sheets.js?v=2.32.605"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3073,7 +3073,7 @@ async function restoreExpensesFromBackup(raw){
   const pushResult = await pushExpensesBatched(toPush);
   // Rev #30 (6D.58) — один pull ПІСЛЯ всього батчу (не на кожен запис) — підхоплює будь-що від інших пристроїв за час операції.
   if(pushResult.pushed) await pullExpensesCore();
-  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush) }); // Rev 2.32.566 (RESTORE-COUNT)
+  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush), pushIds: toPush.map(function(r){ return r.id; }) }); // Rev 2.32.566 (RESTORE-COUNT)
 }
 async function restoreIncomesFromBackup(raw){
   let backupList;
@@ -3114,7 +3114,7 @@ async function restoreIncomesFromBackup(raw){
   const saveResult = await saveIncomes();
   const pushResult = await pushIncomesBatched(toPush);
   if(pushResult.pushed) await pullIncomesCore();
-  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush) }); // Rev 2.32.566 (RESTORE-COUNT)
+  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush), pushIds: toPush.map(function(r){ return r.id; }) }); // Rev 2.32.566 (RESTORE-COUNT)
 }
 async function restoreDebtsFromBackup(raw){
   let backupList;
@@ -3156,7 +3156,7 @@ async function restoreDebtsFromBackup(raw){
   const saveResult = await saveDebts();
   const pushResult = await pushDebtsBatched(toPush);
   if(pushResult.pushed) await pullDebtsCore();
-  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush) }); // Rev 2.32.566 (RESTORE-COUNT)
+  return Object.assign({}, saveResult, { added: added, updated: updated, kept: kept, stayedDeleted: stayedDeleted, pushFailed: pushResult.failed, firstError: pushResult.firstError, notSaved: restoreNotSaved(saveResult, toPush), pushIds: toPush.map(function(r){ return r.id; }) }); // Rev 2.32.566 (RESTORE-COUNT)
 }
 
 /* ============ Стан + localStorage ============ */
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.604';
+const APP_VERSION = '2.32.605';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6176,7 +6176,7 @@ async function applyBackupData(data){
     const lost = Math.min(changed, typeof r.notSaved === 'number' ? r.notSaved : (r.success === false ? changed : 0)); // Rev 2.32.566 (RESTORE-COUNT): лише збережене хоча б в одному місці
     total += changed - lost; notSaved += lost; if(lost) notSavedParts.push((RESTORE_DOMAIN_LABELS[k] || k) + ' — ' + lost);
     gone += r.stayedDeleted || 0; skippedN += r.skipped || 0; (r.skippedNames || []).forEach(function(n){ if(n && skipNames.length < 3) skipNames.push(n); }); } });
-  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN, skippedNames: skipNames, notSaved: notSaved, notSavedParts: notSavedParts, amountRejected: RESTORE_AMOUNT_REJECTS.count, amountReasons: RESTORE_AMOUNT_REJECTS.reasons }; // Rev 2.32.232 (RESTORE-MERGE); 2.32.566: notSaved
+  lastRestoreSummary = { total: total, serverNewer: Object.keys(restoreMerge.recs).length, stayedDeleted: gone, skipped: skippedN, skippedNames: skipNames, notSaved: notSaved, notSavedParts: notSavedParts, cloudIds: { expenses: (results.expenses && results.expenses.pushIds) || [], incomes: (results.incomes && results.incomes.pushIds) || [], debts: (results.debts && results.debts.pushIds) || [] }, amountRejected: RESTORE_AMOUNT_REJECTS.count, amountReasons: RESTORE_AMOUNT_REJECTS.reasons }; // Rev 2.32.232 (RESTORE-MERGE); 2.32.566: notSaved
   return results;
 }
 // ===== Rev 2.32.235 (RESTORE-SOURCES, клас B+C): копія «Перед відновленням» і вибір джерела відновлення =====
@@ -6200,6 +6200,9 @@ function abStore(){
     list: function(){ return run([AB_META], 'readonly', function(tx){ return tx.objectStore(AB_META).getAll(); }); },
     put: function(meta, json){ return run([AB_META, AB_BLOB], 'readwrite', function(tx){ tx.objectStore(AB_BLOB).put(json, meta.id); return tx.objectStore(AB_META).put(meta); }); },
     get: function(id){ return run([AB_BLOB], 'readonly', function(tx){ return tx.objectStore(AB_BLOB).get(id); }); },
+    putBlob: function(key, json){ return run([AB_BLOB], 'readwrite', function(tx){ return tx.objectStore(AB_BLOB).put(json, key); }); }, // Rev 2.32.605 (RESTORE-MARK): вміст файла на час відновлення (ключ без запису в META — у списку копій не показується)
+    getBlob: function(key){ return run([AB_BLOB], 'readonly', function(tx){ return tx.objectStore(AB_BLOB).get(key); }); },
+    delBlob: function(key){ return run([AB_BLOB], 'readwrite', function(tx){ return tx.objectStore(AB_BLOB).delete(key); }); },
     del: function(id){ return run([AB_META, AB_BLOB], 'readwrite', function(tx){ tx.objectStore(AB_BLOB).delete(id); return tx.objectStore(AB_META).delete(id); }); },
   };
 }
@@ -6226,14 +6229,64 @@ async function abBeforeRestore(store, now, source, label){
   return meta;
 }
 // Статус під плитками після відновлення з файлу (поки жива копія «Перед відновленням»); після повернення стану й через 14 діб — звичний.
+// Rev 2.32.605 (RESTORE-MARK, клас C): відновлення з ознакою «триває» (localStorage budget_restore_pending_v1: ставиться після страхової копії, перед записом доменів; знімається після підсумку). Вміст файла лежить у IndexedDB (ключ restore-pending), щоб «Продовжити» працювало одним торканням; не вдалось зберегти — «Продовжити» просить файл знову. Повтор без дублів: відновлення зіставляє записи за id і updatedAt.
+// Ризики: ознака в localStorage — якщо сховище повне, її не буде (тоді поведінка як раніше); вміст файла до 30 МіБ у IndexedDB лише на час відновлення.
+const LS_KEY_RESTORE_PENDING = 'budget_restore_pending_v1', AB_RESTORE_KEY = 'restore-pending';
+function restorePendingGet(){ try{ const r = JSON.parse(localStorage.getItem(LS_KEY_RESTORE_PENDING) || 'null'); return r && typeof r === 'object' ? r : null; }catch(e){ return null; } }
+async function restorePendingStart(data, info){
+  let stored = false;
+  try{ if(typeof indexedDB !== 'undefined'){ await abStore().putBlob(AB_RESTORE_KEY, JSON.stringify(data)); stored = true; } }catch(e){ recErr('restore-payload', e); }
+  try{ localStorage.setItem(LS_KEY_RESTORE_PENDING, JSON.stringify({ startedAt: new Date().toISOString(), source: (info && info.source) || 'file', label: (info && info.label) || '', stored: stored })); }catch(e){ recErr('restore-mark', e); }
+}
+async function restorePendingClear(){
+  try{ localStorage.removeItem(LS_KEY_RESTORE_PENDING); }catch(e){}
+  try{ if(typeof indexedDB !== 'undefined') await abStore().delBlob(AB_RESTORE_KEY); }catch(e){}
+}
+async function restoreContinue(){
+  const p = restorePendingGet(); if(!p) return;
+  let data = null;
+  try{ const json = typeof indexedDB !== 'undefined' ? await abStore().getBlob(AB_RESTORE_KEY) : null; data = json ? JSON.parse(json) : null; }catch(e){ recErr('restore-continue', e); }
+  if(!data){ showTextToast('Оберіть той самий файл копії ще раз', 'info'); triggerRestoreBackupInput(); return; }
+  await performRestore(data, { source: p.source, label: p.label, resume: true });
+}
+async function restoreDiscard(){ await restorePendingClear(); try{ await renderBackupStatus(); }catch(e){} }
+// «У хмарі: M із N» без запитів: N — записи, які відновлення мало відправити; M — з них уже підтверджені хмарою (syncedUpdatedAt === updatedAt)
+function restoreCloudCounts(sm){
+  if(!sm || !sm.cloudIds) return null;
+  let n = 0, m = 0;
+  [['expenses', expenses], ['incomes', incomes], ['debts', debts]].forEach(function(p){
+    (sm.cloudIds[p[0]] || []).forEach(function(id){ n++; const r = p[1].find(function(x){ return x && x.id === id; }); if(r && r.syncedUpdatedAt === r.updatedAt) m++; });
+  });
+  return { n: n, m: m };
+}
+function restoreSummaryLines(sm){
+  if(!sm) return [];
+  const lines = ['На пристрої: ' + sm.total + ' ' + restoreCountWord(sm.total)];
+  const c = restoreCloudCounts(sm);
+  if(c && c.n) lines.push('У хмарі: ' + c.m + ' із ' + c.n);
+  return lines;
+}
+// Статус під плитками після відновлення з файлу (поки жива копія «Перед відновленням»); після повернення стану й через 14 діб — звичний.
 async function renderBackupStatus(){
   const el = document.getElementById('backup-status');
   if(!el || typeof indexedDB === 'undefined') return;
+  const pend = restorePendingGet();
+  if(pend){ // Rev 2.32.605: незавершене відновлення замість «Дані повернуто…»
+    el.textContent = ''; el.setAttribute('data-restore', '1');
+    const t = document.createElement('div'); t.textContent = 'Відновлення не завершено: частину даних ще не записано.'; el.appendChild(t);
+    const row = document.createElement('div');
+    [['Продовжити', restoreContinue], ['Скасувати', restoreDiscard]].forEach(function(b){ const x = document.createElement('button'); x.type = 'button'; x.className = 'restore-act-b'; x.textContent = b[0]; x.addEventListener('click', b[1]); row.appendChild(x); });
+    el.appendChild(row);
+    return;
+  }
   let cur = null; try{ cur = await abCurrent(); }catch(e){ recErr('bk-status', e); }
   const lostText = restoreNotSavedText(lastRestoreSummary); // Rev 2.32.566 (RESTORE-COUNT): після часткового відновлення статус каже, що не збережено (а не «Дані повернуто»)
+  let shown = true;
   if(lostText){ el.textContent = lostText; el.setAttribute('data-restore', '1'); }
   else if(cur && cur.source === 'file' && cur.label){ el.textContent = 'Дані повернуто ' + cur.label + '. Стан до відновлення збережено до ' + abExpiryText(cur) + ': щоб повернутись, оберіть «Відновити» → «Повернути стан до відновлення».'; el.setAttribute('data-restore', '1'); }
-  else if(el.getAttribute('data-restore')){ if(/^(Дані повернуто|Не збережено) /.test(el.textContent)) el.textContent = ''; el.removeAttribute('data-restore'); } // текст експорту після відновлення не затираємо
+  else if(lastRestoreSummary && lastRestoreSummary.cloudIds){ el.textContent = 'Стан повернуто.'; el.setAttribute('data-restore', '1'); }
+  else{ shown = false; if(el.getAttribute('data-restore')){ if(/^(Дані повернуто|Не збережено|Відновлення не завершено|Стан повернуто) /.test(el.textContent)) el.textContent = ''; el.removeAttribute('data-restore'); } } // текст експорту після відновлення не затираємо
+  if(shown){ restoreSummaryLines(lastRestoreSummary).forEach(function(l){ const d = document.createElement('div'); d.textContent = l; el.appendChild(d); }); } // Rev 2.32.605: «На пристрої» і «У хмарі» окремо
 }
 // ---- лист вибору, підтвердження ----
 function rsLayer(){ return document.getElementById('rs-layer'); }
@@ -6302,9 +6355,10 @@ document.addEventListener('click', function(e){
 async function performRestore(data, info){
   const statusEl = document.getElementById('backup-status');
   if(statusEl) statusEl.textContent = 'Відновлюю…';
-  createRestoreSafetySnapshot();
+  const resume = !!(info && info.resume) || !!restorePendingGet(); // Rev 2.32.605: повтор незавершеного відновлення не робить нової страхової копії (вона затерла б справну)
+  if(!resume) createRestoreSafetySnapshot();
   // Rev 2.32.425 (ERR-3, рішення чату): якщо страхова копія «Перед відновленням» не вдалась (виняток IndexedDB), відновлення НЕ продовжується: дані не змінюються, показується тост і лишається слід recErr('restore-no-backup'). Раніше помилку ковтало мовчки, і відновлення йшло без страхової копії. Не вважається збоєм: IndexedDB недоступна взагалі (typeof indexedDB === 'undefined': копію не пробуємо, як і раніше) і завелика копія (abBeforeRestore повертає null без винятку). Діє й для «Повернути» (undo). Ризик: за стійкої несправності IndexedDB відновлення з файлу недоступне, доки її не усунути (файл-знімок createRestoreSafetySnapshot уже збережено).
-  try{ if(typeof indexedDB !== 'undefined') await abBeforeRestore(null, null, info.source, info.label); }
+  try{ if(!resume && typeof indexedDB !== 'undefined') await abBeforeRestore(null, null, info.source, info.label); }
   catch(e){
     recErr('restore-no-backup', e);
     if(STORAGE_GATE.restoring) storageGateRestoreDone(false); // Rev 2.32.454 (OFF-2): екран «Дані не знайдено» повертається
@@ -6312,6 +6366,7 @@ async function performRestore(data, info){
     showTextToast('Не вдалося зробити страхову копію. Відновлення скасовано, дані не змінені.', 'error');
     return;
   }
+  if(!resume) await restorePendingStart(data, info); // Rev 2.32.605: ознака «триває» — до запису доменів
   let results;
   if(storageGateClosed()) STORAGE_GATE.allowWrite = true; // Rev 2.32.454 (OFF-2): відновлення з копії при закритій брамі («Дані на цьому пристрої не знайдено») — явна дія користувача
   try{ results = await applyBackupData(data); }
@@ -6325,6 +6380,7 @@ async function performRestore(data, info){
   if(lostText){ const all = sm.total + sm.notSaved; showToast({ kind: 'error', title: 'Повернуто ' + sm.total + ' з ' + all + ' ' + (all % 10 === 1 && all % 100 !== 11 ? 'запису' : 'записів'), subtitle: lostText + restoreTail }); } // заголовок і підпис окремо: двокрапки в тексті не ріжуть його (splitToastText)
   else showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + restoreTail, 'success');
   if(statusEl) statusEl.textContent = '';
+  await restorePendingClear(); // Rev 2.32.605: підсумок показано — ознаку знято
   try{ await renderBackupStatus(); }catch(e){}
 }
 function handleRestoreBackupFile(event){
@@ -9448,6 +9504,7 @@ function scheduleSyncSettle(){
     if(syncActiveOps > 0) return; // нова операція почалась за час очікування — syncOpEnd() перепланує сам
     syncVisualState = syncHadError ? 'error' : 'done';
     renderProfileUI();
+    if(lastRestoreSummary && lastRestoreSummary.cloudIds){ try{ renderBackupStatus(); }catch(e){} } // Rev 2.32.605: рядок «У хмарі» оновлюється після синхронізації
     syncSettleTimer = setTimeout(function(){
       if(syncActiveOps > 0) return;
       syncVisualState = 'idle';
@@ -10016,7 +10073,7 @@ function signOutUnsentText(pre){
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
-  return BACKUP_LS_KEYS.concat([LS_KEY_DRAFT, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
+  return BACKUP_LS_KEYS.concat([LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
 }
 async function clearLocalAccountData(){
   let cleared = 0;

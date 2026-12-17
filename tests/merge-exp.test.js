@@ -248,7 +248,7 @@ test('спільні константи з індикатором біля ав�
   const slotJs = SRC.slice(SRC.indexOf('const expSyncEntries'), SRC.indexOf('// Похідний стан для рендера рядка.'));
   assert.ok(/SYNC_MIN_SYNCING_MS/.test(slotJs) && /SYNC_RESULT_MS/.test(slotJs), 'індикатор рядка бере спільні константи');
   assert.ok(!/SYNC_SLOT_(HOLD|MIN)_/.test(SRC), 'власних дубльованих значень нема');
-  const avatar = SRC.slice(SRC.indexOf('function scheduleSyncSettle'), SRC.indexOf('function scheduleSyncSettle') + 700);
+  const avatar = SRC.slice(SRC.indexOf('function scheduleSyncSettle'), SRC.indexOf('function scheduleSyncSettle') + 1100);
   assert.ok(/SYNC_MIN_SYNCING_MS/.test(avatar) && /SYNC_RESULT_MS/.test(avatar), 'індикатор біля аватара — ті самі константи');
   assert.match(SRC, /\.expense-row\.just-synced\{ background:var\(--color-info-bg\); animation:cardBlink var\(--t-count\) ease-in-out 3; \}/, '3 блимання по 0,8 с (--t-count)');
   const old = SRC.match(/\.sync-badge-icon\.syncing\{ color:(var\(--[a-z-]+\)); \}/)[1]; assert.equal(old, 'var(--color-info)');

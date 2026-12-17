@@ -15,7 +15,7 @@ function mk(opts){
     applyBackupData: async (data) => { log.push(['apply', data && data.k]); if(opts.applyFails) throw new Error('bad data'); return { expenses: { ok: true } }; },
     reportSaveResult: r => log.push(['report', !!(r && r.ok)]),
     showTextToast: (t, kind) => toasts.push([t, kind || null]),
-    restoreCountWord: () => 'записів', renderBackupStatus: async () => log.push('status'),
+    restoreCountWord: () => 'записів', restorePendingGet: () => null, restorePendingStart: async () => {}, restorePendingClear: async () => {}, renderBackupStatus: async () => log.push('status'),
     recErr: (at, e) => errs.push([at, e && e.message]),
   };
   if(opts.typeofIdbUndefined) delete g.indexedDB;
