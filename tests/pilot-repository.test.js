@@ -2359,7 +2359,7 @@ test('pullExpensesCore: без linked_installment_id → додається на
   assert.deepEqual(plain(result), { skipped: false, updated: 0, added: 1, keptLocal: 0, skippedFk: 0 });
   assert.equal(ctx.expenses[0].name, 'Кава');
   assert.equal(ctx.expenses[0].amount, 500);
-  assert.equal(ctx.expenses[0].manual, true);
+  assert.equal(ctx.expenses[0].manual, undefined); // Rev 2.32.621 (MANUAL-FLAG): мітки на сервері немає — «невідомо»
   assert.equal(ctx.expenses[0].linkedInstallment, undefined);
 });
 

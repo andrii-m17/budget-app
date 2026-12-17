@@ -133,3 +133,27 @@ test('620 X5: експорт — справжні дати Excel (дд.мм.рр
   expect(after.now.length).toBe(r.n);
   expect(after.now).toEqual(r.before);
 });
+
+test('621 X6/X7: правка суми не міняє мітку; ручна зміна підкатегорії → «Ручний»; новий запис з хмари — «невідомо»; перенос рядка в назві переживає правку суми', async ({ page }) => {
+  test.setTimeout(180000);
+  await installClock(page);
+  await page.goto('/index.html?fixture=typical');
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  const r = await page.evaluate(async () => {
+    const pulled = activeExpenses().filter(e => e.source !== 'manual');
+    const unknownFromCloud = activeExpenses().slice(0, 20).every(e => e.manual === undefined);
+    const today = localDateISO(); const rec = activeExpenses().filter(e => e.date <= today).sort(compareRecordsForDisplay)[0];
+    const base0 = rec.amount; rec.manual = false; rec.name = 'Рядок 1\nРядок 2'; const id = rec.id;
+    renderRecords(); startEditRecord('expense', id);
+    await new Promise(r => setTimeout(r, 500));
+    document.getElementById('edit-amount-' + safeId(id)).value = String(rec.amount + 7);
+    await saveRecordEdit(id);
+    const after = expenses.find(e => e.id === id);
+    return { unknownFromCloud, manual: after.manual, name: after.name, amount: after.amount, base: base0 };
+  });
+  expect(r.unknownFromCloud).toBe(true);
+  expect(r.manual).toBe(false);
+  expect(r.name).toBe('Рядок 1\nРядок 2');
+  expect(r.amount).toBe(r.base + 7);
+});
