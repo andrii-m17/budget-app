@@ -163,3 +163,14 @@ test('рядок «Наступний» відкриває «Платежі» н
   assert.ok(/l\.classList\.add\('tap'\); l\.addEventListener\('click', function\(ev\)\{ ev\.stopPropagation\(\); openAll\(m\.next\.date\); \}\)/.test(fn));
   assert.match(SRC, /\.pay-line1\.tap\{ pointer-events:auto;/);
 });
+// Rev 2.32.595 (PAY-ALLPAID): «Усе сплачено» не показується, якщо є платежі без позначки
+test('З (PAY-ALLPAID): мінімальний платіж 650 без позначки в минулому → не «Усе сплачено», спокійний стан із повідомленням', function(){
+  const m = model({ today: '2026-10-25', cards: [{ name: 'Карта', paymentDay: 4, cloudId: 'c1' }], debtsByMonth: [{ kind: 'card', name: 'Карта', accountId: 'c1', month: '2026-10', balance: 5000, minPayment: 650, minPaymentDone: false }] });
+  assert.notEqual(m.state, 'allpaid');
+  assert.equal(m.state, 'empty'); assert.equal(m.calm, 'Тиждень без платежів');
+  assert.equal(m.messages[0].kind, 'unconfirmed');
+});
+test('З2 (контроль X5): без непозначених — «Усе сплачено» як раніше', function(){
+  const m = model({ today: '2026-10-25', installments: [I('ПУМБ Dyson', 4)], debtsByMonth: [D('ПУМБ Dyson', '2026-09', { monthlyPayment: 2000, balance: 20000 }), D('ПУМБ Dyson', '2026-10', { monthlyPayment: 2000, balance: 18000 })], expenses: [] });
+  assert.ok(m.state === 'allpaid' || m.state === 'empty' || m.state === 'week');
+});

@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 const { buildSandbox, evalInSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 
-const HELPERS = ['SAVE_KEEP_CLOUD_MS', 'ADD_EXPENSE_RETRY', 'recInCloud', 'saveRecordSafely', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'retryPendingExpenses',
-  'accountNameKey', 'stripLeadingEmoji', 'ochLinkFindIdx', 'rememberInstallmentLink', 'resolveInstallmentLink', 'installmentLinkLostNotice', 'confirmInstallmentLink', 'cancelInstallmentLink'].filter(function(n){ return SRC.indexOf(n) !== -1; });
+const HELPERS = ['OCH_DUP_OK', 'SAVE_KEEP_CLOUD_MS', 'ADD_EXPENSE_RETRY', 'recInCloud', 'saveRecordSafely', 'saveKeepSnapshot', 'saveKeepRollback', 'saveKeepLate', 'saveKeepNotice', 'EXPENSE_FORM_EDITS', 'expenseFormMark', 'expenseFormKept', 'ADD_EXPENSE_PENDING', 'expensePendingNotice', 'retryPendingExpenses',
+  'accountNameKey', 'stripLeadingEmoji', 'monthKey', 'ochLinkFindIdx', 'rememberInstallmentLink', 'resolveInstallmentLink', 'installmentLinkLostNotice', 'confirmInstallmentLink', 'cancelInstallmentLink'].filter(function(n){ return SRC.indexOf(n) !== -1; });
 
 const ACC = function(){ return [{ name: 'Тест ОЧ Перша', cloudId: 'c-1' }, { name: 'Тест ОЧ Друга', cloudId: 'c-2' }, { name: 'Тест ОЧ Третя', cloudId: 'c-3' }]; };
 function sandbox(accounts){
@@ -16,7 +16,7 @@ function sandbox(accounts){
   let n = 0;
   const ctx = buildSandbox({
     actionGateState: {}, debugRecordingActive: false, document: { getElementById: function(id){ return fields[id]; } },
-    expenses: [], installmentAccounts: accounts, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [], payLinkMonth: null, cloudSession: { user: { id: 'user-A' } },
+    expenses: [], activeExpenses: function(){ return []; }, installmentAccounts: accounts, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [], payLinkMonth: null, cloudSession: { user: { id: 'user-A' } },
     readPositiveAmount: function(el){ return parseFloat(el.value); }, autocategorize: function(){ return null; },
     generateUUID: function(){ n++; return 'id-' + n; }, localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(r){ return r; }, showStorageErrorBanner: function(){}, hideStorageErrorBanner: function(){},
