@@ -84,6 +84,14 @@ test.describe('CLASSIFY-KEEP', () => {
   });
 });
 
+test('після збереження id попередньої витрати не потрапляє в чернетку наступної (reset)', async ({ page }) => {
+  await boot(page); await seedCats(page);
+  await pick(page, 'CK Транспорт', 'CK Пальне');
+  await page.evaluate(() => { resetExpenseForm(); document.getElementById('f-amount').value = '77'; saveExpenseDraft(); });
+  const d = await page.evaluate(() => JSON.parse(localStorage.getItem(LS_KEY_DRAFT)));
+  expect(d.categoryId).toBe(''); expect(d.subcategoryId).toBe('');
+});
+
 test.describe('CLASSIFY-KEEP · редактор Журналу', () => {
   const firstId = (page) => page.evaluate(() => (document.querySelector('#records-list .expense-row[data-rec-id]') || {}).getAttribute('data-rec-id'));
   test('X7: правка суми старого чека зберігає мітки, яких нема в довіднику', async ({ page }) => {
@@ -108,5 +116,36 @@ test.describe('CLASSIFY-KEEP · редактор Журналу', () => {
     expect(await catOf()).not.toBe(orig); // збіг застосовано
     await page.evaluate((id) => { const n = document.getElementById('edtfielda1-' + id); n.value = 'Кавоварка'; onRecordNameInput(id); }, id);
     expect(await catOf()).toBe(orig); // збіг зник — повернуто початкову
+  });
+});
+
+test.describe('CATPAIR-MERGE · «Повернути моє» відновлює пару атомарно', () => {
+  test('X8е: конфлікт пари → один запис журналу; «Повернути моє» повертає обидва поля одним записом', async ({ page }) => {
+    await boot(page); await seedCats(page);
+    const out = await page.evaluate(async () => {
+      const now = new Date().toISOString();
+      const rec = { id: generateUUID(), name: 'CP тест', amount: 100, date: selectedMonth + '-05', category: 'CK Транспорт', subcategory: 'CK Пальне', createdAt: now, updatedAt: now };
+      expenses.push(rec);
+      const dom = MERGE_DOMAINS.expenses, base = mdSnap(dom, rec);
+      const loc = Object.assign({}, base, { category: 'CK Дім', subcategory: 'CK Кава' });
+      const srv = Object.assign({}, base, { category: 'CK Транспорт', subcategory: 'CK Пальне', name: 'CP тест' });
+      const srvSub = Object.assign({}, base, { subcategory: 'CK Кава' }); // сервер змінив лише підкатегорію
+      const merged = mdMerge(dom, base, Object.assign({}, base, { category: 'CK Дім', subcategory: '' }), srvSub);
+      // застосувати серверну пару до запису, як це робить злиття
+      mdSetFromSnap(dom, rec, merged.values);
+      mdRecordConflicts(dom, rec, { updated_by: null }, merged);
+      const open = conflictLog.filter(function(x){ return x.status === 'open' && x.rid === rec.id; });
+      const before = [rec.category, rec.subcategory];
+      await conflictResolve(open[0].id, 'mine');
+      return { n: open.length, before, after: [rec.category, rec.subcategory], statuses: conflictLog.filter(function(x){ return x.rid === rec.id; }).map(function(x){ return x.status; }) };
+    });
+    expect(out.n).toBe(1);
+    expect(out.after).toEqual(['CK Дім', '']);
+    expect(out.statuses.every((s) => s !== 'open')).toBe(true);
+  });
+  test('форма «Додати»: неможлива пара очищує підкатегорію, запис зберігається', async ({ page }) => {
+    await boot(page); await seedCats(page);
+    const r = await page.evaluate(() => ({ fix: catPairFix('CK Дім', 'CK Пальне') }));
+    expect(r.fix).toEqual({ category: 'CK Дім', subcategory: '', fixed: true });
   });
 });

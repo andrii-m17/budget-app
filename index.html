@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.589">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.589"><link rel="stylesheet" href="./css/app.css?v=2.32.589"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.590">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.590"><link rel="stylesheet" href="./css/app.css?v=2.32.590"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.589</div>
+  <div class="version-footer">Money Tree · Rev 2.32.590</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.589"></script>
-<script src="./js/util-date.js?v=2.32.589"></script>
-<script src="./js/util-safe.js?v=2.32.589"></script>
-<script src="./js/util-misc.js?v=2.32.589"></script>
-<script src="./js/diag.js?v=2.32.589"></script>
-<script src="./js/shell.js?v=2.32.589"></script>
-<script src="./js/structure.js?v=2.32.589"></script>
-<script src="./js/analytics.js?v=2.32.589"></script>
-<script src="./js/payments.js?v=2.32.589"></script>
-<script src="./js/income.js?v=2.32.589"></script>
-<script src="./js/sheets.js?v=2.32.589"></script>
+<script src="./js/util-format.js?v=2.32.590"></script>
+<script src="./js/util-date.js?v=2.32.590"></script>
+<script src="./js/util-safe.js?v=2.32.590"></script>
+<script src="./js/util-misc.js?v=2.32.590"></script>
+<script src="./js/diag.js?v=2.32.590"></script>
+<script src="./js/shell.js?v=2.32.590"></script>
+<script src="./js/structure.js?v=2.32.590"></script>
+<script src="./js/analytics.js?v=2.32.590"></script>
+<script src="./js/payments.js?v=2.32.590"></script>
+<script src="./js/income.js?v=2.32.590"></script>
+<script src="./js/sheets.js?v=2.32.590"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3693,9 +3693,27 @@ function mdFieldEq(f, a, b){
   return f === 'deletedAt' ? (!!a) === (!!b) : a === b;
 }
 // Чиста функція: base/local/server — знімки полів. Без base усі розбіжності вважаються конфліктами (виграє сервер).
+// Rev 2.32.590 (CATPAIR-MERGE, C): категорія й підкатегорія — одне складене поле (dom.pairs). Раніше кожне зливалось окремо: один учасник змінив категорію, інший підкатегорію → неможлива пара «Дім → Кава». Тепер: змінено з одного боку — пара звідти цілком; з обох по-різному — серверна пара (ранній на сервері виграє, правило 28.10), обидва поля йдуть у conflicts з однаковим pair, а «Повернути моє» відновлює пару одним записом.
+// Підкатегорія, що в довіднику належить ІНШІЙ категорії, — неможлива пара: очищується (запис зберігається). Невідома довіднику мітка (стара) лишається.
+function catPairFix(cat, sub){
+  if(cat && sub && !SUBCATEGORIES.some(function(x){ return x.name === sub && x.category === cat; }) && SUBCATEGORIES.some(function(x){ return x.name === sub && x.category !== cat; })) return { category: cat, subcategory: '', fixed: true };
+  return { category: cat || '', subcategory: sub || '', fixed: false };
+}
 function mdMerge(dom, base, local, server){
   const values = {}, conflicts = [], localOnly = [];
+  const inPair = {};
+  (dom.pairs || []).forEach(function(p){
+    const a = p[0], b = p[1]; inPair[a] = inPair[b] = true;
+    const eq = function(x, y){ return mdFieldEq(a, x[a], y[a]) && mdFieldEq(b, x[b], y[b]); };
+    if(eq(local, server)){ values[a] = server[a]; values[b] = server[b]; return; }
+    if(base && eq(local, base)){ values[a] = server[a]; values[b] = server[b]; return; }
+    if(base && eq(server, base)){ values[a] = local[a]; values[b] = local[b]; localOnly.push(a, b); return; }
+    values[a] = server[a]; values[b] = server[b];
+    const pair = { fields: [a, b], mine: { [a]: local[a], [b]: local[b] }, theirs: { [a]: server[a], [b]: server[b] } };
+    conflicts.push({ field: a, mine: local[a], theirs: server[a], pair: pair }, { field: b, mine: local[b], theirs: server[b], pair: pair });
+  });
   dom.fields.forEach(function(f){
+    if(inPair[f]) return;
     const l = local[f], s = server[f], b = base ? base[f] : undefined;
     if(mdFieldEq(f, l, s)){ values[f] = s; return; }
     if(base && mdFieldEq(f, l, b)){ values[f] = s; return; }
@@ -3989,7 +4007,7 @@ function debApplyPushedRow(rec, row, sentAt){
 // Опис доменів: поля, зв'язок «рядок сервера ↔ запис», поля запиту, побічні дії.
 const MERGE_DOMAINS = {
   expenses: {
-    key: 'expenses', table: 'expenses', rowKind: 'expense', fields: EXP_MERGE_FIELDS, optional: ['linkedInstallment', 'deletedAt'], cols: EXP_ROW_COLS, retCols: EXP_ROW_COLS.replace(',deleted_at', ''), applyPushRow: function(rec, row, sentAt){ return expApplyPushedRow(rec, row, sentAt); },
+    key: 'expenses', table: 'expenses', rowKind: 'expense', fields: EXP_MERGE_FIELDS, pairs: [['category', 'subcategory']], optional: ['linkedInstallment', 'deletedAt'], cols: EXP_ROW_COLS, retCols: EXP_ROW_COLS.replace(',deleted_at', ''), applyPushRow: function(rec, row, sentAt){ return expApplyPushedRow(rec, row, sentAt); },
     list: function(){ return expenses; }, save: function(){ return saveExpenses(); }, push: function(rec, opts){ return pushExpenseRecordPilot(rec, opts); }, pull: function(){ return pullExpensesCore(); },
     snapFromRow: function(row, ctx){ return expSnapFromRow(row, ctx && ctx.linkedName); },
     rowCtx: function(row, rec){ const n = expLinkedNameForRow(row); return { linkedName: n === null ? (rec.linkedInstallment || '') : n }; },
@@ -4359,7 +4377,10 @@ function restoreNoteConflicts(dom, rec, row, merged){
   const mk = function(kind, extra){
     conflictLog.push(Object.assign({ id: 'cf' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rid: mdRid(dom, rec), dom: dom.key, kind: kind, name: dom.nameOf(rec), actor: info ? info.name : '', gender: info && info.gender === 'f' ? 'f' : 'm', at: Date.now(), status: 'open' }, extra));
   };
-  merged.conflicts.forEach(function(c){ mk('field', { field: c.field, mine: c.mine, theirs: c.theirs }); });
+  merged.conflicts.forEach(function(c){
+    if(c.pair){ if(c.field !== c.pair.fields[0]) return; mk('field', { field: c.field, mine: c.mine, theirs: c.theirs, pairMine: c.pair.mine, pairTheirs: c.pair.theirs }); return; } // Rev 2.32.590: пара — один запис журналу
+    mk('field', { field: c.field, mine: c.mine, theirs: c.theirs });
+  });
   if(merged.deletedConflict) mk('deleted', { mine: merged.deletedConflict.mine });
   conflictSave();
 }
@@ -4395,7 +4416,10 @@ function mdRecordConflicts(dom, rec, row, merged){
     const e = Object.assign({ id: 'cf' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rid: mdRid(dom, rec), dom: dom.key, kind: kind, name: dom.nameOf(rec), actor: info ? info.name : '', gender: info && info.gender === 'f' ? 'f' : 'm', at: Date.now(), status: 'open' }, extra);
     conflictLog.push(e); conflictAnnounce.push(e.id);
   };
-  merged.conflicts.forEach(function(c){ mk('field', { field: c.field, mine: c.mine, theirs: c.theirs }); });
+  merged.conflicts.forEach(function(c){
+    if(c.pair){ if(c.field !== c.pair.fields[0]) return; mk('field', { field: c.field, mine: c.mine, theirs: c.theirs, pairMine: c.pair.mine, pairTheirs: c.pair.theirs }); return; } // Rev 2.32.590: пара — один запис журналу
+    mk('field', { field: c.field, mine: c.mine, theirs: c.theirs });
+  });
   if(merged.deletedConflict) mk('deleted', { mine: merged.deletedConflict.mine });
   if(merged.conflicts.length || merged.deletedConflict){ conflictSave(); updateNotifBell(); setTimeout(conflictFlushCards, 0); }
 }
@@ -4448,6 +4472,7 @@ function conflictDoneModel(e){
 function conflictStillValid(e, rec){
   if(!rec) return false;
   if(e.kind === 'deleted') return !!rec.deletedAt;
+  if(e.pairTheirs){ const ok = Object.keys(e.pairTheirs).every(function(f){ return expFieldVal(rec, f) === e.pairTheirs[f]; }); return ok && !rec.deletedAt; } // Rev 2.32.590
   return expFieldVal(rec, e.field) === e.theirs && !rec.deletedAt;
 }
 async function conflictResolve(id, choice){
@@ -4465,6 +4490,7 @@ async function conflictResolve(id, choice){
     if(!conflictStillValid(e, rec)) e.status = 'changed';
     else{
       if(e.kind === 'deleted'){ delete rec.deletedAt; Object.keys(e.mine || {}).forEach(function(f){ const o = {}; o[f] = e.mine[f]; mdSetFromSnap(dom, rec, o); }); }
+      else if(e.pairMine){ mdSetFromSnap(dom, rec, Object.assign({}, e.pairMine)); } // Rev 2.32.590: пара відновлюється цілком, одним записом
       else{ const o = {}; o[e.field] = e.mine; mdSetFromSnap(dom, rec, o); }
       const now = new Date().toISOString();
       if(dom.key === 'expenses') rec.editedAt = now;
@@ -5989,7 +6015,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.589';
+const APP_VERSION = '2.32.590';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10401,7 +10427,7 @@ function catById(id){ return id ? CATEGORIES.find(function(c){ return c.cloudId 
 function subById(id){ return id ? SUBCATEGORIES.find(function(x){ return x.cloudId === id || x.clientId === id; }) : null; }
 function stampFormCatIds(){
   const cs = document.getElementById('f-category'), ss = document.getElementById('f-subcategory');
-  if(!cs || !ss) return;
+  if(!cs || !ss || !cs.dataset || !ss.dataset) return;
   const c = cs.value ? CATEGORIES.find(function(x){ return x.name === cs.value && x.active; }) : null;
   const sb = (c && ss.value) ? SUBCATEGORIES.find(function(x){ return x.name === ss.value && x.category === c.name && x.active; }) : null;
   cs.dataset.catId = entIdOf(c); ss.dataset.subId = entIdOf(sb);
@@ -10557,7 +10583,9 @@ async function addExpenseCore(){
   const amount = readPositiveAmount(document.getElementById('f-amount')); // Rev 2.32.23 (N)
   const date = document.getElementById('f-date').value || localDateISO();
   const category = document.getElementById('f-category').value;
-  const subcategory = document.getElementById('f-subcategory').value;
+  const pairFix = catPairFix(category, document.getElementById('f-subcategory').value); // Rev 2.32.590 (CATPAIR-MERGE): неможлива пара не записується (підкатегорію очищено, витрату збережено)
+  const subcategory = pairFix.subcategory;
+  if(pairFix.fixed && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Підкатегорію очищено', subtitle: 'Вона не належить обраній категорії; витрату збережено без неї.' });
   if(!name || !amount || amount<=0){ flashField(!name ? 'expfielda7' : 'f-amount'); debugAddResult('rejected', !name ? 'name-empty' : 'amount-invalid'); return false; }
   const formSent = expenseFormMark(); // Rev 2.32.558 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
@@ -14870,8 +14898,10 @@ async function saveRecordEditCore(id){
   rec.name = name;
   rec.amount = amount;
   rec.date = date;
-  rec.category = catSel.value;
-  rec.subcategory = subSel.value;
+  const editPair = catPairFix(catSel.value, subSel.value); // Rev 2.32.590 (CATPAIR-MERGE)
+  rec.category = editPair.category;
+  rec.subcategory = editPair.subcategory;
+  if(editPair.fixed && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Підкатегорію очищено', subtitle: 'Вона не належить обраній категорії; запис збережено без неї.' });
   // Прив'язку до ОЧ можна змінити й для наявної витрати (Rev 2.20.3); без ОЧ select не рендериться — тоді поле не чіпаємо. Порожнє значення — «без прив'язки»: поле linkedInstallment прибирається повністю.
   if(instSel){
     expSetInstallmentLink(rec, instSel.value ? installmentAccounts.find(function(a){ return a.name === instSel.value; }) : null, instSel.value || null); // Rev 2.32.584 (LINK-ID): назва й ID разом
