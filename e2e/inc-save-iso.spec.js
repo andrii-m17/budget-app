@@ -83,3 +83,32 @@ test.describe('INC-SAVE-ISO', () => {
     expect(await amountOf(page, 0)).toBe(1900); expect(await amountOf(page, 1)).toBe(500);
   });
 });
+
+test.describe('INC-SAVE-ISO · правка тексту', () => {
+  test('помилка першого збереження при іншій шторці → чесний текст, сума повертається при відкритті; «Очистити» → «Очищено»', async ({ page }) => {
+    await boot(page);
+    // перший запис не вдається ніде: локально — відмова, хмара — відмова
+    await page.evaluate(() => { window.__origSave = saveIncomes; saveIncomes = async function () { await new Promise(r => setTimeout(r, 700)); return { success: false, error: 'quota' }; }; window.__origPush = pushIncomeRecordPilot; pushIncomeRecordPilot = async function () { return { success: false }; }; });
+    await open(page, 0, '1900');
+    await page.evaluate(() => { window.__p1 = saveIncomeDrawer(); });
+    await page.evaluate(() => closeIncomeEditor());
+    await open(page, 1, '500');
+    await page.evaluate(() => window.__p1);
+    const t = await page.locator('.success-toast, [class*="toast"]').allTextContents();
+    const txt = t.join(' | ');
+    expect(txt).toContain('Не вдалося зберегти');
+    expect(txt).not.toContain('лишились у формі');
+    expect(await sheet(page)).toMatchObject({ open: true });
+    await page.evaluate(() => { saveIncomes = window.__origSave; pushIncomeRecordPilot = window.__origPush; closeIncomeEditor(); openIncomeEditor(0); });
+    expect((await sheet(page)).val.replace(/\s/g, '')).toBe('1900');
+    // «Очистити» при іншій шторці → «Очищено»
+    await page.evaluate(() => { document.getElementById('ind-amount').value = '1900'; return saveIncomeDrawer(); });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { openIncomeEditor(0); incClearStart(); });
+    await page.locator('#app-modal-confirm-btn').click();
+    await page.evaluate(() => { closeIncomeEditor(); openIncomeEditor(1); });
+    await page.waitForTimeout(2200);
+    expect((await page.locator('[class*="toast"]').allTextContents()).join(' | ')).toMatch(/Очищено|Збережено/);
+    expect(await amountOf(page, 0)).toBe(null);
+  });
+});

@@ -10810,6 +10810,7 @@ function updateIncomeTotal(){
   setDashFinal('income-summary-total', sum); // Rev 2.29.0 (A): data-final для лічильника «Обліку»
 }
 let editingIncomeIdx = -1;
+const INC_LOST_RAW = {}; // Rev 2.32.594 (INC-SAVE-ISO): сума, яку не вдалося зберегти, коли відкрита вже інша шторка: ключ «джерело|місяць»; лише пам'ять
 // Стан відкритої шторки: mode 'view' (перегляд/редагування суми) | 'add' (додати частину); saved — сума, що зараз у даних (0 = не внесено); shown — значення, яке шторка показала останнім (для оновлення з іншого пристрою).
 const incSheet = { mode: 'view', saved: 0, shown: 0, month: null, token: 0 }; // Rev 2.32.594 (INC-SAVE-ISO): token — номер відкриття шторки; «та сама форма» = той самий token // Rev 2.32.581 (MONTH-BIND): month — місяць форми
 function incSheetOpen(){ const d = document.getElementById('income-drawer'); return !!d && d.classList.contains('open'); }
@@ -10897,6 +10898,8 @@ function openIncomeEditor(i){
   document.getElementById('ind-amount').value = existing ? formatThousands(existing) : '';
   document.getElementById('fldinc2').value = '';
   beginSaveGate('income', false); // Rev 2.32.144 (SAVE-DIRTY): початкове значення для «Зберегти»
+  const lostKey = s.id + '|' + selectedMonth; // Rev 2.32.594: непідтверджена сума повертається в поле як незбережена правка (після beginSaveGate, щоб «Зберегти» було активне)
+  if(INC_LOST_RAW[lostKey] != null){ document.getElementById('ind-amount').value = INC_LOST_RAW[lostKey]; delete INC_LOST_RAW[lostKey]; refreshSaveGates(); }
   incSheetChartInit();
   incSheetUi();
   document.getElementById('income-backdrop').removeAttribute('inert');
@@ -11074,12 +11077,16 @@ async function saveIncomeDrawerCore(snap){
   }
   // Rev 2.32.553 (SAVE-KEEP): не збережено ніде — запис повертається до збереженого, шторка лишається відкритою з введеною сумою
   if(pushedRecord && await saveRecordSafely(saveIncomes, pushIncomeRecordPilot, pushedRecord, incomes, keepSnap) === 'none'){
-    saveKeepNotice('Дохід не збережено');
+    if(sameSheet()) saveKeepNotice('Дохід не збережено');
+    else{ // Rev 2.32.594 (INC-SAVE-ISO, правка): форма вже інша — «лишились у формі» було б неправдою; чесний текст, а суму пам'ятаємо в пам'яті до наступного відкриття цього джерела й місяця (не в сховищі: після перезапуску пропаде)
+      if(!snap.clear) INC_LOST_RAW[s.id + '|' + fMonth] = snap.raw;
+      showToast({ kind: 'error', title: 'Не вдалося зберегти: «' + incomeSourceLabel(s) + ' · ' + (UA_MONTHS[+fMonth.slice(5, 7) - 1] || '') + ' ' + fMonth.slice(0, 4) + '»', subtitle: 'Відкрийте джерело й збережіть ще раз.' });
+    }
     return;
   }
   if(!sameSheet()){ // Rev 2.32.594: шторка вже інша/закрита — її не чіпаємо; запис справді є, тож тост із джерелом і місяцем
     renderAll();
-    showToast({ kind: 'success', title: 'Збережено', subtitle: incomeSourceLabel(s) + ' · ' + (UA_MONTHS[+fMonth.slice(5, 7) - 1] || '') + ' ' + fMonth.slice(0, 4) });
+    showToast({ kind: 'success', title: snap.clear ? 'Очищено' : 'Збережено', subtitle: incomeSourceLabel(s) + ' · ' + (UA_MONTHS[+fMonth.slice(5, 7) - 1] || '') + ' ' + fMonth.slice(0, 4) });
     return;
   }
   if(document.getElementById('ind-amount').value.trim().replace(/\s/g, '') !== sentRaw){ renderAll(); saveKeepNewerNotice(); return; } // Rev 2.32.565 (SAVE-NEWER): суму змінили під час запису — шторка лишається з новою сумою
