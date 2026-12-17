@@ -85,11 +85,21 @@ function applyOchModelFromRow(acc, row){
   acc.termMonths = row.term_months ?? null; acc.startDate = row.start_date ?? null; acc.firstPayment = row.first_payment ?? null; acc.payMode = row.pay_mode ?? null; acc.payment = row.payment ?? null;
 }
 // Типові сегменти за назвою банку: перший платіж «У день оформлення» для всіх, крім ПУМБ («Наступного місяця»); списання «Автоматично» для Моно й Приват, «Вношу вручну» для ПУМБ і решти.
+// Rev 2.32.599 (OCH-BANKDEF): ключ назви банку — без регістру, пробілів, розділювачів і діакритики, щоб «П У М Б», «П.У.М.Б.», «Mono Bank», «ПриватБанк» не розходились із підрядками
+function ochBankKey(name){ return String(name || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''); }
 function ochDefaultSegments(name){
-  const n = String(name || '').toLowerCase();
+  const n = ochBankKey(name);
   const pumb = n.indexOf('пумб') !== -1 || n.indexOf('pumb') !== -1;
   const auto = n.indexOf('моно') !== -1 || n.indexOf('mono') !== -1 || n.indexOf('приват') !== -1 || n.indexOf('privat') !== -1;
   return { firstPayment: pumb ? 'next_month' : 'same_day', payMode: auto && !pumb ? 'auto' : 'manual' };
+}
+// Rev 2.32.599: що виставити типовим при введенні назви: лише нова ОЧ і лише сегменти, яких користувач не торкався (touched.first/mode); повертає { first?, mode? }
+function ochNameDefaultsPlan(mode, touched, name){
+  if(mode !== 'new') return {};
+  const d = ochDefaultSegments(name), out = {};
+  if(!(touched && touched.first)) out.first = d.firstPayment;
+  if(!(touched && touched.mode)) out.mode = d.payMode;
+  return out;
 }
 function installmentStandardPayment(acc){
   if(!acc) return null;
