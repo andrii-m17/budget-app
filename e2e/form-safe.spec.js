@@ -101,3 +101,28 @@ test.describe('592 KEYS-TOAST', () => {
   });
 });
 
+test('X6б: помилка без дії не відкладається за «Повернути» (замінює його одразу)', async ({ page }) => {
+  const { } = {};
+  await boot(page);
+  await fill(page, 'Чернетка', '55'); await page.evaluate(() => saveExpenseDraft());
+  await page.evaluate(() => discardExpenseDraft());
+  await expect(page.locator('.success-toast', { hasText: 'Повернути' })).toBeVisible();
+  await page.evaluate(() => showToast({ kind: 'error', title: 'Не збережено' }));
+  await expect(page.locator('.success-toast', { hasText: 'Не збережено' })).toBeVisible({ timeout: 2000 });
+});
+
+test.describe('593 NAME-NORM', () => {
+  test('X7: назва з нульовою шириною не зберігається, є пояснення', async ({ page }) => {
+    await boot(page);
+    await fill(page, '​​', '540');
+    const n0 = await countExp(page);
+    await page.evaluate(() => addExpense());
+    await page.waitForTimeout(500);
+    expect(await countExp(page)).toBe(n0);
+  });
+  test('X7б: дубль категорії (інший регістр і кодування «ї») → пояснення з наявною назвою', async ({ page }) => {
+    await boot(page);
+    const r = await page.evaluate(() => { const now = new Date().toISOString(); CATEGORIES.push({ name: 'ФС Їжа', type: 'Гнучка', active: true, createdAt: now, updatedAt: now, clientId: 'fs-c1' }); return entityNameCheck('category', 'фс їжа'); });
+    expect(r.ok).toBe(false); expect(r.message).toContain('ФС Їжа');
+  });
+});

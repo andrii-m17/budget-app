@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.592">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.592"><link rel="stylesheet" href="./css/app.css?v=2.32.592"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.593">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.593"><link rel="stylesheet" href="./css/app.css?v=2.32.593"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.592</div>
+  <div class="version-footer">Money Tree · Rev 2.32.593</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.592"></script>
-<script src="./js/util-date.js?v=2.32.592"></script>
-<script src="./js/util-safe.js?v=2.32.592"></script>
-<script src="./js/util-misc.js?v=2.32.592"></script>
-<script src="./js/diag.js?v=2.32.592"></script>
-<script src="./js/shell.js?v=2.32.592"></script>
-<script src="./js/structure.js?v=2.32.592"></script>
-<script src="./js/analytics.js?v=2.32.592"></script>
-<script src="./js/payments.js?v=2.32.592"></script>
-<script src="./js/income.js?v=2.32.592"></script>
-<script src="./js/sheets.js?v=2.32.592"></script>
+<script src="./js/util-format.js?v=2.32.593"></script>
+<script src="./js/util-date.js?v=2.32.593"></script>
+<script src="./js/util-safe.js?v=2.32.593"></script>
+<script src="./js/util-misc.js?v=2.32.593"></script>
+<script src="./js/diag.js?v=2.32.593"></script>
+<script src="./js/shell.js?v=2.32.593"></script>
+<script src="./js/structure.js?v=2.32.593"></script>
+<script src="./js/analytics.js?v=2.32.593"></script>
+<script src="./js/payments.js?v=2.32.593"></script>
+<script src="./js/income.js?v=2.32.593"></script>
+<script src="./js/sheets.js?v=2.32.593"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.592';
+const APP_VERSION = '2.32.593';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6859,19 +6859,19 @@ function findAccountMonthDebt(list, acc, month, kind){
 // Rev 2.32.175 (DUP-NAME): попередження про однакову назву картки/ОЧ. Збіг — без урахування регістру й пробілів по краях, лише з живими записами того ж типу (видалені з масиву/з deletedAt не рахуються); exceptIdx — сам запис при перейменуванні. Діалог нічого не змінює, доки не підтверджено «Створити». Увага: дані ОЧ/карток досі прив'язані до назви (борги, прихованість, видалення назавжди), тому два записи з однаковою назвою ділять ці дані — див. Крок 0 «Дубль назви».
 function accountNameKey(n){ return String(n == null ? '' : n).trim().toLowerCase(); }
 // Rev 2.32.450 (DUP-GUARD): однакові назви карток, ОЧ, категорій і підкатегорій заборонені (раніше картки й ОЧ лише попереджали «Створити ще одну?»). Одна перевірка для всіх форм, імпорту й відновлення; підкатегорії — в межах категорії; враховуються й неактивні записи (не видалені).
-const NAME_TAKEN_MSG = 'Така назва вже є. Оберіть іншу.';
+const NAME_TAKEN_MSG = 'Така назва вже є. Оберіть іншу.'; // Rev 2.32.593: entityNameCheck додає message з наявною назвою
 const NAME_EMPTY_MSG = 'Назва має містити хоча б одну літеру чи цифру';
 function entityNameCheck(kind, name, opts){
   const o = opts || {};
-  const key = nameKey(name);
+  const key = nameUniqKey(name); // Rev 2.32.593 (NAME-NORM): унікальність — з NFC, невидимими й апострофами; nameKey лишається для зіставлення збережених даних
   if(!key) return { ok: false, reason: 'empty', message: NAME_EMPTY_MSG };
   let list = [];
   if(kind === 'card') list = bankAccounts;
   else if(kind === 'installment') list = installmentAccounts;
   else if(kind === 'category') list = CATEGORIES;
-  else if(kind === 'subcategory') list = SUBCATEGORIES.filter(function(s){ return nameKey(s.category) === nameKey(o.category); });
-  const taken = (list || []).some(function(r){ return r && r !== o.except && !r.deletedAt && nameKey(r.name) === key; });
-  return taken ? { ok: false, reason: 'taken', message: NAME_TAKEN_MSG } : { ok: true };
+  else if(kind === 'subcategory') list = SUBCATEGORIES.filter(function(s){ return nameUniqKey(s.category) === nameUniqKey(o.category); });
+  const hit = (list || []).find(function(r){ return r && r !== o.except && !r.deletedAt && nameUniqKey(r.name) === key; });
+  return hit ? { ok: false, reason: 'taken', message: NAME_TAKEN_MSG.replace('вже є.', 'вже є: «' + hit.name + '».'), existing: hit.name } : { ok: true };
 }
 // Показ відмови: тост + підсвітка поля
 function nameCheckWarn(chk, fieldId){ try{ showTextToast(chk.message, 'warning'); }catch(e){} if(fieldId) flashField(fieldId); }
@@ -10596,12 +10596,13 @@ async function addExpense(){
 }
 async function addExpenseCore(){
   const name = document.getElementById('expfielda7').value.trim();
+  const nameVisible = visibleName(name); // Rev 2.32.593 (NAME-NORM): лише невидимі символи — не назва (540 ₴ без назви)
   const amount = readPositiveAmount(document.getElementById('f-amount')); // Rev 2.32.23 (N)
   const date = document.getElementById('f-date').value;
   const category = document.getElementById('f-category').value;
   const pairFix = catPairFix(category, document.getElementById('f-subcategory').value); // Rev 2.32.590 (CATPAIR-MERGE): неможлива пара не записується (підкатегорію очищено, витрату збережено)
   const subcategory = pairFix.subcategory;
-  if(!name || !amount || amount<=0){ flashField(!name ? 'expfielda7' : 'f-amount'); debugAddResult('rejected', !name ? 'name-empty' : 'amount-invalid'); return false; }
+  if(!name || !nameVisible || !amount || amount<=0){ flashField((!name || !nameVisible) ? 'expfielda7' : 'f-amount'); if(name && !nameVisible) showTextToast('Вкажіть назву', 'warning'); debugAddResult('rejected', (!name || !nameVisible) ? 'name-empty' : 'amount-invalid'); return false; }
   if(!date){ flashField('f-date'); showTextToast('Вкажіть дату', 'warning'); debugAddResult('rejected', 'date-empty'); return false; } // Rev 2.32.591 (DATE-KEEP): порожня дата не стає мовчки сьогоднішньою (613 ₴ потрапили в січень)
   const formSent = expenseFormMark(); // Rev 2.32.558 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
@@ -14916,7 +14917,7 @@ async function saveRecordEditCore(id){
   const name = nameInput.value.trim();
   const amount = readPositiveAmount(amountInput); // Rev 2.32.23 (N)
   const date = dateInput.value;
-  if(!name){ flashField('edtfielda1-'+id); return false; }
+  if(!name || (name !== rec.name && !visibleName(name))){ flashField('edtfielda1-'+id); if(name) showTextToast('Вкажіть назву', 'warning'); return false; } // Rev 2.32.593 (NAME-NORM): нова назва лише з невидимих символів — не назва (стара збережена не блокує інші правки)
   if(!amount || amount<=0){ flashField('edit-amount-'+id); return false; }
   if(!date){ flashField('edit-date-'+id); return false; }
   const sentFields = readEditFields(id); // Rev 2.32.565 (SAVE-NEWER): поля в момент «Зберегти»
@@ -15232,7 +15233,7 @@ async function restoreCategory(name){
   // Захист від колізії: за звичайної роботи UI неможливий (ім'я заблоковане
   // назавжди, доки існує неактивний запис з ним-таки) — але дешевий і
   // коректний запобіжник, явно вимагався ТЗ.
-  if(CATEGORIES.some(function(c){ return c !== cat && c.active && !c.deletedAt && nameKey(c.name) === nameKey(name); })){
+  if(CATEGORIES.some(function(c){ return c !== cat && c.active && !c.deletedAt && nameUniqKey(c.name) === nameUniqKey(name); })){
     return { success: false, error: NAME_TAKEN_MSG };
   }
   const nowISO = new Date().toISOString();
@@ -15259,7 +15260,7 @@ async function restoreSubcategory(cat, name){
   }
   const sub = SUBCATEGORIES.find(function(s){ return s.name === name && s.category === cat && !s.active; });
   if(!sub) return { success: false, error: 'Підкатегорію не знайдено серед видалених.' };
-  if(SUBCATEGORIES.some(function(s){ return s !== sub && !s.deletedAt && s.category === cat && nameKey(s.name) === nameKey(name); })){ // Rev 2.32.450 (DUP-GUARD): у межах категорії, за правилом nameKey, і неактивні теж
+  if(SUBCATEGORIES.some(function(s){ return s !== sub && !s.deletedAt && s.category === cat && nameUniqKey(s.name) === nameUniqKey(name); })){ // Rev 2.32.450 (DUP-GUARD): у межах категорії, за правилом nameKey, і неактивні теж
     return { success: false, error: NAME_TAKEN_MSG };
   }
   const nowISO = new Date().toISOString();
@@ -21368,7 +21369,9 @@ function openAddDictionaryModal(prefillKw){
   showDictionaryModal('Нове слово словника:', typeof prefillKw === 'string' ? prefillKw : '', activeCats[0].name, null, async function(kw, cat, sub){
     // Rev 2.22.80 (6D.153, Крок A2) — ігноруємо tombstone-записи: інакше
     // раніше видалене слово не можна було б додати знову.
-    if(DICTIONARY.some(d=>d.kw===kw && !d.deletedAt)) return false;
+    if(!visibleName(kw)){ showTextToast('Вкажіть слово', 'warning'); return false; } // Rev 2.32.593 (NAME-NORM)
+    const twinWord = dictWordTaken(kw); // дубль з іншим регістром/кодуванням «ї»/апострофом — з поясненням і наявним словом
+    if(twinWord){ showTextToast('Таке слово вже є: «' + twinWord.kw + '»', 'warning'); return false; }
     // Rev #30 (6D.28) — createdAt/updatedAt при створенні, той самий
     // принцип, що addBankAccount()/addInstallmentAccount()/openAddSubcategoryModal().
     const nowISO = new Date().toISOString();

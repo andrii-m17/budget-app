@@ -34,3 +34,28 @@ test('expenseEnterSaves: SELECT, набір тексту (composing/229) і по
   assert.equal(c.expenseEnterSaves(ev({ key: 'a' })), false);
 });
 
+// --- 593 NAME-NORM
+test('visibleName: нульова ширина, керувальні й пробіли → порожньо; видимий текст лишається', () => {
+  const c = buildSandbox({}, ['visibleName']);
+  assert.equal(c.visibleName('​'), ''); assert.equal(c.visibleName(' ﻿‍ \t'), ''); assert.equal(c.visibleName('\u0007'), '');
+  assert.equal(c.visibleName('  Кава​ '), 'Кава');
+});
+test('nameUniqKey: NFC, регістр, апострофи, невидимі — однаковий ключ; nameKey не змінено', () => {
+  const c = buildSandbox({}, ['nameKey', 'visibleName', 'nameUniqKey']);
+  assert.equal(c.nameUniqKey('Кафе їжа'), c.nameUniqKey('КАФЕ ЇЖА'));
+  assert.equal(c.nameUniqKey('Їжа'), c.nameUniqKey('Їжа'), 'два кодування «ї»');
+  assert.equal(c.nameUniqKey("П'ятірочка"), c.nameUniqKey('П’ятірочка'));
+  assert.equal(c.nameUniqKey('Ка​ва'), c.nameUniqKey('Кава'));
+  assert.equal(c.nameKey('​Кава'), 'кава', 'поведінка nameKey для збережених даних лишається');
+  assert.notEqual(c.nameKey('Їжа'), c.nameKey('Їжа'), 'nameKey не нормалізує (зіставлення збережених даних не чіпаємо)');
+});
+test('entityNameCheck: дубль з іншим «ї»/регістром відхиляється, повідомлення називає наявну назву; невидима назва — порожня', () => {
+  const c = buildSandbox({ CATEGORIES: [{ name: 'Їжа', active: true }], SUBCATEGORIES: [], bankAccounts: [], installmentAccounts: [] }, ['nameKey', 'visibleName', 'nameUniqKey', 'entityNameCheck', 'NAME_TAKEN_MSG', 'NAME_EMPTY_MSG']);
+  const r = J(c.entityNameCheck('category', 'їжа')); assert.equal(r.ok, false); assert.equal(r.reason, 'taken'); assert.match(r.message, /Їжа/);
+  const e = J(c.entityNameCheck('category', '​')); assert.equal(e.ok, false); assert.equal(e.reason, 'empty');
+  assert.equal(c.entityNameCheck('category', 'Транспорт').ok, true);
+});
+test('dictWordTaken: слово словника в іншому регістрі/кодуванні вважається дублем; видалене — ні', () => {
+  const c = buildSandbox({ DICTIONARY: [{ kw: 'кава', cat: 'A' }, { kw: 'піца', cat: 'A', deletedAt: 'x' }] }, ['nameKey', 'visibleName', 'nameUniqKey', 'dictWordTaken']);
+  assert.equal(J(c.dictWordTaken('КАВА')).cat, 'A'); assert.equal(c.dictWordTaken('піца'), null);
+});

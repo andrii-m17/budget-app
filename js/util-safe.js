@@ -23,6 +23,20 @@ function nameKey(name){
   return String(name == null ? '' : name).replace(/^[^\p{L}\p{N}]+/u, '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+// Rev 2.32.593 (NAME-NORM, C): назва без видимого тексту (нульова ширина \u200B–\u200D, \uFEFF, \u2060, м'який перенос, керувальні) — порожня; видимий текст приводиться до NFC. Лише для ПЕРЕВІРОК нових назв: збережені назви не переписуються.
+function visibleName(s){
+  return String(s == null ? '' : s).normalize('NFC').replace(/[\u200B-\u200D\uFEFF\u2060\u00AD]/g, '').replace(/[\p{Cc}\s]+/gu, ' ').trim();
+}
+// Ключ УНІКАЛЬНОСТІ (категорії, підкатегорії, картки, ОЧ, слова Словника): NFC, невидимі, регістр, три види апострофа — один знак. nameKey (зіставлення збережених даних: відновлення, імпорт) НЕ змінено, щоб не розірвати наявні зв'язки.
+function nameUniqKey(name){
+  return visibleName(name).replace(/[\u02BC\u2019]/g, "'").replace(/^[^\p{L}\p{N}]+/u, '').toLowerCase();
+}
+// Слово Словника з таким самим ключем (живе) або null
+function dictWordTaken(kw){
+  const k = nameUniqKey(kw); if(!k) return null;
+  return (typeof DICTIONARY !== 'undefined' ? DICTIONARY : []).find(function(d){ return d && !d.deletedAt && nameUniqKey(d.kw) === k; }) || null;
+}
+
 // Rev 2.32.451 (BUG-SUBCAT-PAIR): пріоритет підкатегорії ключується парою «категорія|назва»; старий ключ-назва (і типові значення) лишається запасним для записів без пари.
 function subPrioKey(cat, name){ return String(cat == null ? '' : cat) + '|' + String(name == null ? '' : name); }
 function subPriorityOf(prio, cat, name){ const P = prio || {}; return P[subPrioKey(cat, name)] || P[name]; }
