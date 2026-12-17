@@ -170,3 +170,13 @@ test('618 (правка чату): місяць лише в «Історії» �
   expect(d.filter(x => x.startsWith('2026-11')).length).toBe(1);
   expect(d.find(x => x.startsWith('2026-10'))).toMatch(/3000/);
 });
+
+test('618: два рядки «Фінансів» однієї наявної ОЧ + збій запису → початкова сума повернута (зворотний порядок відкату)', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const fin = (a, b) => [[], [null, 'Сьогодні:', null, null, '2026-11-15'], [null, 'Банк'], [null, 'ОЧ-тест', null, null, null, 1000, a, null, 4100], [null, 'ОЧ-тест', null, null, null, 1000, b, null, 4100]];
+  expect(await importBook(page, { 'Фінанси': [[], [null, 'Сьогодні:', null, null, '2026-11-15'], [null, 'Банк'], [null, 'ОЧ-тест', null, null, null, 1000, 24000, null, 4100]] })).toMatch(/^Готово/);
+  await page.evaluate(() => { window.__realDebts = saveDebts; window.saveDebts = async () => ({ success: false, error: 'QuotaExceededError' }); });
+  await importBook(page, { 'Фінанси': fin(30000, 36000) });
+  expect(await page.evaluate(() => installmentAccounts.find(a => a.name === 'ОЧ-тест').initialAmount)).toBe(24000);
+});
