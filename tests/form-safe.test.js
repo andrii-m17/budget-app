@@ -14,3 +14,23 @@ test('draftDateOnlyKeep: ручна дата без назви й суми жи�
   assert.equal(c.draftDateOnlyKeep(null, now), false);
 });
 
+// --- 592 KEYS-TOAST
+test('toastHasAction: кнопка «Повернути» або actions[]', () => {
+  const c = buildSandbox({}, ['toastHasAction']);
+  assert.equal(c.toastHasAction({ actionLabel: 'Повернути' }), true);
+  assert.equal(c.toastHasAction({ actions: [{ label: 'x' }] }), true);
+  assert.equal(c.toastHasAction({ title: 'Текст' }), false);
+  assert.equal(c.toastHasAction({ actions: [] }), false);
+  assert.equal(c.toastHasAction(null), false);
+});
+test('expenseEnterSaves: SELECT, набір тексту (composing/229) і поле дати не зберігають; суми й назви зберігають', () => {
+  const c = buildSandbox({}, ['expenseEnterSaves']);
+  const ev = (o) => Object.assign({ key: 'Enter', isComposing: false, keyCode: 13, target: { tagName: 'INPUT', id: 'f-amount', type: 'text' } }, o);
+  assert.equal(c.expenseEnterSaves(ev({})), true);
+  assert.equal(c.expenseEnterSaves(ev({ target: { tagName: 'SELECT', id: 'f-category' } })), false);
+  assert.equal(c.expenseEnterSaves(ev({ isComposing: true })), false);
+  assert.equal(c.expenseEnterSaves(ev({ keyCode: 229 })), false);
+  assert.equal(c.expenseEnterSaves(ev({ target: { tagName: 'INPUT', id: 'f-date', type: 'date' } })), false);
+  assert.equal(c.expenseEnterSaves(ev({ key: 'a' })), false);
+});
+

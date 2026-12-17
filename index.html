@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.591">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.591"><link rel="stylesheet" href="./css/app.css?v=2.32.591"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.592">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.592"><link rel="stylesheet" href="./css/app.css?v=2.32.592"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.591</div>
+  <div class="version-footer">Money Tree · Rev 2.32.592</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.591"></script>
-<script src="./js/util-date.js?v=2.32.591"></script>
-<script src="./js/util-safe.js?v=2.32.591"></script>
-<script src="./js/util-misc.js?v=2.32.591"></script>
-<script src="./js/diag.js?v=2.32.591"></script>
-<script src="./js/shell.js?v=2.32.591"></script>
-<script src="./js/structure.js?v=2.32.591"></script>
-<script src="./js/analytics.js?v=2.32.591"></script>
-<script src="./js/payments.js?v=2.32.591"></script>
-<script src="./js/income.js?v=2.32.591"></script>
-<script src="./js/sheets.js?v=2.32.591"></script>
+<script src="./js/util-format.js?v=2.32.592"></script>
+<script src="./js/util-date.js?v=2.32.592"></script>
+<script src="./js/util-safe.js?v=2.32.592"></script>
+<script src="./js/util-misc.js?v=2.32.592"></script>
+<script src="./js/diag.js?v=2.32.592"></script>
+<script src="./js/shell.js?v=2.32.592"></script>
+<script src="./js/structure.js?v=2.32.592"></script>
+<script src="./js/analytics.js?v=2.32.592"></script>
+<script src="./js/payments.js?v=2.32.592"></script>
+<script src="./js/income.js?v=2.32.592"></script>
+<script src="./js/sheets.js?v=2.32.592"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6028,7 +6028,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.591';
+const APP_VERSION = '2.32.592';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10661,7 +10661,7 @@ async function addExpenseCore(){
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
   const kept = expenseFormKept(formSent); // Rev 2.32.558 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
   if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
-  if(rolloverState.dateSource === 'calendar') resetVytratyDateToToday(); // Rev 2.32.591 (DATE-KEEP): дата з календаря/«Платежів» не лишається наступній витраті
+  if(rolloverState.dateSource === 'calendar'){ resetVytratyDateToToday(); if(kept.name || kept.amount || kept.cat) saveExpenseDraft(); } // Rev 2.32.591 (правка за рев'ю: чернетка наступного запису без старої календарної дати); дата з календаря не лишається наступній витраті (DATE-KEEP): дата з календаря/«Платежів» не лишається наступній витраті
   populateMonths(); renderAll();
   if(ADD_EXPENSE_PENDING.length) retryPendingExpenses(); // Rev 2.32.559 (SAVE-RETRY): запис щойно вдався — зберігаємо й попередню невдалу (без очікування)
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
@@ -18807,9 +18807,15 @@ function toastFitText(el){
 // Rev 2.32.297 (TOAST-1): черги немає. Є активна плашка → вона не перестворюється: старий вміст зникає (120 мс, зсув 6 px угору), новий з'являється
 // (160 мс, зсув 6 px униз), плашка плавно міняє розмір (200 мс); той самий вміст лише продовжує час і дає легку пульсацію.
 // Ризик: рух на WAAPI (Element.animate) — без нього (дуже старий WebKit) вміст міняється миттєво (див. toastAnimate). Альтернатива (CSS-класи/transition) відхилена: клас animation перезапускав би stIn.
+// Rev 2.32.592 (KEYS-TOAST, C): (sticky-картки конфліктів не рахуються: вони не зникають самі й заблокували б усі повідомлення) тост з дією («Повернути», кнопки конфлікту) не витісняється тостом без дії (сімейний банер, службове повідомлення): те повідомлення чекає й показується після закриття активного; з кількох очікуваних лишається останнє. Тост з дією замінює будь-який, як і раніше.
+function toastHasAction(o){ return !!(o && (o.actionLabel || (Array.isArray(o.actions) && o.actions.length))); }
 function showToast(opts){
   const o = opts || {};
-  if(successToastActive && successToastActive.parentNode){ replaceSuccessToast(successToastActive, o); return; }
+  if(successToastActive && successToastActive.parentNode){
+    const cur = successToastActive.__toast && successToastActive.__toast.o;
+    if(toastHasAction(cur) && !cur.sticky && !toastHasAction(o) && !successToastActive.classList.contains('leaving')){ successToastActive.__toast.plainPending = o; return; } // очікуване повідомлення зберігається в стані активного тосту (з кількох — останнє)
+    replaceSuccessToast(successToastActive, o); return;
+  }
   pumpSuccessToast(o);
 }
 function toastKindOf(o){ return (o.kind === 'info' || o.kind === 'warning' || o.kind === 'error') ? o.kind : 'success'; }
@@ -18881,7 +18887,7 @@ function closeSuccessToast(el){
   if(el.classList.contains('leaving')) return;
   if(st.phase !== 'out') toastCancelAnims(st); // під час згасання старого вмісту анімації не знімаємо: він не «вертається» на мить
   el.classList.add('leaving');
-  st.leaveTimer = setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); if(successToastActive === el) successToastActive = null; }, 220); // ≈ --motion-s
+  st.leaveTimer = setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); if(successToastActive === el){ successToastActive = null; const nx = st.plainPending; st.plainPending = null; if(nx) showToast(nx); } }, 220); // ≈ --motion-s; Rev 2.32.592: очікуване повідомлення без дії показується після
 }
 // Вміст плашки (іконка, текст, кнопка/ряди/дії); викликається і при першій появі, і при заміні.
 function fillToastContent(el, o){
@@ -21477,10 +21483,16 @@ updateDateCaption();
 // Виняток для BUTTON: сама кнопка "Додати витрату" вже природно реагує на
 // Enter кліком браузера — якщо не виключити її тут, addExpense() викликався
 // б двічі й створював два однакових записи замість одного.
+// Rev 2.32.592 (KEYS-TOAST, C): Enter зберігає витрату лише свідомо. Раніше зберігав і з закритих списків «Категорія»/«Підкатегорія» (SELECT), і Enter, що лише завершував набір тексту (автовиправлення/IME: isComposing, keyCode 229), і з поля дати. Тепер з SELECT, під час набору тексту й з поля дати Enter не зберігає; у полях назви й суми — як раніше.
+function expenseEnterSaves(e){
+  if(!e || e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return false;
+  const t = e.target || {};
+  if(t.tagName !== 'INPUT') return false;
+  if(t.id === 'f-date' || t.type === 'date') return false;
+  return true;
+}
 document.getElementById('view-vytraty').addEventListener('keydown', function(e){
-  if(e.key !== 'Enter') return;
-  const tag = e.target.tagName;
-  if(tag !== 'INPUT' && tag !== 'SELECT') return;
+  if(!expenseEnterSaves(e)) return;
   if(!e.target.closest('.expense-entry')) return;
   e.preventDefault();
   addExpense();

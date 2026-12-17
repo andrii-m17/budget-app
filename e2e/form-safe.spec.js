@@ -72,3 +72,32 @@ test.describe('591 DATE-KEEP', () => {
   });
 });
 
+test.describe('592 KEYS-TOAST', () => {
+  const press = (page, sel, init) => page.evaluate(([sel, init]) => { const el = document.querySelector(sel); const ev = new KeyboardEvent('keydown', Object.assign({ key: 'Enter', bubbles: true, cancelable: true }, init || {})); el.dispatchEvent(ev); return ev.defaultPrevented; }, [sel, init]);
+  test('X5: Enter на SELECT і під час набору тексту не зберігає; у полі суми зберігає', async ({ page }) => {
+    await boot(page);
+    await fill(page, 'Чек', '120');
+    const n0 = await countExp(page);
+    await press(page, '#f-category'); await press(page, '#f-subcategory');
+    await press(page, '#expfielda7', { isComposing: true }); await press(page, '#expfielda7', { keyCode: 229 });
+    await page.waitForTimeout(500);
+    expect(await countExp(page)).toBe(n0);
+    await press(page, '#f-amount');
+    await page.waitForTimeout(800);
+    expect(await countExp(page)).toBe(n0 + 1);
+  });
+  test('X6: тост «Повернути» не витісняється стороннім повідомленням; воно показується після нього', async ({ page }) => {
+    await boot(page);
+    await fill(page, 'Чернетка', '55'); await page.evaluate(() => saveExpenseDraft());
+    await page.evaluate(() => discardExpenseDraft());
+    await expect(page.locator('.success-toast', { hasText: 'Повернути' })).toBeVisible();
+    await page.evaluate(() => showToast({ kind: 'info', title: 'Сторонній тост А' }));
+    await page.evaluate(() => showToast({ kind: 'info', title: 'Сторонній тост Б' }));
+    await page.waitForTimeout(600); // заміна вмісту (згасання) встигла б відбутися
+    await expect(page.locator('.success-toast', { hasText: 'Повернути' })).toBeVisible();
+    await page.evaluate(() => draftUndoInvalidate());
+    await expect(page.locator('.success-toast', { hasText: 'Сторонній тост Б' })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByText('Сторонній тост А')).toHaveCount(0);
+  });
+});
+
