@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.587">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.587"><link rel="stylesheet" href="./css/app.css?v=2.32.587"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.588">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.588"><link rel="stylesheet" href="./css/app.css?v=2.32.588"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.587</div>
+  <div class="version-footer">Money Tree · Rev 2.32.588</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.587"></script>
-<script src="./js/util-date.js?v=2.32.587"></script>
-<script src="./js/util-safe.js?v=2.32.587"></script>
-<script src="./js/util-misc.js?v=2.32.587"></script>
-<script src="./js/diag.js?v=2.32.587"></script>
-<script src="./js/shell.js?v=2.32.587"></script>
-<script src="./js/structure.js?v=2.32.587"></script>
-<script src="./js/analytics.js?v=2.32.587"></script>
-<script src="./js/payments.js?v=2.32.587"></script>
-<script src="./js/income.js?v=2.32.587"></script>
-<script src="./js/sheets.js?v=2.32.587"></script>
+<script src="./js/util-format.js?v=2.32.588"></script>
+<script src="./js/util-date.js?v=2.32.588"></script>
+<script src="./js/util-safe.js?v=2.32.588"></script>
+<script src="./js/util-misc.js?v=2.32.588"></script>
+<script src="./js/diag.js?v=2.32.588"></script>
+<script src="./js/shell.js?v=2.32.588"></script>
+<script src="./js/structure.js?v=2.32.588"></script>
+<script src="./js/analytics.js?v=2.32.588"></script>
+<script src="./js/payments.js?v=2.32.588"></script>
+<script src="./js/income.js?v=2.32.588"></script>
+<script src="./js/sheets.js?v=2.32.588"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -5989,7 +5989,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.587';
+const APP_VERSION = '2.32.588';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10140,15 +10140,39 @@ function focusNeighborsOf(items, index){
 // Rev 2.1.26 — записи словника, що вказують на видалену категорію, більше не
 // пропонуються: категорія, якої нема в активному списку, все одно не
 // встановиться в select (там її просто не буде серед опцій).
+// Rev 2.32.588 (DICT-MATCH, C): слово словника збігається лише з ПОЧАТКОМ слова тексту (раніше — будь-де: «оч» знаходилось в «Овочі» й «Булочка», «кафе» в «Мінікафе»). Слово з 1–2 символів — лише ціле слово (після нього не буква/цифра/апостроф). Межа слова: не літера, не цифра й не апостроф («'», «ʼ», «’» — частина слова). Пріоритет однозначний: довше слово виграє, далі за createdAt, потім за id (порядок завантаження не впливає). Старі витрати не перекласифіковуються. Ризик: словоформа з іншим закінченням («каву» для «кава») не збігається — так було й раніше (підрядка «кава» в «каву» немає). Альтернатива «стемінг» відкинута: не детермінований.
+function dictWordCh(ch){ const k = ch.charCodeAt(0); return k === 39 || k === 700 || k === 8217 || /[\p{L}\p{N}]/u.test(ch); } // літера, цифра або апостроф (U+0027, U+02BC, U+2019)
+function dictMatch(text, list, opts){
+  const t = String(text == null ? '' : text).toLowerCase();
+  if(!t) return null;
+  const isActive = opts && opts.isActive;
+  let best = null;
+  (list || []).forEach(function(e, idx){
+    if(!e || e.deletedAt || !e.kw) return;
+    const kw = String(e.kw).toLowerCase();
+    if(!kw) return;
+    let hit = false;
+    for(let from = 0; ; ){
+      const p = t.indexOf(kw, from);
+      if(p === -1) break;
+      const before = p === 0 ? '' : t.charAt(p - 1);
+      const after = t.charAt(p + kw.length);
+      const startOk = !before || !dictWordCh(before);
+      const endOk = Array.from(kw).length >= 3 || !after || !dictWordCh(after);
+      if(startOk && endOk){ hit = true; break; }
+      from = p + 1;
+    }
+    if(!hit) return;
+    if(isActive && !isActive(e.cat)) return;
+    const len = Array.from(kw).length;
+    const cand = { e: e, len: len, ca: String(e.createdAt || ''), id: String(e.id || e.cloudId || e.clientId || ''), idx: idx };
+    if(!best || cand.len > best.len || (cand.len === best.len && (cand.ca < best.ca || (cand.ca === best.ca && (cand.id < best.id || (cand.id === best.id && cand.idx < best.idx)))))) best = cand;
+  });
+  return best ? best.e : null;
+}
 function autocategorize(name){
-  const text = name.toLowerCase();
-  for(const entry of DICTIONARY){
-    if(entry.deletedAt) continue; // Rev 2.22.80 (6D.153) — видалене слово більше не підказує
-    if(!text.includes(entry.kw)) continue;
-    if(getCategoryType(entry.cat) === null) continue; // категорія видалена
-    return {cat:entry.cat, sub:entry.sub};
-  }
-  return null;
+  const e = dictMatch(name, DICTIONARY, { isActive: function(cat){ return getCategoryType(cat) !== null; } }); // Rev 2.22.80 (6D.153): видалене слово не підказує; категорія видалена — пропускаємо
+  return e ? {cat:e.cat, sub:e.sub} : null;
 }
 // Rev 2.1.5 — BugFix: якщо текст спершу збігався з ключовим словом, а потім перестав (чи назва порожня), автокатегорія скидається, якщо її не обрано вручну (manual-flag ставить лише реальний вибір у списку, не перегляд). Видимість полів категорії рахується щоразу: немає автозбігу — відкрито (обирати однаково вручну); є збіг, але вибір ручний — відкрито; інакше згорнуто.
 function onNameInput(ev){
@@ -17943,15 +17967,8 @@ function closeMonoDetail(){
 function keywordSuggestion(note, dictionary, isActiveCat){
   const text = String(note || '').toLowerCase().trim();
   if(!text) return null;
-  const list = dictionary || [];
-  for(let i = 0; i < list.length; i++){
-    const e = list[i];
-    if(!e || e.deletedAt || !e.kw) continue;
-    if(text.indexOf(String(e.kw).toLowerCase()) === -1) continue;
-    if(isActiveCat && !isActiveCat(e.cat)) continue;
-    return { cat: e.cat, sub: e.sub || '', kw: e.kw };
-  }
-  return null;
+  const e = dictMatch(text, dictionary || [], { isActive: isActiveCat }); // Rev 2.32.588 (DICT-MATCH): те саме правило, що в формі
+  return e ? { cat: e.cat, sub: e.sub || '', kw: e.kw } : null;
 }
 // state: { manualCat, manualSub, dismissed, match, current:{cat,sub} } — підбір застосовується, лише якщо користувач нічого не обирав сам, не скасовував підбір і значення справді зміниться.
 function shouldApplyKeywordSuggestion(state){
