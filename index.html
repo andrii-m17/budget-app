@@ -6262,6 +6262,7 @@ async function restorePendingStart(data, info){
   try{ if(typeof indexedDB !== 'undefined'){ await abStore().putBlob(AB_RESTORE_KEY, JSON.stringify(data)); stored = true; } }catch(e){ recErr('restore-payload', e); }
   try{ localStorage.setItem(LS_KEY_RESTORE_PENDING, JSON.stringify({ startedAt: new Date().toISOString(), source: (info && info.source) || 'file', label: (info && info.label) || '', stored: stored })); }catch(e){ recErr('restore-mark', e); }
 }
+function restorePendingKeep(n){ const p = restorePendingGet(); if(!p) return; p.notSaved = n; try{ localStorage.setItem(LS_KEY_RESTORE_PENDING, JSON.stringify(p)); }catch(e){} }
 async function restorePendingClear(){
   try{ localStorage.removeItem(LS_KEY_RESTORE_PENDING); }catch(e){}
   try{ if(typeof indexedDB !== 'undefined') await abStore().delBlob(AB_RESTORE_KEY); }catch(e){}
@@ -6300,9 +6301,9 @@ async function renderBackupStatus(){
   const pend = restorePendingGet();
   if(pend){ // Rev 2.32.605: незавершене відновлення замість «Дані повернуто…»
     el.textContent = ''; el.setAttribute('data-restore', '1');
-    const t = document.createElement('div'); t.textContent = 'Відновлення не завершено: частину даних ще не записано.'; el.appendChild(t);
+    const t = document.createElement('div'); t.textContent = pend.notSaved ? (restoreNotSavedText(lastRestoreSummary) || ('Не збережено ' + pend.notSaved + ' ' + restoreCountWord(pend.notSaved) + '.')) : 'Відновлення не завершено: частину даних ще не записано.'; el.appendChild(t);
     const row = document.createElement('div');
-    [['Продовжити', restoreContinue], ['Скасувати', restoreDiscard]].forEach(function(b){ const x = document.createElement('button'); x.type = 'button'; x.className = 'restore-act-b'; x.textContent = b[0]; x.addEventListener('click', b[1]); row.appendChild(x); });
+    [[pend.notSaved ? 'Повторити' : 'Продовжити', restoreContinue], ['Скасувати', restoreDiscard]].forEach(function(b){ const x = document.createElement('button'); x.type = 'button'; x.className = 'restore-act-b'; x.textContent = b[0]; x.addEventListener('click', b[1]); row.appendChild(x); });
     el.appendChild(row);
     return;
   }
@@ -6408,7 +6409,8 @@ async function performRestore(data, info){
   if(lostText){ const all = sm.total + sm.notSaved; showToast({ kind: 'error', title: 'Повернуто ' + sm.total + ' з ' + all + ' ' + (all % 10 === 1 && all % 100 !== 11 ? 'запису' : 'записів'), subtitle: lostText + restoreTail }); } // заголовок і підпис окремо: двокрапки в тексті не ріжуть його (splitToastText)
   else showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + restoreTail, 'success');
   if(statusEl) statusEl.textContent = '';
-  await restorePendingClear(); // Rev 2.32.605: підсумок показано — ознаку знято
+  if(sm.notSaved > 0) restorePendingKeep(sm.notSaved); // Rev 2.32.611 (правка чату): частковий підсумок — ознака й вміст файла лишаються, «Повторити» добирає відсутнє
+  else await restorePendingClear(); // Rev 2.32.605: підсумок показано — ознаку знято
   try{ await renderBackupStatus(); }catch(e){}
 }
 function handleRestoreBackupFile(event){
@@ -15438,6 +15440,7 @@ function restoreCascadedWords(marker, belongs, nowISO){
 // Ризики: відкат у пам'яті повертає знімки CATEGORIES/SUBCATEGORIES/DICTIONARY; частина вже записаних сховищ лишається з новим станом до наступного збереження (дані не губляться).
 function trashStructSnap(){ return { c: JSON.parse(JSON.stringify(CATEGORIES)), s: JSON.parse(JSON.stringify(SUBCATEGORIES)), d: JSON.parse(JSON.stringify(DICTIONARY)) }; }
 function trashStructRollback(sn){ CATEGORIES = sn.c; SUBCATEGORIES = sn.s; DICTIONARY = sn.d; }
+async function trashStructPersist(){ try{ await saveSubcategories(); await saveDictionary(); await saveCategories(); }catch(e){ recErr('trash-rollback-save', e); } } // Rev 2.32.611 (правка чату): відкат записується в сховище, а не лише в пам'яті — інакше після перезапуску категорія «воскресала» попри «не збережено»
 function trashSavesFailed(results){ return results.some(function(r){ return !!r && r.success === false; }); }
 async function restoreCategory(name){
   const cat = CATEGORIES.find(function(c){ return c.name === name && !c.active; });
@@ -15463,7 +15466,7 @@ async function restoreCategory(name){
   const skippedWords = restoreCascadedWords('category', function(d){ return d.cat === name; }, nowISO); // Rev 2.32.134
   trashRes.push(await saveDictionary(), await saveCategories());
   trashRes.forEach(reportSaveResult);
-  if(trashSavesFailed(trashRes)){ trashStructRollback(trashSn); populateMonths(); renderAll(); renderStructure(); populateCategorySelect(); return { success: false, error: 'категорію не збережено на пристрої. Спробуйте ще раз' }; } // Rev 2.32.610
+  if(trashSavesFailed(trashRes)){ trashStructRollback(trashSn); await trashStructPersist(); populateMonths(); renderAll(); renderStructure(); populateCategorySelect(); return { success: false, error: 'категорію не збережено на пристрої. Спробуйте ще раз' }; } // Rev 2.32.610
   populateMonths(); renderAll(); renderStructure(); populateCategorySelect();
   return { success: true, skippedWords: skippedWords };
 }
@@ -15485,7 +15488,7 @@ async function restoreSubcategory(cat, name){
   const skippedWords = restoreCascadedWords('subcategory', function(d){ return d.sub === name && d.cat === cat; }, nowISO); // Rev 2.32.134
   const trashRes = [await saveDictionary(), await saveSubcategories()];
   trashRes.forEach(reportSaveResult);
-  if(trashSavesFailed(trashRes)){ trashStructRollback(trashSn); populateMonths(); renderAll(); renderStructure(); return { success: false, error: 'підкатегорію не збережено на пристрої. Спробуйте ще раз' }; } // Rev 2.32.610
+  if(trashSavesFailed(trashRes)){ trashStructRollback(trashSn); await trashStructPersist(); populateMonths(); renderAll(); renderStructure(); return { success: false, error: 'підкатегорію не збережено на пристрої. Спробуйте ще раз' }; } // Rev 2.32.610
   populateMonths(); renderAll(); renderStructure();
   return { success: true, skippedWords: skippedWords };
 }

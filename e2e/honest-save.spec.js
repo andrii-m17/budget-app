@@ -192,7 +192,7 @@ test('610 X6b: категорія — збій запису → не «відн�
   test.setTimeout(120000);
   await boot(page);
   const r = await page.evaluate(async () => {
-    const c = CATEGORIES.find(x => x.active && !x.deletedAt); const name = c.name;
+    const c = CATEGORIES.find(x => x.active && !x.deletedAt && !CATEGORIES.some(o => o !== x && nameUniqKey(o.name) === nameUniqKey(x.name))); const name = c.name;
     c.active = false; c.updatedAt = new Date().toISOString();
     saveCategories = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
     const res = await restoreCategory(name);
@@ -257,4 +257,51 @@ test('611 X5b: «Не треба» на відновленні з файла п�
   await page.click('#rs-pane [data-rs="no"]');
   await page.waitForTimeout(300);
   expect(await status(page)).not.toContain('Читаю файл');
+});
+
+test('605b: частковий підсумок тримає ознаку й файл; «Повторити» добирає відсутнє; перезапуск між ними — «Повторити» доступне', async ({ page }) => {
+  test.setTimeout(180000);
+  await boot(page);
+  const eid = await page.evaluate(() => {
+    const d = buildBackupPayloadData(); const e = Object.assign({}, expenses.find(x => !x.deletedAt));
+    e.id = crypto.randomUUID(); e.name = 'Тест Копія'; d[LS_KEY_EXP] = JSON.stringify([e]); window.__bk = d;
+    const orig = window.MockCloud.fetch; window.__offline = true; window.__quota = true;
+    window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if (window.__offline && !/\/auth\/v1\//.test(url)) return Promise.reject(new TypeError('Failed to fetch')); return orig.apply(this, a); };
+    const se = saveExpenses; saveExpenses = function () { return window.__quota ? Promise.resolve({ success: false, error: 'QuotaExceededError' }) : se(); };
+    return e.id;
+  });
+  await page.evaluate(() => performRestore(window.__bk, { source: 'file', label: 'до 1 січня' }));
+  const pend = await page.evaluate(() => JSON.parse(localStorage.getItem('budget_restore_pending_v1') || 'null'));
+  expect(pend, 'ознака лишилась').toBeTruthy(); expect(pend.notSaved).toBe(1);
+  const s1 = await status(page);
+  expect(s1).toMatch(/Не збережено 1/); expect(s1).toContain('Повторити'); expect(s1).toContain('Скасувати');
+  await page.reload();
+  await page.waitForFunction(() => window.MockCloud && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => renderBackupStatus());
+  expect(await status(page), 'після перезапуску «Повторити» доступне').toContain('Повторити');
+  await page.evaluate(() => restoreContinue());
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => localStorage.getItem('budget_restore_pending_v1')), 'ознаку знято після повного успіху').toBeNull();
+  expect(await page.evaluate((i) => expenses.filter(e => e.id === i).length, eid), 'витрата є й одна').toBe(1);
+});
+
+test('610b: невдале відновлення категорії відкочується і в сховищі (після перезапуску підкатегорії не активні)', async ({ page }) => {
+  test.setTimeout(180000);
+  await boot(page);
+  const name = await page.evaluate(async () => {
+    const c = CATEGORIES.find(x => x.active && !x.deletedAt && SUBCATEGORIES.some(s => s.category === x.name && s.active) && !CATEGORIES.some(o => o !== x && nameUniqKey(o.name) === nameUniqKey(x.name)));
+    const now = new Date().toISOString();
+    c.active = false; c.updatedAt = now;
+    SUBCATEGORIES.forEach(s => { if (s.category === c.name && s.active) { s.active = false; s.deactivatedVia = 'category'; s.updatedAt = now; } });
+    await saveCategories(); await saveSubcategories();
+    window.__sc = saveCategories; let n = 0;
+    saveCategories = function () { return n++ === 0 ? Promise.resolve({ success: false, error: 'QuotaExceededError' }) : window.__sc(); };
+    const res = await restoreCategory(c.name);
+    const raw = isDomainMigrated('subcategories') ? await idbAdapterGet(LS_KEY_SUBCATEGORIES) : localStorage.getItem(LS_KEY_SUBCATEGORIES);
+    return { ok: res.success, subs: JSON.parse(raw || '[]').filter(s => s.category === c.name && s.active).length };
+  });
+  expect(name.ok).toBe(false);
+  const act = { subs: name.subs };
+  expect(act.subs, 'підкатегорії не лишились активними в сховищі').toBe(0);
 });
