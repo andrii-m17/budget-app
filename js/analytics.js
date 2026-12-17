@@ -1494,7 +1494,7 @@ let balCatSheetSig = null;
 function renderCatsSheet(force){
   const body = document.getElementById('bal-sheet-cats-body');
   if(!body || !balCatData) return;
-  const sig = chartSignature([balCatMode, balCatItems().map(function(i){ return [i.key, i.sum]; })]);
+  const sig = chartSignature([balCatMode, balCatData.total, balCatData.subTotal, balCatItems().map(function(i){ return [i.key, i.sum, i.name, i.parent]; })]); // Rev 2.32.613 (FRESH-DAY): підпис враховує загальну суму, назви й батька — інакше після перерозподілу при тій самій сумі рядки не оновлювались
   if(!force && sig === balCatSheetSig && body.firstElementChild){ applyCatSel(); return; } // дані не змінились: кільце не перемальовується й анімація не стартує знову
   balCatSheetSig = sig;
   const drawer = document.getElementById('bal-sheet-cats'), top = drawer ? drawer.scrollTop : 0;
