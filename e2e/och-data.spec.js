@@ -111,3 +111,23 @@ test('602 X4b: початок разом з іншими полями + «Ска
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => { const a = installmentAccounts[0]; return { name: a.name, initial: a.initialAmount, term: a.termMonths, start: a.startDate }; })).toEqual(snap);
 });
+
+for (const w of [320, 390]) {
+  test('600 (' + w + ' pt): частково оплачений внесок у «Платежах» — сума вміщується без «…» і накладання', async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 800 });
+    await boot(page, { payment: 1000, dueDay: 28 });
+    await page.evaluate(() => { const m0 = window.__m0; expenses.push(window.__E('a', m0 + '-05', 400)); renderAll(); switchTab('analytics'); openPaymentsScreen(null); });
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => {
+      const body = document.getElementById('payments-body'); if (!body) return { err: 'no body' };
+      const bad = [], texts = [];
+      body.querySelectorAll('*').forEach(el => { if (el.children.length === 0 && el.textContent.trim()) { const cs = getComputedStyle(el); if (el.scrollWidth > el.clientWidth + 1 && cs.overflow !== 'visible') bad.push(el.className + ':' + el.textContent.trim()); if (/ ₴/.test(el.textContent) && el.textContent.length < 40) texts.push(el.textContent.trim()); } });
+      const over = body.scrollWidth > body.clientWidth + 1;
+      return { bad, texts, over };
+    });
+    expect(r.err).toBeUndefined(); expect(r.over).toBe(false); expect(r.bad).toEqual([]);
+    expect(r.texts.join(' | ')).toMatch(/600/);
+    const dir = 'e2e-results/och-data-shots'; require('fs').mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: dir + '/payments-partial-' + w + '.png' });
+  });
+}
