@@ -10182,13 +10182,14 @@ function focusNeighborsOf(items, index){
 // Rev 2.32.588 (DICT-MATCH, C): слово словника збігається лише з ПОЧАТКОМ слова тексту (раніше — будь-де: «оч» знаходилось в «Овочі» й «Булочка», «кафе» в «Мінікафе»). Слово з 1–2 символів — лише ціле слово (після нього не буква/цифра/апостроф). Межа слова: не літера, не цифра й не апостроф («'», «ʼ», «’» — частина слова). Пріоритет однозначний: довше слово виграє, далі за createdAt, потім за id (порядок завантаження не впливає). Старі витрати не перекласифіковуються. Ризик: словоформа з іншим закінченням («каву» для «кава») не збігається — так було й раніше (підрядка «кава» в «каву» немає). Альтернатива «стемінг» відкинута: не детермінований.
 function dictWordCh(ch){ const k = ch.charCodeAt(0); return k === 39 || k === 700 || k === 8217 || /[\p{L}\p{N}]/u.test(ch); } // літера, цифра або апостроф (U+0027, U+02BC, U+2019)
 function dictMatch(text, list, opts){
-  const t = String(text == null ? '' : text).toLowerCase();
+  const apos = function(x){ return String(x == null ? '' : x).toLowerCase().replace(/[\u02bc\u2019]/g, "'"); }; // Rev 2.32.588 (правка перед пушем): ' ʼ ’ — один знак; iPhone ставить ’, слово могли записати з '
+  const t = apos(text);
   if(!t) return null;
   const isActive = opts && opts.isActive;
   let best = null;
   (list || []).forEach(function(e, idx){
     if(!e || e.deletedAt || !e.kw) return;
-    const kw = String(e.kw).toLowerCase();
+    const kw = apos(e.kw);
     if(!kw) return;
     let hit = false;
     for(let from = 0; ; ){
@@ -10209,8 +10210,10 @@ function dictMatch(text, list, opts){
   });
   return best ? best.e : null;
 }
+// Rev 2.32.588 (правка перед пушем): слово словника підказує лише активну категорію; видалена (навіть з типом) не підставляється
+function catIsActiveByName(cat){ return CATEGORIES.some(function(c){ return c.name === cat && c.active; }); }
 function autocategorize(name){
-  const e = dictMatch(name, DICTIONARY, { isActive: function(cat){ return getCategoryType(cat) !== null; } }); // Rev 2.22.80 (6D.153): видалене слово не підказує; категорія видалена — пропускаємо
+  const e = dictMatch(name, DICTIONARY, { isActive: catIsActiveByName }); // Rev 2.22.80 (6D.153): видалене слово не підказує; категорія видалена — пропускаємо
   return e ? {cat:e.cat, sub:e.sub} : null;
 }
 // Rev 2.1.5 — BugFix: якщо текст спершу збігався з ключовим словом, а потім перестав (чи назва порожня), автокатегорія скидається, якщо її не обрано вручну (manual-flag ставить лише реальний вибір у списку, не перегляд). Видимість полів категорії рахується щоразу: немає автозбігу — відкрито (обирати однаково вручну); є збіг, але вибір ручний — відкрито; інакше згорнуто.
@@ -18127,7 +18130,7 @@ function monoPickRefresh(){
 }
 function monoKeywordApply(){
   const note = document.getElementById('fldmono4').value;
-  const match = keywordSuggestion(note, DICTIONARY, function(c){ return getCategoryType(c) !== null; });
+  const match = keywordSuggestion(note, DICTIONARY, catIsActiveByName);
   if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'mono-keyword', matched: !!match });
   const cur = { cat: document.getElementById('fldmono2').value, sub: document.getElementById('fldmono3').value };
   if(match){

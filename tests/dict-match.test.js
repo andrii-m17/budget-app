@@ -36,3 +36,12 @@ test('keywordSuggestion (Monobank) за тим самим правилом', () 
   const r = c.keywordSuggestion('ОЧ Телефон', L, null); assert.equal(r.cat, 'ОЧ'); assert.equal(r.kw, 'оч');
   assert.equal(c.keywordSuggestion('Кава з молоком', L, (cat) => cat === 'Кава').cat, 'Кава');
 });
+
+test('апострофи (три види) — один знак у тексті й слові (правка перед пушем)', () => {
+  const l1 = [{ kw: "п'ятірочка", cat: 'Їжа' }], l2 = [{ kw: 'п’ятірочка', cat: 'Їжа' }];
+  assert.equal(m('П’ятірочка', l1), 'Їжа'); assert.equal(m("П'ятірочка", l2), 'Їжа'); assert.equal(m('Пʼятірочка', l1), 'Їжа');
+});
+test('autocategorize не підставляє видалену категорію, активну — підставляє', () => {
+  const cc = buildSandbox({ DICTIONARY: [{ kw: 'кафе', cat: 'Видалена' }, { kw: 'піца', cat: 'Жива' }], CATEGORIES: [{ name: 'Видалена', active: false }, { name: 'Жива', active: true }] }, ['dictMatch', 'autocategorize', 'catIsActiveByName']);
+  assert.equal(cc.autocategorize('Кафе'), null); assert.equal(cc.autocategorize('Піца').cat, 'Жива');
+});

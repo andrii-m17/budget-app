@@ -39,7 +39,7 @@ test('те саме autocategorize, що й у новій витраті; пра
   assert.match(form, /if\(!catLocked\(catSel\)\)\{ setCategorySelect\(match\.cat, false\); \}/);
   const ac = SRC.slice(SRC.indexOf('function autocategorize(name){'), SRC.indexOf('// Rev 2.1.5 — BugFix: якщо текст спершу збігався'));
   assert.match(ac, /dictMatch\(name, DICTIONARY/, 'збіг — через dictMatch (tombstone-слова пропускає він)');
-  assert.match(ac, /getCategoryType\(cat\) !== null/);
+  assert.match(ac, /isActive: catIsActiveByName/);
   assert.ok(!/onRecordNameInput|recordEditSession/.test(form), 'форма нової витрати не знає про редагування');
 });
 
