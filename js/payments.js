@@ -31,8 +31,9 @@ function installmentPaymentState(p){
   const mk = function(kind, more){ return { kind: kind, linked: linked, expected: exp, dueDate: dueDate, more: !!more }; };
   const cur = p.today.slice(0, 7);
   // Rev 2.32.154 (OCH-STATE-ALL, рішення чату): ✓ і ½ — для будь-якого місяця від firstMonth ОЧ до поточного (за сумою прив'язаних витрат і очікуваним платежем ТОГО місяця); «скоро» і «!» лише для поточного й попереднього; майбутні місяці й місяці до початку ОЧ без значків.
-  if(p.month > cur || (p.firstMonth && p.month < p.firstMonth)) return mk('none');
+  if(p.firstMonth && p.month < p.firstMonth) return mk('none');
   const full = installmentPaidFull(linked, exp);
+  if(p.month > cur) return linked > 0 ? (full.paid ? mk('paid', full.more) : mk('partial')) : mk('none'); // Rev 2.32.596 (OCH-PAIDSTATUS): внесок за наступний місяць видно як сплачений (раніше майбутній місяць завжди «немає»: «Облік» показував 0 з 1 і пропонував «Оплатити»)
   if(full.paid) return mk('paid', full.more);
   if(p.month !== cur && p.month !== ppPrevMonth(cur)) return mk(linked > 0 ? 'partial' : 'none'); // старіший місяць: без «скоро»/«!»
   if(!dueDate) return mk(linked > 0 ? 'partial' : 'none'); // без dueDay «скоро»/«!» немає (це ловить крапка неповних даних)
@@ -239,7 +240,7 @@ function upcomingPayments(opts){
       if(!inst.dueDay) return;
       const rec = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month === month && d.monthlyPayment != null; })[0];
       // Rev 2.32.151 (OCH-STATE): «сплачено» = сума прив'язаних витрат ≥ очікуваного (допуск max(2 ₴, 1%)), а не будь-яка витрата; часткові лишаються в списку (сума й оцінка без змін)
-      const linkedSum = expenses.filter(function(e){ return e.linkedInstallment === inst.name && String(e.date).slice(0, 7) === month; }).reduce(function(a, e){ return a + (Number(e.amount) || 0); }, 0);
+      const linkedSum = ochPaidForMonth(expenses, { month: month, accountId: inst.cloudId || null, accountName: inst.name }).sum; // Rev 2.32.596 (OCH-PAIDSTATUS): за id ОЧ, запасний варіант назва
       // Залишок на початок місяця потрібен і без прив'язаних витрат (Rev 2.32.183); попередній залишок — з обчисленого ланцюжка, як в «Обліку» (Rev 2.32.164).
       if(linkedSum > 0){
         const lastRec = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month && d.monthlyPayment > 0; }).sort(function(a, b){ return a.month.localeCompare(b.month); }).pop();
@@ -736,13 +737,29 @@ function payFormDate(itemMonth, itemDate, today){ return itemMonth === today.sli
 function payPrefillAmount(a){ const n = Number(a); return (a == null || a === '' || isNaN(n)) ? null : Math.round(n); }
 function payFormDirty(name, amount){ return String(name == null ? '' : name).trim() !== '' || String(amount == null ? '' : amount).trim() !== ''; }
 // Rev 2.32.451 (BUG-OCH-PAID): «уже внесено» — лише витрата місяця, прив'язана САМЕ до цієї ОЧ (за id ОЧ; для старих записів без id — за назвою), не видалена й не та, що зараз редагується (excludeId). Сума з форми не впливає.
+// Rev 2.32.596 (OCH-PAIDSTATUS, C): ЄДИНИЙ розрахунок «внесено» для ОЧ у місяці (місяць = місяць дати чека): за id ОЧ, для записів без id — за назвою. Ним користуються «Облік» (linkedExpensesSum), календар (upcomingPayments), ланцюжок залишку, «Внести»/«Оплатити». Раніше «Облік» і календар зіставляли по-різному (назва / id), а стан майбутнього місяця для ОЧ завжди «немає». Ризик: ОЧ із пізнішим id, перейменована до синхронізації, — запис без id шукається за поточною назвою.
+function ochExpenseIsMine(e, q){
+  if(!e || e.deletedAt) return false;
+  if(e.linkedInstallmentId) return q.accountId != null && e.linkedInstallmentId === q.accountId;
+  return !!e.linkedInstallment && e.linkedInstallment === q.accountName;
+}
+function ochPaidForMonth(list, q){
+  let sum = 0, count = 0, last = null;
+  (list || []).forEach(function(e){
+    if(!e || !e.date || (q.month && String(e.date).slice(0, 7) !== q.month)) return;
+    if(q.excludeId != null && e.id === q.excludeId) return;
+    if(!ochExpenseIsMine(e, q)) return;
+    sum += Number(e.amount) || 0; count++;
+    if(!last || String(e.date) > String(last.date)) last = { date: e.date, amount: Math.round(Number(e.amount) || 0) };
+  });
+  return { sum: sum, count: count, last: last };
+}
 function payFindPaid(list, q){
   let best = null;
   (list || []).forEach(function(e){
     if(!e || e.deletedAt || !e.date || String(e.date).slice(0, 7) !== q.month) return;
     if(q.excludeId != null && e.id === q.excludeId) return;
-    const mine = e.linkedInstallmentId ? (q.accountId != null && e.linkedInstallmentId === q.accountId) : (!!e.linkedInstallment && e.linkedInstallment === q.accountName);
-    if(!mine) return;
+    if(!ochExpenseIsMine(e, q)) return; // Rev 2.32.596: спільний предикат
     if(!best || String(e.date) > String(best.date)) best = { date: e.date, amount: Math.round(Number(e.amount) || 0) };
   });
   return best;
@@ -912,9 +929,8 @@ function typicalMonthlyPayment(name, kind, beforeMonth){
 }
 // Сума витрат, явно прив'язаних до ОЧ за місяць (FINANCIAL_RULES §4, модель C, Rev 2.2.2): точніша основа очікуваного залишку, ніж typicalMonthlyPayment. Видалені витрати не рахуються (activeExpenses, 6D.44).
 function linkedExpensesSum(installmentName, month){
-  return activeExpenses()
-    .filter(e => e.linkedInstallment===installmentName && monthKey(e.date)===month)
-    .reduce((s,e)=>s+e.amount, 0);
+  const acc = (typeof installmentAccounts !== 'undefined' ? installmentAccounts : []).find(function(a){ return a && !a.deletedAt && a.name === installmentName; }); // Rev 2.32.596 (OCH-PAIDSTATUS): за id ОЧ, запасний варіант назва
+  return ochPaidForMonth(activeExpenses(), { month: month, accountId: acc && acc.cloudId ? acc.cloudId : null, accountName: installmentName }).sum;
 }
 
 // Текст попередження прямо каже, що очищення локальне й Cloud-копію не чіпає (6D.39); сама clearAllData() без змін.

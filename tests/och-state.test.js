@@ -52,7 +52,7 @@ test('«!»: дата+1 — ще «скоро», дата+2 — «!» (прос�
 test('попередній місяць: завжди «!» якщо не повністю; старіший — лише ✓/½; майбутній — без значків', function(){
   assert.equal(K({ month: '2026-09', today: '2026-10-01' }), 'overdue'); assert.equal(K({ month: '2026-09', linked: 5000 }), 'paid');
   assert.equal(K({ month: '2026-08' }), 'none'); assert.equal(K({ month: '2026-08', linked: 5000 }), 'paid'); // Rev 2.32.154: ✓ і ½ для старих місяців
-  assert.equal(K({ month: '2026-11' }), 'none'); assert.equal(K({ month: '2026-11', linked: 5000 }), 'none');
+  assert.equal(K({ month: '2026-11' }), 'none'); assert.equal(K({ month: '2026-11', linked: 5000 }), 'paid'); // Rev 2.32.596 (OCH-PAIDSTATUS): внесок за наступний місяць видно як сплачений
   assert.equal(K({ month: '2025-12', today: '2026-01-05' }), 'overdue'); // січень↔грудень
 });
 test('без dueDay: ні «скоро», ні «!» (лише ½ при частковому); невідомий очікуваний: будь-яка сума = ✓', function(){
@@ -162,7 +162,7 @@ test('«!» і «скоро» не в старому місяці (навіть 
   assert.equal(K({ month: '2026-08', linked: 0, dueDay: 31, today: '2026-10-23' }), 'none');
 });
 test('майбутній місяць і місяць до початку ОЧ (firstMonth): без значків навіть із внесками', function(){
-  assert.equal(K({ month: '2026-11', linked: 5000 }), 'none'); assert.equal(K({ month: '2027-01', linked: 100 }), 'none');
+  assert.equal(K({ month: '2026-11', linked: 5000 }), 'paid'); assert.equal(K({ month: '2027-01', linked: 100 }), 'partial'); assert.equal(K({ month: '2027-01', linked: 0 }), 'none'); // Rev 2.32.596 (OCH-PAIDSTATUS): майбутній місяць із внеском — ✓/½ (без внеску — без значка)
   assert.equal(K({ month: '2026-05', firstMonth: '2026-06', linked: 5000 }), 'none');
   assert.equal(K({ month: '2026-06', firstMonth: '2026-06', linked: 5000 }), 'paid'); // перший місяць уже з значком
   assert.equal(K({ month: '2026-06', firstMonth: '2026-06', linked: 100 }), 'partial');
