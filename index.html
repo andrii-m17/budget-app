@@ -6307,7 +6307,6 @@ async function renderBackupStatus(){
   let shown = true;
   if(lostText){ el.textContent = lostText; el.setAttribute('data-restore', '1'); }
   else if(cur && cur.source === 'file' && cur.label){ el.textContent = 'Дані повернуто ' + cur.label + '. Стан до відновлення збережено до ' + abExpiryText(cur) + ': щоб повернутись, оберіть «Відновити» → «Повернути стан до відновлення».'; el.setAttribute('data-restore', '1'); }
-  else if(lastRestoreSummary && lastRestoreSummary.cloudIds){ el.textContent = 'Стан повернуто.'; el.setAttribute('data-restore', '1'); }
   else{ shown = false; if(el.getAttribute('data-restore')){ if(/^(Дані повернуто|Не збережено|Відновлення не завершено|Стан повернуто) /.test(el.textContent)) el.textContent = ''; el.removeAttribute('data-restore'); } } // текст експорту після відновлення не затираємо
   if(shown){ restoreSummaryLines(lastRestoreSummary).forEach(function(l){ const d = document.createElement('div'); d.textContent = l; el.appendChild(d); }); } // Rev 2.32.605: «На пристрої» і «У хмарі» окремо
 }
