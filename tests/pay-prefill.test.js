@@ -6,17 +6,11 @@ const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = v => JSON.parse(JSON.stringify(v));
 const common = ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'payDow', 'payDateShort', 'payFmt', 'ochOvalsModel'];
-const c = buildSandbox({}, common.concat(['payFormDate', 'payPrefillAmount', 'payFormDirty', 'payFindSimilar', 'ochPaymentNumber']));
+const c = buildSandbox({}, common.concat(['payPrefillAmount', 'payFormDirty', 'payFindSimilar', 'ochPaymentNumber']));
 const I = (name, dueDay, extra) => Object.assign({ name, dueDay }, extra || {});
 const D = (name, month, extra) => Object.assign({ kind: 'installment', name, month, monthlyPayment: 1000, balance: 9 }, extra || {});
 
-test('дата форми: поточний місяць — сьогодні; наступний і вибраний минулий — дата платежу', function(){
-  assert.equal(c.payFormDate('2026-10', '2026-10-25', '2026-10-15'), '2026-10-15');
-  assert.equal(c.payFormDate('2026-10', '2026-10-05', '2026-10-15'), '2026-10-15'); // невнесений платіж поточного місяця — теж сьогодні
-  assert.equal(c.payFormDate('2026-11', '2026-11-04', '2026-10-15'), '2026-11-04');
-  assert.equal(c.payFormDate('2026-09', '2026-09-20', '2026-10-15'), '2026-09-20');
-  assert.equal(c.payFormDate('2027-01', '2027-01-03', '2026-12-31'), '2027-01-03');
-});
+// Rev 2.32.598 (OCH-ALLOC): payFormDate прибрано — «Внести» завжди ставить сьогоднішню дату (див. e2e/och-pay.spec.js і структурний тест у payments-screen.test.js)
 test('сума: цілі гривні (999,5 → 1000, 1000,4 → 1000); порожня/невідома → null', function(){
   assert.equal(c.payPrefillAmount(999.5), 1000); assert.equal(c.payPrefillAmount(1000.4), 1000); assert.equal(c.payPrefillAmount(1000.5), 1001); assert.equal(c.payPrefillAmount(0), 0);
   assert.equal(c.payPrefillAmount(null), null); assert.equal(c.payPrefillAmount(''), null); assert.equal(c.payPrefillAmount(undefined), null); assert.equal(c.payPrefillAmount('abc'), null);
@@ -67,16 +61,16 @@ test('підстановка: дата, ціла сума, прив\'язка, �
     const log = { expenses: 0, links: [] };
     const ctx = buildSandbox({ installmentAccounts: [{ name: 'Банк А Телефон' }], document: { getElementById: id => els[id] || null }, closePaymentsScreen(){}, switchTab(){}, kyivTodayISO: () => today, localDateISO: () => today, rolloverState: { dateManual: false }, updateDateCaption(){},
       CATEGORIES: [{ active: true, name: '🏦 Оплати Частинами' }], setCategorySelect(){}, markSubManual(){}, setSubcategorySelect(){}, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [1], renderInstallmentLinkHint(){}, activeExpenses: () => [], formatThousands: n => String(n), stripLeadingEmoji: x => x,
-      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['rememberInstallmentLink', 'payFormDate', 'payPrefillAmount', 'payFindSimilar', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
+      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['rememberInstallmentLink', 'payPrefillAmount', 'payFindSimilar', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
     return { ctx, els, log };
   };
   let t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-10', date: '2026-10-10', amount: 999.5, k: 6, n: 10 }, 0);
   assert.equal(t.els['f-date'].value, '2026-10-15'); assert.equal(t.els['f-amount'].value, '1000'); assert.equal(t.els.expfielda7.value, 'Банк А Телефон'); assert.equal(t.ctx.confirmedInstallmentLinkIdx, 0); assert.equal(t.log.expenses, 0);
   assert.equal(require('./extract').evalInSandbox(t.ctx, 'payLinkMonth'), '2026-10', 'Rev 2.32.449: місяць платежу з «Платежів» (item.month)');
   t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-11', date: '2026-11-04', amount: 1000.4 }, 0);
-  assert.equal(t.els['f-date'].value, '2026-11-04'); assert.equal(t.els['f-amount'].value, '1000');
+  assert.equal(t.els['f-date'].value, '2026-10-15', 'Rev 2.32.598: «Внести» ставить сьогодні, а не дату платежу'); assert.equal(t.els['f-amount'].value, '1000');
   t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-09', date: '2026-09-20', amount: null }, 0);
-  assert.equal(t.els['f-date'].value, '2026-09-20', 'вибраний минулий місяць — дата платежу'); assert.equal(t.els['f-amount'].value, '', 'сума невідома — порожньо, нічого не вигадується');
+  assert.equal(t.els['f-date'].value, '2026-10-15', 'вибраний минулий місяць — теж сьогодні (Rev 2.32.598)'); assert.equal(t.els['f-amount'].value, '', 'сума невідома — порожньо, нічого не вигадується');
 });
 test('upcomingPayments(opts.month): попередній місяць видно й без вибору (Rev 2.32.524 PAY-PREV); вибір його нічого не додає; поточний і наступний без змін', function(){
   const base = { today: '2026-10-15', horizonDays: 14, installments: [I('А', 10), I('Б', 20)], cards: [], debtsByMonth: [D('А', '2026-09'), D('Б', '2026-09'), D('А', '2026-10', { monthlyPayment: 500 }), D('Б', '2026-10', { monthlyPayment: 700 })], expenses: [], hidden: {} };

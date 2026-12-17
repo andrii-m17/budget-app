@@ -6,7 +6,8 @@ const INSTALLMENT_BANG_SVG = '<svg viewBox="0 0 24 24" width="9" height="9" fill
 function installmentExpectedPayment(x){
   const base = x && x.monthPay > 0 ? x.monthPay : (x && x.lastPay > 0 ? x.lastPay : null);
   if(base == null) return null;
-  return (x.prevBalance != null && x.prevBalance > 0 && x.prevBalance < base) ? x.prevBalance : base;
+  const res = x && x.residual > 0 ? x.residual : 0; // Rev 2.32.597 (OCH-LAST): останній внесок вміщує різницю округлення договору
+  return (x.prevBalance != null && x.prevBalance > 0 && x.prevBalance <= base + res) ? x.prevBalance : base;
 }
 // Чисте: чи платіж повний. Очікуване невідоме → будь-яка внесена сума = повний (як раніше без історії). Повертає { paid, more }.
 function installmentPaidFull(linked, expected){
@@ -24,15 +25,16 @@ function installmentDuePassed(month, dueDate, today){
 }
 // p: { linked, expected, dueDay, month, firstMonth?, today, days }. kind: 'paid' | 'partial' | 'soon' | 'overdue' | 'none'. Майбутній місяць і місяць до firstMonth → 'none'; старіший за попередній — лише 'paid'/'partial' (Rev 2.32.154).
 function installmentPaymentState(p){
-  const linked = Number(p.linked) > 0 ? Number(p.linked) : 0;
+  const al = p.alloc || null; // Rev 2.32.598 (OCH-ALLOC): стан місяця з розподілу чеків (paid / partial / none); без нього — за сумою чеків місяця, як раніше
+  const linked = al ? (al.state === 'none' ? 0 : Number(al.paid) || 0) : (Number(p.linked) > 0 ? Number(p.linked) : 0);
   const exp = p.expected > 0 ? p.expected : null;
   const dueDate = p.dueDay ? ppClampDate(p.month, p.dueDay) : null;
   const days = (p.days == null || isNaN(p.days)) ? 2 : Number(p.days);
-  const mk = function(kind, more){ return { kind: kind, linked: linked, expected: exp, dueDate: dueDate, more: !!more }; };
+  const mk = function(kind, more){ const o = { kind: kind, linked: linked, expected: exp, dueDate: dueDate, more: !!more }; if(al && kind === 'paid'){ o.advanceAt = al.advance ? al.paidAt : null; o.late = !!al.late; } return o; };
   const cur = p.today.slice(0, 7);
   // Rev 2.32.154 (OCH-STATE-ALL, рішення чату): ✓ і ½ — для будь-якого місяця від firstMonth ОЧ до поточного (за сумою прив'язаних витрат і очікуваним платежем ТОГО місяця); «скоро» і «!» лише для поточного й попереднього; майбутні місяці й місяці до початку ОЧ без значків.
   if(p.firstMonth && p.month < p.firstMonth) return mk('none');
-  const full = installmentPaidFull(linked, exp);
+  const full = al ? { paid: al.state === 'paid', more: false } : installmentPaidFull(linked, exp);
   if(p.month > cur) return linked > 0 ? (full.paid ? mk('paid', full.more) : mk('partial')) : mk('none'); // Rev 2.32.596 (OCH-PAIDSTATUS): внесок за наступний місяць видно як сплачений (раніше майбутній місяць завжди «немає»: «Облік» показував 0 з 1 і пропонував «Оплатити»)
   if(full.paid) return mk('paid', full.more);
   if(p.month !== cur && p.month !== ppPrevMonth(cur)) return mk(linked > 0 ? 'partial' : 'none'); // старіший місяць: без «скоро»/«!»
@@ -45,7 +47,7 @@ function installmentPaymentState(p){
 function installmentStateView(st){
   const part = st.linked > 0 && st.expected > 0 ? 'Частково: ' + payFmt(st.linked) + ' з ' + payFmt(st.expected) : null;
   const due = st.dueDate ? 'до ' + payDateShort(st.dueDate) : null;
-  if(st.kind === 'paid') return { badge: 'check', text: st.more ? 'внесено більше' : null, accent: false };
+  if(st.kind === 'paid') return { badge: 'check', text: st.advanceAt ? 'Внесено наперед · ' + st.advanceAt.slice(8, 10) + '.' + st.advanceAt.slice(5, 7) : (st.late ? 'сплачено із запізненням' : (st.more ? 'внесено більше' : null)), accent: false };
   if(st.kind === 'partial') return { badge: 'half', text: part, accent: false, frac: installmentProgressFraction(st.linked, st.expected) };
   if(st.kind === 'soon') return { badge: null, text: part ? part + ' · ' + due : 'Платіж ' + due, accent: true };
   if(st.kind === 'overdue') return { badge: 'bang', text: part ? part + ' · ' + due : 'Платіж ' + due, accent: true };
@@ -97,24 +99,33 @@ function installmentStandardPayment(acc){
   if(init > 0 && term > 0) return Math.round(init / term);
   return null;
 }
-// Скільки платежів лишилось: ceil(залишок ÷ платіж); залишок ≤ 0 → 0; платежу нема → null.
-function installmentPaymentsLeft(balance, payment){
+// Rev 2.32.597 (OCH-LAST, рішення власника 17.12): різниця округлення договору residual = сума − внесок × термін (може бути від'ємною); без суми чи терміну — 0.
+function ochResidual(acc){
+  if(!acc) return 0;
+  const total = Number(acc.initialAmount), term = Math.round(Number(acc.termMonths)), std = installmentStandardPayment(acc);
+  if(!(total > 0) || !(term >= 1) || !(std > 0)) return 0;
+  return total - std * term;
+}
+// Скільки платежів лишилось: залишок ≤ 0 → 0; платежу нема → null. Rev 2.32.597 (OCH-LAST): max(1, ceil((залишок − max(residual,0)) ÷ платіж)) — різниця округлення сидить в останньому внеску, а не додає зайвий (10 019 / 24 було 25). Без residual — як раніше (ceil).
+function installmentPaymentsLeft(balance, payment, residual){
   const b = Number(balance), p = Number(payment);
   if(balance == null || isNaN(b) || !(p > 0)) return null;
-  return b <= 0 ? 0 : Math.ceil(b / p);
+  if(b <= 0) return 0;
+  const res = residual > 0 ? Number(residual) : 0;
+  return Math.max(1, Math.ceil((b - res) / p));
 }
 // Платіж місяця за ланцюжком: стандартний, але останній платіж = залишок (не більше за залишок).
-function installmentPayAmount(standard, balanceBefore){
+function installmentPayAmount(standard, balanceBefore, residual){
   if(!(standard > 0)) return null;
-  const b = Number(balanceBefore);
-  return balanceBefore != null && !isNaN(b) && b > 0 && b < standard ? b : standard;
+  const b = Number(balanceBefore), res = residual > 0 ? Number(residual) : 0; // Rev 2.32.597 (OCH-LAST): останній внесок = залишок, якщо він ≤ внесок + різниця округлення
+  return balanceBefore != null && !isNaN(b) && b > 0 && (b < standard || b <= standard + res) ? b : standard;
 }
 // Овали таблиці «Оплати частинами»: { mode: 'none' | 'ovals' | 'solid', total, done }; none — немає term_months (або платежу, щоб порахувати); solid — term_months > 24 (суцільна смуга); done = term − лишилось платежів у межах 0..term.
 const OCH_OVALS_MAX = 24; // Rev 2.32.174: понад 24 місяці овалів усе одно 24 (кожен = кілька місяців), без суцільної смуги
-function ochOvalsModel(termMonths, balance, payment){
+function ochOvalsModel(termMonths, balance, payment, residual){
   const term = Math.round(Number(termMonths));
   if(!(term >= 1)) return { mode: 'none', total: 0, done: 0 };
-  const left = installmentPaymentsLeft(balance, payment);
+  const left = installmentPaymentsLeft(balance, payment, residual); // Rev 2.32.597 (OCH-LAST)
   if(left === null) return { mode: 'none', total: term, done: 0 };
   const done = Math.max(0, Math.min(term, term - left));
   if(term <= OCH_OVALS_MAX) return { mode: 'ovals', total: term, done: done };
@@ -191,9 +202,9 @@ function installmentChainCalc(spec, month){
   return empty;
 }
 // Rev 2.32.449 (OCH-LINK-TOKEN): «k з n» платежу ОЧ за місяць — з тієї самої моделі овалів, що прогрес ОЧ (n = термін, k = min(n, сплачено + 1)); null — номер невідомий (нема терміну або режим не «овали»). Єдина функція для «Платежів», рядка прив'язки у формі витрат і картки.
-function ochPaymentNumber(termMonths, chainBefore, stdPay){
+function ochPaymentNumber(termMonths, chainBefore, stdPay, residual){
   if(typeof ochOvalsModel !== 'function') return null;
-  const ov = ochOvalsModel(termMonths, chainBefore, stdPay);
+  const ov = ochOvalsModel(termMonths, chainBefore, stdPay, residual); // Rev 2.32.597 (OCH-LAST)
   if(!ov || ov.mode !== 'ovals') return null;
   const n = ov.term || ov.total; const paid = ov.paid !== undefined ? ov.paid : ov.done;
   if(!(n > 0)) return null;
@@ -227,13 +238,14 @@ function upcomingPayments(opts){
   (o.installments || []).forEach(function(inst){
     if(!inst || inst.deletedAt) return;
     let firstVisibleMonth = null;
+    const alloc = ochAllocate(inst, debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), expenses); // Rev 2.32.598 (OCH-ALLOC): розподіл чеків за ОЧ; null — старий шлях
     monthsList.forEach(function(month){
       if(hiddenFor(inst.name, 'installment', month)) return;
       const startM = installmentStartMonth(inst, debts, expenses); // Rev 2.32.179 (OCH-START)
       if(startM && month < startM) return;
       const hist = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month; }).sort(function(a, b){ return a.month.localeCompare(b.month); });
       // Завершеність — з обчисленого ланцюжка (залишок на початок місяця 0), а не з поля balance останнього запису (Rev 2.32.199).
-      const chainSpec = { initial: inst.initialAmount, firstMonth: inst.firstMonth || null, std: installmentStandardPayment(inst), termMonths: inst.termMonths, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), linked: expenses.reduce(function(a, e){ if(e.linkedInstallment === inst.name){ const k = String(e.date).slice(0, 7); a[k] = (a[k] || 0) + (Number(e.amount) || 0); } return a; }, {}) };
+      const chainSpec = { initial: inst.initialAmount, firstMonth: inst.firstMonth || null, std: installmentStandardPayment(inst), termMonths: inst.termMonths, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), linked: expenses.reduce(function(a, e){ if(ochExpenseIsMine(e, { accountId: inst.cloudId || null, accountName: inst.name })){ const k = String(e.date).slice(0, 7); a[k] = (a[k] || 0) + (Number(e.amount) || 0); } return a; }, {}) };
       const chainBefore = installmentChainCalc(chainSpec, month).before;
       if(chainBefore === 0) return; // завершена: ні в «Потребує уваги», ні в «Найближчі», ні в «Пізніше»
       if(firstVisibleMonth === null && month >= m0) firstVisibleMonth = month; // Rev 2.32.419: вибраний минулий місяць не зсуває «перший видимий» (noDay лише за поточним); Rev 2.32.524: попередній теж
@@ -242,15 +254,17 @@ function upcomingPayments(opts){
       // Rev 2.32.151 (OCH-STATE): «сплачено» = сума прив'язаних витрат ≥ очікуваного (допуск max(2 ₴, 1%)), а не будь-яка витрата; часткові лишаються в списку (сума й оцінка без змін)
       const linkedSum = ochPaidForMonth(expenses, { month: month, accountId: inst.cloudId || null, accountName: inst.name }).sum; // Rev 2.32.596 (OCH-PAIDSTATUS): за id ОЧ, запасний варіант назва
       // Залишок на початок місяця потрібен і без прив'язаних витрат (Rev 2.32.183); попередній залишок — з обчисленого ланцюжка, як в «Обліку» (Rev 2.32.164).
-      if(linkedSum > 0){
+      const allocRow = alloc ? alloc.byMonth[month] : null;
+      if(allocRow){ if(allocRow.state === 'paid') return; } // Rev 2.32.598: внесок закритий розподілом (зокрема наперед) — платежу в списку нема
+      else if(linkedSum > 0){
         const lastRec = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month && d.monthlyPayment > 0; }).sort(function(a, b){ return a.month.localeCompare(b.month); }).pop();
-        const expected = installmentExpectedPayment({ monthPay: rec ? rec.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: chainBefore });
+        const expected = installmentExpectedPayment({ monthPay: rec ? rec.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: chainBefore, residual: ochResidual(inst) });
         if(installmentPaidFull(linkedSum, expected).paid) return; // сплачено
       }
       let amount = null, estimated = false;
       const stdPay = installmentStandardPayment(inst); // Rev 2.32.171 (OCH-MODEL): стандартний платіж моделі ОЧ (payment ?? сума ÷ місяці); останній платіж = залишок
       if(rec){ amount = rec.monthlyPayment; }
-      else if(stdPay != null){ amount = installmentPayAmount(stdPay, chainBefore); }
+      else if(stdPay != null){ amount = installmentPayAmount(stdPay, chainBefore, ochResidual(inst)); }
       else{
         // Очікуваний платіж — тим самим правилом, що в «Обліку» (typicalMonthlyPayment), щоб суми збігались (Rev 2.32.396).
         const mode = installmentTypicalPay(debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), month);
@@ -258,7 +272,7 @@ function upcomingPayments(opts){
       }
       // Rev 2.32.418 (DS-PAYLIST Rev 1): «k з n» — з тієї самої моделі овалів, що прогрес ОЧ на картці «ОЧ» (F5-джерело: ochOvalsModel(термін, залишок, стандартний платіж)); k = сплачено + 1 (номер цього платежу), n = термін; без terмін/залишку/платежу — k, n відсутні, тоді показується лише «ОЧ». Лише додаткові поля, склад і суми списку не змінені.
       let kOfN = null, nOfN = null;
-      const num = typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
+      const num = typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay, ochResidual(inst)) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
       if(num){ nOfN = num.n; kOfN = num.k; }
       place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
     });
@@ -717,27 +731,73 @@ function closePayAction(){
 // ===== Rev 2.32.419 (DS-PAYLIST Rev 2, клас C): «Внести платіж» ОЧ через витрату. Нічого не зберігається, доки користувач сам не натисне «Зберегти витрату». Номера платежу в моделі прив'язки немає: до якого платежу належить витрата, визначає МІСЯЦЬ її дати, тож дата форми: платіж ПОТОЧНОГО місяця — сьогодні (київська дата); наступного або вибраного минулого — ДАТА ПЛАТЕЖУ (інакше витрата прив'яжеться до поточного місяця й «закриє» не той платіж). Сума — цілі гривні (Math.round). Ризики: два пристрої до синхронізації можуть дати дві прив'язані витрати («внесено більше», як раніше); схожа витрата без прив'язки лише показується підказкою й не блокує збереження. =====
 // Rev 2.32.449 (OCH-LINK-TOKEN): місяць платежу з «Платежів» (item.month); null — місяць береться з дати витрати. Скидається разом із прив'язкою.
 let payLinkMonth = null;
-// Rev 2.32.570 (PAY-MONTH-WARN, клас C, рішення власника 10.12 «лише попередження»): витрата не має поля «за який місяць» — ОЧ, «Облік» і «Платежі» зараховують платіж у місяць ДАТИ. Баг (звіт власника, 2.32.563): «Внести» за листопад, дату у формі змінено на грудень → форма й далі казала «за листопад», а збереження зарахувало грудень, листопад лишився неоплаченим. Тепер «Зберегти» в такому разі питає: «Поставити <дата місяця платежу>» або «Залишити <дата форми>» (тоді це платіж місяця дати). Альтернатива (окреме поле pay_month у витраті, колонка на сервері) відхилена власником; ризик: попередження лише для прив'язки з «Платежів» (payLinkMonth), ручна прив'язка й правка в Журналі й далі рахують за датою (так було завжди).
-let payLinkDate = null; // дата платежу, яку «Внести» поставило у форму (для «Поставити …»); діє лише разом із payLinkMonth того самого місяця
-function payMonthMismatch(payMonth, dateISO, linked){
-  if(!linked || typeof payMonth !== 'string' || !/^\d{4}-\d{2}$/.test(payMonth) || !dateISO) return null;
-  const dm = String(dateISO).slice(0, 7);
-  return dm === payMonth ? null : { payMonth: payMonth, dateMonth: dm };
-}
-function payMonthTargetDate(payMonth, payDate){
-  if(payDate && String(payDate).slice(0, 7) === payMonth) return String(payDate).slice(0, 10);
-  const y = +payMonth.slice(0, 4), m = +payMonth.slice(5, 7);
-  return payMonth + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0'); // немає дати платежу — останній день місяця платежу
-}
-function payMonthWarnText(payMonth, dateISO){
-  const pm = UA_MONTHS[+payMonth.slice(5, 7) - 1], dm = UA_MONTHS[+String(dateISO).slice(5, 7) - 1];
-  return 'Платіж за ' + pm + ' із датою ' + payDateShort(dateISO) + ' зарахується в ' + dm + ', а ' + pm + ' лишиться неоплаченим.';
-}
-function payFormDate(itemMonth, itemDate, today){ return itemMonth === today.slice(0, 7) ? today : itemDate; }
+// Rev 2.32.598 (OCH-ALLOC): попередження про місяць платежу (2.32.570) і окрему дату форми прибрано: розподіл сам зараховує оплату потрібному внеску, «Внести» ставить сьогоднішню дату.
 function payPrefillAmount(a){ const n = Number(a); return (a == null || a === '' || isNaN(n)) ? null : Math.round(n); }
 function payFormDirty(name, amount){ return String(name == null ? '' : name).trim() !== '' || String(amount == null ? '' : amount).trim() !== ''; }
 // Rev 2.32.451 (BUG-OCH-PAID): «уже внесено» — лише витрата місяця, прив'язана САМЕ до цієї ОЧ (за id ОЧ; для старих записів без id — за назвою), не видалена й не та, що зараз редагується (excludeId). Сума з форми не впливає.
 // Rev 2.32.596 (OCH-PAIDSTATUS, C): ЄДИНИЙ розрахунок «внесено» для ОЧ у місяці (місяць = місяць дати чека): за id ОЧ, для записів без id — за назвою. Ним користуються «Облік» (linkedExpensesSum), календар (upcomingPayments), ланцюжок залишку, «Внести»/«Оплатити». Раніше «Облік» і календар зіставляли по-різному (назва / id), а стан майбутнього місяця для ОЧ завжди «немає». Ризик: ОЧ із пізнішим id, перейменована до синхронізації, — запис без id шукається за поточною назвою.
+// Rev 2.32.598 (OCH-ALLOC, C, рішення власника 17.12): розподіл прив'язаних оплат ОЧ ЗА ЧЕКАМИ на найстаріший незакритий внесок графіка (як у банку). Внесок закритий, коли сума його чеків ≥ очікуваного з допуском max(2, 1%); незакритий дотягується наступним чеком (400 + 600). Лишок понад внесок усередині одного чека НЕ переходить на наступний місяць (він лише зменшує залишок боргу, як і раніше), тому «наперед» буває лише коли окремий чек приходить, а попередній внесок уже закритий. Графік: від першого внеску, не закритого записом залишку (опорною точкою) перед першим чеком: k0 = term − лишилось(залишок на початок першого місяця) + 1; внесок місяця = «Платіж на місяць» запису → мода історичних → стандартний; останній — за OCH-LAST. Нічого не пишеться в дані: рахується щоразу з чеків. Повертає null, якщо термін чи внесок невідомі (старий шлях за місяцем). extra — гіпотетичний чек {amount, date} для підказки у формі. Ризик: чеки з нерегулярними сумами можуть закрити внески в іншому порядку, ніж «по даті» (це і є правило банку).
+function ochAllocate(inst, debtRecs, expenses, extra){
+  if(!inst) return null;
+  const term = Math.round(Number(inst.termMonths)), std = installmentStandardPayment(inst);
+  if(!(term >= 1) || !(std > 0)) return null;
+  const res = ochResidual(inst);
+  const q = { accountId: inst.cloudId || null, accountName: inst.name };
+  const pays = (expenses || []).filter(function(e){ return e && e.date && ochExpenseIsMine(e, q); }).map(function(e){ return { id: e.id, date: String(e.date).slice(0, 10), amount: Number(e.amount) || 0, createdAt: String(e.createdAt || '') }; });
+  if(extra && extra.amount > 0 && extra.date) pays.push({ id: '__new', date: String(extra.date).slice(0, 10), amount: Number(extra.amount), createdAt: '9999' });
+  pays.sort(function(a, b){ return a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt); });
+  const recs = (debtRecs || []).filter(function(d){ return d && d.month; });
+  const linked = {};
+  pays.forEach(function(x){ if(x.id === '__new') return; const m = x.date.slice(0, 7); linked[m] = (linked[m] || 0) + x.amount; });
+  const spec = { initial: inst.initialAmount, firstMonth: inst.firstMonth || null, std: std, termMonths: term, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: recs, linked: linked };
+  const st = installmentChainCalc(spec, '0000-01').start;
+  if(!st) return null;
+  const opening = installmentChainCalc(spec, st).before;
+  if(opening == null || isNaN(opening)) return null;
+  const left = installmentPaymentsLeft(opening, std, res);
+  if(left == null) return null;
+  const k0 = Math.max(1, Math.min(term, term - left + 1));
+  if(opening <= 0) return { rows: [], byMonth: {}, start: st, closed: true };
+  const rows = []; let m = st;
+  for(let k = k0; k <= term; k++){
+    const rec = recs.filter(function(d){ return String(d.month).slice(0, 7) === m && d.monthlyPayment > 0; })[0];
+    const typical = installmentTypicalPay(recs, m);
+    let due = rec ? Number(rec.monthlyPayment) : (typical > 0 ? typical : std);
+    if(k === term && !rec){ const prevSum = rows.reduce(function(s, r){ return s + r.due; }, 0); due = Math.max(1, Math.min(std + Math.max(res, 0), opening - prevSum)); } // останній внесок = залишок після попередніх (не std+residual: у ОЧ, що почалися до застосунку, сума договору — це залишок на момент створення, residual хибний)
+    rows.push({ k: k, month: m, due: due, paid: 0, state: 'none', paidAt: null, ids: [], advance: false, late: false });
+    m = ppNextMonth(m);
+  }
+  // Rev 2.32.598 (правка за рев'ю власника): «Залишок за банком» — джерело правди. Кожен запис залишку ПІСЛЯ початку графіка задає межу: закрито term − лишилось(залишок) внесків (формула OCH-LAST); внески до межі закриті без чека, чеки розподіляються лише далі. Межа не зменшує вже закрите чеками. Один забутий чек тоді впливає лише до наступного запису залишку, а не назавжди.
+  const events = pays.map(function(x){ return { at: x.date, ord: 1, pay: x }; });
+  recs.forEach(function(d){
+    const mo = String(d.month).slice(0, 7), b = Number(d.balance);
+    if(d.balance == null || d.balance === '' || isNaN(b) || mo <= st) return;
+    events.push({ at: mo + '-01', ord: 0, bal: b });
+  });
+  events.sort(function(a, b){ return a.at.localeCompare(b.at) || a.ord - b.ord; });
+  let j = 0;
+  events.forEach(function(ev){
+    if(ev.bal !== undefined){
+      const closedBy = term - installmentPaymentsLeft(ev.bal, std, res); // скільки внесків договору закрито за банком
+      const target = Math.max(0, Math.min(rows.length, closedBy - k0 + 1));
+      while(j < target){ const r = rows[j]; if(r.state !== 'paid'){ r.state = 'paid'; r.bank = true; r.paid = Math.max(r.paid, r.due); } j++; }
+      return;
+    }
+    const x = ev.pay;
+    if(!(x.amount > 0)) return;
+    if(j >= rows.length) j = rows.length - 1; // оплат більше, ніж внесків: ✓ останнього
+    const r = rows[j];
+    r.paid += x.amount; r.ids.push(x.id); r.paidAt = x.date;
+    if(r.paid >= r.due - Math.max(2, r.due * 0.01)){ r.state = 'paid'; if(j < rows.length - 1) j++; } else r.state = 'partial';
+  });
+  rows.forEach(function(r){
+    if(r.state !== 'paid' || r.bank || !r.paidAt) return;
+    r.advance = r.paidAt.slice(0, 7) < r.month;
+    r.late = !!inst.dueDay && r.paidAt > ppAddDays(ppClampDate(r.month, inst.dueDay), 1) && r.paidAt.slice(0, 7) > r.month;
+  });
+  const byMonth = {}; rows.forEach(function(r){ byMonth[r.month] = r; });
+  return { rows: rows, byMonth: byMonth, start: st, closed: false };
+}
 function ochExpenseIsMine(e, q){
   if(!e || e.deletedAt) return false;
   if(e.linkedInstallmentId) return q.accountId != null && e.linkedInstallmentId === q.accountId;
@@ -802,10 +862,11 @@ function ochLinkLadder(m){
     else{ fullMain = 'Платіж ' + m.k + ' з ' + m.n; shortMain = m.k + ' з ' + m.n; }
   }else{ fullMain = shortMain = 'Прив\'язано до ОЧ'; }
   const low = function(x){ return withName ? x.charAt(0).toLowerCase() + x.slice(1) : x; };
-  const tail = m.monthNom ? ['за ' + m.monthNom] : [];
+  const tail = m.monthNom ? [(m.closes ? 'закриє внесок за ' : 'за ') + m.monthNom] : []; // Rev 2.32.598 (OCH-ALLOC): рядок показує, який внесок закриє оплата
   const mk = function(main){ return nameParts.concat([low(main)], tail).join(' · '); };
   const singles = [];
   [fullMain, shortMain].forEach(function(x){ const t = mk(x); if(singles.indexOf(t) === -1) singles.push(t); });
+  if(m.closes && m.monthNom){ const mk2 = function(main){ return nameParts.concat([low(main)], ['за ' + m.monthNom]).join(' · '); }; [shortMain].forEach(function(x){ const t = mk2(x); if(singles.indexOf(t) === -1) singles.push(t); }); const t3 = mk(shortMain).replace(/закриє внесок за /, ''); if(singles.indexOf(t3) === -1) singles.push(t3); const t4 = nameParts.concat([low(shortMain)]).join(' · '); if(singles.indexOf(t4) === -1) singles.push(t4); } // Rev 2.32.598: вужчі запасні підписи для 320 pt
   const two = withName ? [nameParts.join(' · '), [fullMain].concat(tail).join(' · ')] : null;
   return { singles: singles, two: two };
 }
@@ -832,14 +893,13 @@ function payApplyPrefill(item, i){
   document.getElementById('expfielda7').value = stripLeadingEmoji(item.name);
   const amt = payPrefillAmount(item.amount);
   document.getElementById('f-amount').value = amt != null ? formatThousands(amt) : '';
-  const date = payFormDate(item.month || String(item.date || '').slice(0, 7), item.date || today, today);
-  document.getElementById('f-date').value = date; rolloverState.dateManual = date !== localDateISO(); rolloverState.dateSource = rolloverState.dateManual ? 'calendar' : null; updateDateCaption(); // Rev 2.32.591 (DATE-KEEP): дата з «Платежів» — не ручна, після збереження повертається на сьогодні
+  const date = today; // Rev 2.32.598 (OCH-ALLOC): «Внести» ставить сьогодні (дату можна змінити вручну); внесок, який закриє оплата, визначає розподіл
+  document.getElementById('f-date').value = date; rolloverState.dateManual = false; rolloverState.dateSource = null; updateDateCaption(); // Rev 2.32.598 (OCH-ALLOC): сьогодні, не «з календаря»; раніше Rev 2.32.591 (DATE-KEEP): дата з «Платежів» — не ручна, після збереження повертається на сьогодні
   const ochCat = CATEGORIES.find(function(c){ return c.active && c.name === '🏦 Оплати Частинами'; });
   if(ochCat){ setCategorySelect(ochCat.name, true); markSubManual(false); setSubcategorySelect(''); } // Rev 2.32.589 (CLASSIFY-KEEP): внесок ОЧ не успадковує підкатегорію й ручні прапорці попередньої витрати
   rememberInstallmentLink(i); // Rev 2.32.564 (PAY-LINK-ID): прив'язка за самою ОЧ, не за позицією
   pendingInstallmentMatchIndices = [];
   payLinkMonth = item.month || String(item.date || date).slice(0, 7); // Rev 2.32.449 (OCH-LINK-TOKEN): місяць платежу береться з «Платежів»
-  payLinkDate = date; // Rev 2.32.570 (PAY-MONTH-WARN)
   renderInstallmentLinkHint();
   document.getElementById('auto-hint').classList.toggle('show', !!ochCat);
   if(ochCat) document.getElementById('auto-hint-text').textContent = ochCat.name;

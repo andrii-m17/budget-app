@@ -15,7 +15,7 @@ function slowSandbox(local, push){
   const gate = new Promise(function(r){ release = r; });
   const ctx = buildSandbox({
     actionGateState: {}, debugRecordingActive: false, document: { getElementById: function(id){ return fields[id]; } },
-    expenses: [], activeExpenses: function(){ return []; }, installmentAccounts: [], confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', cloudSession: { user: { id: 'user-A' } },
+    expenses: [], activeExpenses: function(){ return []; }, ochAllocFor: function(){ return null; }, installmentAccounts: [], confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', cloudSession: { user: { id: 'user-A' } },
     readPositiveAmount: function(el){ return parseFloat(String(el.value).replace(/\s/g, '')); }, autocategorize: function(){ return null; },
     generateUUID: function(){ n++; return 'id-' + n; }, localDateISO: function(){ return '2026-10-10'; },
     reportSaveResult: function(r){ return r; }, showStorageErrorBanner: function(){}, hideStorageErrorBanner: function(){},

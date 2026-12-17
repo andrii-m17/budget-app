@@ -103,7 +103,7 @@ test('PAYLIST 6. дотик рядка ОЧ — одразу форма (без 
   const st = await page.evaluate(() => ({ drawer: document.getElementById('pay-action-drawer').classList.contains('open'), tab: lastActiveTab, date: document.getElementById('f-date').value, amount: document.getElementById('f-amount').value, block: (document.querySelector('#installment-link-hint .ilh-open') || { getAttribute: () => '' }).getAttribute('aria-label'), shown: document.getElementById('installment-link-hint').classList.contains('linked') }));
   expect(st.drawer).toBe(false); expect(st.tab).toBe('vytraty'); expect(st.shown).toBe(true);
   expect(st.block).toContain('Прив\'язано до ОЧ ' + s.pick.name); if (s.pick.k && s.pick.n) expect(st.block).toContain('платіж ' + s.pick.k + ' з ' + s.pick.n);
-  expect(st.date, 'дата: поточний місяць — сьогодні, інакше дата платежу').toBe(s.pick.month === s.today.slice(0, 7) ? s.today : s.pick.date);
+  expect(st.date, 'Rev 2.32.598 (OCH-ALLOC): «Внести» завжди ставить сьогодні').toBe(s.today);
   expect(Number.isInteger(Number(st.amount.replace(/\s| /g, '')))).toBe(true);
   const before = await page.evaluate(n => activeExpenses().filter(e => e.linkedInstallment === n).length, s.pick.name);
   await page.locator('button.submit-btn.expense').click();
@@ -153,7 +153,7 @@ test('PAYLIST 8. невнесені платежі попереднього мі
   await page.locator('#payments-body .pl-wait .submit-btn').first().click();
   await page.waitForTimeout(500);
   const f = await page.evaluate(() => document.getElementById('f-date').value);
-  expect(f, 'для минулого місяця дата форми — дата платежу, не сьогодні').toBe(date.w.date);
+  expect(f, 'Rev 2.32.598: дата форми — сьогодні').toBe(await page.evaluate(() => kyivTodayISO()));
 });
 test('PAYLIST 9. екран перемальовується після збереження витрати й синхронізації (renderAll): прив\'язана витрата прибирає картку', async ({ page }) => {
   await openScreen(page);
@@ -253,36 +253,14 @@ async function prevMonthPrefill(page){
   return Object.assign(r, { formDate });
 }
 function linkedIn(page, name, month){ return page.evaluate(([n, m]) => activeExpenses().filter(e => e.linkedInstallment === n && String(e.date).slice(0, 7) === m).length, [name, month]); }
-test('PAYLIST 12. платіж за минулий місяць з датою поточного: попередження; «Поставити <дата>» зберігає в місяць платежу', async ({ page }) => {
+test('PAYLIST 12-13 (Rev 2.32.598 OCH-ALLOC). «Внести» за минулий місяць: дата — сьогодні, жодного попередження про місяць; чек іде на найстаріший незакритий внесок', async ({ page }) => {
   const r = await prevMonthPrefill(page);
   expect(r.w).not.toBeNull();
-  const name = await page.evaluate(() => installmentAccounts[confirmedInstallmentLinkIdx].name);
-  const before = { prev: await linkedIn(page, name, r.prev), cur: await linkedIn(page, name, r.cur) };
-  await page.locator('button.submit-btn.expense').click();
-  await page.waitForTimeout(500);
-  await expect(page.locator('#app-modal.open'), 'до зміни: збережено мовчки в поточний місяць').toHaveCount(1);
-  await expect(page.locator('#app-modal-text')).toContainText('зарахується в ' + await page.evaluate(m => UA_MONTHS[+m.slice(5, 7) - 1], r.cur));
-  await expect(page.locator('#app-modal-confirm-btn')).toHaveText('Поставити ' + await page.evaluate(d => payDateShort(d), r.formDate));
-  expect(await linkedIn(page, name, r.cur), 'до відповіді нічого не збережено').toBe(before.cur);
-  await page.locator('#app-modal-confirm-btn').click();
-  await page.waitForTimeout(800);
-  expect(await linkedIn(page, name, r.prev)).toBe(before.prev + 1);
-  expect(await linkedIn(page, name, r.cur)).toBe(before.cur);
-  const still = await page.evaluate(([n, m]) => paymentsScreenModel(computeUpcomingNow(14, null), kyivTodayISO()).wait.some(x => x.name === n && x.month === m), [name, r.prev]);
-  expect(still, 'листопадовий платіж зник з «Чекає внесення»').toBe(false);
-});
-test('PAYLIST 13. те саме, «Залишити <дата>» зберігає датою форми (поточний місяць), без другого питання', async ({ page }) => {
-  const r = await prevMonthPrefill(page);
-  expect(r.w).not.toBeNull();
+  expect(r.formDate).toBe(r.today);
   const name = await page.evaluate(() => installmentAccounts[confirmedInstallmentLinkIdx].name);
   const before = await linkedIn(page, name, r.cur);
   await page.locator('button.submit-btn.expense').click();
-  await page.waitForTimeout(500);
-  await expect(page.locator('#app-modal-cancel-btn')).toHaveText('Залишити ' + await page.evaluate(d => payDateShort(d), r.today));
-  await page.locator('#app-modal-cancel-btn').click();
   await page.waitForTimeout(800);
   await expect(page.locator('#app-modal.open')).toHaveCount(0);
   expect(await linkedIn(page, name, r.cur)).toBe(before + 1);
-  await page.waitForTimeout(400);
-  expect(await page.evaluate(() => document.getElementById('app-modal-cancel-btn').textContent), 'кнопка вікна повернулась до звичайної').toBe('Скасувати');
 });

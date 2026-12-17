@@ -130,7 +130,7 @@ test('таблиця Аналітики: «Платіж/міс» = станда�
   // Rev 2.32.386 (DS-5b): картку «Оплати частинами» замінено шторкою плитки «ОЧ» (instSheetHtml): ті самі правила платежу й смуги
   const card = SRC.slice(SRC.indexOf('function instSheetHtml'), SRC.indexOf('function renderBalSheet'));
   assert.match(card, /pay = std != null \? std : d\.monthlyPayment;/);
-  assert.match(card, /ochOvalsModel\(acc \? acc\.termMonths : null, d\.balance, std\)/);
+  assert.match(card, /ochOvalsModel\(acc \? acc\.termMonths : null, d\.balance, std, ochResidual\(acc\)\)/);
   assert.match(card, /model\.mode === 'ovals' \? ochOvalsHtml\(model\) : ''/); assert.ok(!/t-bar-track/.test(card), 'старого прогрес-бару нема');
   assert.match(SRC, /Math\.max\(0, startBal - lk\)/, 'Rev 2.32.177: ланцюжок з опорними точками');
 });
