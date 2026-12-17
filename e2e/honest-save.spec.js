@@ -161,3 +161,74 @@ test('609 X7: збій залишку відкочує термін (локал�
   const r2 = await page.evaluate(() => ({ term: installmentAccounts[0].termMonths, bal: debts.find(d => d.name === 'Проба ОЧ' && !d.deletedAt).balance }));
   expect(r2.term).toBe(15); expect(r2.bal).toBe(8200);
 });
+
+async function trashSeed(page) {
+  return page.evaluate(() => {
+    const now = new Date().toISOString(), del = new Date(Date.now() - 3600000).toISOString();
+    const mk = (n, amt) => ({ id: crypto.randomUUID(), name: n, amount: amt, date: kyivTodayISO(), category: '', subcategory: '', createdAt: now, updatedAt: del, deletedAt: del, syncedUpdatedAt: del });
+    const a = mk('Кошик А', 101), b = mk('Кошик Б', 202);
+    expenses.push(a, b);
+    const keys = buildTrashItems(trashStateNow()).filter(i => i.id === a.id || i.id === b.id).map(i => i.key);
+    return { a: a.id, b: b.id, keys };
+  });
+}
+
+test('610 X6a: місячний запис — збій і сховища, і хмари → «не збережено», запис лишається в Кошику', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const now = new Date().toISOString(), del = new Date(Date.now() - 3600000).toISOString(), m = selectedMonth;
+    const rec = { id: crypto.randomUUID(), name: 'Проба карта', kind: 'card', month: m, balance: 500, createdAt: now, updatedAt: del, deletedAt: del, syncedUpdatedAt: del };
+    debts.push(rec);
+    const orig = window.MockCloud.fetch; window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if (/\/rest\/v1\/debts/.test(url)) return Promise.reject(new TypeError('Failed to fetch')); return orig.apply(this, a); };
+    saveDebts = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
+    const res = await restoreTrashMonthRecord(rec.id);
+    return { res, deleted: !!rec.deletedAt };
+  });
+  expect(r.res.success).toBe(false); expect(r.deleted).toBe(true);
+});
+
+test('610 X6b: категорія — збій запису → не «відновлено», категорія лишається видаленою', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const c = CATEGORIES.find(x => x.active && !x.deletedAt); const name = c.name;
+    c.active = false; c.updatedAt = new Date().toISOString();
+    saveCategories = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
+    const res = await restoreCategory(name);
+    return { res, active: CATEGORIES.find(x => x.name === name).active };
+  });
+  expect(r.res.success).toBe(false); expect(r.active).toBe(false);
+});
+
+test('610 X6c: друга «Відновити» за повільного збереження стає в чергу й виконується', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const s = await trashSeed(page);
+  const r = await page.evaluate(async (s) => {
+    reconcileTrash = async () => ({ removed: [] });
+    const se = saveExpenses; saveExpenses = function () { return new Promise(r => setTimeout(() => r(se()), 1200)); };
+    const p1 = restoreTrashItem(s.keys[0]); await new Promise(r => setTimeout(r, 100)); const p2 = restoreTrashItem(s.keys[1]);
+    await p1; await p2; await new Promise(r => setTimeout(r, 2500));
+    saveExpenses = se;
+    return { a: !expenses.find(e => e.id === s.a).deletedAt, b: !expenses.find(e => e.id === s.b).deletedAt };
+  }, s);
+  expect(r.a).toBe(true); expect(r.b, 'другий запис не пропущено мовчки').toBe(true);
+});
+
+test('610 X6d: після пізнього успіху Кошик не пропонує повторити (картка запису закривається)', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const now = new Date().toISOString(), del = new Date(Date.now() - 3600000).toISOString();
+    const rec = { id: crypto.randomUUID(), name: 'Кошик Д', amount: 55, date: kyivTodayISO(), category: '', subcategory: '', createdAt: now, updatedAt: del, deletedAt: del, syncedUpdatedAt: del };
+    expenses.push(rec);
+    const key = buildTrashItems(trashStateNow()).find(i => i.id === rec.id).key;
+    openTrashDetail(key); const opened = trashDetailKey;
+    delete rec.deletedAt; // запис «повернувся» пізнім push
+    trashRefreshAfterLate();
+    return { opened, key: trashDetailKey };
+  });
+  expect(r.opened).toBeTruthy();
+  expect(r.key).toBeFalsy();
+});

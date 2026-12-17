@@ -168,7 +168,7 @@ const REPOSITORY_NAMES = [
   // підтвердження) — підмінюється в globals нижче (sandbox()) на негайний
   // виклик onConfirm(), той самий принцип, що решта DOM-шару тут.
   // restoreCategory/restoreSubcategory — нові дата-функції без власного UI.
-  'deleteCategory', 'deleteSubcategory', 'restoreCascadedWords', 'restoreCategory', 'restoreSubcategory',
+  'deleteCategory', 'deleteSubcategory', 'restoreCascadedWords', 'trashStructSnap', 'trashStructRollback', 'trashSavesFailed', 'restoreCategory', 'restoreSubcategory',
   // Rev #28.D1
   'loadBankAccounts', 'loadInstallmentAccounts', 'loadHiddenFrom', 'loadIgnoredDivergences',
   'saveBankAccounts', 'saveBankAccountsLocal', 'pushBankAccountsPilot', 'bankIdSpec', 'paymentDayPayload', 'normalizePaymentDay',
