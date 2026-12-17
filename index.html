@@ -10580,10 +10580,10 @@ async function retryPendingExpenses(){
 const ADD_EXPENSE_RETRY = { sig: '', id: '', at: 0 }; // Rev 2.32.553 (SAVE-KEEP); at — підпис повтору діє 10 хв (рев'ю Р4: пізніша однакова витрата — окремий запис)
 // Rev 2.32.598 (OCH-ALLOC): попередження про місяць платежу (2.32.570) прибрано — розподіл оплат сам зараховує чек потрібному внеску.
 // Rev 2.32.598 (OCH-ALLOC): розподіл оплат для ОЧ із поточних даних (вартість O(чеки + внески), без кешу: мілісекунди для 3 000 витрат і 60 внесків)
-function ochAllocFor(acc, extra){
+function ochAllocFor(acc, extra, excludeId){
   if(!acc) return null;
   const recs = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === acc.name; }).map(function(d){ return Object.assign({}, d, { month: monthKey2(d.month) }); });
-  return ochAllocate(acc, recs, activeExpenses(), extra);
+  return ochAllocate(acc, recs, excludeId ? activeExpenses().filter(function(e){ return e.id !== excludeId; }) : activeExpenses(), extra); // excludeId — чек повтору збереження (SAVE-KEEP): не рахувати його двічі
 }
 const OCH_DUP_OK = { flag: false, now: false }; // Rev 2.32.596 (OCH-PAIDSTATUS): підтверджено «додати ще один платіж» — діє на одне наступне збереження
 async function addExpense(){
@@ -10624,7 +10624,8 @@ async function addExpenseCore(){
   if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx]){
     const dupAcc = installmentAccounts[confirmedInstallmentLinkIdx];
     let askText = null;
-    const alBefore = ochAllocFor(dupAcc), alWith = ochAllocFor(dupAcc, { amount: amount, date: date });
+    const retryId = (ADD_EXPENSE_RETRY.sig && ADD_EXPENSE_RETRY.id) || null;
+    const alBefore = ochAllocFor(dupAcc, null, retryId), alWith = ochAllocFor(dupAcc, { amount: amount, date: date }, retryId);
     if(alBefore && alWith){
       const landed = alWith.rows.find(function(r){ return r.ids.indexOf('__new') !== -1; });
       if(alBefore.rows.length && alBefore.rows.every(function(r){ return r.state === 'paid'; })) askText = 'Усі внески цієї ОЧ уже сплачено. Додати ще один платіж?';
