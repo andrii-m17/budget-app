@@ -32,7 +32,7 @@ function env(){
   const events = [];
   const g = {
     monoPickRefresh: function(){},
-    document: { getElementById: function(id){ return els[id]; } }, DICTIONARY: DICT, getCategoryType: function(){ return 'expense'; },
+    document: { getElementById: function(id){ return els[id]; } }, DICTIONARY: DICT, getCategoryType: function(){ return 'expense'; }, CATEGORIES: DICT.map(function(d){ return { name: d.cat, active: true }; }),
     categoryOptionsHtml: function(){ return ''; }, subcategoryOptionsHtml: function(){ return ''; },
     debugRecordingActive: true, debugRecordingStartedAt: 0, performance: { now: function(){ return 1; } }, pushDebugEvent: function(e){ events.push(e); },
     monoKw: { manualCat: false, manualSub: false, dismissed: false, applied: null, prev: null, timer: null }, clearTimeout: clearTimeout,
