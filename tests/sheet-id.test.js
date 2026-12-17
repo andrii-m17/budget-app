@@ -16,3 +16,7 @@ test('«Відкрити в Обліку» і «ОЧ без дати» шука�
   assert.match(PAY, /accountId: inst\.cloudId \|\| null/);
   assert.match(SRC, /function openInstallmentFromPayments\(name, accountId\)\{\n  const idx = payAccountIdx\(installmentAccounts, name, accountId\)/);
 });
+test('охорона: у js/payments.js не лишилось пошуку ОЧ чи картки за a.name === item.name', () => {
+  assert.ok(!/find(Index)?\(function\((a|b)\)\{ return \w+\.name === item\.name; \}\)/.test(PAY), 'пошук рахунку за назвою');
+  assert.match(PAY, /function payInstallmentPrefill\(item\)\{\n  const i = payAccountIdx\(installmentAccounts, item\.name, item\.accountId\)/);
+});

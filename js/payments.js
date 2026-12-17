@@ -826,8 +826,8 @@ function payApplyPrefill(item, i){
   setTimeout(function(){ const el = document.getElementById('f-amount'); if(el){ el.focus(); el.select(); } }, 80);
 }
 function payInstallmentPrefill(item){
-  const i = installmentAccounts.findIndex(function(a){ return a.name === item.name; });
-  if(i < 0) return;
+  const i = payAccountIdx(installmentAccounts, item.name, item.accountId); // Rev 2.32.587 (SHEET-ID): за id ОЧ, далі за єдиною назвою (раніше за назвою: після перейменування платіж міг прив'язатись до іншої ОЧ)
+  if(i < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
   const dirty = payFormDirty((document.getElementById('expfielda7') || {}).value, (document.getElementById('f-amount') || {}).value);
   if(!dirty){ payApplyPrefill(item, i); return; }
   // незбережені дані у формі: наявне підтвердження застосунку (не нативний confirm); «Ні» лишає чернетку й екран без змін

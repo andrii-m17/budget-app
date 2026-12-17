@@ -107,4 +107,17 @@ test.describe('SHEET-ID', () => {
     await page.evaluate(() => saveCardDebtDrawer());
     expect(await debtOf(page, 'sid-c3')).toEqual([4000, 300]);
   });
+  test('«Внести» з рядка ОЧ: форма прив\'язується до тієї ОЧ за id, навіть якщо нова ОЧ має стару назву', async ({ page }) => {
+    await boot(page);
+    await page.evaluate(() => {
+      const now = new Date().toISOString();
+      installmentAccounts.push({ name: 'SID Телефон', initialAmount: 12000, firstMonth: selectedMonth, createdAt: monthStartISO('2025-01'), updatedAt: now, clientId: 'sid-i1', cloudId: 'sid-i1' });
+      installmentAccounts.push({ name: 'SID Ноутбук', initialAmount: 20000, firstMonth: selectedMonth, createdAt: monthStartISO('2025-01'), updatedAt: now, clientId: 'sid-i2', cloudId: 'sid-i2' });
+      // перша ОЧ перейменована, друга отримала стару назву
+      installmentAccounts[0].name = 'SID Новий телефон'; installmentAccounts[1].name = 'SID Телефон';
+    });
+    await page.evaluate((m) => payInstallmentPrefill({ kind: 'installment', name: 'SID Телефон', accountId: 'sid-i1', month: m, amount: 1000, date: m + '-15' }), await page.evaluate(() => selectedMonth));
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => confirmedInstallmentLinkRef && confirmedInstallmentLinkRef.cloudId)).toBe('sid-i1');
+  });
 });
