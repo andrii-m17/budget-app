@@ -9,9 +9,13 @@
 // Бейдж банку (Rev 1.6.3): офіційні SVG вбудовані як є; id градієнтів/clipPath з унікальним суфіксом на виклик (кілька однакових банків на екрані).
 let __bankIconSeq = 0;
 // Логотип лише для відомих банків (збіг підрядка назви); інакше нейтральне коло з іконкою EMPTY_STATE_ICONS. kind: 'card' | 'installment' (Rev 2.32.157).
+// Rev 2.32.647 (LABELS-NAME, B): зіставлення банку за нормалізованою назвою: латинські й українські написання («monobank», «PrivatBank», «Сенс Банк») зводяться до тих самих ключів, що шукає bankIcon. Раніше лише «приват»/«моно»/«sense» → «PrivatBank», «monobank», «Сенс Банк» мали нейтральну іконку. Ризик: назва користувача, що випадково містить «mono»/«sense» (напр. «Monocle»), дістане логотип — так само, як і з кирилицею раніше.
+function bankKeyText(name){
+  return String(name || '').normalize('NFKC').toLowerCase().replace(/privat/g, 'приват').replace(/mono/g, 'моно').replace(/pumb/g, 'пумб').replace(/сенс/g, 'sense').replace(/rai?ff?eisen/g, 'райф');
+}
 function bankIcon(name, size, block, kind){
   const s = size || 22;
-  const lower = (name||'').toLowerCase();
+  const lower = bankKeyText(name);
   const uid = 'bi' + (__bankIconSeq++);
   // inline-block + vertical-align: іконка в одному рядку з назвою (Rev 1.6.3); block=true (аватар, шапка шторки) — display:block без відступу (Rev 2.30.0).
   const wrapOpen = block
