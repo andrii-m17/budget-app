@@ -69,7 +69,7 @@ test('без хмарної сесії і без місця: не очищаєм
   assert.equal(log.resets, 0);
   assert.equal(ctx.expenses.length, 0);
 });
-test('інша витрата після невдачі отримує новий id (повтор лише для тих самих даних)', async function(){
+test('Rev 2.32.624 (STABLE-ID): правка суми після невдачі лишає той самий id наміру (повтор — upsert, не новий запис)', async function(){
   const st = { local: quotaFail };
   const { ctx, fields } = addSandbox({ local: function(){ return st.local(); }, push: offline });
   await ctx.addExpense();
@@ -77,7 +77,7 @@ test('інша витрата після невдачі отримує нови�
   st.local = function(){ return { success: true }; };
   await ctx.addExpense();
   assert.equal(ctx.expenses.length, 1);
-  assert.notEqual(ctx.expenses[0].id, 'id-1');
+  assert.equal(ctx.expenses[0].id, 'id-1');
 });
 
 function helpersCtx(extra, names){

@@ -342,6 +342,8 @@
       const items = Array.isArray(body) ? body : (body ? [body] : []);
       if(table === 'dictionary' && items.some(function(it){ return dupWord(Object.assign({ family_id: state.familyId }, it), null); })) return dupResp();
       if(items.some(function(it){ return dupName(Object.assign({ family_id: state.familyId }, it), null); })) return dupNameResp();
+      // Rev 2.32.625 (PURGE-WINS): реєстр остаточно видалених id (як серверне правило): вставка/upsert з таким id → 400 P0001 record_purged
+      if(SYNC_TABLES.indexOf(table) !== -1 && state.purged && items.some(function(it){ return it && it.id && state.purged[table + ':' + it.id]; })) return jsonResponse(400, { code: 'P0001', message: 'record_purged' });
       const upsert = /merge-duplicates|ignore-duplicates/.test(prefer);
       const out = [];
       let pkDup = false; // Rev 2.32.242: insert існуючого ключа без merge-duplicates = 409 / 23505, як у PostgREST
@@ -372,6 +374,7 @@
       const keep = [], gone = [];
       rows.forEach(function(r){ (fs.every(function(f){ return f(r); }) ? gone : keep).push(r); });
       state.tables[table] = keep;
+      if(gone.length && SYNC_TABLES.indexOf(table) !== -1){ state.purged = state.purged || {}; gone.forEach(function(r){ if(r.id) state.purged[table + ':' + r.id] = 1; }); } // Rev 2.32.625 (PURGE-WINS)
       if(gone.length) bump(state, table, true);
       gone.forEach(function(r){ emit(state, table, 'DELETE', r); });
       return wantRep ? respond(JSON.parse(JSON.stringify(sel(gone)))) : new Response(null, { status: 204 });
@@ -389,7 +392,7 @@
     if(!row) return null;
     if(spec.op === 'update'){ const old0 = Object.assign({}, row); Object.assign(row, spec.patch || {}, { updated_at: ts }); mockTriggers(state, spec.table, old0, row, ts); emit(state, spec.table, 'UPDATE', row); return row; }
     if(spec.op === 'softdelete'){ row.deleted_at = ts; row.updated_at = ts; emit(state, spec.table, 'UPDATE', row); return row; }
-    if(spec.op === 'harddelete'){ state.tables[spec.table] = rows.filter(function(r){ return r !== row; }); bump(state, spec.table, true); emit(state, spec.table, 'DELETE', row); return row; }
+    if(spec.op === 'harddelete'){ state.purged = state.purged || {}; if(row.id) state.purged[spec.table + ':' + row.id] = 1; /* Rev 2.32.625 */ state.tables[spec.table] = rows.filter(function(r){ return r !== row; }); bump(state, spec.table, true); emit(state, spec.table, 'DELETE', row); return row; }
     return null;
   }
 

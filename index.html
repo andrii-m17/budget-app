@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.622">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.622"><link rel="stylesheet" href="./css/app.css?v=2.32.622"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.626">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.626"><link rel="stylesheet" href="./css/app.css?v=2.32.626"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.622</div>
+  <div class="version-footer">Money Tree · Rev 2.32.626</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.622"></script>
-<script src="./js/util-date.js?v=2.32.622"></script>
-<script src="./js/util-safe.js?v=2.32.622"></script>
-<script src="./js/util-misc.js?v=2.32.622"></script>
-<script src="./js/diag.js?v=2.32.622"></script>
-<script src="./js/shell.js?v=2.32.622"></script>
-<script src="./js/structure.js?v=2.32.622"></script>
-<script src="./js/analytics.js?v=2.32.622"></script>
-<script src="./js/payments.js?v=2.32.622"></script>
-<script src="./js/income.js?v=2.32.622"></script>
-<script src="./js/sheets.js?v=2.32.622"></script>
+<script src="./js/util-format.js?v=2.32.626"></script>
+<script src="./js/util-date.js?v=2.32.626"></script>
+<script src="./js/util-safe.js?v=2.32.626"></script>
+<script src="./js/util-misc.js?v=2.32.626"></script>
+<script src="./js/diag.js?v=2.32.626"></script>
+<script src="./js/shell.js?v=2.32.626"></script>
+<script src="./js/structure.js?v=2.32.626"></script>
+<script src="./js/analytics.js?v=2.32.626"></script>
+<script src="./js/payments.js?v=2.32.626"></script>
+<script src="./js/income.js?v=2.32.626"></script>
+<script src="./js/sheets.js?v=2.32.626"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3491,12 +3491,70 @@ async function loadInstallmentAccounts(){
 // з іншого домену (на відміну від installmentAccounts/debts) — просто
 // порожній масив `[]`, підтверджено явно (не за аналогією), тому ЖОДНОЇ
 // seed-логіки в жодній з двох гілок не потрібно.
+// Rev 2.32.623 (TAB-MERGE, клас C): дві вкладки на одному пристрої. Раніше кожна вкладка писала ЦІЛИЙ список зі свого (застарілого) масиву й затирала чуже. Тепер перед записом сховище перечитується й чужі нові записи (id, яких ця вкладка ще не бачила) та новіші версії (updatedAt) зливаються в пам'ять; після запису решту вкладок повідомляє BroadcastChannel, вони зливають сховище в пам'ять без запису. Запис закрито navigator.locks (де є). Записи, які вкладка бачила й сама прибрала (відкат, «назавжди»), не воскрешаються: LIST_KNOWN_IDS. Ризики: вікно між читанням і записом без locks (старі WebKit) вузьке; повернення видалених назавжди — окрема ревізія 625.
+const LIST_KNOWN_IDS = {};
+const LIST_TAB_ID = 't' + Math.random().toString(36).slice(2, 10);
+function listKnownNote(domain, list){
+  const s = LIST_KNOWN_IDS[domain] || (LIST_KNOWN_IDS[domain] = new Set());
+  (list || []).forEach(function(r){ if(r && r.id) s.add(r.id); });
+}
+function listTime(v){ const t = Date.parse(v); return isNaN(t) ? 0 : t; }
+// Чиста: зливає список зі сховища в пам'ять (на місці); повертає кількість змін. known — множина id, які вкладка вже бачила.
+// purged — множина id, остаточно видалених на цьому пристрої (журнал LS_KEY_PURGED_RECORDS, спільний для вкладок): такі записи не повертаємо зі сховища й прибираємо зі застарілої пам'яті вкладки (рішення чату: жорстке видалення не «воскресає»).
+function listPurgedSet(){
+  const s = new Set();
+  try{ readPurgedRecords().forEach(function(p){ if(p && p.id) s.add(p.id); if(p && p.cloudId) s.add(p.cloudId); }); }catch(e){}
+  return s;
+}
+function listMergeStored(list, stored, known, purged){
+  if(!known || !Array.isArray(list) || !Array.isArray(stored)) return 0;
+  let changed = 0;
+  if(purged && purged.size){ for(let i = list.length - 1; i >= 0; i--){ if(list[i] && list[i].id && purged.has(list[i].id)){ list.splice(i, 1); changed++; } } }
+  const byId = new Map();
+  list.forEach(function(r){ if(r && r.id) byId.set(r.id, r); });
+  stored.forEach(function(s){
+    if(!s || !s.id) return;
+    if(purged && purged.has(s.id)) return;
+    const mine = byId.get(s.id);
+    if(!mine){ if(!known.has(s.id)){ list.push(s); known.add(s.id); byId.set(s.id, s); changed++; } return; }
+    if(listTime(s.updatedAt) > listTime(mine.updatedAt)){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, s); changed++; }
+  });
+  return changed;
+}
+async function listReadStored(domain, key){
+  const raw = isDomainMigrated(domain) ? await idbAdapterGet(key) : localStorage.getItem(key);
+  try{ const v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; }catch(e){ return []; }
+}
+let listChannel = null;
+try{ if(typeof BroadcastChannel === 'function'){ listChannel = new BroadcastChannel('mt-lists-v1'); } }catch(e){ listChannel = null; }
+function listDomainArray(domain){ return domain === 'expenses' ? expenses : domain === 'incomes' ? incomes : domain === 'debts' ? debts : null; }
+if(listChannel){
+  listChannel.onmessage = async function(ev){
+    const m = ev && ev.data;
+    if(!m || m.from === LIST_TAB_ID) return;
+    const list = listDomainArray(m.domain); if(!list) return;
+    const key = m.domain === 'expenses' ? LS_KEY_EXP : m.domain === 'incomes' ? LS_KEY_INC : LS_KEY_DEBT;
+    try{ const stored = await listReadStored(m.domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[m.domain], listPurgedSet())) renderAfterSync(true); }catch(e){ /* не вдалось прочитати — підхопимо при наступному записі */ }
+  };
+}
+// Запис списку зі зливанням; write — те, що раніше писав save*() (кидає виняток або повертає {success}).
+async function listPersist(domain, key, list, write){
+  const run = async function(){
+    try{ const stored = await listReadStored(domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[domain], listPurgedSet())) { try{ renderAfterSync(true); }catch(e){} } }catch(e){ /* як раніше: пишемо власний список */ }
+    const res = await write();
+    if(!res || res.success !== false){ listKnownNote(domain, list); if(typeof listChannel !== 'undefined' && listChannel){ try{ listChannel.postMessage({ domain: domain, from: LIST_TAB_ID }); }catch(e){} } }
+    return res;
+  };
+  if(typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') return navigator.locks.request('mt-write-' + domain, run);
+  return run();
+}
 async function loadExpenses(){
   if(isDomainMigrated('expenses')){
     try{
       const raw = await storageGet('expenses', LS_KEY_EXP); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       expenses = raw ? JSON.parse(raw) : [];
     }catch(e){ expenses = []; }
+    listKnownNote('expenses', expenses);
     return;
   }
   try{ expenses = JSON.parse(localStorage.getItem(LS_KEY_EXP) || '[]'); }catch(e){ expenses = []; }
@@ -3507,6 +3565,7 @@ async function loadIncomes(){
       const raw = await storageGet('incomes', LS_KEY_INC); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       incomes = raw ? JSON.parse(raw) : [];
     }catch(e){ incomes = []; }
+    listKnownNote('incomes', incomes);
     return;
   }
   try{ incomes = JSON.parse(localStorage.getItem(LS_KEY_INC) || '[]'); }catch(e){ incomes = []; }
@@ -3517,6 +3576,7 @@ async function loadDebts(){
       const raw = await storageGet('debts', LS_KEY_DEBT); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       debts = raw ? JSON.parse(raw) : [];
     }catch(e){ debts = []; }
+    listKnownNote('debts', debts);
     return;
   }
   try{ debts = JSON.parse(localStorage.getItem(LS_KEY_DEBT) || '[]'); }catch(e){ debts = []; }
@@ -3577,30 +3637,36 @@ async function loadAll(){
 // витрата") — не runtime-перевіркою, тому async-межа тут ні на що не впливає.
 async function saveExpenses(){
   shadowNormalizeList(expenses); // Rev 2.32.192 (SHADOW-REV)
-  if(isDomainMigrated('expenses')){
-    try{ await idbAdapterSet(LS_KEY_EXP, JSON.stringify(expenses)); return { success: true }; }
-    catch(err){ return { success: false, error: err.message }; }
-  }
-  localStorage.setItem(LS_KEY_EXP, JSON.stringify(expenses));
-  return { success: true };
+  return listPersist('expenses', LS_KEY_EXP, expenses, async function(){
+    if(isDomainMigrated('expenses')){
+      try{ await idbAdapterSet(LS_KEY_EXP, JSON.stringify(expenses)); return { success: true }; }
+      catch(err){ return { success: false, error: err.message }; }
+    }
+    localStorage.setItem(LS_KEY_EXP, JSON.stringify(expenses));
+    return { success: true };
+  });
 }
 async function saveIncomes(){
   shadowNormalizeList(incomes); // Rev 2.32.192 (SHADOW-REV)
-  if(isDomainMigrated('incomes')){
-    try{ await idbAdapterSet(LS_KEY_INC, JSON.stringify(incomes)); return { success: true }; }
-    catch(err){ return { success: false, error: err.message }; }
-  }
-  localStorage.setItem(LS_KEY_INC, JSON.stringify(incomes));
-  return { success: true };
+  return listPersist('incomes', LS_KEY_INC, incomes, async function(){
+    if(isDomainMigrated('incomes')){
+      try{ await idbAdapterSet(LS_KEY_INC, JSON.stringify(incomes)); return { success: true }; }
+      catch(err){ return { success: false, error: err.message }; }
+    }
+    localStorage.setItem(LS_KEY_INC, JSON.stringify(incomes));
+    return { success: true };
+  });
 }
 async function saveDebts(){
   shadowNormalizeList(debts); // Rev 2.32.192 (SHADOW-REV)
-  if(isDomainMigrated('debts')){
-    try{ await idbAdapterSet(LS_KEY_DEBT, JSON.stringify(debts)); return { success: true }; }
-    catch(err){ return { success: false, error: err.message }; }
-  }
-  localStorage.setItem(LS_KEY_DEBT, JSON.stringify(debts));
-  return { success: true };
+  return listPersist('debts', LS_KEY_DEBT, debts, async function(){
+    if(isDomainMigrated('debts')){
+      try{ await idbAdapterSet(LS_KEY_DEBT, JSON.stringify(debts)); return { success: true }; }
+      catch(err){ return { success: false, error: err.message }; }
+    }
+    localStorage.setItem(LS_KEY_DEBT, JSON.stringify(debts));
+    return { success: true };
+  });
 }
 /* ============ Rev #30 (6D.5) — Sync Engine push, expenses/incomes/debts ============
    Природа задачі тут суттєво інша, ніж 4 попередні pilot-домени (6D.2/6D.4):
@@ -6028,7 +6094,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.622';
+const APP_VERSION = '2.32.626';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6212,6 +6278,7 @@ function backupGuard(parsed){
 let restoreSettingsFailed = 0; // Rev 2.32.619: скільки налаштувань не записалось під час відновлення (окремий рядок підсумку)
 async function applyBackupData(data){
   restoreSettingsFailed = 0;
+  PURGED_REJECT.ids.clear(); // Rev 2.32.625 (PURGE-WINS): лічильник «видалено назавжди» для підсумку відновлення
   restoreFilteredCount = 0; // Rev 2.32.22 (W): лічильник відсічених записів для події restore-filtered
   RESTORE_AMOUNT_REJECTS.count = 0; RESTORE_AMOUNT_REJECTS.reasons = {}; // Rev 2.32.582 (AMOUNT-GATE)
   restoreMerge = { active: true, recs: {} }; // Rev 2.32.232 (RESTORE-MERGE): конфлікти йдуть у журнал без карток; підсумок нижче
@@ -6470,7 +6537,7 @@ async function performRestore(data, info){
   const sm = lastRestoreSummary || { total: 0, serverNewer: 0 };
   const lostText = restoreNotSavedText(sm); // Rev 2.32.566 (RESTORE-COUNT): незбережене названо прямо, тост червоний, текст лишається в статусі «Сервісу»
   const restoreAmountText = sm.amountRejected ? ' Не пройшли перевірку суми й пропущені: ' + sm.amountRejected + ' (' + Object.keys(sm.amountReasons || {}).map(function(k){ return (AMOUNT_ERRORS[k] || k) + ' — ' + sm.amountReasons[k]; }).join('; ') + ').' : ''; // Rev 2.32.582 (AMOUNT-GATE)
-  const restoreBadText = (info && info.settingsOnly ? ' Відновлено лише налаштування.' : '') + (info && info.badSections && info.badSections.length ? ' Пропущено пошкоджені розділи файла: ' + info.badSections.join(', ') + '.' : '') + (typeof restoreSettingsFailed !== 'undefined' && restoreSettingsFailed ? ' Не записано налаштувань: ' + restoreSettingsFailed + '.' : ''); // Rev 2.32.619 (JSON-GUARD)
+  const restoreBadText = (purgedRejectCount() ? ' Видалені назавжди на іншому пристрої й не повернуті: ' + purgedRejectCount() + '.' : '') + (info && info.settingsOnly ? ' Відновлено лише налаштування.' : '') + (info && info.badSections && info.badSections.length ? ' Пропущено пошкоджені розділи файла: ' + info.badSections.join(', ') + '.' : '') + (typeof restoreSettingsFailed !== 'undefined' && restoreSettingsFailed ? ' Не записано налаштувань: ' + restoreSettingsFailed + '.' : ''); // Rev 2.32.619 (JSON-GUARD)
   const restoreTail = restoreAmountText + restoreBadText + (sm.skipped ? ' Пропущено ' + sm.skipped + ': вони вже є в застосунку під такою самою назвою' + (sm.skippedNames && sm.skippedNames.length ? ' (' + sm.skippedNames.map(function(n){ return n + ' — така вже є'; }).join('; ') + ')' : '') + '.' : '') + (sm.serverNewer ? ' У ' + sm.serverNewer + ' ' + (sm.serverNewer === 1 ? 'записі' : 'записах') + ' лишились новіші значення (вони в «Конфліктах»).' : '');
   if(lostText){ const all = sm.total + sm.notSaved; showToast({ kind: 'error', title: 'Повернуто ' + sm.total + ' з ' + all + ' ' + (all % 10 === 1 && all % 100 !== 11 ? 'запису' : 'записів'), subtitle: lostText + restoreTail }); } // заголовок і підпис окремо: двокрапки в тексті не ріжуть його (splitToastText)
   else showTextToast('Повернуто ' + sm.total + ' ' + restoreCountWord(sm.total) + '.' + restoreTail, 'success');
@@ -7399,6 +7466,80 @@ function countNetRequest(url, method){
   return k;
 }
 function isProdProjectUrl(url){ const u = String(url || ''); return u === SUPABASE_PROJECT_URL || u.indexOf(SUPABASE_PROJECT_URL + '/') === 0; } // Rev 2.32.530 (TEST-SITE)
+// Rev 2.32.625 (PURGE-WINS, клас C): сервер відхиляє вставку/upsert з id, остаточно видаленим на іншому пристрої (400, код P0001, повідомлення record_purged). Клієнт не повторює такий запис: прибирає його локально (без надгробка й воскресіння), з черги й показує пояснення. Одне місце — відповідь на запис у expenses/incomes/debts у countingFetch, тож охоплено всі шляхи (одиничний push, CAS, пакети, відновлення з копії). Пакет із кількох id не розбираємо: поодинокий повтор (резервний шлях) точно називає запис. Ризики: до ввімкнення серверного правила помилка не приходить — поведінка як раніше; старі версії застосунку повторюватимуть спробу.
+const PURGED_REJECT = { ids: new Set(), toastAt: 0 };
+function purgedRejectCount(){ return PURGED_REJECT.ids.size; }
+function purgedRowIdsFromRequest(url, init){
+  try{
+    const m = /[?&]id=eq\.([^&]+)/.exec(String(url || ''));
+    if(m) return [decodeURIComponent(m[1])];
+    const body = init && typeof init.body === 'string' ? JSON.parse(init.body) : null;
+    if(Array.isArray(body)) return body.length === 1 && body[0] && body[0].id ? [body[0].id] : [];
+    return body && body.id ? [body.id] : [];
+  }catch(e){ return []; }
+}
+async function onRecordPurged(table, ids){
+  const dom = table === 'expenses' ? 'expenses' : table === 'incomes' ? 'incomes' : table === 'debts' ? 'debts' : null;
+  if(!dom || !ids.length) return;
+  const list = listDomainArray(dom); if(!list) return;
+  let removed = 0;
+  ids.forEach(function(id){
+    const i = list.findIndex(function(x){ return x && x.id === id; });
+    if(i !== -1){ list.splice(i, 1); removed++; }
+    if(dom === 'expenses'){ const k = ADD_EXPENSE_PENDING.findIndex(function(x){ return x && x.id === id; }); if(k !== -1){ ADD_EXPENSE_PENDING.splice(k, 1); removed++; } if(ADD_ATTEMPT.id === id) ADD_ATTEMPT.id = ''; }
+    rememberPurgedRecord(dom === 'expenses' ? 'expense' : dom === 'incomes' ? 'income' : 'debt', id, id);
+    PURGED_REJECT.ids.add(id);
+  });
+  if(!removed) return;
+  try{ if(dom === 'expenses') await saveExpenses(); else if(dom === 'incomes') await saveIncomes(); else await saveDebts(); }catch(e){}
+  try{ populateMonths(); renderAll(); }catch(e){}
+  const now = Date.now();
+  if(now - PURGED_REJECT.toastAt > 3000){ PURGED_REJECT.toastAt = now; try{ showToast({ kind: 'warning', title: 'Запис видалено назавжди на іншому пристрої', subtitle: 'Ваша правка не збережена: запис прибрано і з цього пристрою.' }); }catch(e){} }
+}
+function watchPurgedResponse(resP, url, method, init){
+  if(!/^(POST|PATCH|PUT)$/i.test(String(method || ''))) return resP;
+  const tm = /\/rest\/v1\/(expenses|incomes|debts)(?:[?/]|$)/.exec(String(url || ''));
+  if(!tm) return resP;
+  return resP.then(function(res){
+    try{
+      if(res && res.status === 400 && typeof res.clone === 'function'){
+        res.clone().text().then(function(t){ if(/"code"\s*:\s*"P0001"/.test(t || '') && /record_purged/.test(t || '')) onRecordPurged(tm[1], purgedRowIdsFromRequest(url, init)); }).catch(function(){});
+      }
+    }catch(e){}
+    return res;
+  });
+}
+// Rev 2.32.626 (SESSION-RECOVER, клас C): (1) PWA відкрито офлайн з кешу — сімейний профіль не завантажився (loadCloudFamilyId скинув cloudFamilyId), а `online` лише викликав syncCheck/autoSyncStale, які без профілю нічого не роблять → запис чекав перевідкриття застосунку; (2) після 401 на запис черга чекала повернення фокуса. Тепер `cloudRecoverSession`: оновлює сеанс (refreshSession), довантажує профіль і довідник родини, робить повну звірку й одразу шле чергу. Запускається подією `online` і відповіддю 401 на запис (з затримкою 1,5 с, не частіше раз на 5 с). Ризики: зайвий запит `refreshSession` при 401; помилки не показуємо (черга лишається, автоповтор як раніше).
+const CLOUD_RECOVER = { busy: false, lastAt: 0, timer: null, fails: 0 }; // fails: підряд спроб за 401 без успіху — після 3 більше не пробуємо до нової події online/старту (рев'ю: без циклу 401)
+async function cloudRecoverSession(reason){
+  if(CLOUD_RECOVER.busy || !navigator.onLine) return;
+  if(!cloudSession || !cloudSession.user) return;
+  CLOUD_RECOVER.busy = true;
+  if(reason === '401') CLOUD_RECOVER.fails++; else CLOUD_RECOVER.fails = 0;
+  try{
+    const client = getSupabaseClient();
+    if(reason === '401'){ try{ const rr = await client.auth.refreshSession(); if(rr && rr.data && rr.data.session) cloudSession = rr.data.session; }catch(e){} }
+    if(!cloudFamilyId){
+      await loadCloudFamilyId(client, cloudSession.user.id);
+      if(cloudFamilyId){ try{ await loadCloudDisplayName(client, cloudSession.user.id); await loadFamilyUsersDirectory(client); }catch(e){} }
+    }
+    if(cloudFamilyId){
+      try{ await syncCheck('recover', { force: true, profilesLoaded: true, refreshAll: true }); }catch(e){}
+      try{ setupRealtimeSync(); }catch(e){}
+      const rs = await autoSyncStale('recover'); if(rs && rs.failed === 0) CLOUD_RECOVER.fails = 0;
+    }
+  }catch(e){ try{ recErr('cloud-recover', e); }catch(x){} }
+  finally{ CLOUD_RECOVER.busy = false; CLOUD_RECOVER.lastAt = Date.now(); }
+}
+function cloudRecoverSoon(reason){
+  if(reason === '401' && CLOUD_RECOVER.fails >= 3) return;
+  if(CLOUD_RECOVER.timer || Date.now() - CLOUD_RECOVER.lastAt < 5000) return;
+  CLOUD_RECOVER.timer = setTimeout(function(){ CLOUD_RECOVER.timer = null; cloudRecoverSession(reason); }, 1500);
+}
+function watchAuthResponse(resP, url, method){
+  if(!/^(POST|PATCH|PUT|DELETE)$/i.test(String(method || '')) || !/\/rest\/v1\//.test(String(url || ''))) return resP;
+  return resP.then(function(res){ try{ if(res && res.status === 401) cloudRecoverSoon('401'); }catch(e){} return res; });
+}
 function countingFetch(input, init){
   const url = typeof input === 'string' ? input : (input && input.url);
   const method = (init && init.method) || (input && input.method);
@@ -7413,9 +7554,9 @@ function countingFetch(input, init){
   // Rev 2.32.75 (K3): fail-closed — у моку запит НІКОЛИ не йде в мережу, навіть якщо емулятор не завантажився
   if(CLOUD_ENV.env === 'mock'){
     if(!window.MockCloud) return Promise.reject(new TypeError('Мок Cloud недоступний'));
-    return window.MockCloud.fetch(input, init);
+    return watchAuthResponse(watchPurgedResponse(window.MockCloud.fetch(input, init), url, method, init), url, method);
   }
-  const res = fetch(input, init);
+  const res = watchAuthResponse(watchPurgedResponse(fetch(input, init), url, method, init), url, method);
   if(CLOUD_ENV.env === 'readonly') return res.then(function(r){ if(r && r.status === 401) noteSessionExpiredHint(); return r; });
   return res;
 }
@@ -10195,7 +10336,7 @@ function signOutUnsentText(pre){
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
-  return BACKUP_LS_KEYS.concat([LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
+  return BACKUP_LS_KEYS.concat(draftTabKeys()).concat([LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
 }
 async function clearLocalAccountData(){
   let cleared = 0;
@@ -10753,6 +10894,8 @@ async function retryPendingExpenses(){
   if(ADD_EXPENSE_PENDING.length) expensePendingNotice(); // і після автоповтору: інакше перша висіла б без сліду (рев'ю п.2)
   else if(saved) showToast({ kind: 'success', title: saved === 1 ? 'Попередню витрату збережено' : 'Попередні витрати збережено' });
 }
+// Rev 2.32.624 (STABLE-ID, клас C): id одного наміру створити витрату фіксується до першої відправки й живе, поки форма не спорожніла чи збереження не вдалось. Лежить у чернетці (attemptId), тож переживає правку суми, перезапуск і північ; повтор іде тим самим id (upsert), а не новим записом. Дві навмисно однакові витрати: після успіху id скидається — наступна отримує новий. Ризики: черга ADD_EXPENSE_PENDING (друга витрата, поки перша не збереглась) лишається лише в пам'яті; id спроби не зберігається, якщо чернетку не вдалось записати.
+const ADD_ATTEMPT = { id: '' };
 const ADD_EXPENSE_RETRY = { sig: '', id: '', at: 0 }; // Rev 2.32.553 (SAVE-KEEP); at — підпис повтору діє 10 хв (рев'ю Р4: пізніша однакова витрата — окремий запис)
 // Rev 2.32.598 (OCH-ALLOC): попередження про місяць платежу (2.32.570) прибрано — розподіл оплат сам зараховує чек потрібному внеску.
 // Rev 2.32.598 (OCH-ALLOC): розподіл оплат для ОЧ із поточних даних (вартість O(чеки + внески), без кешу: мілісекунди для 3 000 витрат і 60 внесків)
@@ -10819,10 +10962,12 @@ async function addExpenseCore(){
   }
   const linkKey = confirmedInstallmentLinkRef ? (confirmedInstallmentLinkRef.cloudId || confirmedInstallmentLinkRef.name) : '';
   const retrySig = [date, name, amount, category, subcategory, linkKey].join('|'); // Rev 2.32.553 (SAVE-KEEP): повтор тієї самої невдалої витрати — той самий id (дубля в хмарі не буде, навіть якщо попередня спроба таки дійшла)
-  const retryId = (ADD_EXPENSE_RETRY.sig === retrySig && Date.now() - ADD_EXPENSE_RETRY.at < 600000) ? ADD_EXPENSE_RETRY.id : '';
+  const sigRetryId = (ADD_EXPENSE_RETRY.sig === retrySig && Date.now() - ADD_EXPENSE_RETRY.at < 600000) ? ADD_EXPENSE_RETRY.id : '';
+  const retryId = ADD_ATTEMPT.id || sigRetryId; // Rev 2.32.624: спершу id наміру (переживає правку й перезапуск), потім старий підпис
   if(retryId){ const prevIdx = expenses.findIndex(function(e){ return e.id === retryId; }); if(prevIdx !== -1) expenses.splice(prevIdx, 1); }
   if(pairFix.fixed && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Підкатегорію очищено', subtitle: 'Вона не належить обраній категорії; витрату збережено без неї.' }); // після перевірок назви й суми
   const rec = { id: retryId || generateUUID(), date, name, amount, category, subcategory, manual:isManual, createdAt: nowISO, updatedAt: nowISO };
+  ADD_ATTEMPT.id = rec.id; try{ saveExpenseDraft(); }catch(e){} // Rev 2.32.624: id спроби записано в чернетку ДО відправки
   const authorId = localAuthorId(); // Rev 2.32.186 (AUTHOR-FRAME): автор виставляється локально в момент створення, незалежно від мережі (сервер лишається джерелом істини: pull перезапише, якщо відрізняється)
   if(authorId) rec.createdBy = authorId;
   // Rev 2.2.2 — автозв'язок витрата↔ОЧ (метод C): лише якщо користувач явно
@@ -10839,7 +10984,7 @@ async function addExpenseCore(){
     const keptNew = expenseFormKept(formSent); // Rev 2.32.559 (SAVE-RETRY): у формі вже наступна витрата — першу не відкидаємо, а тримаємо для окремого повтору, форму не чіпаємо
     if(keptNew.name || keptNew.amount || keptNew.cat){
       ADD_EXPENSE_PENDING.push(rec);
-      ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; // рев'ю п.4: повтор першої йде з черги, не через підпис форми
+      ADD_ATTEMPT.id = ''; ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; // рев'ю п.4: повтор першої йде з черги, не через підпис форми
       // рев'ю п.1: прив'язка ОЧ першої не переходить на другу (інакше платіж зарахується двічі) — скидаємо, підказку перераховує onNameInput за новою назвою
       pendingInstallmentMatchIndices = []; rememberInstallmentLink(-1); payLinkMonth = null; // Rev 2.32.564: і пояснення про видалену ОЧ скидається
       onNameInput(null);
@@ -10852,7 +10997,7 @@ async function addExpenseCore(){
     debugAddResult('rejected', 'not-saved');
     return false;
   }
-  ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = '';
+  ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; ADD_ATTEMPT.id = ''; // Rev 2.32.624: збережено — намір завершено
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
   const kept = expenseFormKept(formSent); // Rev 2.32.558 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
   if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
@@ -11317,7 +11462,12 @@ function flashField(id){ const el=document.getElementById(id); el.style.borderCo
    removeItem, а не setItem('') — hasExpenseDraft()/restoreExpenseDraft()
    коректно трактують відсутній ключ як "чернетки нема"), формат/ключ не
    змінені. */
-const LS_KEY_DRAFT = 'budget_expense_draft_v1';
+const LS_KEY_DRAFT = 'budget_expense_draft_v1'; // Rev 2.32.623 (TAB-MERGE): спільний ключ = «остання збережена» (відновлення після перезапуску); власна чернетка кожної вкладки — окремий ключ сесії вкладки
+function draftTabId(){ try{ let t = sessionStorage.getItem('budget_tab_id_v1'); if(!t){ t = 't' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('budget_tab_id_v1', t); } return t; }catch(e){ return 'tab'; } }
+function draftTabKey(){ return LS_KEY_DRAFT + '_' + draftTabId(); }
+function readExpenseDraftRaw(){ try{ return localStorage.getItem(draftTabKey()) || localStorage.getItem(LS_KEY_DRAFT); }catch(e){ return null; } }
+function writeExpenseDraftRaw(json){ try{ localStorage.setItem(draftTabKey(), json); const d = JSON.parse(json); d.tab = draftTabId(); localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(d)); }catch(e){ try{ localStorage.setItem(LS_KEY_DRAFT, json); }catch(x){ throw x; } } }
+function draftTabKeys(){ const out = []; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf(LS_KEY_DRAFT + '_') === 0) out.push(k); } }catch(e){} return out; }
 // Rev 2.32.444 (DRAFT-HINT): вміст чернетки з живої форми (спільний для збереження й копії перед «Очистити»).
 function collectExpenseDraft(){
   const nameEl = document.getElementById('expfielda7');
@@ -11338,6 +11488,7 @@ function collectExpenseDraft(){
   // Rev 2.32.564 (PAY-LINK-ID): id і назва прив'язаної ОЧ — відновлення шукає саме її, а не позицію (без прив'язки ключів нема)
   const ref = draftLinkRef();
   if(ref){ d.linkedInstallmentId = ref.cloudId || ''; d.linkedInstallmentName = ref.name || ''; }
+  if(ADD_ATTEMPT.id) d.attemptId = ADD_ATTEMPT.id; // Rev 2.32.624 (STABLE-ID)
   return d;
 }
 function draftLinkRef(){ return (typeof confirmedInstallmentLinkRef !== 'undefined' && confirmedInstallmentLinkRef && confirmedInstallmentLinkIdx !== -1) ? confirmedInstallmentLinkRef : null; } // Rev 2.32.564 (PAY-LINK-ID)
@@ -11355,18 +11506,23 @@ function saveExpenseDraft(keepAt){
   if(!draft) return;
   // Rev 2.32.591 (DATE-KEEP): без назви й суми чернетка лишається, лише якщо дату вибрано вручну й вона не сьогоднішня
   if(!draft.name.trim() && !draft.amount.trim() && draft.dateManual && draft.date && draft.date !== localDateISO()){
-    draft.savedAt = Date.now(); localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft)); hideDraftHint(); return;
+    draft.savedAt = Date.now(); writeExpenseDraftRaw(JSON.stringify(draft)); hideDraftHint(); return;
   }
   // Rev 2.32.444 (DRAFT-HINT): форму спорожнено вручну — чернетки нема й плашка «Відновлено…» теж зникає
   if(!draft.name.trim() && !draft.amount.trim()){ clearExpenseDraft(); hideDraftHint(); return; }
   draftUndoInvalidate(); // нове введення скасовує «Повернути» (і ховає його тост)
   draft.savedAt = (typeof keepAt === 'number' && keepAt > 0) ? keepAt : Date.now();
-  localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft));
+  writeExpenseDraftRaw(JSON.stringify(draft));
 }
-function clearExpenseDraft(){ localStorage.removeItem(LS_KEY_DRAFT); }
+function clearExpenseDraft(){
+  ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID): чернетку скинуто (форму спорожнено) — намір завершено
+  localStorage.removeItem(draftTabKey());
+  // спільний «остання збережена» знімаємо лише якщо він цієї вкладки (або старого формату без мітки) — чужу чернетку не стираємо
+  try{ const sh = JSON.parse(localStorage.getItem(LS_KEY_DRAFT) || 'null'); if(!sh || !sh.tab || sh.tab === draftTabId()) localStorage.removeItem(LS_KEY_DRAFT); }catch(e){ localStorage.removeItem(LS_KEY_DRAFT); }
+}
 function hasExpenseDraft(){
   try{
-    const raw = localStorage.getItem(LS_KEY_DRAFT);
+    const raw = readExpenseDraftRaw();
     if(!raw) return false;
     const d = JSON.parse(raw);
     return !!(d && (String(d.name||'').trim() || String(d.amount||'').trim() || draftDateOnlyKeep(d))); // Rev 2.32.591 (DATE-KEEP): і чернетка лише з ручною датою
@@ -11401,7 +11557,7 @@ function draftHintText(savedAt, nowMs){
 // місці.
 function restoreExpenseDraft(){
   let draft;
-  try{ draft = JSON.parse(localStorage.getItem(LS_KEY_DRAFT) || 'null'); }catch(e){ draft = null; }
+  try{ draft = JSON.parse(readExpenseDraftRaw() || 'null'); }catch(e){ draft = null; }
   if(draft && !String(draft.name||'').trim() && !String(draft.amount||'').trim()){ // Rev 2.32.591 (DATE-KEEP): чернетка лише з датою
     if(draftDateOnlyKeep(draft)){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = true; rolloverState.dateSource = draft.dateSource || 'manual'; updateDateCaption(); }
     else clearExpenseDraft();
@@ -11413,6 +11569,7 @@ function restoreExpenseDraft(){
 }
 // Rev 2.32.444 (DRAFT-HINT): заповнення форми з чернетки (відновлення при старті й «Повернути» після «Очистити»).
 function applyExpenseDraft(draft, hintText, keepAt){
+  ADD_ATTEMPT.id = (draft && draft.attemptId) || ''; // Rev 2.32.624 (STABLE-ID): id наміру переживає перезапуск
   document.getElementById('expfielda7').value = draft.name || '';
   document.getElementById('f-amount').value = draft.amount || '';
   if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); rolloverState.dateSource = draft.dateSource || (rolloverState.dateManual ? 'manual' : null); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
@@ -11501,6 +11658,7 @@ function discardExpenseDraft(){
 // Скидання на сьогодні відбувається окремо — лише при вході на вкладку
 // "Витрати" з іншої вкладки, див. switchTab()/resetVytratyDateToToday().
 function resetExpenseForm(){
+  ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID): збережено/спорожнено — наступна витрата отримає новий id
   document.getElementById('expfielda7').value=''; document.getElementById('f-amount').value='';
   document.getElementById('f-category').value=''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); // Rev 2.32.589: id попередньої витрати не лишається в чернетці наступної
   document.getElementById('auto-hint').classList.remove('show');
@@ -11519,6 +11677,7 @@ function resetExpenseForm(){
 }
 // Rev 2.32.558 (SAVE-TYPING): часткове очищення після збереження — поля, які користувач уже змінив для наступної витрати, лишаються (і в чернетці). Категорія/підкатегорія попередньої витрати (зокрема вибрана вручну) не переходить на нову, якщо їх не вибирали знову (рев'ю Р1); прив'язка ОЧ попередньої витрати скидається завжди, підказка перераховується за назвою. Решту (автокатегорія, підказка, розкриття блоку категорій, ОЧ, чернетка) перераховує onNameInput — той самий шлях, що й введення назви.
 function resetExpenseFormKeepingNew(kept){
+  ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID)
   if(!kept.amount) document.getElementById('f-amount').value = '';
   pendingInstallmentMatchIndices = []; rememberInstallmentLink(-1); payLinkMonth = null; // Rev 2.32.564
   if(!kept.cat){ document.getElementById('f-category').value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); }
@@ -13676,6 +13835,7 @@ async function autoSyncStale(reason){
 // Rev 2.32.562 (ONLINE-FLUSH, клас C; ретест 2.32.560): поява мережі з офлайн-правками рахунків чи довідників (картка, ОЧ, категорії, слова, приховування) — перевірка без обмеження інтервалу 30 с. Раніше, якщо остання перевірка була менш як 30 с тому (мережа зникла на кілька секунд), syncCheck повертав null, і ліміт/термін лишались лише на пристрої до наступної перевірки (фон, таймер, повторне відкриття); записи (витрати, доходи, борги) відправляв autoSyncStale і без цього. Ризик: один зайвий запит sync_heads на кожну появу мережі, лише коли є невідправлені правки рахунків/довідників.
 function onOnlineSync(){
   updateOnlineStatusUI();
+  if(cloudSession && cloudSession.user && !cloudFamilyId) return cloudRecoverSession('online'); // Rev 2.32.626 (SESSION-RECOVER): профіль не завантажився офлайн — відновлюємо й шлемо чергу
   return syncCheck('online', { force: nameDomainsHaveDirty() }).then(function(){ return autoSyncStale('online'); });
 }
 window.addEventListener('online', function(){ onOnlineSync(); }); // Rev 2.32.21 (O); Rev 2.32.74 (U): перевірка «голів» (перепис id/push «брудних» — усередині, коли є що відправляти) замість трьох pull і переписів
