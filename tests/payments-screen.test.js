@@ -74,7 +74,7 @@ test('охоронні: «Внести платіж» не зберігає ви
 });
 test('картка «Найближчі платежі» відкриває екран: openPaymentsScreen(date) викликається з тапу по дню і «Усі платежі»', function(){
   assert.match(SRC, /const openAll = function\(date\)\{ if\(typeof openPaymentsScreen === 'function'\) openPaymentsScreen\(date\); \};/);
-  assert.match(SRC, /function openPaymentsScreen\(date\)/);
+  assert.match(SRC, /function openPaymentsScreen\(date(, opts)?\)/);
 });
 
 // Rev 2.32.152 (OCH-DUE) + Rev 2.32.396 (FIX-PAY): пільговий день (dueDate+1) — ОЧ лишається у «Найближчих» зі СПРАВЖНЬОЮ датою й позначкою overdue (не переноситься на сьогодні), у навантаженні; не в «Потребує уваги»; «без позначки» лише з дати+2

@@ -24,12 +24,13 @@ function journal(){
     populateJournalCategoryOptions(){}, updateJournalResetButton(){},
     activeExpenses(){ return recs; },
     recordsForMonth(list){ return list; },
+    monthKey(d){ return String(d || '').slice(0, 7); }, expSyncEntries: new Map(), recentlyPulledExpenseState: new Map(), recordKey(k, id){ return k + ':' + id; }, journalChunkGen: 0, journalChunkRest: null, // Rev 2.32.635 (JOURNAL-FAST)
     filterJournalRecords(list, q){ return list.filter(function(r){ return r.name.toLowerCase().indexOf(String(q).trim().toLowerCase()) !== -1; }); },
     compareRecordsForDisplay(){ return 0; },
     monthLabel(){ return 'Вересень 2026'; },
     editingRecordKey: null, editSnapshot: null, // Rev 2.32.568 (EDIT-KEEP): без відкритого редагування перенос правки нічого не робить
     buildRecordGroupsHtml(list){ return '<ul>' + list.map(function(r){ return '<li>' + r.name + '</li>'; }).join('') + '</ul>'; },
-  }, ['setTextIfChanged', 'isJournalSearchActive', 'writeRecordsListHtml', 'editDraftCapture', 'editDraftRestore', 'setJournalListHtml', 'renderJournalView', 'onJournalSearchChange', 'clearJournalSearchText']);
+  }, ['JOURNAL_CHUNK_MIN', 'JOURNAL_FIRST_ROWS', 'JOURNAL_CHUNK_ROWS', 'writeJournalGroups', 'journalSigOf', 'journalFlushChunks', 'setTextIfChanged', 'isJournalSearchActive', 'writeRecordsListHtml', 'editDraftCapture', 'editDraftRestore', 'setJournalListHtml', 'renderJournalView', 'onJournalSearchChange', 'clearJournalSearchText']);
   return { ctx, els };
 }
 

@@ -701,13 +701,17 @@ function renderPaymentsScreen(){
   if(m.noday.length) body.appendChild(payExtraEl('ОЧ без дати', m.noday, m.nodayCaption)); // Rev 2.32.167 (PAY-STRIP): назви ОЧ без дня платежу; тап веде в «Облік» → ОЧ
   if(!m.empty) body.appendChild(payEl('div', 'struct-caption', m.caption));
 }
-function openPaymentsScreen(date){
+// Rev 2.32.636 (PAY-KEEP): перехід «Платежі» → шторка ОЧ закриває екран (hidden скидає scrollTop), а повернення відкривало його заново: список ішов нагору, місяці «Пізніше» згортались. Тепер закриття запам'ятовує прокрутку й розгорнуті місяці, а повернення (opts.restore) їх відновлює; звичайне відкриття скидає як раніше. Ризик: стан живе до наступного закриття екрана, на інший день не переноситься (відновлення лише одразу після шторки).
+let paySaved = null;
+function openPaymentsScreen(date, opts){
   const screen = document.getElementById('payments-screen');
   if(!screen) return;
-  if(!isPaymentsOpen){ lastFocusedBeforeDialog = document.activeElement; lockBackgroundScroll(); payLaterOpen = {}; } // Rev 2.32.418: місяці «Пізніше» за замовчуванням згорнуті при кожному відкритті екрана
+  const restore = !!(opts && opts.restore) && paySaved && !isPaymentsOpen ? paySaved : null;
+  paySaved = null;
+  if(!isPaymentsOpen){ lastFocusedBeforeDialog = document.activeElement; lockBackgroundScroll(); payLaterOpen = restore ? restore.later : {}; } // Rev 2.32.418: місяці «Пізніше» за замовчуванням згорнуті при кожному відкритті екрана
   isPaymentsOpen = true;
   renderPaymentsScreen();
-  screen.classList.remove('hidden'); screen.removeAttribute('inert'); screen.scrollTop = 0;
+  screen.classList.remove('hidden'); screen.removeAttribute('inert'); screen.scrollTop = restore ? restore.top : 0;
   if(date){
     const line = screen.querySelector('.pay-line[data-date="' + date + '"]');
     if(line){ try{ line.scrollIntoView({ block: 'center' }); }catch(e){} line.classList.add('flash'); setTimeout(function(){ line.classList.remove('flash'); }, 1600); }
@@ -718,6 +722,7 @@ function closePaymentsScreen(){
   closePayAction();
   isPaymentsOpen = false;
   const screen = document.getElementById('payments-screen');
+  paySaved = { top: screen ? screen.scrollTop : 0, later: Object.assign({}, payLaterOpen) }; // Rev 2.32.636 (PAY-KEEP)
   if(screen){ screen.classList.add('hidden'); screen.setAttribute('inert', ''); }
   unlockBackgroundScroll();
   restoreFocus();

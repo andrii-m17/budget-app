@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.632">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.632"><link rel="stylesheet" href="./css/app.css?v=2.32.632"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.639">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.639"><link rel="stylesheet" href="./css/app.css?v=2.32.639"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.632</div>
+  <div class="version-footer">Money Tree · Rev 2.32.639</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.632"></script>
-<script src="./js/util-date.js?v=2.32.632"></script>
-<script src="./js/util-safe.js?v=2.32.632"></script>
-<script src="./js/util-misc.js?v=2.32.632"></script>
-<script src="./js/diag.js?v=2.32.632"></script>
-<script src="./js/shell.js?v=2.32.632"></script>
-<script src="./js/structure.js?v=2.32.632"></script>
-<script src="./js/analytics.js?v=2.32.632"></script>
-<script src="./js/payments.js?v=2.32.632"></script>
-<script src="./js/income.js?v=2.32.632"></script>
-<script src="./js/sheets.js?v=2.32.632"></script>
+<script src="./js/util-format.js?v=2.32.639"></script>
+<script src="./js/util-date.js?v=2.32.639"></script>
+<script src="./js/util-safe.js?v=2.32.639"></script>
+<script src="./js/util-misc.js?v=2.32.639"></script>
+<script src="./js/diag.js?v=2.32.639"></script>
+<script src="./js/shell.js?v=2.32.639"></script>
+<script src="./js/structure.js?v=2.32.639"></script>
+<script src="./js/analytics.js?v=2.32.639"></script>
+<script src="./js/payments.js?v=2.32.639"></script>
+<script src="./js/income.js?v=2.32.639"></script>
+<script src="./js/sheets.js?v=2.32.639"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6094,7 +6094,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.632';
+const APP_VERSION = '2.32.639';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12415,7 +12415,7 @@ function closeInstallmentEditor(){
   clearAllFieldHints();
   restoreFocus();
   if(wasOpen) unlockBackgroundScroll();
-  if(wasOpen && installmentReturnToPayments){ installmentReturnToPayments = false; openPaymentsScreen(); } // Rev 2.32.170: назад на екран «Платежі», звідки відкрито
+  if(wasOpen && installmentReturnToPayments){ installmentReturnToPayments = false; openPaymentsScreen(undefined, { restore: true }); } // Rev 2.32.170: назад на екран «Платежі», звідки відкрито
 }
 // Rev 2.2.3 — Автозв'язок, метод B (FINANCIAL_RULES §5): "швидкий екран
 // Оплатити ОЧ" — кнопка в шторці відкриває форму витрати з передзаповненими
@@ -14637,19 +14637,34 @@ function handleSuggestionTouchStart(e, i){
       if(suggestTouchStart !== st || st.moved || st.handled){ suggestTapNote('skip', { reason: st.moved ? 'moved' : 'timer-state' }); return; }
       if(st.gen !== suggestGen || nameSuggestions[st.idx] !== st.name){ suggestTapNote('skip', { reason: 'list-changed' }); return; } // перелік змінився: не вгадуємо
       st.handled = true; suggestHandledTouchIds.push(st.id); if(suggestHandledTouchIds.length > 10) suggestHandledTouchIds.shift();
+      const nmIn = document.getElementById('expfielda7'); st.prefix = nmIn ? nmIn.value : null; st.pickedAt = Date.now(); // Rev 2.32.639 (SUGGEST-MOVE): префікс до вибору таймером — для повернення, якщо дотик виявиться прокруткою
       suggestHandledRow = { idx: st.idx, at: Date.now() }; // Rev 2.32.213: придушення лише для ЦЬОГО рядка підказки (синтетичний mousedown того самого дотику), не глобально
       pickSuggestionNow(st.idx);
     }, SUGGEST_TAP_HOLD_MS);
   }
 }
+// Rev 2.32.639 (SUGGEST-MOVE, C): таймер ≈150 мс лишається (обхід втрати дотику біля клавіатури iOS). Якщо після вибору ТАЙМЕРОМ той самий дотик виявився прокруткою (рух понад поріг або touchcancel), підстановку скасовуємо: у полі знову введений префікс, підказки доступні. Лише поле назви й список підказок; клавіатурний модуль не чіпається. Ризик: дрібне тремтіння понад 8 px після вибору скасує його (користувач торкнеться ще раз); категорію, яку вже встановила підстановка, не відкочуємо: onNameInput перерахує її за префіксом.
+const SUGGEST_UNDO_WINDOW_MS = 1500;
+function suggestUndoPick(st){
+  if(!st || !st.handled || st.prefix == null || !st.pickedAt || Date.now() - st.pickedAt > SUGGEST_UNDO_WINDOW_MS) return;
+  const inp = document.getElementById('expfielda7');
+  if(!inp || inp.value !== st.name) return; // користувач уже змінив поле
+  st.pickedAt = 0;
+  inp.value = st.prefix;
+  suggestSuppressed = false;
+  suggestHandledRow = null;
+  try{ onNameInput(); }catch(e){}
+  updateNameSuggestions(st.prefix);
+  suggestTapNote('skip', { reason: 'undo-scroll' });
+}
 function handleSuggestionTouchMove(e){
   const st = suggestTouchStart, t = e.touches && e.touches[0];
   if(!st || !t) return;
-  if(Math.abs(t.clientX - st.x) > SUGGEST_TAP_MOVE_PX || Math.abs(t.clientY - st.y) > SUGGEST_TAP_MOVE_PX){ st.moved = true; suggestCancelTapTimer(); }
+  if(Math.abs(t.clientX - st.x) > SUGGEST_TAP_MOVE_PX || Math.abs(t.clientY - st.y) > SUGGEST_TAP_MOVE_PX){ st.moved = true; suggestCancelTapTimer(); suggestUndoPick(st); }
 }
 function handleSuggestionTouchCancel(e){
   suggestCancelTapTimer();
-  if(suggestTouchStart) suggestTouchStart.moved = true;
+  if(suggestTouchStart){ suggestTouchStart.moved = true; suggestUndoPick(suggestTouchStart); }
 }
 function handleSuggestionTouchEnd(e, i){
   suggestCancelTapTimer();
@@ -14763,23 +14778,33 @@ document.addEventListener('pointerdown', function(e){
 // ранжування: частіші вище, тай-брейк — новіша остання дата, не більше NAME_SUGGEST_MAX.
 const NAME_SUGGEST_MIN = 2;
 const NAME_SUGGEST_MAX = 6;
+// Rev 2.32.633 (SEARCH-FOLD): написання, однакові після textFoldKey (регістр, NBSP, «ї», апостроф), зливаються в один рядок (лічильник — сума, дата — найновіша), показується найчастіше написання; інакше шість варіантів «Кава Лате» витісняли «Кава Мока».
 function nameSuggestionsFor(historyMap, text){
-  const q = (text||'').trim().toLowerCase();
+  const q = textFoldKey(text);
   if(q.length < NAME_SUGGEST_MIN) return [];
   const map = historyMap || {};
-  return Object.keys(map)
-    .filter(function(n){ const low = n.toLowerCase(); return low !== q && low.includes(q); })
+  const groups = {};
+  Object.keys(map).forEach(function(n){
+    const k = textFoldKey(n);
+    if(!k || k === q || !k.includes(q)) return;
+    const h = map[n] || {}, c = h.count || 0, d = h.lastDate || '';
+    const g = groups[k] || (groups[k] = { name: n, best: -1, count: 0, lastDate: '' });
+    g.count += c;
+    if(d > g.lastDate) g.lastDate = d;
+    if(c > g.best){ g.best = c; g.name = n; }
+  });
+  return Object.keys(groups).map(function(k){ return groups[k]; })
     .sort(function(a,b){
-      const ha = map[a], hb = map[b];
-      if(hb.count !== ha.count) return hb.count - ha.count; // спершу найчастіші
-      return (hb.lastDate||'').localeCompare(ha.lastDate||''); // тай-брейк — новіші
+      if(b.count !== a.count) return b.count - a.count; // спершу найчастіші
+      return b.lastDate.localeCompare(a.lastDate); // тай-брейк — новіші
     })
-    .slice(0, NAME_SUGGEST_MAX);
+    .slice(0, NAME_SUGGEST_MAX)
+    .map(function(g){ return g.name; });
 }
 function updateNameSuggestions(text){
   const listEl = document.getElementById('name-suggest-list');
   if(!listEl) return;
-  const q = (text||'').trim().toLowerCase();
+  const q = textFoldKey(text);
   if(q.length < 2){ activeNameSuggestIdx = -1; lastSuggestKey = ''; nameSuggestions = []; listEl.classList.remove('show'); listEl.innerHTML=''; return; }
   const matches = nameSuggestionsFor(nameHistoryMap, text);
   // Rev 2.32.211 (SUGGEST-LAG): незмінний текст і той самий перелік — НЕ перемальовуємо й не збільшуємо suggestGen: зайве перемальовування (iOS-автокорекція/прогноз надсилають input без зміни тексту) замінювало вузли під пальцем, і дотик, що почався до нього, відхилявся (suggestTapAccepted), а вибір доходив лише запізнілим синтетичним mousedown через ≈1 с.
@@ -16252,6 +16277,10 @@ const SHORT_JOURNAL_LIMIT = 6;
 function buildRecordGroupsHtml(items, dayNets){ // Rev 2.32.613 (FRESH-DAY): dayNets — підсумок дня за ВСІМА записами дня (до обрізання списку)
   // Групуємо по даті (рядки вже відсортовані спаданням, тому однакові дати
   // завжди йдуть підряд — досить порівнювати з попереднім ключем "на льоту").
+  return recordGroupsOf(items).map(function(g){ return recordGroupHtml(g, dayNets); }).join('');
+}
+// Rev 2.32.635 (JOURNAL-FAST): групування за днями й розмітка одного дня винесені, щоб Журнал міг будувати лише перший екран одразу, а решту частинами.
+function recordGroupsOf(items){
   const groups = [];
   let currentKey = null, currentGroup = null;
   items.forEach(function(e){
@@ -16263,8 +16292,10 @@ function buildRecordGroupsHtml(items, dayNets){ // Rev 2.32.613 (FRESH-DAY): day
     }
     currentGroup.items.push(e);
   });
-
-  return groups.map(function(g){
+  return groups;
+}
+function recordGroupHtml(g, dayNets){
+  {
     const dayIncome = g.items.filter(e=>e.kind==='income').reduce((s,e)=>s+e.amount,0);
     const dayExpense = g.items.filter(e=>e.kind==='expense').reduce((s,e)=>s+e.amount,0);
     const net = dayNets && Object.prototype.hasOwnProperty.call(dayNets, g.key) ? dayNets[g.key] : dayIncome - dayExpense;
@@ -16379,7 +16410,7 @@ function buildRecordGroupsHtml(items, dayNets){ // Rev 2.32.613 (FRESH-DAY): day
         </div>
         ${rowsHtml}
       </div>`;
-  }).join('');
+  }
 }
 // Rev 2.32.140 (JOURNAL-INST): позначка «🔗 назва ОЧ» для витрати з linkedInstallment. Локально прив'язка зберігається за назвою ОЧ (cloud: linked_installment_id резолвиться в назву при pull); якщо ОЧ локально не знайдена (ще не підтягнута/видалена), показуємо лише значок.
 const INST_LINK_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg>';
@@ -16409,7 +16440,7 @@ function renderRecords(){
   // Короткий список і повний Журнал будують ті самі рядки з однаковими id полів, тож поки Журнал відкритий, короткий список не рендериться (Rev 2.18.0).
   if(isJournalOpen){
     if(container) container.innerHTML = '';
-    renderJournalView();
+    renderJournalView({ fromData: true }); // Rev 2.32.635 (JOURNAL-FAST)
     return;
   }
   // Rev 2.16.1 — __srcIdx: індекс у ПОЧАТКОВОМУ масиві expenses/incomes (до
@@ -16742,9 +16773,9 @@ function isJournalSearchActive(){
 // ФІЛЬТР-опція за підкатегорією, journalSearchSubcategory/select нижче — її
 // не чіпали, вона лишається окремою незалежною умовою).
 function filterJournalRecords(records, query, category, subcategory){
-  const q = (query || '').trim().toLowerCase();
+  const q = textFoldKey(query); // Rev 2.32.633 (SEARCH-FOLD): порівняння після нормалізації (NFC, NBSP, апостроф, регістр)
   return records.filter(function(e){
-    if(q && !(e.name || '').toLowerCase().includes(q)) return false;
+    if(q && !textFoldKey(e.name).includes(q)) return false;
     if(category && e.kind === 'expense'){
       const cat = e.category || '';
       if(category === '__none__' ? !!cat : cat !== category) return false;
@@ -16860,6 +16891,7 @@ function clearJournalSearchText(){
 }
 // Навігація по місяцях видима завжди; пошук і фільтр діють у межах обраного місяця, підпис «Знайдено N» — лише коли вони активні (Rev 2.21.14).
 function setJournalListHtml(container, html, keepIfSame){
+  container._groupSig = null; // Rev 2.32.635: будь-який інший запис списку скидає підпис чанкового рендеру
   if(keepIfSame && container._listHtml === html) return;
   writeRecordsListHtml(container, html); container._listHtml = html; // Rev 2.32.568 (EDIT-KEEP): незбережена правка відкритої панелі переживає перебудову
 }
@@ -16872,9 +16904,9 @@ function renderJournalView(opts){
   const labelEl = document.getElementById('journal-month-label');
   // Rev #30 (6D.42/6D.43) — activeExpenses()/activeIncomes(), той самий принцип/idx-простір, що renderRecords() вище.
   // Rev 2.23.31 (6D.200) — повний Журнал (місяць, пошук, підсумки дня) лише з витратами; доходи — в "Обліку".
-  const allCombined = [
-    ...activeExpenses().map((e,i)=>({...e, kind:'expense', __srcIdx:i}))
-  ];
+  // Rev 2.32.635 (JOURNAL-FAST): копіюємо (spread) лише записи вибраного місяця, а не весь архів; __srcIdx — позиція в activeExpenses() як і раніше.
+  const allCombined = [];
+  activeExpenses().forEach(function(e, i){ if(monthKey(e.date) === journalMonth) allCombined.push({ ...e, kind: 'expense', __srcIdx: i, __ref: e }); });
   const dateInputEl = document.getElementById('journal-date-input');
   if(dateInputEl && dateInputEl.value !== journalMonth + '-01') dateInputEl.value = journalMonth + '-01';
   setTextIfChanged(labelEl, monthLabel(journalMonth));
@@ -16906,8 +16938,60 @@ function renderJournalView(opts){
     updateJournalResetButton(); // Rev 2.23.33 (6D.202)
     return;
   }
-  setJournalListHtml(container, buildRecordGroupsHtml(combined), keepIfSame);
+  writeJournalGroups(container, combined, keepIfSame, !!(opts && opts.fromData));
   updateJournalResetButton();
+}
+// Rev 2.32.635 (JOURNAL-FAST): великі списки: перші ≈40 рядків (і день відкритого редагування) будуються одразу, решта дописується частинами (по ≈120 рядків) у наступних задачах: перший кадр не чекає всього місяця. Малі списки (≤ JOURNAL_CHUNK_MIN) — як раніше, синхронно. Правка в іншому місяці (виклик з renderRecords, ті самі посилання на записи й updatedAt, немає анімованих станів) не перебудовує поточний місяць. Ризик: зміна, що не торкається запису (напр. кеш кольору автора), без нового запису не перемальовує список до наступного виклику; альтернатива — повна перебудова щоразу (так було; це й давало 3–6 с).
+const JOURNAL_CHUNK_MIN = 150;
+const JOURNAL_FIRST_ROWS = 40;
+const JOURNAL_CHUNK_ROWS = 120;
+let journalChunkGen = 0;
+let journalChunkRest = null;
+function journalFlushChunks(){
+  const rest = journalChunkRest; journalChunkRest = null; journalChunkGen++;
+  if(!rest) return;
+  rest.container.insertAdjacentHTML('beforeend', rest.groups.slice(rest.at).map(function(g){ return recordGroupHtml(g); }).join(''));
+  rest.container._listHtml = rest.sig;
+  if(rest.draft) editDraftRestore(rest.draft);
+}
+function journalSigOf(items){
+  let s = (typeof editingRecordKey === 'string' ? editingRecordKey : '') + '|' + items.length + '|';
+  for(let i = 0; i < items.length; i++){ const e = items[i]; s += (e.id || '') + ':' + (e.updatedAt || '') + ':' + e.amount + ':' + (e.name || '') + ':' + (e.category || '') + ':' + (e.subcategory || '') + ',' ; }
+  return s;
+}
+function writeJournalGroups(container, combined, keepIfSame, fromData){
+  const sig = journalSigOf(combined);
+  const animating = (recentlyPulledExpenseState && recentlyPulledExpenseState.size) || expSyncEntries.size;
+  const refs = combined.map(function(e){ return e.__ref; });
+  if(container._groupSig === sig && !animating && !journalChunkRest && (keepIfSame || fromData)){
+    const prev = container._groupRefs;
+    let same = !!prev && prev.length === refs.length;
+    for(let i = 0; same && i < refs.length; i++) if(prev[i] !== refs[i]) same = false;
+    if(same) return;
+  }
+  journalChunkGen++; journalChunkRest = null;
+  if(combined.length <= JOURNAL_CHUNK_MIN){ setJournalListHtml(container, buildRecordGroupsHtml(combined), keepIfSame); container._groupSig = sig; container._groupRefs = refs; return; }
+  container._groupSig = sig; container._groupRefs = refs;
+  const groups = recordGroupsOf(combined);
+  let at = 0, rows = 0, need = -1;
+  if(editingRecordKey){ for(let i = 0; i < groups.length && need < 0; i++) if(groups[i].items.some(function(e){ return recordKey(e.kind, e.id) === editingRecordKey; })) need = i; }
+  while(at < groups.length && (rows < JOURNAL_FIRST_ROWS || at <= need)){ rows += groups[at].items.length; at++; }
+  const draft = editDraftCapture();
+  container.innerHTML = groups.slice(0, at).map(function(g){ return recordGroupHtml(g); }).join('');
+  container._listHtml = null;
+  if(draft) editDraftRestore(draft);
+  if(at >= groups.length){ container._listHtml = sig; return; }
+  const gen = ++journalChunkGen;
+  journalChunkRest = { container: container, groups: groups, at: at, sig: sig, draft: null };
+  const step = function(){
+    if(gen !== journalChunkGen || !journalChunkRest || !container.isConnected){ return; }
+    const rest = journalChunkRest; let n = 0, html = '';
+    while(rest.at < rest.groups.length && n < JOURNAL_CHUNK_ROWS){ const g = rest.groups[rest.at++]; n += g.items.length; html += recordGroupHtml(g); }
+    container.insertAdjacentHTML('beforeend', html);
+    if(rest.at >= rest.groups.length){ journalChunkRest = null; container._listHtml = sig; return; }
+    setTimeout(step, 0);
+  };
+  setTimeout(step, 0);
 }
 // Перший запис на точну дату з тією самою схемою id рядка (journal-row-<kind>-<srcIdx>) для flashDiagnosticTarget (Rev 2.19.0); пошук по activeExpenses()/activeIncomes(), інакше індекси розійдуться (6D.43).
 function findRecordIdForDate(dateStr){
@@ -16924,6 +17008,7 @@ function onJournalDatePicked(dateStr){
     journalMonth = month;
     renderJournalView();
   }
+  journalFlushChunks(); // Rev 2.32.635 (JOURNAL-FAST): рядок на цю дату міг бути ще не дописаний
   const targetId = findRecordIdForDate(dateStr);
   if(targetId) flashDiagnosticTarget(targetId);
 }
@@ -17161,6 +17246,7 @@ window.addEventListener('resize', function(){ updateTabBubble(true); });
   // CSS-транзишен-анімацією (той самий ефект, що при свайпі, тільки без
   // ручного відстеження пальця).
   let hasMoved = false;
+  let gestureVertical = false; // Rev 2.32.634 (TAB-VERTICAL): жест визначено вертикальним — таббар його не веде й не блокує прокрутку
   // Rev 2.5.0 — координати старту жесту, потрібні лише для порогу
   // "тап чи драг" нижче (buttonAtLocalX на touchstart цього не потребував).
   let gestureStartX = 0, gestureStartY = 0;
@@ -17173,6 +17259,7 @@ window.addEventListener('resize', function(){ updateTabBubble(true); });
     resetGestureState(); // страховка від залишкового стану попереднього жесту
     dragging = true;
     hasMoved = false;
+    gestureVertical = false;
     gestureStartX = e.touches[0].clientX;
     gestureStartY = e.touches[0].clientY;
     bar.classList.add('tb-down'); // Rev 2.32.361 (DS-3b4): палець на таббарі (натиск іконки); ефект скла .pressed вмикається лише коли палець рушив (свайп)
@@ -17183,11 +17270,14 @@ window.addEventListener('resize', function(){ updateTabBubble(true); });
   }, {passive:true, capture:true});
 
   bar.addEventListener('touchmove', function(e){
+    if(gestureVertical) return;
     if(!dragging || e.touches.length !== 1) return;
     const t = e.touches[0];
     if(!hasMoved){
       const dx = Math.abs(t.clientX - gestureStartX), dy = Math.abs(t.clientY - gestureStartY);
       if(Math.max(dx, dy) < TAP_MOVE_THRESHOLD) return; // ще в межах порогу тапу — не починаємо драг
+      // Rev 2.32.634 (TAB-VERTICAL): напрям визначається ДО preventDefault: переважно вертикальний рух (dy > dx) — це прокрутка сторінки або жест не про таббар: скасовуємо жест без перемикання вкладки; preventDefault не викликаємо. Ризик: свайп під кутом > 45° від горизонталі не перемикає (як у UIKit); альтернатива — поріг кута 30° (відхилено: на широких пальцях частіше хибні скасування).
+      if(dy > dx){ gestureVertical = true; resetGestureState(); updateTabBubble(); return; }
       hasMoved = true;
       bar.classList.add('pressed'); // Rev 2.32.361 (DS-3b4): скло збільшується й блищить лише при свайпі (поріг тапу/драгу той самий)
       bubble.classList.add('no-anim'); // щойно підтвердився реальний драг — вимикаємо transition для точного 1:1
@@ -21580,7 +21670,16 @@ function editCollapseDecision(c){
   document.addEventListener('touchstart', onTouchStart, {passive:true});
   document.addEventListener('touchmove', onTouchMove, {passive:false});
   document.addEventListener('touchend', onTouchEnd, {passive:true});
-  document.addEventListener('touchcancel', onTouchEnd, {passive:true});
+  // Rev 2.32.638 (ROW-CANCEL): скасований жест (системний жест, дзвінок, перехоплення) повертає картку в ПОЧАТКОВИЙ стан, а не «дотягує» її до відкритої за поточним зсувом, як раніше (touchcancel ішов в onTouchEnd). Ризик: жодного, окрім випадку, коли користувач навмисне дотягнув свайп і ОС скасувала жест: картка лишається як була до дотику.
+  function onTouchCancel(){
+    if(!activeWrap) return;
+    const wrap = activeWrap, row = wrap.querySelector('.expense-row'), wasOpen = startOffset !== 0;
+    activeWrap = null; horizontal = false; deciding = false;
+    wrap.classList.remove('dragging');
+    if(wasOpen){ wrap.classList.add('swipe-open'); if(row) row.style.transform = 'translateX(-' + actionsWidth + 'px)'; }
+    else{ wrap.classList.remove('swipe-open'); if(row) row.style.transform = ''; }
+  }
+  document.addEventListener('touchcancel', onTouchCancel, {passive:true});
   // Тап будь-де поза відкритою карткою — закрити без дії (тап ПО самій
   // відкритій картці обробляє onExpenseRowTap() окремо, тут — решта UI).
   document.addEventListener('click', function(e){
