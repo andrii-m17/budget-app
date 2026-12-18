@@ -7494,19 +7494,20 @@ function watchPurgedResponse(resP, url, method, init){
   if(!tm) return resP;
   return resP.then(function(res){
     try{
-      if(res && res.status >= 400 && res.status < 500 && typeof res.clone === 'function'){
-        res.clone().text().then(function(t){ if(/record_purged/.test(t || '')) onRecordPurged(tm[1], purgedRowIdsFromRequest(url, init)); }).catch(function(){});
+      if(res && res.status === 400 && typeof res.clone === 'function'){
+        res.clone().text().then(function(t){ if(/"code"\s*:\s*"P0001"/.test(t || '') && /record_purged/.test(t || '')) onRecordPurged(tm[1], purgedRowIdsFromRequest(url, init)); }).catch(function(){});
       }
     }catch(e){}
     return res;
   });
 }
 // Rev 2.32.626 (SESSION-RECOVER, клас C): (1) PWA відкрито офлайн з кешу — сімейний профіль не завантажився (loadCloudFamilyId скинув cloudFamilyId), а `online` лише викликав syncCheck/autoSyncStale, які без профілю нічого не роблять → запис чекав перевідкриття застосунку; (2) після 401 на запис черга чекала повернення фокуса. Тепер `cloudRecoverSession`: оновлює сеанс (refreshSession), довантажує профіль і довідник родини, робить повну звірку й одразу шле чергу. Запускається подією `online` і відповіддю 401 на запис (з затримкою 1,5 с, не частіше раз на 5 с). Ризики: зайвий запит `refreshSession` при 401; помилки не показуємо (черга лишається, автоповтор як раніше).
-const CLOUD_RECOVER = { busy: false, lastAt: 0, timer: null };
+const CLOUD_RECOVER = { busy: false, lastAt: 0, timer: null, fails: 0 }; // fails: підряд спроб за 401 без успіху — після 3 більше не пробуємо до нової події online/старту (рев'ю: без циклу 401)
 async function cloudRecoverSession(reason){
   if(CLOUD_RECOVER.busy || !navigator.onLine) return;
   if(!cloudSession || !cloudSession.user) return;
   CLOUD_RECOVER.busy = true;
+  if(reason === '401') CLOUD_RECOVER.fails++; else CLOUD_RECOVER.fails = 0;
   try{
     const client = getSupabaseClient();
     if(reason === '401'){ try{ const rr = await client.auth.refreshSession(); if(rr && rr.data && rr.data.session) cloudSession = rr.data.session; }catch(e){} }
@@ -7517,12 +7518,13 @@ async function cloudRecoverSession(reason){
     if(cloudFamilyId){
       try{ await syncCheck('recover', { force: true, profilesLoaded: true, refreshAll: true }); }catch(e){}
       try{ setupRealtimeSync(); }catch(e){}
-      await autoSyncStale('recover');
+      const rs = await autoSyncStale('recover'); if(rs && rs.failed === 0) CLOUD_RECOVER.fails = 0;
     }
   }catch(e){ try{ recErr('cloud-recover', e); }catch(x){} }
   finally{ CLOUD_RECOVER.busy = false; CLOUD_RECOVER.lastAt = Date.now(); }
 }
 function cloudRecoverSoon(reason){
+  if(reason === '401' && CLOUD_RECOVER.fails >= 3) return;
   if(CLOUD_RECOVER.timer || Date.now() - CLOUD_RECOVER.lastAt < 5000) return;
   CLOUD_RECOVER.timer = setTimeout(function(){ CLOUD_RECOVER.timer = null; cloudRecoverSession(reason); }, 1500);
 }
