@@ -138,3 +138,27 @@ test('625: старий JSON з остаточно видаленим запис
   expect(r.local).toBe(false);
   expect(r.purged).toBe(1);
 });
+
+test('626 X4: офлайн-запуск без сімейного профілю → після online запис іде в хмару без перевідкриття', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page, 'empty');
+  await page.evaluate(async () => {
+    clearCloudFamilyId(); // профіль не завантажився при запуску з кешу
+    const rec = { id: crypto.randomUUID(), date: '2026-12-15', name: 'Офлайн 123', amount: 123, category: '', subcategory: '', manual: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    expenses.unshift(rec); await saveExpenses();
+    window.dispatchEvent(new Event('online')); // мережа повернулась
+  });
+  await page.waitForFunction(() => MockCloud.state.tables.expenses.some(e => e.note === 'Офлайн 123'), null, { timeout: 15000 });
+  expect(await page.evaluate(() => !!cloudFamilyId)).toBe(true);
+});
+test('626 X4: після 401 на запис черга йде сама, без повернення фокуса', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page, 'empty');
+  await page.evaluate(async () => {
+    const o = MockCloud.fetch; let n = 0;
+    MockCloud.fetch = function (input, init) { const u = typeof input === 'string' ? input : input.url; if (/\/rest\/v1\/expenses/.test(u) && /POST/i.test((init && init.method) || '') && n++ < 1) return Promise.resolve(new Response(JSON.stringify({ message: 'JWT expired' }), { status: 401, headers: { 'Content-Type': 'application/json' } })); return o.apply(this, arguments); };
+    document.getElementById('expfielda7').value = 'Після 401'; document.getElementById('f-amount').value = '321';
+    await addExpense();
+  });
+  await page.waitForFunction(() => MockCloud.state.tables.expenses.some(e => e.note === 'Після 401'), null, { timeout: 15000 });
+});

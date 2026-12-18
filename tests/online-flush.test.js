@@ -6,7 +6,7 @@ const { buildSandbox } = require('./extract');
 function sb(dirty){
   const log = { checks: [], autosync: 0 };
   const ctx = buildSandbox({
-    updateOnlineStatusUI: function(){}, nameDomainsHaveDirty: function(){ return dirty; },
+    cloudSession: { user: { id: 'u' } }, cloudFamilyId: 'f', cloudRecoverSession: function(){ return Promise.resolve(null); }, updateOnlineStatusUI: function(){}, nameDomainsHaveDirty: function(){ return dirty; },
     syncCheck: function(r, o){ log.checks.push({ r: r, force: !!(o && o.force) }); return Promise.resolve(null); },
     autoSyncStale: function(){ log.autosync++; return Promise.resolve(null); },
   }, ['onOnlineSync']);
