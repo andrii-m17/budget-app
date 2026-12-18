@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.638">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.638"><link rel="stylesheet" href="./css/app.css?v=2.32.638"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.639">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.639"><link rel="stylesheet" href="./css/app.css?v=2.32.639"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.638</div>
+  <div class="version-footer">Money Tree · Rev 2.32.639</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.638"></script>
-<script src="./js/util-date.js?v=2.32.638"></script>
-<script src="./js/util-safe.js?v=2.32.638"></script>
-<script src="./js/util-misc.js?v=2.32.638"></script>
-<script src="./js/diag.js?v=2.32.638"></script>
-<script src="./js/shell.js?v=2.32.638"></script>
-<script src="./js/structure.js?v=2.32.638"></script>
-<script src="./js/analytics.js?v=2.32.638"></script>
-<script src="./js/payments.js?v=2.32.638"></script>
-<script src="./js/income.js?v=2.32.638"></script>
-<script src="./js/sheets.js?v=2.32.638"></script>
+<script src="./js/util-format.js?v=2.32.639"></script>
+<script src="./js/util-date.js?v=2.32.639"></script>
+<script src="./js/util-safe.js?v=2.32.639"></script>
+<script src="./js/util-misc.js?v=2.32.639"></script>
+<script src="./js/diag.js?v=2.32.639"></script>
+<script src="./js/shell.js?v=2.32.639"></script>
+<script src="./js/structure.js?v=2.32.639"></script>
+<script src="./js/analytics.js?v=2.32.639"></script>
+<script src="./js/payments.js?v=2.32.639"></script>
+<script src="./js/income.js?v=2.32.639"></script>
+<script src="./js/sheets.js?v=2.32.639"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6094,7 +6094,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.638';
+const APP_VERSION = '2.32.639';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -14637,19 +14637,34 @@ function handleSuggestionTouchStart(e, i){
       if(suggestTouchStart !== st || st.moved || st.handled){ suggestTapNote('skip', { reason: st.moved ? 'moved' : 'timer-state' }); return; }
       if(st.gen !== suggestGen || nameSuggestions[st.idx] !== st.name){ suggestTapNote('skip', { reason: 'list-changed' }); return; } // перелік змінився: не вгадуємо
       st.handled = true; suggestHandledTouchIds.push(st.id); if(suggestHandledTouchIds.length > 10) suggestHandledTouchIds.shift();
+      const nmIn = document.getElementById('expfielda7'); st.prefix = nmIn ? nmIn.value : null; st.pickedAt = Date.now(); // Rev 2.32.639 (SUGGEST-MOVE): префікс до вибору таймером — для повернення, якщо дотик виявиться прокруткою
       suggestHandledRow = { idx: st.idx, at: Date.now() }; // Rev 2.32.213: придушення лише для ЦЬОГО рядка підказки (синтетичний mousedown того самого дотику), не глобально
       pickSuggestionNow(st.idx);
     }, SUGGEST_TAP_HOLD_MS);
   }
 }
+// Rev 2.32.639 (SUGGEST-MOVE, C): таймер ≈150 мс лишається (обхід втрати дотику біля клавіатури iOS). Якщо після вибору ТАЙМЕРОМ той самий дотик виявився прокруткою (рух понад поріг або touchcancel), підстановку скасовуємо: у полі знову введений префікс, підказки доступні. Лише поле назви й список підказок; клавіатурний модуль не чіпається. Ризик: дрібне тремтіння понад 8 px після вибору скасує його (користувач торкнеться ще раз); категорію, яку вже встановила підстановка, не відкочуємо: onNameInput перерахує її за префіксом.
+const SUGGEST_UNDO_WINDOW_MS = 1500;
+function suggestUndoPick(st){
+  if(!st || !st.handled || st.prefix == null || !st.pickedAt || Date.now() - st.pickedAt > SUGGEST_UNDO_WINDOW_MS) return;
+  const inp = document.getElementById('expfielda7');
+  if(!inp || inp.value !== st.name) return; // користувач уже змінив поле
+  st.pickedAt = 0;
+  inp.value = st.prefix;
+  suggestSuppressed = false;
+  suggestHandledRow = null;
+  try{ onNameInput(); }catch(e){}
+  updateNameSuggestions(st.prefix);
+  suggestTapNote('skip', { reason: 'undo-scroll' });
+}
 function handleSuggestionTouchMove(e){
   const st = suggestTouchStart, t = e.touches && e.touches[0];
   if(!st || !t) return;
-  if(Math.abs(t.clientX - st.x) > SUGGEST_TAP_MOVE_PX || Math.abs(t.clientY - st.y) > SUGGEST_TAP_MOVE_PX){ st.moved = true; suggestCancelTapTimer(); }
+  if(Math.abs(t.clientX - st.x) > SUGGEST_TAP_MOVE_PX || Math.abs(t.clientY - st.y) > SUGGEST_TAP_MOVE_PX){ st.moved = true; suggestCancelTapTimer(); suggestUndoPick(st); }
 }
 function handleSuggestionTouchCancel(e){
   suggestCancelTapTimer();
-  if(suggestTouchStart) suggestTouchStart.moved = true;
+  if(suggestTouchStart){ suggestTouchStart.moved = true; suggestUndoPick(suggestTouchStart); }
 }
 function handleSuggestionTouchEnd(e, i){
   suggestCancelTapTimer();

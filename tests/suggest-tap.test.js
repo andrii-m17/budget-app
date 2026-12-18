@@ -129,3 +129,45 @@ test('suggestEnv: версія iOS з UA, standalone, dpr, pointer: coarse; бе
   const e = JSON.parse(JSON.stringify(ctx.suggestEnv()));
   assert.deepEqual(e, { iosV: 18.04, standalone: true, dpr: 3, coarse: true });
 });
+
+// Rev 2.32.639 (SUGGEST-MOVE): таймер ≈150 мс лишається; рух пальця понад поріг у межах утримання не вибирає, а скасування/прокрутка ПІСЛЯ вибору таймером повертає введений префікс.
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function holdSetup(){
+  const m = mk(); m.ctx.setTimeout = setTimeout; m.ctx.clearTimeout = clearTimeout; m.els.expfielda7.value = 'Ве'; m.ctx.updateNameSuggestions('Ве');
+  const idx = m.get('nameSuggestions').indexOf('Велмарт'); assert.ok(idx >= 0);
+  return { m, idx, it: item(10, 40, 300, 90) };
+}
+test('SUGGEST-MOVE: утримання без руху вибирає (таймер лишається)', async () => {
+  const { m, idx, it } = await holdSetup();
+  m.ctx.handleSuggestionTouchStart(touchEv('touchstart', 50, 60, it), idx);
+  await wait(260);
+  assert.equal(m.els.expfielda7.value, 'Велмарт');
+});
+test('SUGGEST-MOVE: рух понад поріг до таймера — вибору немає, префікс на місці', async () => {
+  const { m, idx, it } = await holdSetup();
+  m.ctx.handleSuggestionTouchStart(touchEv('touchstart', 50, 60, it), idx);
+  m.ctx.handleSuggestionTouchMove(touchEv('touchmove', 50, 80, it));
+  await wait(260);
+  assert.equal(m.els.expfielda7.value, 'Ве');
+});
+test('SUGGEST-MOVE: скасування жесту (touchcancel) після вибору таймером повертає префікс', async () => {
+  const { m, idx, it } = await holdSetup();
+  m.ctx.handleSuggestionTouchStart(touchEv('touchstart', 50, 60, it), idx);
+  await wait(260);
+  assert.equal(m.els.expfielda7.value, 'Велмарт');
+  m.ctx.handleSuggestionTouchCancel(touchEv('touchcancel', 50, 60, it));
+  assert.equal(m.els.expfielda7.value, 'Ве', 'префікс повернено');
+  assert.equal(m.get('suggestSuppressed'), false, 'список знову може відкриватись');
+});
+test('SUGGEST-MOVE: прокрутка після вибору (рух понад поріг) теж повертає префікс; відпускання без руху — ні', async () => {
+  const a = await holdSetup();
+  a.m.ctx.handleSuggestionTouchStart(touchEv('touchstart', 50, 60, a.it), a.idx);
+  await wait(260);
+  a.m.ctx.handleSuggestionTouchMove(touchEv('touchmove', 50, 90, a.it));
+  assert.equal(a.m.els.expfielda7.value, 'Ве');
+  const b = await holdSetup();
+  b.m.ctx.handleSuggestionTouchStart(touchEv('touchstart', 50, 60, b.it), b.idx);
+  await wait(260);
+  b.m.ctx.handleSuggestionTouchEnd(touchEv('touchend', 51, 61, b.it), b.idx);
+  assert.equal(b.m.els.expfielda7.value, 'Велмарт');
+});
