@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.630">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.630"><link rel="stylesheet" href="./css/app.css?v=2.32.630"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.631">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.631"><link rel="stylesheet" href="./css/app.css?v=2.32.631"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.630</div>
+  <div class="version-footer">Money Tree · Rev 2.32.631</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.630"></script>
-<script src="./js/util-date.js?v=2.32.630"></script>
-<script src="./js/util-safe.js?v=2.32.630"></script>
-<script src="./js/util-misc.js?v=2.32.630"></script>
-<script src="./js/diag.js?v=2.32.630"></script>
-<script src="./js/shell.js?v=2.32.630"></script>
-<script src="./js/structure.js?v=2.32.630"></script>
-<script src="./js/analytics.js?v=2.32.630"></script>
-<script src="./js/payments.js?v=2.32.630"></script>
-<script src="./js/income.js?v=2.32.630"></script>
-<script src="./js/sheets.js?v=2.32.630"></script>
+<script src="./js/util-format.js?v=2.32.631"></script>
+<script src="./js/util-date.js?v=2.32.631"></script>
+<script src="./js/util-safe.js?v=2.32.631"></script>
+<script src="./js/util-misc.js?v=2.32.631"></script>
+<script src="./js/diag.js?v=2.32.631"></script>
+<script src="./js/shell.js?v=2.32.631"></script>
+<script src="./js/structure.js?v=2.32.631"></script>
+<script src="./js/analytics.js?v=2.32.631"></script>
+<script src="./js/payments.js?v=2.32.631"></script>
+<script src="./js/income.js?v=2.32.631"></script>
+<script src="./js/sheets.js?v=2.32.631"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6094,7 +6094,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.630';
+const APP_VERSION = '2.32.631';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -8227,6 +8227,15 @@ function closeOpenSheetsForPush(){
 const PUSH_TOAST_MS = 6000;
 const PUSH_TOAST_SETTING = { 'other-actor-summary': 'other_actor_changes', 'other-actor-added': 'other_actor_changes', 'other-actor-changed': 'other_actor_changes', 'other-actor-deleted': 'other_actor_deletions', 'daily-expense-reminder': 'daily_reminder', 'installment-deadline': 'installment_deadline', 'monthly-debt-reminder': 'month_start', 'card-deadline': 'installment_deadline', 'backup-reminder': 'backup_reminder', 'weekly-summary': 'weekly_summary', 'month-end': 'month_end' };
 const PUSH_TOAST_STATE = { lastPushId: '' };
+// Rev 2.32.631 (NOTIF-LINK): чи видно на екрані всі витрати зі сповіщення (за data-rec-id у DOM). Немає id витрат → undefined (невідомо).
+function pushToastRecordsVisible(data){
+  const ids = data && data.ids && Array.isArray(data.ids.expenses) ? data.ids.expenses : [];
+  if(!ids.length) return undefined;
+  const seen = new Set(Array.prototype.map.call(document.querySelectorAll('[data-rec-id]'), function(x){ return x.getAttribute('data-rec-id'); }));
+  return ids.every(function(id){ return seen.has(safeId(id)); });
+}
+// Rev 2.32.631 (NOTIF-LINK): текст для посилання на відсутній запис: видалений — прямо про це
+function notifGoneText(t){ return t && t.deleted ? 'Запис видалено' : 'Запис уже недоступний'; }
 // Тихі години за часом Києва (як на сервері is_quiet_now): settings.quiet_enabled, quiet_start/quiet_end «ГГ:ХХ», інтервал через північ дозволений.
 function pushToastQuietNow(settings, now){
   if(!settings || !settings.quiet_enabled) return false;
@@ -8263,7 +8272,9 @@ function pushToastPlan(msg, ctx){
   const main = (generic ? (body || title) : title).slice(0, 90) || 'Нове сповіщення';
   const sub = (!generic && body) ? body.slice(0, 90) : '';
   const same = !!c.screen && c.screen === route.screen;
-  return { show: true, title: main, subtitle: sub, actionLabel: same ? null : 'Переглянути', same: same, screen: route.screen };
+  // Rev 2.32.631 (NOTIF-LINK): на тому ж екрані кнопку ховали завжди, але запис міг бути в іншому місяці чи під фільтром (його не видно). recordsVisible === false → «Переглянути» лишається; невідомо (undefined) → як раніше.
+  const needView = !same || c.recordsVisible === false;
+  return { show: true, title: main, subtitle: sub, actionLabel: needView ? 'Переглянути' : null, same: same, screen: route.screen };
 }
 // Де користувач зараз — у термінах route.screen (best-effort): шторки/діалоги не враховуються.
 function pushToastCurrentScreen(){
@@ -8299,7 +8310,7 @@ function pushToastReceive(msg){
   const type = data && typeof data.type === 'string' ? data.type : null;
   const pid = data && data.push_id != null ? String(data.push_id) : '';
   if(pid && pid === PUSH_TOAST_STATE.lastPushId) return; // те саме сповіщення двічі (кілька вікон/повторна доставка)
-  const plan = pushToastPlan(msg, { visible: document.visibilityState === 'visible', settings: (typeof notificationSettings !== 'undefined') ? notificationSettings : null, now: new Date(), screen: pushToastCurrentScreen() });
+  const plan = pushToastPlan(msg, { visible: document.visibilityState === 'visible', settings: (typeof notificationSettings !== 'undefined') ? notificationSettings : null, now: new Date(), screen: pushToastCurrentScreen(), recordsVisible: pushToastRecordsVisible(data) });
   pushToastRec({ pushType: type, shown: plan.show, reason: plan.show ? (plan.same ? 'same-screen' : 'ok') : plan.reason });
   if(!plan.show) return;
   if(pid) PUSH_TOAST_STATE.lastPushId = pid;
@@ -8333,7 +8344,9 @@ function monoNotifTarget(batch, expenseList){
   if(added.length === 1){
     const id = added[0].expense_id;
     const ex = id ? (expenseList || []).filter(function(e){ return e.id === id && !e.deletedAt; })[0] : null;
-    return ex ? { kind: 'journal', expenseId: id, date: ex.date } : { kind: 'gone' };
+    if(ex) return { kind: 'journal', expenseId: id, date: ex.date };
+    const gone = id ? (expenseList || []).filter(function(e){ return e.id === id && e.deletedAt; })[0] : null; // Rev 2.32.631: видалена витрата — «Запис видалено»
+    return gone ? { kind: 'gone', deleted: true } : { kind: 'gone' };
   }
   const ids = batch.map(function(x){ return safeId(x.id); });
   return { kind: 'inbox', tab: added.length > 1 ? 'added' : 'skipped', ids: ids };
@@ -8391,7 +8404,7 @@ async function routeMonoNotification(o){
   const b = await fetchP;
   if(!b.ok){ if(!navigated) await goInbox('new'); return { kind: 'inbox', tab: 'new', ids: [] }; } // офлайн: «Вхідні» покажуть своє повідомлення
   const t = monoNotifTarget(b.rows, expenses);
-  if(t.kind === 'gone'){ showTextToast('Запис уже недоступний', 'info'); return t; }
+  if(t.kind === 'gone'){ showTextToast(notifGoneText(t), 'info'); return t; }
   if(t.kind === 'journal'){ closeOpenSheetsForPush(); document.body.classList.remove('kb-open'); openExpenseInJournal(t.expenseId, t.date); return t; }
   if(!navigated || t.tab !== 'new') await goInbox(t.tab);
   highlightMonoRows(t.ids);
@@ -19181,7 +19194,7 @@ function openExpenseInJournal(id, date){
   openJournal(monthKey(date));
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     const el = Array.prototype.filter.call(document.querySelectorAll('#journal-overlay [data-rec-id]'), function(x){ return x.getAttribute('data-rec-id') === safeId(id); })[0];
-    if(!el){ showTextToast('Запис уже недоступний', 'info'); return; }
+    if(!el){ const rec = (typeof expenses !== 'undefined' ? expenses : []).filter(function(e){ return e.id === id; })[0]; showTextToast(notifGoneText({ deleted: !!(rec && rec.deletedAt) }), 'info'); return; } // Rev 2.32.631
     el.classList.add('just-notified'); setTimeout(function(){ el.classList.remove('just-notified'); }, 3000);
     try{ el.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' }); }catch(e){}
   }); });

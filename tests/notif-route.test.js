@@ -40,7 +40,7 @@ test('таблиця: пачка оброблена — одна додана �
 });
 test('таблиця: рядків пачки немає або витрату видалено/немає → тост «Запис уже недоступний», без навігації й підсвітки', async function(){
   assert.deepEqual(await tap([R('a', 'new', B2)], { batchTs: B1 }), ['toast:Запис уже недоступний']);
-  assert.deepEqual(await tap([R('a', 'added', B1, 'xd')], { batchTs: B1 }), ['toast:Запис уже недоступний'], 'витрату видалено');
+  assert.deepEqual(await tap([R('a', 'added', B1, 'xd')], { batchTs: B1 }), ['toast:Запис видалено'], 'витрату видалено (Rev 2.32.631)');
   assert.deepEqual(await tap([R('a', 'added', B1, 'нема')], { batchTs: B1 }), ['toast:Запис уже недоступний']);
   assert.deepEqual(await tap([], { batchTs: B1 }), ['toast:Запис уже недоступний']);
 });
