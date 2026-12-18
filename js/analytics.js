@@ -931,11 +931,33 @@ function odoRender(el, text, replay){
 
 // Дотик або проведення пальцем вибирає точку; touch-action: pan-y у CSS лишає вертикальну прокрутку сторінці.
 function chartScrub(el, pick, get, set){
-  let down = false, moved = false;
-  el.onpointerdown = function(e){ down = true; moved = false; const i = pick(e.clientX - el.getBoundingClientRect().left); if(i !== get()){ set(i); moved = true; } };
-  el.onpointermove = function(e){ if(!down) return; const i = pick(e.clientX - el.getBoundingClientRect().left); if(i !== get()){ set(i); moved = true; } };
-  el.onpointerup = el.onpointercancel = function(){ if(down && !moved) set(-1); down = false; };
-  el.onpointerleave = function(){ down = false; };
+  // Rev 2.32.634 (TAB-VERTICAL): на дотику вибір — лише на відпусканні й без руху (вертикальна прокрутка сторінки не вибирає місяць); горизонтальне ведення пальцем вибирає по ходу (напрям визначається після 6 px, CSS touch-action: pan-y лишає вертикаль браузеру); тап по вибраному знімає вибір. Миша — як раніше (одразу).
+  let down = false, moved = false, touchMode = false, decided = false, sx = 0, sy = 0;
+  const at = function(e){ return pick(e.clientX - el.getBoundingClientRect().left); };
+  el.onpointerdown = function(e){
+    down = true; moved = false; decided = false; sx = e.clientX; sy = e.clientY; touchMode = e.pointerType === 'touch' || e.pointerType === 'pen';
+    if(touchMode) return;
+    const i = at(e); if(i !== get()){ set(i); moved = true; }
+  };
+  el.onpointermove = function(e){
+    if(!down) return;
+    if(!touchMode){ const i = at(e); if(i !== get()){ set(i); moved = true; } return; }
+    if(!decided){
+      const dx = Math.abs(e.clientX - sx), dy = Math.abs(e.clientY - sy);
+      if(Math.max(dx, dy) < 6) return;
+      if(dy > dx){ down = false; return; } // вертикаль: це прокрутка, не вибір
+      decided = true;
+    }
+    const i = at(e); if(i !== get()){ set(i); moved = true; }
+  };
+  el.onpointerup = function(e){
+    if(!down){ return; }
+    if(touchMode && !decided){ const i = at(e); if(i !== get()) set(i); else set(-1); }
+    else if(!moved) set(-1);
+    down = false;
+  };
+  el.onpointercancel = function(){ down = false; };
+  el.onpointerleave = function(){ if(!touchMode) down = false; };
 }
 // Ламана за місяці для плитки «Доходи»/«Витрати» (макет: висота 38); ro(i) — підпис вибраного місяця, ro(-1) — стан за замовчуванням.
 function balLineChart(host, vals, color, label, ro){

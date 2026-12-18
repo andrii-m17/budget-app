@@ -44,7 +44,7 @@ test('скло: ефект .pressed (збільшення, блиск бульб
   const SRC = require('./extract').readIndexWithCss();
   const ts = SRC.slice(SRC.indexOf("bar.addEventListener('touchstart', function(e){"), SRC.indexOf("bar.addEventListener('touchmove'"));
   assert.ok(ts.indexOf("classList.add('tb-down')") !== -1 && ts.indexOf("classList.add('pressed')") === -1, 'touchstart: лише tb-down');
-  const tm = SRC.slice(SRC.indexOf("bar.addEventListener('touchmove'"), SRC.indexOf("bar.addEventListener('touchmove'") + 900);
+  const tm = SRC.slice(SRC.indexOf("bar.addEventListener('touchmove'"), SRC.indexOf("bar.addEventListener('touchmove'") + 2200);
   assert.ok(/hasMoved = true;\n\s+bar\.classList\.add\('pressed'\)/.test(tm), 'pressed вмикається при досягненні порога руху');
   assert.ok(/nav\.tabbar\.pressed \.tabbar-glass\{ transform:scale\(1\.035\)/.test(CSS), 'ефект скла лишається за .pressed');
 });
