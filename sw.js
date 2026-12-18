@@ -6,7 +6,7 @@
 //
 // Версію кешу треба піднімати руками при кожному релізі HTML-файлу —
 // інакше стара закешована версія може пережити оновлення на сервері.
-const CACHE_NAME = 'budget-app-v2.32.626';
+const CACHE_NAME = 'budget-app-v2.32.627';
 // Rev 2.32.453 (OFF-1): бібліотека SheetJS (0,9 МБ) — в окремому кеші, ім'я містить версію: звичайний реліз застосунку його НЕ чіпає (activate нижче лишає лише CACHE_NAME і VENDOR_CACHE), зміна версії бібліотеки дає нове ім'я, а старі budget-vendor-* видаляються.
 const VENDOR_CACHE = 'budget-vendor-xlsx-0.18.5';
 const VENDOR_XLSX_URL = './vendor/xlsx-0.18.5.full.min.js';
@@ -43,6 +43,8 @@ const APP_SHELL = [
   './icons/icon-512-v2.png'
 ];
 
+// Rev 2.32.627 (SW-SAFE, клас C): обов'язкові файли — без них нова версія неробоча (HTML, стилі, скрипти, маніфест, idb для читання даних, supabase-js для входу й синхронізації). Збій будь-якого → install невдалий: стара версія лишається активною, браузер повторить спробу при наступній перевірці sw.js. Шрифти й іконки — необов'язкові (раніше збій ЦІЛОГО списку мовчки ігнорувався, і неповна версія активувалась, видаляючи стару робочу копію). Ризик: тривала недоступність одного обов'язкового файла блокує оновлення (стара версія працює, банера оновлення не буде); альтернатива «активувати неповну» гірша.
+function isRequiredShell(url){ return url === './index.html' || url === './manifest.json' || /^\.\/(css|js)\//.test(url) || /^\.\/vendor\/(idb|supabase-js)-/.test(url); }
 self.addEventListener('install', function(event){
   // Rev 2.11.0 BugFix (P1, PWA-аудит) — раніше тут стояв self.skipWaiting(),
   // тому новий SW активувався одразу після встановлення, ще до того, як
@@ -65,13 +67,17 @@ self.addEventListener('install', function(event){
   // запитом ПЕРШИМ, а не як частину загального списку.
   event.waitUntil(
     caches.open(CACHE_NAME).then(function(cache){
+      const missing = [];
       return cache.add('./index.html')
-        .catch(function(err){ console.error('[SW] Критично: не вдалося закешувати index.html —', err); })
+        .catch(function(err){ console.error('[SW] Критично: не вдалося закешувати index.html —', err); missing.push('./index.html'); })
         .then(function(){
           return Promise.allSettled(
             APP_SHELL.filter(function(url){ return url !== './index.html'; })
-              .map(function(url){ return cache.add(url).catch(function(err){ console.warn('[SW] Не вдалося закешувати', url, err); }); })
+              .map(function(url){ return cache.add(url).catch(function(err){ console.warn('[SW] Не вдалося закешувати', url, err); if(isRequiredShell(url)) missing.push(url); }); })
           );
+        })
+        .then(function(){
+          if(missing.length){ return caches.delete(CACHE_NAME).then(function(){ throw new Error('[SW] Неповна версія, install скасовано: ' + missing.join(', ')); }); } // Rev 2.32.627 (SW-SAFE)
         })
         .then(function(){
           // Rev 2.32.453 (OFF-1): SheetJS у власному кеші, лише якщо його там ще нема; збій не ламає встановлення
@@ -489,9 +495,13 @@ self.addEventListener('fetch', function(event){
     event.respondWith(
       fetch(req)
         .then(function(res){
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then(function(cache){ cache.put('./index.html', copy); });
-          return res;
+          // Rev 2.32.627 (SW-SAFE): у кеш лише успішна відповідь; 5xx/4xx онлайн (напр. 503 під час оновлення GitHub Pages) не замінює робочий index.html — показуємо кешовану копію, а без неї саму відповідь
+          if(res && res.ok){
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then(function(cache){ cache.put('./index.html', copy); });
+            return res;
+          }
+          return caches.match('./index.html').then(function(cached){ return cached || res; });
         })
         .catch(function(){ return caches.match('./index.html'); })
     );
