@@ -34,3 +34,29 @@ test('без known (немає відомих id) нічого не зливає
   assert.equal(merge(list, [{ id: 'b' }], null), 0);
   assert.equal(list.length, 1);
 });
+
+// Rev 2.32.640 (MERGE-SERVER-WINS): серверна версія, прийнята цією вкладкою пізніше, не програє збереженому запису лише через «майбутній» updatedAt.
+test('MERGE-SERVER-WINS: брудна без зліпка зі старшим pulledAt не перекриває прийняту серверну версію', () => {
+  const c = require('./extract').buildSandbox({}, ['listMergeStored', 'listTime', 'listNum']);
+  const mine = { id: 'a', amount: 4242, updatedAt: '2026-01-02T00:00:00Z', pulledAt: 2000, localRev: 1, syncedRev: 1 };
+  const stored = { id: 'a', amount: 553, updatedAt: '2026-01-09T00:00:00Z', localRev: 2, syncedRev: 1 };
+  const list = [mine];
+  c.listMergeStored(list, [stored], new Set(['a']), new Set());
+  assert.equal(list[0].amount, 4242);
+});
+test('MERGE-SERVER-WINS: збережена з новішою серверною версією (інша вкладка) перемагає мою без зліпка', () => {
+  const c = require('./extract').buildSandbox({}, ['listMergeStored', 'listTime', 'listNum']);
+  const mine = { id: 'a', amount: 1, updatedAt: '2026-01-09T00:00:00Z', pulledAt: 1000, localRev: 2, syncedRev: 1 };
+  const stored = { id: 'a', amount: 7, updatedAt: '2026-01-02T00:00:00Z', pulledAt: 3000, localRev: 1, syncedRev: 1 };
+  const list = [mine];
+  c.listMergeStored(list, [stored], new Set(['a']), new Set());
+  assert.equal(list[0].amount, 7);
+});
+test('MERGE-SERVER-WINS: жива правка зі зліпком вирішується за updatedAt, як і раніше (EDIT-SAFE)', () => {
+  const c = require('./extract').buildSandbox({}, ['listMergeStored', 'listTime', 'listNum']);
+  const mine = { id: 'a', amount: 4242, updatedAt: '2026-01-02T00:00:00Z', pulledAt: 2000, localRev: 1, syncedRev: 1 };
+  const stored = { id: 'a', amount: 600, updatedAt: '2026-01-09T00:00:00Z', serverBase: { amount: 100 }, localRev: 2, syncedRev: 1 };
+  const list = [mine];
+  c.listMergeStored(list, [stored], new Set(['a']), new Set());
+  assert.equal(list[0].amount, 600);
+});

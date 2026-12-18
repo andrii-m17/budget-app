@@ -476,10 +476,11 @@ test('11. приховані: обоє приховали (сервер пере
   await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'hidden_entities', key: 'entity_id', id: i, op: 'harddelete' }); }, info.id);
   await goOnline(page);
   await page.evaluate(async () => { await pushHiddenEntitiesPilot(); });
-  await expect.poll(row, { timeout: 15000 }).toEqual(['2026-05-01', null]);
+  await expect.poll(async () => { await page.evaluate(async () => { await pushHiddenEntitiesPilot(); }); return row(); }, { timeout: 15000 }).toEqual(['2026-05-01', null]);
   // D. запис без зліпка: попередній upsert, після нього зліпок з'являється
   await page.evaluate(async () => { const en = hiddenFrom[window.__key]; delete en.serverBase; delete en.serverUpdatedAt; hideEntityFromMonth(window.__key, '2026-06', null, window.__acc.name); await saveHiddenFromLocal(); await pushHiddenEntitiesPilot(); });
-  await expect.poll(row, { timeout: 15000 }).toEqual(['2026-06-01', null]);
+  // Rev 2.32.640 (TEST-HEAL): явний push міг пропуститись через незавершений фоновий (захист від паралельних push), тож повторюємо push усередині очікування стану, а не покладаємось на один виклик
+  await expect.poll(async () => { await page.evaluate(async () => { await pushHiddenEntitiesPilot(); }); return row(); }, { timeout: 15000 }).toEqual(['2026-06-01', null]);
   expect(await page.evaluate(() => !!hiddenFrom[window.__key].serverBase)).toBe(true);
   // E. повторне приховування з тим самим місяцем: версія не змінюється, запитів запису нема
   await page.waitForTimeout(500);
@@ -566,7 +567,7 @@ test('12. слова: різні рішення зливаються, те са�
   const kw5 = await page.evaluate(i => DICTIONARY.find(x => x.cloudId === i).kw, cid5);
   await offline(true);
   await edit(cid5, "d.cat = cats[1].name; d.sub = null; d.updatedAt = new Date().toISOString();");
-  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'dictionary', op: 'harddelete', id: i }); }, cid5);
+  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'dictionary', op: 'harddelete', registry: false, id: i }); }, cid5);
   await offline(false); await syncNow();
   const f = await page.evaluate(k => { const r = window.MockCloud.state.tables.dictionary.filter(x => String(x.keyword).toLowerCase() === k.toLowerCase() && !x.deleted_at); return { n: r.length, cat: r[0] && r[0].category_id }; }, kw5);
   expect(f.n, 'слово відтворено на сервері без дубля').toBe(1); expect(f.cat).toBe(cats[1].id);
@@ -716,7 +717,7 @@ test('15. картки: різні поля зливаються мовчки; �
   // E. висячий cloudId (рядок зник на сервері): правка відтворюється попереднім шляхом
   await h.offline(true);
   await h.edit("a.creditLimit = 33000;");
-  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'bank_accounts', id: i, op: 'harddelete' }); }, h.id);
+  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'bank_accounts', id: i, op: 'harddelete', registry: false }); }, h.id);
   await h.offline(false); await h.sync();
   const back = await page.evaluate(() => { const a = bankAccounts.find(x => x.creditLimit === 33000); return a ? { has: window.MockCloud.state.tables.bank_accounts.some(r => r.credit_limit === 33000 && !r.deleted_at) } : null; });
   expect(back && back.has, 'рахунок відтворено на сервері').toBe(true);
@@ -842,7 +843,7 @@ test('23. категорії: різні поля (тип і «активна»)
   const nameE = (await h.loc(idE)).name;
   const typeE = (await h.loc(idE)).type === 'Скорочувана' ? 'Гнучка' : 'Скорочувана';
   await h.edit(idE, "a.type = " + JSON.stringify(typeE) + ";");
-  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'categories', id: i, op: 'harddelete' }); }, idE);
+  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'categories', id: i, op: 'harddelete', registry: false }); }, idE);
   await h.offline(false); await h.sync();
   expect(await page.evaluate(n => window.MockCloud.state.tables.categories.some(r => r.name === n[0] && r.type === n[1] && !r.deleted_at), [nameE, typeE]), 'категорію відтворено на сервері').toBe(true);
   expect(await page.evaluate(n => CATEGORIES.filter(c => c.name === n).length, nameE), 'дубля нема').toBe(1);
@@ -894,7 +895,7 @@ test('24. підкатегорії: «активна» разом з причи�
   const nameE = (await h.loc(idE)).name;
   await h.offline(true);
   await h.edit(idE, "a.active = !a.active; delete a.deactivatedVia;");
-  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'subcategories', id: i, op: 'harddelete' }); }, idE);
+  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'subcategories', id: i, op: 'harddelete', registry: false }); }, idE);
   await h.offline(false); await h.sync();
   expect(await page.evaluate(n => window.MockCloud.state.tables.subcategories.filter(r => r.name === n && !r.deleted_at).length, nameE), 'підкатегорію відтворено один раз').toBe(1);
   expect(await page.evaluate(n => SUBCATEGORIES.filter(c => c.name === n).length, nameE), 'дубля нема').toBe(1);
@@ -1059,7 +1060,7 @@ test('29. серверний deleted_at: штамп з відповіді сер
   expect(id, 'є синхронізована витрата зі зліпком').toBeTruthy();
   const srv = i => page.evaluate(i => { const r = window.MockCloud.state.tables.expenses.find(x => x.id === i); return r && r.deleted_at; }, i);
   // 1. видалення на цьому пристрої (як deleteRecord, але push без завершального pull — перевіряємо саме відповідь push): штамп = серверний (на добу попереду), а не локальний
-  const t0 = Date.now();
+  const t0 = await page.evaluate(() => Date.now()); // Rev 2.32.640 (TEST-HEAL): годинник сторінки підмінено installClock, тож і t0 беремо зі сторінки, а не з процесу Node
   await page.evaluate(async i => { const e = expenses.find(x => x.id === i); const n = new Date().toISOString(); e.deletedAt = n; e.updatedAt = n; await saveExpenses(); await pushExpenseRecordPilot(e, { suppressPull: true }); }, id);
   const s1 = await srv(id);
   expect(Date.parse(s1) - t0, 'штамп поставив сервер (попереду на добу)').toBeGreaterThan(DAY - 60000);

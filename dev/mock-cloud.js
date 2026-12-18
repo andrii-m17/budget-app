@@ -392,7 +392,7 @@
     if(!row) return null;
     if(spec.op === 'update'){ const old0 = Object.assign({}, row); Object.assign(row, spec.patch || {}, { updated_at: ts }); mockTriggers(state, spec.table, old0, row, ts); emit(state, spec.table, 'UPDATE', row); return row; }
     if(spec.op === 'softdelete'){ row.deleted_at = ts; row.updated_at = ts; emit(state, spec.table, 'UPDATE', row); return row; }
-    if(spec.op === 'harddelete'){ state.purged = state.purged || {}; if(row.id) state.purged[spec.table + ':' + row.id] = 1; /* Rev 2.32.625 */ state.tables[spec.table] = rows.filter(function(r){ return r !== row; }); bump(state, spec.table, true); emit(state, spec.table, 'DELETE', row); return row; }
+    if(spec.op === 'harddelete'){ state.purged = state.purged || {}; if(row.id && spec.registry !== false) state.purged[spec.table + ':' + row.id] = 1; /* Rev 2.32.625 */ state.tables[spec.table] = rows.filter(function(r){ return r !== row; }); bump(state, spec.table, true); emit(state, spec.table, 'DELETE', row); return row; }
     return null;
   }
 

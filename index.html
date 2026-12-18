@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.639">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.639"><link rel="stylesheet" href="./css/app.css?v=2.32.639"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.640">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.640"><link rel="stylesheet" href="./css/app.css?v=2.32.640"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.639</div>
+  <div class="version-footer">Money Tree · Rev 2.32.640</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.639"></script>
-<script src="./js/util-date.js?v=2.32.639"></script>
-<script src="./js/util-safe.js?v=2.32.639"></script>
-<script src="./js/util-misc.js?v=2.32.639"></script>
-<script src="./js/diag.js?v=2.32.639"></script>
-<script src="./js/shell.js?v=2.32.639"></script>
-<script src="./js/structure.js?v=2.32.639"></script>
-<script src="./js/analytics.js?v=2.32.639"></script>
-<script src="./js/payments.js?v=2.32.639"></script>
-<script src="./js/income.js?v=2.32.639"></script>
-<script src="./js/sheets.js?v=2.32.639"></script>
+<script src="./js/util-format.js?v=2.32.640"></script>
+<script src="./js/util-date.js?v=2.32.640"></script>
+<script src="./js/util-safe.js?v=2.32.640"></script>
+<script src="./js/util-misc.js?v=2.32.640"></script>
+<script src="./js/diag.js?v=2.32.640"></script>
+<script src="./js/shell.js?v=2.32.640"></script>
+<script src="./js/structure.js?v=2.32.640"></script>
+<script src="./js/analytics.js?v=2.32.640"></script>
+<script src="./js/payments.js?v=2.32.640"></script>
+<script src="./js/income.js?v=2.32.640"></script>
+<script src="./js/sheets.js?v=2.32.640"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -2067,7 +2067,7 @@ function shadowNormalize(rec){
     return rec;
   }
   if(rec.revAt !== rec.updatedAt){
-    if(rec.syncedUpdatedAt === rec.updatedAt){ rec.syncedRev = rec.localRev; if(typeof rec.updatedAt === 'string') rec.serverUpdatedAt = rec.updatedAt; } // updatedAt прийшов із сервера (pull)
+    if(rec.syncedUpdatedAt === rec.updatedAt){ rec.syncedRev = rec.localRev; rec.pulledAt = Date.now(); /* Rev 2.32.640: момент прийому серверної версії на цьому пристрої */ if(typeof rec.updatedAt === 'string') rec.serverUpdatedAt = rec.updatedAt; } // updatedAt прийшов із сервера (pull)
     else rec.localRev++; // локальна правка
     rec.revAt = rec.updatedAt;
   }
@@ -3498,6 +3498,7 @@ function listKnownNote(domain, list){
   const s = LIST_KNOWN_IDS[domain] || (LIST_KNOWN_IDS[domain] = new Set());
   (list || []).forEach(function(r){ if(r && r.id) s.add(r.id); });
 }
+function listNum(v){ return typeof v === 'number' ? v : 0; }
 function listTime(v){ const t = Date.parse(v); return isNaN(t) ? 0 : t; }
 // Чиста: зливає список зі сховища в пам'ять (на місці); повертає кількість змін. known — множина id, які вкладка вже бачила.
 // purged — множина id, остаточно видалених на цьому пристрої (журнал LS_KEY_PURGED_RECORDS, спільний для вкладок): такі записи не повертаємо зі сховища й прибираємо зі застарілої пам'яті вкладки (рішення чату: жорстке видалення не «воскресає»).
@@ -3517,7 +3518,14 @@ function listMergeStored(list, stored, known, purged){
     if(purged && purged.has(s.id)) return;
     const mine = byId.get(s.id);
     if(!mine){ if(!known.has(s.id)){ list.push(s); known.add(s.id); byId.set(s.id, s); changed++; } return; }
-    if(listTime(s.updatedAt) > listTime(mine.updatedAt)){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, s); changed++; }
+    // Rev 2.32.640 (MERGE-SERVER-WINS, C): між вкладками серверна версія не програє лише через новіший updatedAt з годинника пристрою (NO-CLOCK, 2.32.236). pulledAt — момент, коли ЦЯ вкладка (годинник пристрою спільний для вкладок) прийняла серверну версію запису (ставить shadowNormalize). Якщо моя серверна версія прийнята пізніше за збережену, а збережений запис не є живою правкою зі зліпком (чистий або брудний без serverBase) — він мене не перекриває; дзеркально. Жива правка зі зліпком, як і раніше, вирішується за updatedAt, поля зливає EDIT-SAFE. Ризик: брудна правка без зліпка зі старою серверною базою губиться на користь сервера (так і задумано NO-CLOCK); альтернатива — лишити updatedAt (давало зворотне перезаписування сервера з годинника пристрою).
+    const liveEdit = function(r){ return !!r.serverBase && r.localRev !== r.syncedRev; };
+    const pm = listNum(mine.pulledAt), ps = listNum(s.pulledAt);
+    if(pm > ps && !liveEdit(s)) return;
+    // Той самий пристрій: лічильник localRev росте з кожною правкою й спільний для вкладок (зберігається в записі), тож його порівнюємо раніше за updatedAt з годинника (годинник сторінки може відставати від серверного штампа, який ставить відповідь push: відновлення з «Видалених» повертало надгробок).
+    const revNewer = typeof s.localRev === 'number' && typeof mine.localRev === 'number' && s.localRev !== mine.localRev ? s.localRev > mine.localRev : listTime(s.updatedAt) > listTime(mine.updatedAt);
+    const takeStored = (ps > pm && !liveEdit(mine)) || revNewer;
+    if(takeStored){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, s); changed++; }
   });
   return changed;
 }
@@ -3540,6 +3548,7 @@ if(listChannel){
 // Запис списку зі зливанням; write — те, що раніше писав save*() (кидає виняток або повертає {success}).
 async function listPersist(domain, key, list, write){
   const run = async function(){
+    try{ shadowNormalizeList(list); } catch(e){} // Rev 2.32.640: pulledAt ставиться ДО злиття зі сховищем
     try{ const stored = await listReadStored(domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[domain], listPurgedSet())) { try{ renderAfterSync(true); }catch(e){} } }catch(e){ /* як раніше: пишемо власний список */ }
     const res = await write();
     if(!res || res.success !== false){ listKnownNote(domain, list); if(typeof listChannel !== 'undefined' && listChannel){ try{ listChannel.postMessage({ domain: domain, from: LIST_TAB_ID }); }catch(e){} } }
@@ -6094,7 +6103,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.639';
+const APP_VERSION = '2.32.640';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
