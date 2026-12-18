@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.626">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.626"><link rel="stylesheet" href="./css/app.css?v=2.32.626"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.632">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.632"><link rel="stylesheet" href="./css/app.css?v=2.32.632"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.626</div>
+  <div class="version-footer">Money Tree · Rev 2.32.632</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.626"></script>
-<script src="./js/util-date.js?v=2.32.626"></script>
-<script src="./js/util-safe.js?v=2.32.626"></script>
-<script src="./js/util-misc.js?v=2.32.626"></script>
-<script src="./js/diag.js?v=2.32.626"></script>
-<script src="./js/shell.js?v=2.32.626"></script>
-<script src="./js/structure.js?v=2.32.626"></script>
-<script src="./js/analytics.js?v=2.32.626"></script>
-<script src="./js/payments.js?v=2.32.626"></script>
-<script src="./js/income.js?v=2.32.626"></script>
-<script src="./js/sheets.js?v=2.32.626"></script>
+<script src="./js/util-format.js?v=2.32.632"></script>
+<script src="./js/util-date.js?v=2.32.632"></script>
+<script src="./js/util-safe.js?v=2.32.632"></script>
+<script src="./js/util-misc.js?v=2.32.632"></script>
+<script src="./js/diag.js?v=2.32.632"></script>
+<script src="./js/shell.js?v=2.32.632"></script>
+<script src="./js/structure.js?v=2.32.632"></script>
+<script src="./js/analytics.js?v=2.32.632"></script>
+<script src="./js/payments.js?v=2.32.632"></script>
+<script src="./js/income.js?v=2.32.632"></script>
+<script src="./js/sheets.js?v=2.32.632"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6094,7 +6094,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.626';
+const APP_VERSION = '2.32.632';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -8227,6 +8227,15 @@ function closeOpenSheetsForPush(){
 const PUSH_TOAST_MS = 6000;
 const PUSH_TOAST_SETTING = { 'other-actor-summary': 'other_actor_changes', 'other-actor-added': 'other_actor_changes', 'other-actor-changed': 'other_actor_changes', 'other-actor-deleted': 'other_actor_deletions', 'daily-expense-reminder': 'daily_reminder', 'installment-deadline': 'installment_deadline', 'monthly-debt-reminder': 'month_start', 'card-deadline': 'installment_deadline', 'backup-reminder': 'backup_reminder', 'weekly-summary': 'weekly_summary', 'month-end': 'month_end' };
 const PUSH_TOAST_STATE = { lastPushId: '' };
+// Rev 2.32.631 (NOTIF-LINK): чи видно на екрані всі витрати зі сповіщення (за data-rec-id у DOM). Немає id витрат → undefined (невідомо).
+function pushToastRecordsVisible(data){
+  const ids = data && data.ids && Array.isArray(data.ids.expenses) ? data.ids.expenses : [];
+  if(!ids.length) return undefined;
+  const seen = new Set(Array.prototype.map.call(document.querySelectorAll('[data-rec-id]'), function(x){ return x.getAttribute('data-rec-id'); }));
+  return ids.every(function(id){ return seen.has(safeId(id)); });
+}
+// Rev 2.32.631 (NOTIF-LINK): текст для посилання на відсутній запис: видалений — прямо про це
+function notifGoneText(t){ return t && t.deleted ? 'Запис видалено' : 'Запис уже недоступний'; }
 // Тихі години за часом Києва (як на сервері is_quiet_now): settings.quiet_enabled, quiet_start/quiet_end «ГГ:ХХ», інтервал через північ дозволений.
 function pushToastQuietNow(settings, now){
   if(!settings || !settings.quiet_enabled) return false;
@@ -8263,7 +8272,9 @@ function pushToastPlan(msg, ctx){
   const main = (generic ? (body || title) : title).slice(0, 90) || 'Нове сповіщення';
   const sub = (!generic && body) ? body.slice(0, 90) : '';
   const same = !!c.screen && c.screen === route.screen;
-  return { show: true, title: main, subtitle: sub, actionLabel: same ? null : 'Переглянути', same: same, screen: route.screen };
+  // Rev 2.32.631 (NOTIF-LINK): на тому ж екрані кнопку ховали завжди, але запис міг бути в іншому місяці чи під фільтром (його не видно). recordsVisible === false → «Переглянути» лишається; невідомо (undefined) → як раніше.
+  const needView = !same || c.recordsVisible === false;
+  return { show: true, title: main, subtitle: sub, actionLabel: needView ? 'Переглянути' : null, same: same, screen: route.screen };
 }
 // Де користувач зараз — у термінах route.screen (best-effort): шторки/діалоги не враховуються.
 function pushToastCurrentScreen(){
@@ -8299,7 +8310,7 @@ function pushToastReceive(msg){
   const type = data && typeof data.type === 'string' ? data.type : null;
   const pid = data && data.push_id != null ? String(data.push_id) : '';
   if(pid && pid === PUSH_TOAST_STATE.lastPushId) return; // те саме сповіщення двічі (кілька вікон/повторна доставка)
-  const plan = pushToastPlan(msg, { visible: document.visibilityState === 'visible', settings: (typeof notificationSettings !== 'undefined') ? notificationSettings : null, now: new Date(), screen: pushToastCurrentScreen() });
+  const plan = pushToastPlan(msg, { visible: document.visibilityState === 'visible', settings: (typeof notificationSettings !== 'undefined') ? notificationSettings : null, now: new Date(), screen: pushToastCurrentScreen(), recordsVisible: pushToastRecordsVisible(data) });
   pushToastRec({ pushType: type, shown: plan.show, reason: plan.show ? (plan.same ? 'same-screen' : 'ok') : plan.reason });
   if(!plan.show) return;
   if(pid) PUSH_TOAST_STATE.lastPushId = pid;
@@ -8333,7 +8344,9 @@ function monoNotifTarget(batch, expenseList){
   if(added.length === 1){
     const id = added[0].expense_id;
     const ex = id ? (expenseList || []).filter(function(e){ return e.id === id && !e.deletedAt; })[0] : null;
-    return ex ? { kind: 'journal', expenseId: id, date: ex.date } : { kind: 'gone' };
+    if(ex) return { kind: 'journal', expenseId: id, date: ex.date };
+    const gone = id ? (expenseList || []).filter(function(e){ return e.id === id && e.deletedAt; })[0] : null; // Rev 2.32.631: видалена витрата — «Запис видалено»
+    return gone ? { kind: 'gone', deleted: true } : { kind: 'gone' };
   }
   const ids = batch.map(function(x){ return safeId(x.id); });
   return { kind: 'inbox', tab: added.length > 1 ? 'added' : 'skipped', ids: ids };
@@ -8391,7 +8404,7 @@ async function routeMonoNotification(o){
   const b = await fetchP;
   if(!b.ok){ if(!navigated) await goInbox('new'); return { kind: 'inbox', tab: 'new', ids: [] }; } // офлайн: «Вхідні» покажуть своє повідомлення
   const t = monoNotifTarget(b.rows, expenses);
-  if(t.kind === 'gone'){ showTextToast('Запис уже недоступний', 'info'); return t; }
+  if(t.kind === 'gone'){ showTextToast(notifGoneText(t), 'info'); return t; }
   if(t.kind === 'journal'){ closeOpenSheetsForPush(); document.body.classList.remove('kb-open'); openExpenseInJournal(t.expenseId, t.date); return t; }
   if(!navigated || t.tab !== 'new') await goInbox(t.tab);
   highlightMonoRows(t.ids);
@@ -8716,6 +8729,7 @@ async function routeOtherActorNotification(action, screen){
   actorShowScreen(screen, otherActorPlan(screen, localIds, actorLocalData())); // Rev 2.32.549: екран до входу
   if(cloudAuthInitInFlight) await cloudAuthInitInFlight; // записи мають бути завантажені (холодний старт); раніше так було лише для журналу й доходів
   const ids = await actorIdsForAction(action);
+  if(notifNavStale(action, NOTIF_LOCAL.nav)) return null; // Rev 2.32.630 (NOTIF-SEQ): користувач натиснув «Назад» — запізнілий запис не відкриває екран знову
   const plan = otherActorPlan(screen, ids, actorLocalData());
   // Без ids або записи не знайдено: місяць найновішого підтягнутого запису — після входу він уже відомий (до входу набір підтягнутих порожній).
   // Лише якщо користувач лишився на цьому екрані (рев'ю 2.32.549: не відкривати Журнал знову, коли за час входу перейшли деінде).
@@ -10256,13 +10270,30 @@ document.addEventListener('click', function(ev){ try{ if(ev.target && ev.target.
 // Запобіжник: завислий запит (нема відповіді) не блокує повторний вхід довше за CLOUD_SIGNIN_BUSY_MAX_MS (раніше можна було тиснути ще раз).
 const CLOUD_SIGNIN_BUSY_MAX_MS = 20000;
 let cloudSignInBusy = false;
-async function signInCloudAccount(){
-  if(cloudSignInBusy) return;
-  cloudSignInBusy = true;
-  const guard = setTimeout(function(){ cloudSignInBusy = false; }, CLOUD_SIGNIN_BUSY_MAX_MS);
-  try{ await signInCloudAccountRun(); }finally{ clearTimeout(guard); cloudSignInBusy = false; try{ loginLockOff('submitted'); }catch(e){} }
+// Rev 2.32.629 (LOGIN-LAST, клас C): (1) поки йде перша спроба, виправлений пароль мовчки губився (повторний виклик ігнорувався); (2) помилка першої спроби з'являлась над новим введенням; (3) кнопка виглядала активною. Тепер: явна спроба з ІНШИМ введенням під час запиту запам'ятовується (LOGIN_STATE.next) і йде після відповіді; помилка показується лише якщо поля досі збігаються зі спробою, для якої вона прийшла; кнопка зайнята (aria-busy + «Входимо…»), але НЕ disabled: у WebKit неактивна кнопка блокує неявне відправлення форми по Return. Автовхід Face ID (loginAutoCheck, loginKdPending, loginLock*) не змінено: він і далі нічого не робить, поки cloudSignInBusy. Ризик: друга спроба після невдалої першої — ще один запит до Auth (лише за явної зміни введення).
+const LOGIN_STATE = { key: '', next: false, ok: false };
+function loginFieldsKey(){
+  const e = document.getElementById('cldfielda1'), p = document.getElementById('cloud-password');
+  return (e ? e.value.trim() : '') + '\n' + (p ? p.value : '');
 }
-async function signInCloudAccountRun(){
+function loginSetBusy(on){
+  try{
+    const b = document.querySelector('#cloud-login-form-el button[type="submit"]'); if(!b) return;
+    if(on){ b.setAttribute('aria-busy', 'true'); b.dataset.label = b.dataset.label || b.textContent; b.textContent = 'Входимо…'; }
+    else{ b.removeAttribute('aria-busy'); if(b.dataset.label){ b.textContent = b.dataset.label; delete b.dataset.label; } }
+  }catch(e){}
+}
+async function signInCloudAccount(){
+  if(cloudSignInBusy){ if(loginFieldsKey() !== LOGIN_STATE.key) LOGIN_STATE.next = true; return; }
+  cloudSignInBusy = true;
+  LOGIN_STATE.key = loginFieldsKey(); LOGIN_STATE.next = false; LOGIN_STATE.ok = false;
+  loginSetBusy(true);
+  const guard = setTimeout(function(){ cloudSignInBusy = false; }, CLOUD_SIGNIN_BUSY_MAX_MS);
+  try{ await signInCloudAccountRun(LOGIN_STATE.key); }finally{ clearTimeout(guard); cloudSignInBusy = false; loginSetBusy(false); try{ loginLockOff('submitted'); }catch(e){} }
+  if(LOGIN_STATE.next && !LOGIN_STATE.ok && loginFieldsKey() !== LOGIN_STATE.key){ LOGIN_STATE.next = false; return signInCloudAccount(); }
+  LOGIN_STATE.next = false;
+}
+async function signInCloudAccountRun(attemptKey){
   const errEl = document.getElementById('cloud-auth-error');
   errEl.textContent = '';
   const emailEl = document.getElementById('cldfielda1'), pwEl = document.getElementById('cloud-password');
@@ -10281,8 +10312,9 @@ async function signInCloudAccountRun(){
     return;
   }
   const { error } = await client.auth.signInWithPassword({ email, password });
-  if(error){ pushDebugEvent({ type: 'login', ok: false, errorCode: String(error.status || error.code || '').slice(0, 20) }); errEl.textContent = 'Не вдалося увійти: '+error.message; return; }
+  if(error){ pushDebugEvent({ type: 'login', ok: false, errorCode: String(error.status || error.code || '').slice(0, 20) }); if(attemptKey && loginFieldsKey() !== attemptKey) return; /* Rev 2.32.629: поля вже змінено — помилка старої спроби не потрібна */ errEl.textContent = 'Не вдалося увійти: '+error.message; return; }
   pushDebugEvent({ type: 'login', ok: true });
+  LOGIN_STATE.ok = true;
   const pwAfter = document.getElementById('cloud-password'); if(pwAfter) pwAfter.value = '';
 }
 // Rev 2.32.22 (W, A1-1) — вихід з акаунта. Раніше лише auth.signOut(): дані, журнали purged, маркери, cloudId і push-підписка лишались, тож при вході в іншу родину дані A потрапляли в родину B, а пристрій і далі отримував сповіщення A. Тепер: діалог (з пропозицією копії, якщо last_backup_at старший за 7 днів чи порожній) -> видалення власної push-підписки (Cloud + браузер) -> signOut -> очищення локальних даних акаунта -> перезапуск (чисте початкове завантаження з дефолтами). У хмарі дані лишаються. Альтернатива «пам'ятати family_id і чистити при вході в іншу» не прибирала б чужі дані з пристрою до наступного входу.
@@ -10336,7 +10368,7 @@ function signOutUnsentText(pre){
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
-  return BACKUP_LS_KEYS.concat(draftTabKeys()).concat([LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
+  return BACKUP_LS_KEYS.concat(draftTabKeys()).concat([LS_KEY_NOTIF_READALL, LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
 }
 async function clearLocalAccountData(){
   let cleared = 0;
@@ -17699,8 +17731,24 @@ function notifQueueAdd(ids){ if(!notifQueueUid()) return; notifQueueWrite(notifQ
 function notifQueueRemove(ids){ notifQueueWrite(notifQueueIds().filter(function(x){ return ids.indexOf(x) === -1; })); }
 function notifQueueLen(){ return notifQueueIds().length; }
 // Відправка черги одним RPC. trigger: 'tap' | 'refresh' | 'start' | 'online' | 'visible' | 'timer'. Повертає true, якщо щось відправлено успішно.
+// Rev 2.32.630 (NOTIF-SEQ): офлайн-«Прочитати всі» ставив у чергу лише завантажені (≤200) id. Тепер ще пам'ятається межа (created_at) і після повернення мережі дочитуються ВСІ непрочитані до неї.
+const LS_KEY_NOTIF_READALL = 'budget_notif_readall_v1';
+function notifReadAllMark(at){ try{ const uid = notifQueueUid(); if(uid && at) localStorage.setItem(LS_KEY_NOTIF_READALL, JSON.stringify({ uid: uid, at: at })); }catch(e){} }
+async function notifReadAllResume(){
+  let m = null; try{ m = JSON.parse(localStorage.getItem(LS_KEY_NOTIF_READALL) || 'null'); }catch(e){ m = null; }
+  if(!m || !m.at || m.uid !== notifQueueUid()) return;
+  try{
+    const r = await getSupabaseClient().from('user_notifications').select('id').is('read_at', null).lte('created_at', m.at).limit(1000);
+    if(r.error) throw r.error;
+    const ids = (r.data || []).map(function(x){ return x.id; });
+    if(ids.length){ const w = await getSupabaseClient().rpc('mark_notifications_read', { p_ids: ids }); if(w.error) throw w.error; }
+    localStorage.removeItem(LS_KEY_NOTIF_READALL);
+    refreshNotifUnread().catch(function(){});
+  }catch(e){ /* лишається до наступної спроби */ }
+}
 async function notifFlush(trigger){
   const st = NOTIF_FLUSH_STATE;
+  if(monoReady() && !isWriteBlocked() && !st.inFlight && localStorage.getItem(LS_KEY_NOTIF_READALL)) notifReadAllResume();
   if(st.inFlight) return false;
   if(!monoReady() || isWriteBlocked()) return false; // офлайн і «лише перегляд»: спроб немає (невдачею не рахується)
   const ids = notifQueueIds();
@@ -18969,6 +19017,23 @@ function onNotifRealtimeChange(){
   }, 250);
 }
 // Rev 2.32.97 (NOTIF-1 Rev 3 fix, зауваження spec-reviewer D1–D4): (1) відповідь застосовується лише від НАЙНОВІШОГО запиту (notifLoadSeq): паралельні завантаження (Realtime, online, відкриття) не перемішуються; (2) rows, batches і batchesOk присвоюються РАЗОМ після всіх await (раніше між ними вікно, де всі Monobank-рядки здавались «Обробленими»); (3) id видалених сповіщень (notifDeletedIds) відсікаються з відповіді, тож запит, що пішов до коміту видалення, не воскрешає рядок.
+// Rev 2.32.630 (NOTIF-SEQ, клас C): раніше запізніла відповідь завантаження архіву (запит пішов ДО «прочитано»/«очистити») поверталась і воскрешала прочитані чи очищені рядки; «Назад» не скасовував перехід, що вже чекав мережі. Тепер локальні дії запам'ятовуються (NOTIF_LOCAL: прочитані id, межа «Прочитати всі», межа «Очистити», токен переходу) і накладаються на КОЖНУ відповідь. Межі рахуються за created_at найновішого рядка (серверний час, без розбіжності годинників). Ризики: пам'ять живе до перезапуску застосунку; нове сповіщення новіше за межу лишається непрочитаним (правильно).
+const NOTIF_LOCAL = { readIds: new Set(), readAllAt: '', clearedAt: '', nav: 0 };
+function notifMaxCreated(rows){ let m = ''; (rows || []).forEach(function(x){ if(x && x.created_at && x.created_at > m) m = x.created_at; }); return m; }
+function notifOverlayRows(rows, local, deleted){
+  const L = local || {};
+  return (rows || []).filter(function(x){
+    if(!x) return false;
+    if(deleted && deleted.has(safeId(x.id))) return false;
+    if(L.clearedAt && x.created_at && x.created_at <= L.clearedAt) return false;
+    return true;
+  }).map(function(x){
+    if(x.read_at) return x;
+    if((L.readIds && L.readIds.has(x.id)) || (L.readAllAt && x.created_at && x.created_at <= L.readAllAt)) return Object.assign({}, x, { read_at: L.readAllAt || new Date().toISOString() });
+    return x;
+  });
+}
+function notifNavStale(action, cur){ return !!(action && action._nav && action._nav !== cur); }
 let notifLoadSeq = 0;
 const notifDeletedIds = new Set();
 async function loadNotifArchive(){
@@ -18982,13 +19047,13 @@ async function loadNotifArchive(){
   try{
     const r = await getSupabaseClient().from('user_notifications').select('id,type,title,body,data,created_at,read_at').order('created_at', { ascending: false }).limit(200);
     if(r.error) throw r.error;
-    const rows = (r.data || []).filter(function(x){ return !notifDeletedIds.has(safeId(x.id)); });
+    const rows = notifOverlayRows(r.data || [], NOTIF_LOCAL, notifDeletedIds);
     const b = await fetchNotifBatches(rows); // Rev 2.32.96 (NOTIF-1 Rev 3): один запит стану пачок
     if(seq !== notifLoadSeq) return;
     notifApplyQueueOverlay(rows, queueAtStart.concat(notifQueueIds()), new Date().toISOString()); // Rev 2.32.147 (NOTIF-READ-QUEUE): поставлені в чергу лишаються прочитаними
     notifArchive.rows = rows; notifArchive.batches = b.batches; notifArchive.batchesOk = b.ok; notifArchive.pendingDays = b.pendingDays; notifArchive.pendingOk = b.pendingOk;
-    notifArchive.loaded = true;
-  }catch(e){ if(seq !== notifLoadSeq) return; notifArchive.offline = true; notifArchive.loaded = true; }
+    notifArchive.loaded = true; notifArchive.stale = false;
+  }catch(e){ if(seq !== notifLoadSeq) return; notifArchive.offline = true; notifArchive.loaded = true; if(notifArchive.rows.length) notifArchive.stale = true; /* Rev 2.32.630: стара відповідь лишається, але з позначкою */ }
 }
 // Rev 2.32.96 (NOTIF-1 Rev 3): один запит до mono_inbox за діапазоном created_at сповіщень Monobank у списку (без запиту на кожен рядок); помилка чи неповна відповідь (ліміт 1000) → ok:false (стан за read_at, «Оброблено» не вигадується). Повертає { batches, ok }, нічого не присвоює (див. loadNotifArchive).
 async function fetchNotifBatches(rows){
@@ -19034,11 +19099,12 @@ function notifRowHtml(row){
 function renderNotifArchive(){
   const body = document.getElementById('notif-archive-body');
   if(!body) return;
-  const ra = document.getElementById('notif-readall-btn'); if(ra) ra.disabled = !notifArchive.unread;
+  const ra = document.getElementById('notif-readall-btn'); if(ra) ra.disabled = !(notifArchive.unread || notifArchive.rows.some(function(x){ return !x.read_at; })); // Rev 2.32.630: лічильник і кнопка не розходяться
   if(!notifArchive.loaded){ body.innerHTML = '<div class="mono-note">Завантаження…</div>'; return; }
   const conflictHtml = conflictSectionHtml(); // Rev 2.32.193 (MERGE-EXP): локальний журнал конфліктів зверху, доступний і офлайн
   if(notifArchive.offline && !notifArchive.rows.length){ body.innerHTML = conflictHtml + cloudGateNote(notifArchive.gate, 'Архів доступний лише онлайн.', 'Спершу увійдіть у Cloud (іконка профілю).'); return; } // Rev 2.32.89 (SYNCUI-1)
   const parts = conflictHtml ? [conflictHtml] : [];
+  if(notifArchive.stale && notifArchive.rows.length) parts.push('<div class="mono-note notif-stale" role="status">Може бути застарілим · <button type="button" class="notif-retry" onclick="retryNotifArchive()">Повторити</button></div>'); // Rev 2.32.630: тихий рядок над списком
   if(!notifArchive.rows.length){ if(!conflictHtml) parts.push('<div class="mono-note">Сповіщень немає</div>'); }
   else groupNotificationsByDay(notifArchive.rows, new Date()).forEach(function(g){
     parts.push('<div class="mono-section"><div class="mono-group-label">' + escapeHtml(g.label) + '</div><div class="mono-group">' + g.rows.map(notifRowHtml).join('') + '</div></div>');
@@ -19046,6 +19112,7 @@ function renderNotifArchive(){
   if(notifArchive.rows.length || (typeof conflictProcessedCount === 'function' && conflictProcessedCount())) parts.push('<div class="mono-section"><div class="mono-group"><button type="button" class="mono-row danger" data-notif-clear="1"><span>Очистити архів</span></button></div></div>'); // Rev 2.32.102 (NOTIF-2): як у 2.32.95; підтвердження лишається
   body.innerHTML = parts.join('');
 }
+async function retryNotifArchive(){ await loadNotifArchive(); renderNotifArchive(); refreshNotifUnread(); }
 async function openNotifArchive(){
   const screen = document.getElementById('notif-archive-screen');
   if(!screen) return;
@@ -19061,7 +19128,7 @@ async function openNotifArchive(){
 }
 function closeNotifArchive(){
   if(!isNotifArchiveOpen) return;
-  isNotifArchiveOpen = false;
+  isNotifArchiveOpen = false; NOTIF_LOCAL.nav++; // Rev 2.32.630 (NOTIF-SEQ): будь-яке закриття архіву (Назад, свайп) скасовує перехід, що ще чекає мережі; openNotificationRow бере свій токен ПІСЛЯ закриття
   const screen = document.getElementById('notif-archive-screen');
   if(screen){ screen.classList.add('hidden'); screen.setAttribute('inert', ''); }
   unlockBackgroundScroll();
@@ -19072,7 +19139,7 @@ function markNotifRowsRead(rows){
   const fresh = (rows || []).filter(function(r){ return r && !r.read_at; });
   if(!fresh.length || isWriteBlocked() || !notifQueueUid()) return 0;
   const now = new Date().toISOString();
-  fresh.forEach(function(r){ r.read_at = now; });
+  fresh.forEach(function(r){ r.read_at = now; NOTIF_LOCAL.readIds.add(r.id); });
   notifArchive.unread = Math.max(0, notifArchive.unread - fresh.length); updateNotifBell(); renderNotifArchive();
   notifQueueAdd(fresh.map(function(r){ return r.id; })); // Rev 2.32.147 (NOTIF-READ-QUEUE): замість відкату при помилці — у чергу; відправка не блокує перехід
   notifFlush('tap').catch(function(e){ recErr('notif-flush-tap', e); });
@@ -19119,7 +19186,7 @@ async function openNotificationRow(id){
   if(!type) return;
   // Rev 2.32.161 (NOTIF-ROUTE): «Вже оброблено» / «Запис уже недоступний» / оброблена пачка вирішує єдиний routeMonoNotification (як і для системного сповіщення)
   if(type !== 'mono-inbox') closeNotifArchive(); // для Monobank архів закриває routeMonoNotification лише при навігації
-  await handlePushAction(Object.assign({}, row.data || {}, { type: type, batch_ts: isDailyReminderRow(row) ? undefined : ((row.data && row.data.batch_ts) || row.created_at) })); // Rev 2.32.95 (NOTIF-1 Rev 2): пачка за created_at, якщо batch_ts немає; Rev 2.32.102 (NOTIF-2): нагадування веде у «Вхідні» без підсвітки пачки
+  await handlePushAction(Object.assign({}, row.data || {}, { type: type, _nav: ++NOTIF_LOCAL.nav, batch_ts: isDailyReminderRow(row) ? undefined : ((row.data && row.data.batch_ts) || row.created_at) })); // Rev 2.32.95 (NOTIF-1 Rev 2): пачка за created_at, якщо batch_ts немає; Rev 2.32.102 (NOTIF-2): нагадування веде у «Вхідні» без підсвітки пачки
 }
 // Відкриває Журнал на місяці витрати й підсвічує її рядок (клас just-notified, 3 с).
 function openExpenseInJournal(id, date){
@@ -19127,7 +19194,7 @@ function openExpenseInJournal(id, date){
   openJournal(monthKey(date));
   requestAnimationFrame(function(){ requestAnimationFrame(function(){
     const el = Array.prototype.filter.call(document.querySelectorAll('#journal-overlay [data-rec-id]'), function(x){ return x.getAttribute('data-rec-id') === safeId(id); })[0];
-    if(!el){ showTextToast('Запис уже недоступний', 'info'); return; }
+    if(!el){ const rec = (typeof expenses !== 'undefined' ? expenses : []).filter(function(e){ return e.id === id; })[0]; showTextToast(notifGoneText({ deleted: !!(rec && rec.deletedAt) }), 'info'); return; } // Rev 2.32.631
     el.classList.add('just-notified'); setTimeout(function(){ el.classList.remove('just-notified'); }, 3000);
     try{ el.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' }); }catch(e){}
   }); });
@@ -19159,16 +19226,17 @@ async function deleteNotificationRow(id){
   }
 }
 async function markAllNotificationsRead(){
-  if(notifArchive.busy || !notifArchive.unread) return;
+  if(notifArchive.busy || !(notifArchive.unread || notifArchive.rows.some(function(x){ return !x.read_at; }))) return; // Rev 2.32.630: та сама умова, що й у кнопки
   if(blockedByReadOnly()) return; // Rev 2.32.78 (KIT-1)
   notifArchive.busy = true;
+  const cutoff = notifMaxCreated(notifArchive.rows); // Rev 2.32.630: межа «Прочитати всі» (накладається на запізнілі відповіді лише ПІСЛЯ успіху: рев'ю — невдалий запит не мусить ховати непрочитане)
   // Rev 2.32.147 (NOTIF-READ-QUEUE): лише ОФЛАЙН ставить у чергу явні id завантажених непрочитаних (сповіщення, що прийдуть пізніше, не зачіпаються), рядки й лічильник прочитуються локально. Онлайн-помилка сервера лишається як була: тост без черги.
   if(!monoReady()){
     const ids = !notifQueueUid() ? [] : notifArchive.rows.filter(function(x){ return !x.read_at; }).map(function(x){ return x.id; });
     if(ids.length){
       const now = new Date().toISOString();
       notifArchive.rows.forEach(function(x){ if(!x.read_at) x.read_at = now; });
-      notifQueueAdd(ids);
+      notifQueueAdd(ids); notifReadAllMark(cutoff); NOTIF_LOCAL.readAllAt = cutoff || NOTIF_LOCAL.readAllAt; // Rev 2.32.630: після мережі дочитуємо ВСІ старші за межу, не лише завантажені
       notifArchive.unread = Math.max(0, notifArchive.unread - ids.length); updateNotifBell(); renderNotifArchive();
     }else showTextToast('Немає зв\'язку, спробуйте пізніше', 'error');
     notifArchive.busy = false;
@@ -19178,6 +19246,7 @@ async function markAllNotificationsRead(){
     const r = await getSupabaseClient().rpc('mark_notifications_read'); // без p_ids — усі
     if(r.error) throw r.error;
     const now = new Date().toISOString();
+    NOTIF_LOCAL.readAllAt = cutoff || NOTIF_LOCAL.readAllAt;
     notifArchive.rows.forEach(function(x){ if(!x.read_at) x.read_at = now; });
     notifArchive.unread = 0; updateNotifBell(); renderNotifArchive();
     if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'notif-archive', markedAll: true });
@@ -19192,6 +19261,7 @@ async function runClearNotifArchive(){
   try{
     const r = await getSupabaseClient().rpc('clear_notifications');
     if(r.error) throw r.error;
+    NOTIF_LOCAL.clearedAt = notifMaxCreated(notifArchive.rows) || NOTIF_LOCAL.clearedAt; NOTIF_LOCAL.readIds.clear(); // Rev 2.32.630
     notifQueueWrite([]); notifArchive.rows = []; notifArchive.unread = 0; notifDeletedIds.clear(); updateNotifBell(); renderNotifArchive();
     if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'notif-archive', cleared: true });
   }catch(e){ showTextToast('Немає зв\'язку, спробуйте пізніше', 'error'); }
@@ -20197,6 +20267,19 @@ function shouldReleaseKbOpen(vvH, baseVh, ms){
 }
 let notificationSettings = null;
 let notificationSettingsReadOnly = true;
+// Rev 2.32.632 (SETTINGS-TRUE, клас C): (1) відповіді на швидкі дотики одного перемикача могли прийти не за порядком — запізнілий запис перезаписував останній дотик; (2) відкат при помилці повертав УВЕСЬ знімок і скасовував інші перемикачі, збережені за цей час; (3) при невдалому первинному читанні показувались значення за замовчуванням, наче збережені; (4) загальна позначка дивилась лише на дозвіл iOS. Тепер: номер запиту на кожне поле (остання дія виграє), відкат лише полів патчу, невідомий стан = «Не вдалося завантажити · Повторити», позначка враховує головний перемикач. Ризики: пріоритети економії між пристроями поза обсягом (потрібен сервер); у режимі лише читання без попереднього стану екран показує помилку замість типових значень.
+const NOTIF_SET_SEQ = { n: 0, by: {} };
+const NOTIF_SET_STATE = { failed: false };
+function notifSettingBegin(patch){ const id = ++NOTIF_SET_SEQ.n; Object.keys(patch || {}).forEach(function(k){ NOTIF_SET_SEQ.by[k] = id; }); return id; }
+function notifSettingIsLatest(patch, id){ return Object.keys(patch || {}).every(function(k){ return NOTIF_SET_SEQ.by[k] === id; }); }
+function notifSettingsRevertKeys(cur, patch, before){ const out = Object.assign({}, cur); Object.keys(patch || {}).forEach(function(k){ if(before && k in before) out[k] = before[k]; else delete out[k]; }); return out; }
+function notifSettingsAfterLoadFail(prev){ return prev ? { settings: prev, failed: false } : { settings: null, failed: true }; }
+function notifStateLabel(perm, settings){
+  const p = perm || {};
+  if(!(p.supported && p.permission === 'granted')) return 'Вимкнено в налаштуваннях iOS';
+  if(settings && settings.notifications_enabled === false) return 'Вимкнено в застосунку';
+  return 'Увімкнено';
+}
 function currentPermissionState(){
   const supported = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
   const standalone = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
@@ -20204,7 +20287,7 @@ function currentPermissionState(){
 }
 async function loadNotificationSettings(){
   notificationSettingsReadOnly = !(isCloudSessionReady() && navigator.onLine) || isWriteBlocked(); // Rev 2.32.78 (KIT-1): «лише перегляд» = режим читання налаштувань сповіщень, без upsert
-  if(notificationSettingsReadOnly){ notificationSettings = notificationSettings || notificationSettingsDefaults(); return; }
+  if(notificationSettingsReadOnly){ const f = notifSettingsAfterLoadFail(notificationSettings); notificationSettings = f.settings; NOTIF_SET_STATE.failed = f.failed; return; } // Rev 2.32.632: без попереднього стану — помилка, не значення за замовчуванням
   try{
     const client = getSupabaseClient();
     const uid = cloudSession.user.id;
@@ -20224,15 +20307,17 @@ async function loadNotificationSettings(){
       if((f === 'quiet_start' || f === 'quiet_end') && typeof v === 'string') v = v.slice(0, 5); // time → "HH:MM"
       notificationSettings[f] = v;
     });
+    NOTIF_SET_STATE.failed = false;
   }catch(err){
     notificationSettingsReadOnly = true;
-    notificationSettings = notificationSettings || notificationSettingsDefaults();
+    const f = notifSettingsAfterLoadFail(notificationSettings); notificationSettings = f.settings; NOTIF_SET_STATE.failed = f.failed; // Rev 2.32.632
   }
 }
 // Зберігає одне або кілька полів одразу (оптимістично): при помилці — відкат і тост.
 async function saveNotificationSetting(patch, opts){
   if(notificationSettingsReadOnly || !notificationSettings) return false;
   const before = Object.assign({}, notificationSettings);
+  const reqId = notifSettingBegin(patch); // Rev 2.32.632: номер запиту на кожне поле
   Object.assign(notificationSettings, patch);
   if(!(opts && opts.silent)) renderNotificationsDrawer();
   try{
@@ -20240,7 +20325,7 @@ async function saveNotificationSetting(patch, opts){
     if(res.error) throw res.error;
     return true;
   }catch(err){
-    notificationSettings = before;
+    if(notifSettingIsLatest(patch, reqId)){ notificationSettings = notifSettingsRevertKeys(notificationSettings, patch, before); } // Rev 2.32.632: відкат лише своїх полів і лише якщо це остання дія
     renderNotificationsDrawer();
     showTextToast('Не вдалося зберегти налаштування', 'error');
     return false;
@@ -20269,7 +20354,14 @@ const NOTIF_GROUP_TITLES = { family: 'Родина', reminders: 'Нагадув�
 function renderNotificationsDrawer(){
   const body = document.getElementById('notifications-body');
   if(!body) return;
-  const st = notificationSettings || notificationSettingsDefaults();
+  if(!notificationSettings){ // Rev 2.32.632: стан невідомий — не показуємо значення за замовчуванням як збережені
+    body.textContent = '';
+    const note = document.createElement('div'); note.className = 'mono-note'; note.setAttribute('role', 'status');
+    if(NOTIF_SET_STATE.failed){ note.appendChild(document.createTextNode('Не вдалося завантажити · ')); const b = document.createElement('button'); b.type = 'button'; b.className = 'notif-retry'; b.textContent = 'Повторити'; b.addEventListener('click', function(){ NOTIF_SET_STATE.failed = false; renderNotificationsDrawer(); loadNotificationSettings().then(renderNotificationsDrawer); }); note.appendChild(b); }
+    else note.textContent = 'Завантаження…';
+    body.appendChild(note); return;
+  }
+  const st = notificationSettings;
   const ro = notificationSettingsReadOnly;
   const env = currentPermissionState();
   env.monoConnected = monoNotifGroupVisible(monoState.connection); // Rev 2.32.29: група «Monobank» лише при підключеному банку
@@ -21240,7 +21332,7 @@ function setDevTools(on){
   applyDevToolsUI();
 }
 // Стан сповіщень на пристрої для рядка в Налаштуваннях: дозвіл системи (як у шторці «Сповіщення»)
-function settingsNotifState(){ const p = currentPermissionState(); return p.supported && p.permission === 'granted' ? 'Увімкнено' : 'Вимкнено'; }
+function settingsNotifState(){ return notifStateLabel(currentPermissionState(), notificationSettings); } // Rev 2.32.632: дозвіл iOS + головний перемикач застосунку
 // Версія й оновлення: «Версія 2.32.x» і «● актуальна» або кнопка «Оновити», якщо новий service worker уже чекає (та сама логіка, що в плашці оновлення)
 function renderSettingsAbout(){
   const v = document.getElementById('about-version'); if(v) v.textContent = 'Версія ' + APP_VERSION;
@@ -25572,6 +25664,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   // від подвійного reload (подія теоретично може спрацювати й з інших
   // причин, напр. якщо в іншій вкладці теж відкрито застосунок).
   navigator.serviceWorker.addEventListener('controllerchange', function(){
+    try{ swNotifyChange(); }catch(e){} // Rev 2.32.628 (UPDATE-STATE)
     if(swReloadTriggered) return;
     swReloadTriggered = true;
     window.location.reload();
@@ -25593,12 +25686,14 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
       // цю перевірку більше не "з'їдає" гонка станів, як могло траплятись
       // раніше.
       if(registration.waiting && navigator.serviceWorker.controller){
-        showUpdateAvailable();
+        showUpdateAvailable(); swNotifyChange(); // Rev 2.32.628 (UPDATE-STATE)
       }
       registration.addEventListener('updatefound', function(){
         const newWorker = registration.installing;
         if(!newWorker) return;
+        swNotifyChange(); // Rev 2.32.628 (UPDATE-STATE)
         newWorker.addEventListener('statechange', function(){
+          swNotifyChange(); // Rev 2.32.628 (UPDATE-STATE)
           // 'installed' — перехідний стан: якщо немає інших відкритих "старих"
           // клієнтів, що блокують активацію (типово — PWA була повністю
           // закрита й щойно відкрита наново), браузер сам проводить новий SW
@@ -25613,6 +25708,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
               if(registration.waiting === newWorker){
                 showUpdateAvailable();
               }
+              swNotifyChange(); // Rev 2.32.628 (UPDATE-STATE): «Про застосунок» одразу показує «Оновити»
               // Якщо після паузи waiting вже не newWorker — оновлення
               // застосувалось автоматично; 'controllerchange' (вище) сам
               // перезавантажить сторінку, без зайвого попередження.

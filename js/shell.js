@@ -398,6 +398,12 @@ function applyAppUpdate(){
   swRegistration.waiting.postMessage('SKIP_WAITING');
 }
 
+// Rev 2.32.628 (UPDATE-STATE, клас C): стан оновлення змінюється в будь-який момент (updatefound, installed, controllerchange), а «Про застосунок» малювалось лише при відкритті Налаштувань — «актуальна» лишалась, коли оновлення вже готове. Тепер кожна зміна стану перемальовує екран, банер і верхню кнопку. Ризик мінімальний: лише читання стану й перемалювання.
+function swNotifyChange(){
+  try{ if(swUiState().waiting) showUpdateAvailable(); }catch(e){}
+  try{ if(typeof refreshUpdateBanner === 'function') refreshUpdateBanner(); }catch(e){}
+  try{ if(typeof renderSettingsAbout === 'function') renderSettingsAbout(); }catch(e){}
+}
 function showUpdateAvailable(){
   const top = document.getElementById('update-btn-top');
   if(top) top.style.display = 'flex'; // Rev 2.32.145 (DESK-UPDATE): бічного пункту більше немає, оновлення пропонує лише плашка #update-banner (її показує refreshUpdateBanner)
@@ -649,7 +655,7 @@ function pressEndAllTouch(e){
 const BUTTON_VARIANT_MAP = {
   primary: ['chk-fl', 'submit-btn', 'rce-save', 'dsp-action', 'sync-card-btn', 'svc-mini', 'trash-restore-btn', 'mono-primary'],
   secondary: ['rs-cancel', 'chk-sk', 'add-trigger-btn', 'show-journal-link', 'journal-reset-btn', 'rce-cancel', 'diag-issue-ignore', 'installment-pay-btn', 'dbg-rec-btn', 'inc-cancel', 'cdd-cancel', 'idd-cancel'],
-  text: ['restore-act-b', 'bal-more', 'sr-close', 'mn', 'mono-back', 'notif-back', 't-footer-link', 'cdd-delete-link', 'dsp-link', 'auto-hint-edit-btn', 'ilh-act', 'och-reactive-b', 'n-diag-toggle', 'mono-kw-undo', 'struct-delete-row', 'notif-readall', 'bdr-diff-apply', 'journal-empty-reset', 'inc-clear'],
+  text: ['restore-act-b', 'bal-more', 'sr-close', 'mn', 'mono-back', 'notif-back', 'notif-retry', 't-footer-link', 'cdd-delete-link', 'dsp-link', 'auto-hint-edit-btn', 'ilh-act', 'och-reactive-b', 'n-diag-toggle', 'mono-kw-undo', 'struct-delete-row', 'notif-readall', 'bdr-diff-apply', 'journal-empty-reset', 'inc-clear'],
   danger: ['danger-outline'],
   icon: ['mb', 'ilh-x', 'och-delete-btn', 'drawer-close', 'gear-btn', 'notif-bell-btn', 'profile-header-btn', 'update-btn', 'date-nav-btn', 'journal-back-btn', 'journal-search-clear', 'bdr-icon-btn', 'data-status-dot', 'exp-del', 'notif-row-trash'],
   segment: ['struct-tab-btn', 'theme-toggle-btn'],
@@ -1706,6 +1712,9 @@ function forceThemeRepaint(){
   el.style.opacity = '0.999';
   requestAnimationFrame(function(){ el.style.opacity = ''; });
 }
+// Rev 2.32.632 (SETTINGS-TRUE): тема, змінена в іншій вкладці, застосовується й тут (подія storage; key null = clear())
+function themeOnStorage(ev){ if(ev && (ev.key === null || ev.key === LS_KEY_THEME)) applyTheme(); }
+try{ window.addEventListener('storage', themeOnStorage); }catch(e){}
 function setThemeChoice(choice){
   try{ localStorage.setItem(LS_KEY_THEME, choice); }catch(e){}
   applyTheme();

@@ -49,7 +49,7 @@ test('3. Налаштування: групи «Загальні», «Допом
   expect(labels).toEqual(['Загальні', 'Тема', 'Допомога', 'Про застосунок', 'Для розробника']);
   const txt = norm(await page.locator('#settings-drawer').textContent());
   expect(txt.includes('Мова та валюта')).toBe(false);
-  expect(norm(await page.locator('#settings-notif-state').textContent())).toMatch(/^(Увімкнено|Вимкнено)$/);
+  expect(norm(await page.locator('#settings-notif-state').textContent())).toMatch(/^(Увімкнено|Вимкнено в застосунку|Вимкнено в налаштуваннях iOS)$/);
   expect(await page.locator('#theme-toggle .theme-toggle-btn').count()).toBe(3);
   const help = (await page.locator('#settings-drawer .n-group').nth(1).locator('.n-row-title').allTextContents()).map(norm);
   expect(help).toEqual(['Що нового', 'Повідомити про проблему', 'Надіслані звіти']);

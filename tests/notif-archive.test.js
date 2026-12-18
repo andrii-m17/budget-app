@@ -72,7 +72,7 @@ test('тап по сповіщенню: id у черзі й відправка (
   await e.ctx.openNotificationRow('n1');
   assert.deepEqual(j(e.g.queued), ['n1']); assert.deepEqual(j(e.g.flushes), ['tap']); assert.equal(e.calls.length, 0);
   assert.equal(e.g.notifArchive.unread, 0); assert.ok(e.g.notifArchive.rows[0].read_at);
-  assert.deepEqual(j(e.g.handled), [{ type: 'mono-inbox', target: 'x', batch_ts: T(12, 8, 0) }]); // Rev 2.32.95: пачка за created_at, якщо batch_ts немає
+  assert.deepEqual(j(e.g.handled), [{ type: 'mono-inbox', target: 'x', _nav: 1, batch_ts: T(12, 8, 0) }]); /* Rev 2.32.630: _nav — токен переходу для «Назад» */ // Rev 2.32.95: пачка за created_at, якщо batch_ts немає
    assert.equal(e.g.closed, 0); // Rev 2.32.161: архів для Monobank закриває routeMonoNotification лише при навігації
 });
 test('тап по щоденному нагадуванню (NOTIF-2): веде у «Вхідні» без batch_ts і без маршруту «оброблено»', async function(){

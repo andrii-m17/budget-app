@@ -241,7 +241,8 @@ test('12. відновлення з «мертвим» id: є живий зап�
   const a = await openDevice(browser, 'A');
   await a.page.evaluate(async t => { CATEGORIES.push({ name: 'Тест Ж', type: 'Гнучка', active: true, createdAt: t, updatedAt: t, clientId: generateUUID() }); await saveCategories(); }, now());
   await expect.poll(async () => (await liveOf('categories')).filter(isT).length).toBe(1);
-  const DEAD = '11111111-1111-4111-8111-111111111111', DEAD2 = '22222222-2222-4222-8222-222222222222';
+  // Rev 2.32.632: id випадкові на кожен прогін — сервер (реєстр остаточно видалених, PURGE-WINS) не дає повторно вставити id, який прибирання попереднього прогону вже видалило остаточно
+  const DEAD = require('crypto').randomUUID(), DEAD2 = require('crypto').randomUUID();
   const data = { [await a.page.evaluate(() => LS_KEY_CATEGORIES)]: JSON.stringify([
     { name: 'Тест Ж', type: 'Гнучка', active: true, cloudId: DEAD, createdAt: '2026-08-01T00:00:00.000Z', updatedAt: '2026-08-01T00:00:00.000Z' }, // така назва вже є під іншим id
     { name: 'Тест З', type: 'Гнучка', active: true, cloudId: DEAD2, createdAt: '2026-08-02T00:00:00.000Z', updatedAt: '2026-08-02T00:00:00.000Z' }, // назви ще нема
