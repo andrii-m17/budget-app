@@ -127,3 +127,21 @@ test('X5. «Платежі»: після повернення з шторки О
   expect(r.fresh, 'звичайне відкриття скидає стан').toBe(0);
   expect(r.freshTop).toBe(0);
 });
+
+test('X6. «Зменшити рух»: шторка «Налаштування» без зсуву (лише opacity); без цього режиму зсув лишається', async ({ page }) => {
+  await boot(page);
+  const probe = () => page.evaluate(() => { const d = document.getElementById('settings-drawer'); const cs = getComputedStyle(d); return { tf: cs.transform, tp: cs.transitionProperty, op: cs.opacity }; });
+  const normal = await probe();
+  expect(normal.tf, 'без режиму закрита шторка зсунута').not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.waitForTimeout(400);
+  const closed = await probe();
+  expect(closed.tf, 'закрита: без зсуву').toBe('none');
+  expect(closed.op, 'закрита: прозора').toBe('0');
+  expect(closed.tp, 'перехід лише opacity').not.toMatch(/transform/);
+  await page.evaluate(() => openSettings && openSettings());
+  await page.waitForTimeout(400);
+  const open = await probe();
+  expect(open.op, 'відкрита: непрозора').toBe('1');
+  expect(open.tp).not.toMatch(/transform/);
+  expect(await page.evaluate(() => document.getElementById('settings-drawer').classList.contains('open'))).toBe(true);
+});

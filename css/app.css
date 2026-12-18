@@ -2820,3 +2820,9 @@
 
 /* Rev 2.32.630 (NOTIF-SEQ): «Повторити» у тихому рядку стану — у рядок із текстом, не блоком */
 .notif-retry{ background:none; border:0; padding:0; font:inherit; color:var(--color-accent, inherit); text-decoration:underline; cursor:pointer; }
+
+/* Rev 2.32.637 (REDUCED-DRAWER): «Зменшити рух» в iOS: шторки з'являються згасанням без зсуву (transform не анімується). Лише звичайні шторки; клавіатурні правила html.kb-sheet мають вищу специфічність і не чіпаються. Ризик: закрита шторка лишається в потоці прозорою, тож pointer-events:none і inert (уже ставиться) обов'язкові. */
+@media (prefers-reduced-motion: reduce){
+  .drawer{ transform:none; opacity:0; pointer-events:none; transition:opacity var(--duration-base) var(--easing-standard); }
+  .drawer.open{ transform:translateY(var(--sheet-drag, 0px)); opacity:1; pointer-events:auto; }
+}
