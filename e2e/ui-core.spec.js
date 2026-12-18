@@ -103,3 +103,27 @@ test('X3б. правка в іншому місяці не перебудову�
   });
   expect(rebuilt, 'правка в поточному місяці перебудовує').toBe(true);
 });
+
+test('X5. «Платежі»: після повернення з шторки ОЧ прокрутка й розгорнуті місяці «Пізніше» на місці', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    openPaymentsScreen();
+    const screen = document.getElementById('payments-screen'), body = document.getElementById('payments-body');
+    body.style.minHeight = '3000px';
+    payLaterOpen = { '2099-01': true, '2099-02': true }; renderPaymentsScreen();
+    screen.scrollTop = 420;
+    const before = screen.scrollTop;
+    closePaymentsScreen(); // як при переході до шторки ОЧ
+    openPaymentsScreen(undefined, { restore: true }); // як при поверненні після закриття шторки
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const kept = Object.keys(payLaterOpen).sort().join(',');
+    const top = screen.scrollTop;
+    closePaymentsScreen(); openPaymentsScreen(); // звичайне відкриття скидає
+    return { before, top, kept, fresh: Object.keys(payLaterOpen).length, freshTop: screen.scrollTop };
+  });
+  expect(r.before).toBeGreaterThan(300);
+  expect(r.top, 'прокрутка збережена').toBe(r.before);
+  expect(r.kept, 'розгорнуті місяці збережені').toBe('2099-01,2099-02');
+  expect(r.fresh, 'звичайне відкриття скидає стан').toBe(0);
+  expect(r.freshTop).toBe(0);
+});
