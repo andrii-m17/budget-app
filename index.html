@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.631">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.631"><link rel="stylesheet" href="./css/app.css?v=2.32.631"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.632">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.632"><link rel="stylesheet" href="./css/app.css?v=2.32.632"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.631</div>
+  <div class="version-footer">Money Tree · Rev 2.32.632</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.631"></script>
-<script src="./js/util-date.js?v=2.32.631"></script>
-<script src="./js/util-safe.js?v=2.32.631"></script>
-<script src="./js/util-misc.js?v=2.32.631"></script>
-<script src="./js/diag.js?v=2.32.631"></script>
-<script src="./js/shell.js?v=2.32.631"></script>
-<script src="./js/structure.js?v=2.32.631"></script>
-<script src="./js/analytics.js?v=2.32.631"></script>
-<script src="./js/payments.js?v=2.32.631"></script>
-<script src="./js/income.js?v=2.32.631"></script>
-<script src="./js/sheets.js?v=2.32.631"></script>
+<script src="./js/util-format.js?v=2.32.632"></script>
+<script src="./js/util-date.js?v=2.32.632"></script>
+<script src="./js/util-safe.js?v=2.32.632"></script>
+<script src="./js/util-misc.js?v=2.32.632"></script>
+<script src="./js/diag.js?v=2.32.632"></script>
+<script src="./js/shell.js?v=2.32.632"></script>
+<script src="./js/structure.js?v=2.32.632"></script>
+<script src="./js/analytics.js?v=2.32.632"></script>
+<script src="./js/payments.js?v=2.32.632"></script>
+<script src="./js/income.js?v=2.32.632"></script>
+<script src="./js/sheets.js?v=2.32.632"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6094,7 +6094,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.631';
+const APP_VERSION = '2.32.632';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -20266,6 +20266,19 @@ function shouldReleaseKbOpen(vvH, baseVh, ms){
 }
 let notificationSettings = null;
 let notificationSettingsReadOnly = true;
+// Rev 2.32.632 (SETTINGS-TRUE, клас C): (1) відповіді на швидкі дотики одного перемикача могли прийти не за порядком — запізнілий запис перезаписував останній дотик; (2) відкат при помилці повертав УВЕСЬ знімок і скасовував інші перемикачі, збережені за цей час; (3) при невдалому первинному читанні показувались значення за замовчуванням, наче збережені; (4) загальна позначка дивилась лише на дозвіл iOS. Тепер: номер запиту на кожне поле (остання дія виграє), відкат лише полів патчу, невідомий стан = «Не вдалося завантажити · Повторити», позначка враховує головний перемикач. Ризики: пріоритети економії між пристроями поза обсягом (потрібен сервер); у режимі лише читання без попереднього стану екран показує помилку замість типових значень.
+const NOTIF_SET_SEQ = { n: 0, by: {} };
+const NOTIF_SET_STATE = { failed: false };
+function notifSettingBegin(patch){ const id = ++NOTIF_SET_SEQ.n; Object.keys(patch || {}).forEach(function(k){ NOTIF_SET_SEQ.by[k] = id; }); return id; }
+function notifSettingIsLatest(patch, id){ return Object.keys(patch || {}).every(function(k){ return NOTIF_SET_SEQ.by[k] === id; }); }
+function notifSettingsRevertKeys(cur, patch, before){ const out = Object.assign({}, cur); Object.keys(patch || {}).forEach(function(k){ if(before && k in before) out[k] = before[k]; else delete out[k]; }); return out; }
+function notifSettingsAfterLoadFail(prev){ return prev ? { settings: prev, failed: false } : { settings: null, failed: true }; }
+function notifStateLabel(perm, settings){
+  const p = perm || {};
+  if(!(p.supported && p.permission === 'granted')) return 'Вимкнено в налаштуваннях iOS';
+  if(settings && settings.notifications_enabled === false) return 'Вимкнено в застосунку';
+  return 'Увімкнено';
+}
 function currentPermissionState(){
   const supported = ('Notification' in window) && ('serviceWorker' in navigator) && ('PushManager' in window);
   const standalone = !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
@@ -20273,7 +20286,7 @@ function currentPermissionState(){
 }
 async function loadNotificationSettings(){
   notificationSettingsReadOnly = !(isCloudSessionReady() && navigator.onLine) || isWriteBlocked(); // Rev 2.32.78 (KIT-1): «лише перегляд» = режим читання налаштувань сповіщень, без upsert
-  if(notificationSettingsReadOnly){ notificationSettings = notificationSettings || notificationSettingsDefaults(); return; }
+  if(notificationSettingsReadOnly){ const f = notifSettingsAfterLoadFail(notificationSettings); notificationSettings = f.settings; NOTIF_SET_STATE.failed = f.failed; return; } // Rev 2.32.632: без попереднього стану — помилка, не значення за замовчуванням
   try{
     const client = getSupabaseClient();
     const uid = cloudSession.user.id;
@@ -20293,15 +20306,17 @@ async function loadNotificationSettings(){
       if((f === 'quiet_start' || f === 'quiet_end') && typeof v === 'string') v = v.slice(0, 5); // time → "HH:MM"
       notificationSettings[f] = v;
     });
+    NOTIF_SET_STATE.failed = false;
   }catch(err){
     notificationSettingsReadOnly = true;
-    notificationSettings = notificationSettings || notificationSettingsDefaults();
+    const f = notifSettingsAfterLoadFail(notificationSettings); notificationSettings = f.settings; NOTIF_SET_STATE.failed = f.failed; // Rev 2.32.632
   }
 }
 // Зберігає одне або кілька полів одразу (оптимістично): при помилці — відкат і тост.
 async function saveNotificationSetting(patch, opts){
   if(notificationSettingsReadOnly || !notificationSettings) return false;
   const before = Object.assign({}, notificationSettings);
+  const reqId = notifSettingBegin(patch); // Rev 2.32.632: номер запиту на кожне поле
   Object.assign(notificationSettings, patch);
   if(!(opts && opts.silent)) renderNotificationsDrawer();
   try{
@@ -20309,7 +20324,7 @@ async function saveNotificationSetting(patch, opts){
     if(res.error) throw res.error;
     return true;
   }catch(err){
-    notificationSettings = before;
+    if(notifSettingIsLatest(patch, reqId)){ notificationSettings = notifSettingsRevertKeys(notificationSettings, patch, before); } // Rev 2.32.632: відкат лише своїх полів і лише якщо це остання дія
     renderNotificationsDrawer();
     showTextToast('Не вдалося зберегти налаштування', 'error');
     return false;
@@ -20338,7 +20353,14 @@ const NOTIF_GROUP_TITLES = { family: 'Родина', reminders: 'Нагадув�
 function renderNotificationsDrawer(){
   const body = document.getElementById('notifications-body');
   if(!body) return;
-  const st = notificationSettings || notificationSettingsDefaults();
+  if(!notificationSettings){ // Rev 2.32.632: стан невідомий — не показуємо значення за замовчуванням як збережені
+    body.textContent = '';
+    const note = document.createElement('div'); note.className = 'mono-note'; note.setAttribute('role', 'status');
+    if(NOTIF_SET_STATE.failed){ note.appendChild(document.createTextNode('Не вдалося завантажити · ')); const b = document.createElement('button'); b.type = 'button'; b.className = 't-footer-link'; b.textContent = 'Повторити'; b.addEventListener('click', function(){ NOTIF_SET_STATE.failed = false; renderNotificationsDrawer(); loadNotificationSettings().then(renderNotificationsDrawer); }); note.appendChild(b); }
+    else note.textContent = 'Завантаження…';
+    body.appendChild(note); return;
+  }
+  const st = notificationSettings;
   const ro = notificationSettingsReadOnly;
   const env = currentPermissionState();
   env.monoConnected = monoNotifGroupVisible(monoState.connection); // Rev 2.32.29: група «Monobank» лише при підключеному банку
@@ -21309,7 +21331,7 @@ function setDevTools(on){
   applyDevToolsUI();
 }
 // Стан сповіщень на пристрої для рядка в Налаштуваннях: дозвіл системи (як у шторці «Сповіщення»)
-function settingsNotifState(){ const p = currentPermissionState(); return p.supported && p.permission === 'granted' ? 'Увімкнено' : 'Вимкнено'; }
+function settingsNotifState(){ return notifStateLabel(currentPermissionState(), notificationSettings); } // Rev 2.32.632: дозвіл iOS + головний перемикач застосунку
 // Версія й оновлення: «Версія 2.32.x» і «● актуальна» або кнопка «Оновити», якщо новий service worker уже чекає (та сама логіка, що в плашці оновлення)
 function renderSettingsAbout(){
   const v = document.getElementById('about-version'); if(v) v.textContent = 'Версія ' + APP_VERSION;

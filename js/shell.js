@@ -1712,6 +1712,9 @@ function forceThemeRepaint(){
   el.style.opacity = '0.999';
   requestAnimationFrame(function(){ el.style.opacity = ''; });
 }
+// Rev 2.32.632 (SETTINGS-TRUE): тема, змінена в іншій вкладці, застосовується й тут (подія storage; key null = clear())
+function themeOnStorage(ev){ if(ev && (ev.key === null || ev.key === LS_KEY_THEME)) applyTheme(); }
+try{ window.addEventListener('storage', themeOnStorage); }catch(e){}
 function setThemeChoice(choice){
   try{ localStorage.setItem(LS_KEY_THEME, choice); }catch(e){}
   applyTheme();
