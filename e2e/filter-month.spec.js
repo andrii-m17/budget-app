@@ -107,3 +107,47 @@ test('JOURNAL-REACH X2б: перехід за датою — записи дат
   expect(r.toast).toContain('Запис приховано фільтром');
   expect(errors).toEqual([]);
 });
+
+test('MONTH-AUTO X3а: «До поточного місяця» повертає автоматичний режим; місяць вручну лишається «наступним» після півночі лише без перемальовування (має оновитись)', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const today = monthKey(localDateISO()), next = shiftMonth(today, 1);
+    onMonthChange(next); // вручну: наступний місяць
+    const row1 = document.getElementById('month-now').classList.contains('on');
+    // «північ»: наступний місяць стає поточним
+    const realFn = window.localDateISO; const first = next + '-01';
+    window.localDateISO = function(d){ return d ? realFn(d) : first; };
+    rolloverState.lastToday = today + '-28';
+    checkDayRollover('test');
+    const row2 = document.getElementById('month-now').classList.contains('on');
+    window.localDateISO = realFn;
+    // повертаємось до справжнього сьогодні: «До поточного місяця» має зняти ручний режим
+    rolloverState.lastToday = localDateISO();
+    onMonthChange(shiftMonth(today, -1)); goCurrentMonth();
+    return { row1, row2, manualAfterCurrent: rolloverState.monthManual, sel: selectedMonth, today };
+  });
+  expect(r.row1).toBe(true);
+  expect(r.row2, 'після півночі рядок «наступний місяць» зникає без ручного перемикання').toBe(false);
+  expect(r.manualAfterCurrent).toBe(false);
+  expect(r.sel).toBe(r.today);
+  expect(errors).toEqual([]);
+});
+test('MONTH-AUTO X3б: порожній вручну вибраний місяць не скидається синхронізацією (populateMonths)', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const today = monthKey(localDateISO());
+    // дані починаються 20 місяців тому: у списку «Облік» є порожні місяці поза вікном −12…+1
+    const old = shiftMonth(today, -20);
+    expenses.push({ id: 'old-1', name: 'Старе', amount: 10, date: old + '-10', category: 'Їжа', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    const empty = shiftMonth(today, -16);
+    const inList = currentMonthList().includes(empty);
+    onMonthChange(empty);
+    populateMonths(); // те саме, що після синхронізації
+    return { inList, sel: selectedMonth, empty };
+  });
+  expect(r.inList).toBe(true);
+  expect(r.sel).toBe(r.empty);
+  expect(errors).toEqual([]);
+});
