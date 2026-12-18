@@ -69,3 +69,11 @@ test('install: збій необов\'язкового (шрифт, іконка
 test('install: усе гаразд — ok', async function(){
   assert.equal(await runInstall(makeSw()), 'ok');
 });
+test('install-збій не видаляє кеш, що вже існував (його використовує активна версія)', async function(){
+  const sw = makeSw({ failUrls: ['./js/shell.js'] });
+  const cn = /const CACHE_NAME = '([^']+)'/.exec(SW)[1];
+  sw.stores[cn] = { './index.html': { ok: true } };
+  const res = await runInstall(sw);
+  assert.equal(res, 'failed');
+  assert.ok(sw.stores[cn], 'кеш лишився');
+});

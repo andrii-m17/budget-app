@@ -66,7 +66,7 @@ self.addEventListener('install', function(event){
   // без якого офлайн-фолбек узагалі не спрацює) кешуємо окремим явним
   // запитом ПЕРШИМ, а не як частину загального списку.
   event.waitUntil(
-    caches.open(CACHE_NAME).then(function(cache){
+    caches.keys().then(function(ks){ return ks.indexOf(CACHE_NAME) !== -1; }).then(function(existed){ return caches.open(CACHE_NAME).then(function(cache){
       const missing = [];
       return cache.add('./index.html')
         .catch(function(err){ console.error('[SW] Критично: не вдалося закешувати index.html —', err); missing.push('./index.html'); })
@@ -77,7 +77,7 @@ self.addEventListener('install', function(event){
           );
         })
         .then(function(){
-          if(missing.length){ return caches.delete(CACHE_NAME).then(function(){ throw new Error('[SW] Неповна версія, install скасовано: ' + missing.join(', ')); }); } // Rev 2.32.627 (SW-SAFE)
+          if(missing.length){ const fail = function(){ throw new Error('[SW] Неповна версія, install скасовано: ' + missing.join(', ')); }; return existed ? fail() : caches.delete(CACHE_NAME).then(fail); } // Rev 2.32.627 (SW-SAFE); рев'ю: кеш, що вже існував (його використовує активна версія), не видаляємо
         })
         .then(function(){
           // Rev 2.32.453 (OFF-1): SheetJS у власному кеші, лише якщо його там ще нема; збій не ламає встановлення
@@ -85,7 +85,7 @@ self.addEventListener('install', function(event){
             return vc.match(VENDOR_XLSX_URL).then(function(hit){ return hit || vc.add(VENDOR_XLSX_URL); });
           }).catch(function(err){ console.warn('[SW] Не вдалося закешувати SheetJS', err); });
         });
-    })
+    }); })
   );
 });
 

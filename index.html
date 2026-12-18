@@ -19104,7 +19104,7 @@ function renderNotifArchive(){
   const conflictHtml = conflictSectionHtml(); // Rev 2.32.193 (MERGE-EXP): локальний журнал конфліктів зверху, доступний і офлайн
   if(notifArchive.offline && !notifArchive.rows.length){ body.innerHTML = conflictHtml + cloudGateNote(notifArchive.gate, 'Архів доступний лише онлайн.', 'Спершу увійдіть у Cloud (іконка профілю).'); return; } // Rev 2.32.89 (SYNCUI-1)
   const parts = conflictHtml ? [conflictHtml] : [];
-  if(notifArchive.stale && notifArchive.rows.length) parts.push('<div class="mono-note notif-stale" role="status">Може бути застарілим · <button type="button" class="t-footer-link" onclick="retryNotifArchive()">Повторити</button></div>'); // Rev 2.32.630: тихий рядок над списком
+  if(notifArchive.stale && notifArchive.rows.length) parts.push('<div class="mono-note notif-stale" role="status">Може бути застарілим · <button type="button" class="notif-retry" onclick="retryNotifArchive()">Повторити</button></div>'); // Rev 2.32.630: тихий рядок над списком
   if(!notifArchive.rows.length){ if(!conflictHtml) parts.push('<div class="mono-note">Сповіщень немає</div>'); }
   else groupNotificationsByDay(notifArchive.rows, new Date()).forEach(function(g){
     parts.push('<div class="mono-section"><div class="mono-group-label">' + escapeHtml(g.label) + '</div><div class="mono-group">' + g.rows.map(notifRowHtml).join('') + '</div></div>');
@@ -19226,17 +19226,17 @@ async function deleteNotificationRow(id){
   }
 }
 async function markAllNotificationsRead(){
-  if(notifArchive.busy || !notifArchive.unread) return;
+  if(notifArchive.busy || !(notifArchive.unread || notifArchive.rows.some(function(x){ return !x.read_at; }))) return; // Rev 2.32.630: та сама умова, що й у кнопки
   if(blockedByReadOnly()) return; // Rev 2.32.78 (KIT-1)
   notifArchive.busy = true;
-  const cutoff = notifMaxCreated(notifArchive.rows); NOTIF_LOCAL.readAllAt = cutoff || NOTIF_LOCAL.readAllAt; // Rev 2.32.630: межа «Прочитати всі» накладається на запізнілі відповіді
+  const cutoff = notifMaxCreated(notifArchive.rows); // Rev 2.32.630: межа «Прочитати всі» (накладається на запізнілі відповіді лише ПІСЛЯ успіху: рев'ю — невдалий запит не мусить ховати непрочитане)
   // Rev 2.32.147 (NOTIF-READ-QUEUE): лише ОФЛАЙН ставить у чергу явні id завантажених непрочитаних (сповіщення, що прийдуть пізніше, не зачіпаються), рядки й лічильник прочитуються локально. Онлайн-помилка сервера лишається як була: тост без черги.
   if(!monoReady()){
     const ids = !notifQueueUid() ? [] : notifArchive.rows.filter(function(x){ return !x.read_at; }).map(function(x){ return x.id; });
     if(ids.length){
       const now = new Date().toISOString();
       notifArchive.rows.forEach(function(x){ if(!x.read_at) x.read_at = now; });
-      notifQueueAdd(ids); notifReadAllMark(cutoff); // Rev 2.32.630: після мережі дочитуємо ВСІ старші за межу, не лише завантажені
+      notifQueueAdd(ids); notifReadAllMark(cutoff); NOTIF_LOCAL.readAllAt = cutoff || NOTIF_LOCAL.readAllAt; // Rev 2.32.630: після мережі дочитуємо ВСІ старші за межу, не лише завантажені
       notifArchive.unread = Math.max(0, notifArchive.unread - ids.length); updateNotifBell(); renderNotifArchive();
     }else showTextToast('Немає зв\'язку, спробуйте пізніше', 'error');
     notifArchive.busy = false;
@@ -19246,6 +19246,7 @@ async function markAllNotificationsRead(){
     const r = await getSupabaseClient().rpc('mark_notifications_read'); // без p_ids — усі
     if(r.error) throw r.error;
     const now = new Date().toISOString();
+    NOTIF_LOCAL.readAllAt = cutoff || NOTIF_LOCAL.readAllAt;
     notifArchive.rows.forEach(function(x){ if(!x.read_at) x.read_at = now; });
     notifArchive.unread = 0; updateNotifBell(); renderNotifArchive();
     if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'notif-archive', markedAll: true });
@@ -20356,7 +20357,7 @@ function renderNotificationsDrawer(){
   if(!notificationSettings){ // Rev 2.32.632: стан невідомий — не показуємо значення за замовчуванням як збережені
     body.textContent = '';
     const note = document.createElement('div'); note.className = 'mono-note'; note.setAttribute('role', 'status');
-    if(NOTIF_SET_STATE.failed){ note.appendChild(document.createTextNode('Не вдалося завантажити · ')); const b = document.createElement('button'); b.type = 'button'; b.className = 't-footer-link'; b.textContent = 'Повторити'; b.addEventListener('click', function(){ NOTIF_SET_STATE.failed = false; renderNotificationsDrawer(); loadNotificationSettings().then(renderNotificationsDrawer); }); note.appendChild(b); }
+    if(NOTIF_SET_STATE.failed){ note.appendChild(document.createTextNode('Не вдалося завантажити · ')); const b = document.createElement('button'); b.type = 'button'; b.className = 'notif-retry'; b.textContent = 'Повторити'; b.addEventListener('click', function(){ NOTIF_SET_STATE.failed = false; renderNotificationsDrawer(); loadNotificationSettings().then(renderNotificationsDrawer); }); note.appendChild(b); }
     else note.textContent = 'Завантаження…';
     body.appendChild(note); return;
   }

@@ -43,3 +43,11 @@ test('офлайн-«Прочитати всі»: після мережі доч
   assert.deepEqual(JSON.parse(JSON.stringify(calls)), [['lte', '2026-01-03T10:00:00Z'], ['mark_notifications_read', { p_ids: ['x1', 'x2', 'x3'] }]]);
   assert.equal(store.budget_notif_readall_v1, undefined);
 });
+test('невдалий онлайн «Прочитати всі»: межа не ховає непрочитане при наступному завантаженні', async function(){
+  const src = require('./extract').readIndexWithCss();
+  const i = src.indexOf('async function markAllNotificationsRead(){');
+  const body = src.slice(i, src.indexOf('\n}\n', i));
+  // межа ставиться лише після успіху: до виклику rpc присвоєння readAllAt немає
+  assert.ok(body.lastIndexOf('NOTIF_LOCAL.readAllAt = cutoff') > body.indexOf("rpc('mark_notifications_read')"));
+  assert.match(body, /notifArchive\.rows\.some\(function\(x\)\{ return !x\.read_at; \}\)\)\) return;/); // та сама умова, що й у кнопки
+});

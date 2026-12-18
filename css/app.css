@@ -2817,3 +2817,6 @@
 
 /* Rev 2.32.629 (LOGIN-LAST): кнопка входу зайнята на час запиту (не disabled — Return у WebKit мусить відправляти форму) */
 #cloud-login-form-el button[type="submit"][aria-busy="true"]{ opacity:.6; }
+
+/* Rev 2.32.630 (NOTIF-SEQ): «Повторити» у тихому рядку стану — у рядок із текстом, не блоком */
+.notif-retry{ background:none; border:0; padding:0; font:inherit; color:var(--color-accent, inherit); text-decoration:underline; cursor:pointer; }
