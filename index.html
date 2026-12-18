@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.647">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.647"><link rel="stylesheet" href="./css/app.css?v=2.32.647"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.648">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.648"><link rel="stylesheet" href="./css/app.css?v=2.32.648"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.647</div>
+  <div class="version-footer">Money Tree · Rev 2.32.648</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.647"></script>
-<script src="./js/util-date.js?v=2.32.647"></script>
-<script src="./js/util-safe.js?v=2.32.647"></script>
-<script src="./js/util-misc.js?v=2.32.647"></script>
-<script src="./js/diag.js?v=2.32.647"></script>
-<script src="./js/shell.js?v=2.32.647"></script>
-<script src="./js/structure.js?v=2.32.647"></script>
-<script src="./js/analytics.js?v=2.32.647"></script>
-<script src="./js/payments.js?v=2.32.647"></script>
-<script src="./js/income.js?v=2.32.647"></script>
-<script src="./js/sheets.js?v=2.32.647"></script>
+<script src="./js/util-format.js?v=2.32.648"></script>
+<script src="./js/util-date.js?v=2.32.648"></script>
+<script src="./js/util-safe.js?v=2.32.648"></script>
+<script src="./js/util-misc.js?v=2.32.648"></script>
+<script src="./js/diag.js?v=2.32.648"></script>
+<script src="./js/shell.js?v=2.32.648"></script>
+<script src="./js/structure.js?v=2.32.648"></script>
+<script src="./js/analytics.js?v=2.32.648"></script>
+<script src="./js/payments.js?v=2.32.648"></script>
+<script src="./js/income.js?v=2.32.648"></script>
+<script src="./js/sheets.js?v=2.32.648"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -4521,7 +4521,7 @@ function conflictActor(e){ return e.actor || 'Інший пристрій'; }
 function conflictVerb(e, m, f){ return e.gender === 'f' ? f : m; }
 function conflictModel(e){
   const nm = e.name || 'без назви';
-  if(e.kind === 'deleted') return { title: conflictActor(e) + ' ' + conflictVerb(e, 'видалив', 'видалила') + ' запис «' + nm + '»', body: 'Ви змінювали його без мережі. Можна відновити запис із вашою правкою.', primary: 'Відновити', secondary: 'Лишити видаленим' };
+  if(e.kind === 'deleted') return { title: conflictActor(e) + ' ' + conflictVerb(e, 'видалив', 'видалила') + ' запис «' + nm + '»', body: 'Цей запис одночасно змінили на одному пристрої й видалили на іншому. Можна відновити запис із вашою правкою.', primary: 'Відновити', secondary: 'Лишити видаленим' };
   const pairTxt = function(o){ return (o.category || '—') + (o.subcategory ? ' → ' + o.subcategory : ''); }; // Rev 2.32.590: картка пари показує обидва поля
   const t = e.pairTheirs ? pairTxt(e.pairTheirs) : conflictValueText(e.field, e.theirs), m = e.pairMine ? pairTxt(e.pairMine) : conflictValueText(e.field, e.mine);
   return { title: nm + ': ' + conflictActor(e) + ' вже ' + conflictVerb(e, 'змінив', 'змінила') + ' ' + (e.pairTheirs ? 'категорію й підкатегорію' : (CONFLICT_FIELD_ACC[e.field] || 'поле')), body: '', subtitle: '', rows: [['Зараз у записі', t], ['Ваше значення', m]], primary: 'Повернути моє', secondary: 'Лишити ' + t }; // Rev 2.32.194 (CONFLICT-UI): замість абзацу — два рядки списку
@@ -4608,8 +4608,11 @@ function conflictFlushCards(){
   if(conflictUiBusy()){ conflictFlushTimer = setTimeout(conflictFlushCards, 1500); return; }
   conflictAnnounce = [];
   if(pending.length > 1){
-    const n = pending.length, e0 = pending[0];
-    showToast({ kind: 'error', icon: 'cloud', sticky: true, compact: true, title: conflictActor(e0) + ' ' + conflictVerb(e0, 'змінив', 'змінила') + ' ' + n + ' ' + pluralUa(n, ['запис', 'записи', 'записів']) + ', які ви теж правили', subtitle: 'Ваші значення не збережено, їх можна повернути в сповіщеннях.', actions: [{ label: 'Переглянути', onClick: function(){ openNotifArchive(); } }] });
+    const e0 = pending[0];
+    const n = new Set(pending.map(function(x){ return x.dom + ':' + x.rid; })).size; // Rev 2.32.648 (LABELS-TEXT): рахуємо ЗАПИСИ, а не поля: одна витрата зі зміненими назвою й сумою — «1 запис»
+    const fieldsTxt = Array.from(new Set(pending.map(function(x){ return x.pairTheirs ? 'категорію й підкатегорію' : (CONFLICT_FIELD_ACC[x.field] || ''); }).filter(Boolean)));
+    const fieldsJoin = fieldsTxt.length > 1 ? fieldsTxt.slice(0, -1).join(', ') + ' й ' + fieldsTxt[fieldsTxt.length - 1] : fieldsTxt[0] || '';
+    showToast({ kind: 'error', icon: 'cloud', sticky: true, compact: true, title: conflictActor(e0) + ' ' + conflictVerb(e0, 'змінив', 'змінила') + ' ' + n + ' ' + pluralUa(n, ['запис', 'записи', 'записів']) + ', які ви теж правили', subtitle: (n === 1 && fieldsJoin ? 'Змінено: ' + fieldsJoin + '. ' : '') + 'Ваші значення не збережено, їх можна повернути в сповіщеннях.', actions: [{ label: 'Переглянути', onClick: function(){ openNotifArchive(); } }] });
     return;
   }
   const e = pending[0], m = conflictModel(e);
@@ -6103,7 +6106,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.647';
+const APP_VERSION = '2.32.648';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -14081,7 +14084,7 @@ function mapExcelExpenseRow(r, d1904){
   const amount = r['Сума'];
   if(!name || amount==null || amount==='') return null;
   const iso = excelDateToISO(r['Дата'], d1904);
-  if(!iso){ if(typeof r['Дата'] === 'string' && (/^\d{4}-\d{2}-\d{2}/.test(r['Дата']) || /^\s*\d{2}\.\d{2}\.\d{4}\s*$/.test(r['Дата']))) excelLastReject = 'bad-date'; return null; } // Rev 2.32.617: неіснуюча дата — окрема причина в підсумку
+  if(!iso){ const raw = excelDateToISORaw(r['Дата'], d1904); if(raw && !dateYearOk(raw)){ excelLastReject = 'bad-year'; return null; } if(typeof r['Дата'] === 'string' && (/^\d{4}-\d{2}-\d{2}/.test(r['Дата']) || /^\s*\d{2}\.\d{2}\.\d{4}\s*$/.test(r['Дата']))) excelLastReject = 'bad-date'; return null; } // Rev 2.32.617: неіснуюча дата — окрема причина в підсумку
   const amountN = normalizeAmount(amount); // Rev 2.32.23 (N): текстові суми з комою/пробілом, від'ємні, нуль і завеликі відхиляються (рядок рахується як пропущений)
   if(!amountN.ok){ noteAmountRejected(amountN.reason); excelLastReject = amountN.reason; return null; } // Rev 2.32.582 (AMOUNT-GATE): причина відмови суми доходить до підсумку імпорту
   return {
@@ -14245,7 +14248,7 @@ async function handleImportFile(event){
       catch(readErr){ statusEl.textContent = EXCEL_IMPORT_UNREADABLE; recErr('import-read', readErr); console.error(readErr); return; }
       const problem = excelImportProblemText(wb && wb.SheetNames);
       if(problem){ statusEl.textContent = problem; return; } // Rev 2.32.557: жодного аркуша бюджету — нічого не зберігаємо й не пишемо «Готово»
-      let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0, skippedSmall = 0, skippedBadDate = 0;
+      let addedExpenses = 0, addedIncomes = 0, addedDebts = 0, skipped = 0, skippedSmall = 0, skippedBadDate = 0, skippedBadYear = 0;
       const book1904 = !!(wb && wb.Workbook && wb.Workbook.WBProps && wb.Workbook.WBProps.date1904); // Rev 2.32.617: календар книги
       const importedExpRefs = [], importedIncRefs = []; // Rev 2.32.577 (XLS-SAVED): нові витрати й доходи цього імпорту — щоб за збою сховища прибрати їх із пам'яті
       const importedDebtRefs = [], importedInstRefs = []; // Rev 2.32.246 (IMPORT-ASK): записи, додані цим імпортом, — щоб за відмови прибрати борги нових карток/ОЧ
@@ -14264,7 +14267,7 @@ async function handleImportFile(event){
         const parsedRows = [];
         for(const r of rows){
           const mapped = mapExcelExpenseRow(r, book1904);
-          if(!mapped){ if(excelLastReject === 'too-small') skippedSmall++; else if(excelLastReject === 'bad-date') skippedBadDate++; else skipped++; excelLastReject = null; continue; }
+          if(!mapped){ if(excelLastReject === 'too-small') skippedSmall++; else if(excelLastReject === 'bad-date') skippedBadDate++; else if(excelLastReject === 'bad-year') skippedBadYear++; else skipped++; excelLastReject = null; continue; }
           parsedRows.push(mapped);
         }
         const existingCounts = {};
@@ -14535,7 +14538,7 @@ async function handleImportFile(event){
         : '';
 
       statusEl.textContent = importSummaryText({ expenses: savedExp.saved, incomes: savedInc.saved, debts: savedDebt.saved }, { expenses: savedExp.failed, incomes: savedInc.failed, debts: savedDebt.failed }) +
-        (pairRollbackFailed ? `\nУвага: скасувати борги ОЧ на пристрої не вдалося — перевірте «Облік» і повторіть імпорт.` : '') + (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + (finUsable && histOchMonths ? `\nОЧ: з «Фінансів» — 1 місяць, з «Історії» — ${histOchMonths}.` : '') + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
+        (pairRollbackFailed ? `\nУвага: скасувати борги ОЧ на пристрої не вдалося — перевірте «Облік» і повторіть імпорт.` : '') + (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + (finUsable && histOchMonths ? `\nОЧ: з «Фінансів» — 1 місяць, з «Історії» — ${histOchMonths}.` : '') + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedBadYear ? `\nПропущено рядків: рік поза 2000–2100: ${skippedBadYear}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
     }catch(err){
       statusEl.textContent = 'Помилка при читанні файлу: ' + err.message;
       console.error(err);
@@ -16060,7 +16063,7 @@ function purgeConfirmText(item){
   }
   const parts = [item.type === 'word' ? 'Слово «' + item.title + '»' : item.title];
   if(item.amount != null) parts.push(fmt(item.amount));
-  if(item.recordDate) parts.push(formatTrashShortDate(item.recordDate));
+  if(item.recordDate) parts.push(formatTrashDateYear(item.recordDate));
   return parts.join(' · ') + ' буде видалено назавжди. Це неможливо скасувати';
 }
 // ===== Rev 2.32.4 (T2) — безповоротне видалення картки/ОЧ разом із місячними записами =====
@@ -16313,6 +16316,12 @@ function trashCascadeNote(item){
   return parts.length ? 'Буде повернено: ' + parts.join(' і ') : '';
 }
 const TRASH_MONTHS_SHORT = ['січ.', 'лют.', 'бер.', 'квіт.', 'трав.', 'черв.', 'лип.', 'серп.', 'вер.', 'жовт.', 'лист.', 'груд.'];
+// Rev 2.32.648 (LABELS-TEXT, B): дата з роком, якщо рік не поточний (за Києвом) — чеки 12.12.2025 і 12.12.2026 у підтвердженні остаточного видалення раніше виглядали однаково.
+function formatTrashDateYear(isoDate){
+  const s = formatTrashShortDate(isoDate); if(!s) return '';
+  const y = String(isoDate).slice(0, 4), cur = String(localDateISO()).slice(0, 4);
+  return y === cur ? s : s + ' ' + y;
+}
 function formatTrashShortDate(isoDate){
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDate || '');
   if(!m) return '';
@@ -17797,9 +17806,10 @@ function trashRowHtml(item){
   const ico = '<span class="trash-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + (TRASH_TYPE_ICONS[item.type] || '') + '</svg></span>';
   const chips = [];
   if(!isMoney) chips.push('<span class="chip">' + escapeHtml(TRASH_TYPE_LABELS[item.type] || '') + '</span>');
-  if(item.type === 'expense') chips.push('<span class="' + (item.category ? 'chip' : 'chip empty') + '">' + escapeHtml(item.category ? (item.subcategory || item.category) : 'без категорії') + '</span>');
+  if(item.type === 'expense') chips.push('<span class="' + (item.category ? 'chip' : 'chip empty') + '">' + escapeHtml(item.category ? (item.subcategory ? stripLeadingEmoji(item.category) + ' → ' + stripLeadingEmoji(item.subcategory) : item.category) : 'без категорії') + '</span>'); // Rev 2.32.648: шлях
   if(item.type === 'income') chips.push('<span class="chip income">дохід</span>');
-  if(item.type === 'word' && item.category) chips.push('<span class="chip">' + escapeHtml(stripLeadingEmoji(item.subcategory || item.category)) + '</span>');
+  if(item.type === 'word' && item.category) chips.push('<span class="chip">' + escapeHtml(item.subcategory ? stripLeadingEmoji(item.category) + ' → ' + stripLeadingEmoji(item.subcategory) : stripLeadingEmoji(item.category)) + '</span>'); // Rev 2.32.648 (LABELS-TEXT): повний шлях «Категорія → Підкатегорія»
+  if(item.type === 'subcategory' && item.category) chips.push('<span class="chip">' + escapeHtml(stripLeadingEmoji(item.category) + ' → ' + stripLeadingEmoji(item.title || '')) + '</span>');
   if(isMoney && item.recordDate) chips.push('<span class="trash-line2" style="margin:0">за ' + escapeHtml(formatTrashShortDate(item.recordDate)) + '</span>');
   let note = '';
   if(item.type === 'category' || item.type === 'subcategory') note = trashCascadeNote(item);
@@ -18038,7 +18048,7 @@ function formatLastEvent(date, now){
   const pad = function(v){ return String(v).padStart(2, '0'); };
   if(diff === 0) return 'сьогодні, ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   if(diff === 1) return 'вчора';
-  return d.getDate() + ' ' + MONO_MONTHS_GEN[d.getMonth()];
+  return d.getDate() + ' ' + MONO_MONTHS_GEN[d.getMonth()] + (d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : ''); // Rev 2.32.648 (LABELS-TEXT): рік, якщо не поточний
 }
 const MONO_CARD_TYPES = { black: 'Чорна', white: 'Біла', platinum: 'Platinum', iron: 'Iron', fop: 'ФОП', yellow: 'Жовта', eAid: 'єПідтримка' };
 function monoAccountLabel(a){

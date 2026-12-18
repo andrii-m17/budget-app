@@ -17,3 +17,4 @@ test('bankIcon: «monobank», «PrivatBank», «Сенс Банк» — лого
   });
   assert.equal(ctx.bankIcon('Картка 1', 38, true, 'card'), neutral);
 });
+// Rev 2.32.648 (LABELS-TEXT): рік у даті підтвердження покривається tests/trash.test.js; конфлікт «1 запис» і причина «рік поза 2000–2100» — e2e/labels-text.spec.js

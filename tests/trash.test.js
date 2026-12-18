@@ -7,11 +7,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { buildSandbox } = require('./extract');
 
-const ctx = buildSandbox({}, [
+const ctx = buildSandbox({ localDateISO: function(){ return '2026-12-19'; } }, [
   'SALARY_ICON', 'COINS_ICON', 'INCOME_SOURCES', 'incomeSourceId', 'incomeLegacyHash', 'INCOME_LEGACY_HASHES', 'INCOME_OTHER_LEGACY_KEY', 'INCOME_SLOT_NAMES_LS_KEY', 'INCOME_SLOT_NAMES_STATE', 'incomeSlotNamesRead', 'incomeSlotNamesSet', 'incomeSlotName', 'incomeSourceStore', 'incomeSourceLabel', 'incomeSourceDisplay', 'TRASH_HIDDEN_LEGACY_EPOCH', 'TRASH_MONTHS_SHORT',
   'trashSortKey', 'trashTabOf', 'isMonthRecordType', 'restoreBlockedReasonForMonthRecord', 'buildTrashItems', 'trashCount', 'filterTrashItems', 'restoreBlockedReason',
   'TRASH_PURGEABLE_TYPES', 'isAccountTrashType', 'isTaxonomyTrashType', 'isMonthRecordType', 'purgeAccountConfirmText', 'purgeTaxonomyConfirmText', 'taxonomyPlural', 'canPurge', 'purgeBlockedReason', 'purgeConfirmText', 'trashTombstonesForReconcile', 'reconcilePlan', 'fmt',
-  'pluralUa', 'pluralizeRecords', 'trashCascadeNote', 'formatTrashShortDate', 'formatTrashDeletedAt',
+  'pluralUa', 'pluralizeRecords', 'trashCascadeNote', 'formatTrashShortDate', 'formatTrashDateYear', 'formatTrashDeletedAt',
 ]);
 const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
@@ -203,6 +203,8 @@ test('purgeBlockedReason: офлайн і непридатні типи забо
 test('purgeConfirmText: "Кава · 74 ₴ · 30 вер. буде видалено назавжди. Це неможливо скасувати"', () => {
   const t = ctx.purgeConfirmText({ type: 'expense', title: 'Кава', amount: 74, recordDate: '2026-09-30' });
   assert.equal(t.replace(/\u00a0/g, ' '), 'Кава · 74 ₴ · 30 вер. буде видалено назавжди. Це неможливо скасувати');
+  // Rev 2.32.648 (LABELS-TEXT): рік, якщо не поточний
+  assert.equal(ctx.purgeConfirmText({ type: 'expense', title: 'Кава', amount: 74, recordDate: '2025-09-30' }).replace(/\u00a0/g, ' '), 'Кава · 74 ₴ · 30 вер. 2025 буде видалено назавжди. Це неможливо скасувати');
   assert.equal(ctx.purgeConfirmText({ type: 'word', title: 'кава' }), 'Слово «кава» буде видалено назавжди. Це неможливо скасувати');
 });
 test('trashTombstonesForReconcile: synced за syncedUpdatedAt / cloudId; каскадні слова не беруться', () => {
