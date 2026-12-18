@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.623">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.623"><link rel="stylesheet" href="./css/app.css?v=2.32.623"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.624">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.624"><link rel="stylesheet" href="./css/app.css?v=2.32.624"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.623</div>
+  <div class="version-footer">Money Tree · Rev 2.32.624</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.623"></script>
-<script src="./js/util-date.js?v=2.32.623"></script>
-<script src="./js/util-safe.js?v=2.32.623"></script>
-<script src="./js/util-misc.js?v=2.32.623"></script>
-<script src="./js/diag.js?v=2.32.623"></script>
-<script src="./js/shell.js?v=2.32.623"></script>
-<script src="./js/structure.js?v=2.32.623"></script>
-<script src="./js/analytics.js?v=2.32.623"></script>
-<script src="./js/payments.js?v=2.32.623"></script>
-<script src="./js/income.js?v=2.32.623"></script>
-<script src="./js/sheets.js?v=2.32.623"></script>
+<script src="./js/util-format.js?v=2.32.624"></script>
+<script src="./js/util-date.js?v=2.32.624"></script>
+<script src="./js/util-safe.js?v=2.32.624"></script>
+<script src="./js/util-misc.js?v=2.32.624"></script>
+<script src="./js/diag.js?v=2.32.624"></script>
+<script src="./js/shell.js?v=2.32.624"></script>
+<script src="./js/structure.js?v=2.32.624"></script>
+<script src="./js/analytics.js?v=2.32.624"></script>
+<script src="./js/payments.js?v=2.32.624"></script>
+<script src="./js/income.js?v=2.32.624"></script>
+<script src="./js/sheets.js?v=2.32.624"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6086,7 +6086,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.623';
+const APP_VERSION = '2.32.624';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10811,6 +10811,8 @@ async function retryPendingExpenses(){
   if(ADD_EXPENSE_PENDING.length) expensePendingNotice(); // і після автоповтору: інакше перша висіла б без сліду (рев'ю п.2)
   else if(saved) showToast({ kind: 'success', title: saved === 1 ? 'Попередню витрату збережено' : 'Попередні витрати збережено' });
 }
+// Rev 2.32.624 (STABLE-ID, клас C): id одного наміру створити витрату фіксується до першої відправки й живе, поки форма не спорожніла чи збереження не вдалось. Лежить у чернетці (attemptId), тож переживає правку суми, перезапуск і північ; повтор іде тим самим id (upsert), а не новим записом. Дві навмисно однакові витрати: після успіху id скидається — наступна отримує новий. Ризики: черга ADD_EXPENSE_PENDING (друга витрата, поки перша не збереглась) лишається лише в пам'яті; id спроби не зберігається, якщо чернетку не вдалось записати.
+const ADD_ATTEMPT = { id: '' };
 const ADD_EXPENSE_RETRY = { sig: '', id: '', at: 0 }; // Rev 2.32.553 (SAVE-KEEP); at — підпис повтору діє 10 хв (рев'ю Р4: пізніша однакова витрата — окремий запис)
 // Rev 2.32.598 (OCH-ALLOC): попередження про місяць платежу (2.32.570) прибрано — розподіл оплат сам зараховує чек потрібному внеску.
 // Rev 2.32.598 (OCH-ALLOC): розподіл оплат для ОЧ із поточних даних (вартість O(чеки + внески), без кешу: мілісекунди для 3 000 витрат і 60 внесків)
@@ -10877,10 +10879,12 @@ async function addExpenseCore(){
   }
   const linkKey = confirmedInstallmentLinkRef ? (confirmedInstallmentLinkRef.cloudId || confirmedInstallmentLinkRef.name) : '';
   const retrySig = [date, name, amount, category, subcategory, linkKey].join('|'); // Rev 2.32.553 (SAVE-KEEP): повтор тієї самої невдалої витрати — той самий id (дубля в хмарі не буде, навіть якщо попередня спроба таки дійшла)
-  const retryId = (ADD_EXPENSE_RETRY.sig === retrySig && Date.now() - ADD_EXPENSE_RETRY.at < 600000) ? ADD_EXPENSE_RETRY.id : '';
+  const sigRetryId = (ADD_EXPENSE_RETRY.sig === retrySig && Date.now() - ADD_EXPENSE_RETRY.at < 600000) ? ADD_EXPENSE_RETRY.id : '';
+  const retryId = ADD_ATTEMPT.id || sigRetryId; // Rev 2.32.624: спершу id наміру (переживає правку й перезапуск), потім старий підпис
   if(retryId){ const prevIdx = expenses.findIndex(function(e){ return e.id === retryId; }); if(prevIdx !== -1) expenses.splice(prevIdx, 1); }
   if(pairFix.fixed && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Підкатегорію очищено', subtitle: 'Вона не належить обраній категорії; витрату збережено без неї.' }); // після перевірок назви й суми
   const rec = { id: retryId || generateUUID(), date, name, amount, category, subcategory, manual:isManual, createdAt: nowISO, updatedAt: nowISO };
+  ADD_ATTEMPT.id = rec.id; try{ saveExpenseDraft(); }catch(e){} // Rev 2.32.624: id спроби записано в чернетку ДО відправки
   const authorId = localAuthorId(); // Rev 2.32.186 (AUTHOR-FRAME): автор виставляється локально в момент створення, незалежно від мережі (сервер лишається джерелом істини: pull перезапише, якщо відрізняється)
   if(authorId) rec.createdBy = authorId;
   // Rev 2.2.2 — автозв'язок витрата↔ОЧ (метод C): лише якщо користувач явно
@@ -10897,7 +10901,7 @@ async function addExpenseCore(){
     const keptNew = expenseFormKept(formSent); // Rev 2.32.559 (SAVE-RETRY): у формі вже наступна витрата — першу не відкидаємо, а тримаємо для окремого повтору, форму не чіпаємо
     if(keptNew.name || keptNew.amount || keptNew.cat){
       ADD_EXPENSE_PENDING.push(rec);
-      ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; // рев'ю п.4: повтор першої йде з черги, не через підпис форми
+      ADD_ATTEMPT.id = ''; ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; // рев'ю п.4: повтор першої йде з черги, не через підпис форми
       // рев'ю п.1: прив'язка ОЧ першої не переходить на другу (інакше платіж зарахується двічі) — скидаємо, підказку перераховує onNameInput за новою назвою
       pendingInstallmentMatchIndices = []; rememberInstallmentLink(-1); payLinkMonth = null; // Rev 2.32.564: і пояснення про видалену ОЧ скидається
       onNameInput(null);
@@ -10910,7 +10914,7 @@ async function addExpenseCore(){
     debugAddResult('rejected', 'not-saved');
     return false;
   }
-  ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = '';
+  ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; ADD_ATTEMPT.id = ''; // Rev 2.32.624: збережено — намір завершено
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
   const kept = expenseFormKept(formSent); // Rev 2.32.558 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
   if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
@@ -11401,6 +11405,7 @@ function collectExpenseDraft(){
   // Rev 2.32.564 (PAY-LINK-ID): id і назва прив'язаної ОЧ — відновлення шукає саме її, а не позицію (без прив'язки ключів нема)
   const ref = draftLinkRef();
   if(ref){ d.linkedInstallmentId = ref.cloudId || ''; d.linkedInstallmentName = ref.name || ''; }
+  if(ADD_ATTEMPT.id) d.attemptId = ADD_ATTEMPT.id; // Rev 2.32.624 (STABLE-ID)
   return d;
 }
 function draftLinkRef(){ return (typeof confirmedInstallmentLinkRef !== 'undefined' && confirmedInstallmentLinkRef && confirmedInstallmentLinkIdx !== -1) ? confirmedInstallmentLinkRef : null; } // Rev 2.32.564 (PAY-LINK-ID)
@@ -11427,6 +11432,7 @@ function saveExpenseDraft(keepAt){
   writeExpenseDraftRaw(JSON.stringify(draft));
 }
 function clearExpenseDraft(){
+  ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID): чернетку скинуто (форму спорожнено) — намір завершено
   localStorage.removeItem(draftTabKey());
   // спільний «остання збережена» знімаємо лише якщо він цієї вкладки (або старого формату без мітки) — чужу чернетку не стираємо
   try{ const sh = JSON.parse(localStorage.getItem(LS_KEY_DRAFT) || 'null'); if(!sh || !sh.tab || sh.tab === draftTabId()) localStorage.removeItem(LS_KEY_DRAFT); }catch(e){ localStorage.removeItem(LS_KEY_DRAFT); }
@@ -11480,6 +11486,7 @@ function restoreExpenseDraft(){
 }
 // Rev 2.32.444 (DRAFT-HINT): заповнення форми з чернетки (відновлення при старті й «Повернути» після «Очистити»).
 function applyExpenseDraft(draft, hintText, keepAt){
+  ADD_ATTEMPT.id = (draft && draft.attemptId) || ''; // Rev 2.32.624 (STABLE-ID): id наміру переживає перезапуск
   document.getElementById('expfielda7').value = draft.name || '';
   document.getElementById('f-amount').value = draft.amount || '';
   if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); rolloverState.dateSource = draft.dateSource || (rolloverState.dateManual ? 'manual' : null); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
@@ -11568,6 +11575,7 @@ function discardExpenseDraft(){
 // Скидання на сьогодні відбувається окремо — лише при вході на вкладку
 // "Витрати" з іншої вкладки, див. switchTab()/resetVytratyDateToToday().
 function resetExpenseForm(){
+  ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID): збережено/спорожнено — наступна витрата отримає новий id
   document.getElementById('expfielda7').value=''; document.getElementById('f-amount').value='';
   document.getElementById('f-category').value=''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); // Rev 2.32.589: id попередньої витрати не лишається в чернетці наступної
   document.getElementById('auto-hint').classList.remove('show');
@@ -11586,6 +11594,7 @@ function resetExpenseForm(){
 }
 // Rev 2.32.558 (SAVE-TYPING): часткове очищення після збереження — поля, які користувач уже змінив для наступної витрати, лишаються (і в чернетці). Категорія/підкатегорія попередньої витрати (зокрема вибрана вручну) не переходить на нову, якщо їх не вибирали знову (рев'ю Р1); прив'язка ОЧ попередньої витрати скидається завжди, підказка перераховується за назвою. Решту (автокатегорія, підказка, розкриття блоку категорій, ОЧ, чернетка) перераховує onNameInput — той самий шлях, що й введення назви.
 function resetExpenseFormKeepingNew(kept){
+  ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID)
   if(!kept.amount) document.getElementById('f-amount').value = '';
   pendingInstallmentMatchIndices = []; rememberInstallmentLink(-1); payLinkMonth = null; // Rev 2.32.564
   if(!kept.cat){ document.getElementById('f-category').value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); }

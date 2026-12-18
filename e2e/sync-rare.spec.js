@@ -58,3 +58,50 @@ test('623 замір: запис списку з 3 200 витрат (з пере
   console.log('ЗАМІР запису 3 200+ витрат: зі злиттям ' + r.merged.toFixed(1) + ' мс, раніше ' + r.plain.toFixed(1) + ' мс');
   expect(r.merged).toBeLessThan(r.plain * 3 + 150);
 });
+
+async function failFirstAttempt(page, name, amount){
+  return page.evaluate(async ([name, amount]) => {
+    document.getElementById('expfielda7').value = name; document.getElementById('f-amount').value = String(amount);
+    window.__realSave = saveExpenses; window.__realPush = pushExpenseRecordPilot;
+    saveExpenses = async () => ({ success: false, error: 'QuotaExceededError' });
+    pushExpenseRecordPilot = async function (rec) { await window.__realPush(JSON.parse(JSON.stringify(rec))); return { success: false, error: 'відповідь втрачено' }; }; // сервер прийняв, відповідь втрачено
+    await addExpense();
+    saveExpenses = window.__realSave; pushExpenseRecordPilot = window.__realPush;
+    return { cloud: MockCloud.state.tables.expenses.filter(e => e.note === name).map(e => e.id) };
+  }, [name, amount]);
+}
+test('624 X2: втрачена відповідь, потім правка суми й повтор → один запис у хмарі (той самий id)', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const first = await failFirstAttempt(page, 'Втрата відповіді', 111);
+  expect(first.cloud.length).toBe(1);
+  const after = await page.evaluate(async () => {
+    document.getElementById('f-amount').value = '112'; // правка перед повтором
+    await addExpense();
+    await new Promise(r => setTimeout(r, 800));
+    return { cloud: MockCloud.state.tables.expenses.filter(e => e.note === 'Втрата відповіді').map(e => e.id), local: expenses.filter(e => e.name === 'Втрата відповіді').length };
+  });
+  expect(after.cloud.length).toBe(1);
+  expect(after.local).toBe(1);
+});
+test('624 X2: після перезапуску повтор лишається тим самим id (id спроби в чернетці)', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await failFirstAttempt(page, 'Перезапуск', 222);
+  const id1 = await page.evaluate(() => ADD_ATTEMPT.id);
+  expect(id1).toBeTruthy();
+  await page.reload();
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => ADD_ATTEMPT.id)).toBe(id1);
+});
+test('624 X2: дві навмисно однакові витрати поспіль → два різні записи', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    for (let i = 0; i < 2; i++) { document.getElementById('expfielda7').value = 'Однакова'; document.getElementById('f-amount').value = '50'; await addExpense(); await new Promise(r => setTimeout(r, 400)); }
+    return { ids: expenses.filter(e => e.name === 'Однакова').map(e => e.id) };
+  });
+  expect(r.ids.length).toBe(2);
+  expect(new Set(r.ids).size).toBe(2);
+});
