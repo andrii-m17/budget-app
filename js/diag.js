@@ -1268,6 +1268,7 @@ function recSentSet(code, trigger, status){
   const l = recSentList().filter(function(r){ return r.code !== code; });
   l.unshift({ code: code, trigger: trigger, at: Date.now(), status: status });
   recStoreSet(REC_SENT_KEY, l.slice(0, 20));
+  try{ if(typeof recOnSentUpdate === 'function') recOnSentUpdate(code, status); }catch(e){} // Rev 2.32.651 (DIAG-TRUTH): форма звіту й список дізнаються про підтверджену доставку з черги
 }
 // Звіт → у базу (частинами) або в чергу. Повертає 'sent' | 'queued'.
 async function recDeliver(report){
@@ -1314,7 +1315,8 @@ function recTrigger(kind){
 // Кнопка «Повідомити про проблему»: без обмежень частоти. Повертає { code, status }.
 async function recReportNow(onCode){
   const rl = recRateCheck((recStoreGet(REC_RATE_KEY) || []).concat(recRateMem).filter(function(r){ return r.type === 'manual'; }), 'manual', Date.now(), 15000, 30);
-  if(!rl.allow){ const last = recSentList()[0]; if(last){ if(onCode) onCode(last.code); return { code: last.code, status: last.status === 'sent' ? 'sent' : 'queued' }; } }
+  // Rev 2.32.651 (DIAG-TRUTH, B): при обмеженні частоти повертаємо код останнього РУЧНОГО звіту, а не будь-якого (автоматичний «incident» підставляв чужий код)
+  if(!rl.allow){ const last = recSentList().filter(function(r){ return r.trigger === 'manual'; })[0]; if(last){ if(onCode) onCode(last.code); return { code: last.code, status: last.status === 'sent' ? 'sent' : 'queued' }; } }
   else { recRateMem = recRateMem.concat([{ type: 'manual', at: Date.now() }]).slice(-40); }
   const rep = await recBuildReport('manual');
   if(onCode) onCode(rep.code);
@@ -1548,6 +1550,6 @@ function recFillSent(list){
   list.textContent = '';
   const items = recSentList();
   if(!items.length){ list.textContent = 'Звітів ще не було'; return; }
-  items.forEach(function(r){ const row = document.createElement('div'); row.className = 'n-diag-row'; const sp = document.createElement('span'); sp.textContent = recSentLine(r); row.appendChild(sp); list.appendChild(row); });
+  items.forEach(function(r){ const row = document.createElement('div'); row.className = 'n-diag-row'; const sp = document.createElement('span'); sp.textContent = recSentLine(r); row.appendChild(sp); const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'n-diag-copy'; cb.textContent = 'Копіювати код'; cb.setAttribute('aria-label', 'Копіювати код ' + r.code); cb.addEventListener('click', function(){ recCopyText(r.code, 'Код скопійовано'); }); row.appendChild(cb); list.appendChild(row); }); // Rev 2.32.651 (DIAG-TRUTH): код копіюється
 }
 (window.__MT_FILES = window.__MT_FILES || []).push('diag.js');
