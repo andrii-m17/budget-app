@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.642">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.642"><link rel="stylesheet" href="./css/app.css?v=2.32.642"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.643">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.643"><link rel="stylesheet" href="./css/app.css?v=2.32.643"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -477,7 +477,7 @@
       <div class="vytraty-recent-col">
         <div class="section-label">Останні записи</div>
         <div id="records-list"></div>
-        <button type="button" class="show-journal-link hidden" id="show-journal-btn" onclick="openJournal()">
+        <button type="button" class="show-journal-link hidden" id="show-journal-btn" onclick="openJournal(shortJournalMonth || undefined)">
           Показати весь журнал
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.642</div>
+  <div class="version-footer">Money Tree · Rev 2.32.643</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.642"></script>
-<script src="./js/util-date.js?v=2.32.642"></script>
-<script src="./js/util-safe.js?v=2.32.642"></script>
-<script src="./js/util-misc.js?v=2.32.642"></script>
-<script src="./js/diag.js?v=2.32.642"></script>
-<script src="./js/shell.js?v=2.32.642"></script>
-<script src="./js/structure.js?v=2.32.642"></script>
-<script src="./js/analytics.js?v=2.32.642"></script>
-<script src="./js/payments.js?v=2.32.642"></script>
-<script src="./js/income.js?v=2.32.642"></script>
-<script src="./js/sheets.js?v=2.32.642"></script>
+<script src="./js/util-format.js?v=2.32.643"></script>
+<script src="./js/util-date.js?v=2.32.643"></script>
+<script src="./js/util-safe.js?v=2.32.643"></script>
+<script src="./js/util-misc.js?v=2.32.643"></script>
+<script src="./js/diag.js?v=2.32.643"></script>
+<script src="./js/shell.js?v=2.32.643"></script>
+<script src="./js/structure.js?v=2.32.643"></script>
+<script src="./js/analytics.js?v=2.32.643"></script>
+<script src="./js/payments.js?v=2.32.643"></script>
+<script src="./js/income.js?v=2.32.643"></script>
+<script src="./js/sheets.js?v=2.32.643"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6103,7 +6103,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.642';
+const APP_VERSION = '2.32.643';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -16473,6 +16473,12 @@ function compareRecordsForDisplay(a, b){
     || (b.createdAt||'').localeCompare(a.createdAt||'')
     || (b.id||'').localeCompare(a.id||'');
 }
+let shortJournalMonth = '';
+// Rev 2.32.643 (JOURNAL-REACH): місяць, на якому відкривати Журнал із «Останніх»: місяць найновішого показаного запису (інакше найновішого взагалі); '' — поточний за замовчуванням.
+function recentJournalMonth(shown, all){
+  const first = (shown && shown[0]) || (all && all[0]) || null;
+  return first && first.date ? monthKey(first.date) : '';
+}
 function recentRecordsPlan(all, today, limit){
   const dayNets = {};
   (all || []).forEach(function(e){ const k = e.date || ''; dayNets[k] = (dayNets[k] || 0) + (e.kind === 'income' ? e.amount : -e.amount); });
@@ -16501,16 +16507,18 @@ function renderRecords(){
     ...activeExpenses().map((e,i)=>({...e, kind:'expense', __srcIdx:i}))
   ].sort(compareRecordsForDisplay);
 
-  if(showJournalBtn) showJournalBtn.classList.toggle('hidden', combined.length <= SHORT_JOURNAL_LIMIT); // кнопка «весь журнал» — коли записів більше за ліміт (включно з плановими)
+  // Rev 2.32.643 (JOURNAL-REACH, B): кнопка «Показати весь журнал» видна, коли є хоч один запис (раніше ховалась за ≤ 6 записів, хоча Журнал відкриває і менші списки й місяці поза «Останніми»); Журнал відкривається на місяці найновішого показаного запису, а не лише на поточному (усі записи могли бути в минулому місяці → порожній поточний). Ризик: дата майбутнього запису не береться — лише «минулі й сьогоднішні» з recentRecordsPlan. Альтернатива (завжди поточний) давала порожній екран.
+  if(showJournalBtn) showJournalBtn.classList.toggle('hidden', combined.length === 0);
 
   if(combined.length===0){
     // Rev 2.32.233: раніше тут передавався третій аргумент keepIfSame, якого в renderRecords немає (він з renderJournalView, Rev 2.32.224) — ReferenceError у порожньому журналі; короткий журнал завжди перебудовується.
-    setJournalListHtml(container, `<div class="empty-state"><div class="glyph"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></div><div class="es-title">Ще немає жодного запису</div><div class="es-sub">Додай витрату/дохід вище або імпортуй з Excel у розділі «Сервіс».</div></div>`);
+    setJournalListHtml(container, `<div class="empty-state"><div class="glyph"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></div><div class="es-title">Ще немає витрат</div><div class="es-sub">Додай витрату вище або імпортуй з Excel у розділі «Сервіс».</div></div>`);
     return;
   }
 
   // Rev 2.32.613 (FRESH-DAY): сума дня — за всім днем; сьогоднішні записи не витісняються майбутніми (вони окремим рядком «Заплановано: N»)
   const rp = recentRecordsPlan(combined, localDateISO(), SHORT_JOURNAL_LIMIT);
+  shortJournalMonth = recentJournalMonth(rp.shown, combined);
   writeRecordsListHtml(container, buildRecordGroupsHtml(rp.shown, rp.dayNets) + (rp.planned ? '<div class="records-planned">Заплановано: ' + rp.planned + '</div>' : '')); // Rev 2.32.568 (EDIT-KEEP)
 }
 /* ============ Повноекранний Журнал усіх записів (Rev 2.18.0) ============
@@ -17097,8 +17105,16 @@ function onJournalDatePicked(dateStr){
     renderJournalView();
   }
   journalFlushChunks(); // Rev 2.32.635 (JOURNAL-FAST): рядок на цю дату міг бути ще не дописаний
-  const targetId = findRecordIdForDate(dateStr);
-  if(targetId) flashDiagnosticTarget(targetId);
+  // Rev 2.32.643 (JOURNAL-REACH): підсвічуємо ВИДИМИЙ рядок цієї дати (перший запис дати міг бути прихований фільтром — тоді раніше підсвічувався неіснуючий елемент); якщо всі записи дати приховані фільтром — пояснення замість мовчання
+  const ids = journalRowIdsForDate(dateStr);
+  const vis = ids.find(function(id){ return !!document.getElementById(id); });
+  if(vis) flashDiagnosticTarget(vis);
+  else if(ids.length && isJournalSearchActive()) showTextToast('Запис приховано фільтром: натисніть «Скинути»', 'info');
+}
+function journalRowIdsForDate(dateStr){
+  const out = [];
+  activeExpenses().forEach(function(e, i){ if(e.date === dateStr) out.push('journal-row-expense-' + i); });
+  return out;
 }
 
 function monthAggregates(month){

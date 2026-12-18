@@ -67,3 +67,43 @@ test('FILTER-ID X1в: записи з Кошика не потрапляють �
   expect(r.opts).toContain('Не визначено');
   expect(errors).toEqual([]);
 });
+
+test('JOURNAL-REACH X2а: «Показати весь журнал» видно за 1–6 записів; з «Останніх» відкривається місяць найновішого запису; порожні «Останні» кажуть «Ще немає витрат»', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const prev = shiftMonth(monthKey(localDateISO()), -1);
+    expenses.length = 0;
+    ['03', '05'].forEach((d, i) => expenses.push({ id: 'r' + i, name: 'Тест ' + i, amount: 10, date: prev + '-' + d, category: 'Їжа', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }));
+    renderRecords();
+    const btnHidden = document.getElementById('show-journal-btn').classList.contains('hidden');
+    document.getElementById('show-journal-btn').click();
+    const opened = journalMonth; closeJournal();
+    expenses.length = 0; renderRecords();
+    return { btnHidden, opened, prev, empty: document.getElementById('records-list').textContent };
+  });
+  expect(r.btnHidden).toBe(false);
+  expect(r.opened).toBe(r.prev);
+  expect(r.empty).toContain('Ще немає витрат');
+  expect(errors).toEqual([]);
+});
+test('JOURNAL-REACH X2б: перехід за датою — записи дати приховані фільтром → пояснення; видимий рядок підсвічується', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const m = monthKey(localDateISO());
+    expenses.length = 0;
+    expenses.push({ id: 'p1', name: 'А', amount: 10, date: m + '-04', category: 'Їжа', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    expenses.push({ id: 'p2', name: 'Б', amount: 10, date: m + '-04', category: 'Дім', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    openJournal(m);
+    journalSearchCategory = 'n:Дім'; renderJournalView(); journalFlushChunks();
+    const visibleIds = journalRowIdsForDate(m + '-04').filter(id => !!document.getElementById(id));
+    journalSearchCategory = 'n:Інша'; renderJournalView(); journalFlushChunks();
+    onJournalDatePicked(m + '-04');
+    const toast = Array.from(document.querySelectorAll('[class*="toast"]')).map(x => x.textContent).join('|');
+    return { n: visibleIds.length, toast };
+  });
+  expect(r.n).toBe(1);
+  expect(r.toast).toContain('Запис приховано фільтром');
+  expect(errors).toEqual([]);
+});
