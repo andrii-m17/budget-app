@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.622">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.622"><link rel="stylesheet" href="./css/app.css?v=2.32.622"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.623">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.623"><link rel="stylesheet" href="./css/app.css?v=2.32.623"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.622</div>
+  <div class="version-footer">Money Tree · Rev 2.32.623</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.622"></script>
-<script src="./js/util-date.js?v=2.32.622"></script>
-<script src="./js/util-safe.js?v=2.32.622"></script>
-<script src="./js/util-misc.js?v=2.32.622"></script>
-<script src="./js/diag.js?v=2.32.622"></script>
-<script src="./js/shell.js?v=2.32.622"></script>
-<script src="./js/structure.js?v=2.32.622"></script>
-<script src="./js/analytics.js?v=2.32.622"></script>
-<script src="./js/payments.js?v=2.32.622"></script>
-<script src="./js/income.js?v=2.32.622"></script>
-<script src="./js/sheets.js?v=2.32.622"></script>
+<script src="./js/util-format.js?v=2.32.623"></script>
+<script src="./js/util-date.js?v=2.32.623"></script>
+<script src="./js/util-safe.js?v=2.32.623"></script>
+<script src="./js/util-misc.js?v=2.32.623"></script>
+<script src="./js/diag.js?v=2.32.623"></script>
+<script src="./js/shell.js?v=2.32.623"></script>
+<script src="./js/structure.js?v=2.32.623"></script>
+<script src="./js/analytics.js?v=2.32.623"></script>
+<script src="./js/payments.js?v=2.32.623"></script>
+<script src="./js/income.js?v=2.32.623"></script>
+<script src="./js/sheets.js?v=2.32.623"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -3491,12 +3491,62 @@ async function loadInstallmentAccounts(){
 // з іншого домену (на відміну від installmentAccounts/debts) — просто
 // порожній масив `[]`, підтверджено явно (не за аналогією), тому ЖОДНОЇ
 // seed-логіки в жодній з двох гілок не потрібно.
+// Rev 2.32.623 (TAB-MERGE, клас C): дві вкладки на одному пристрої. Раніше кожна вкладка писала ЦІЛИЙ список зі свого (застарілого) масиву й затирала чуже. Тепер перед записом сховище перечитується й чужі нові записи (id, яких ця вкладка ще не бачила) та новіші версії (updatedAt) зливаються в пам'ять; після запису решту вкладок повідомляє BroadcastChannel, вони зливають сховище в пам'ять без запису. Запис закрито navigator.locks (де є). Записи, які вкладка бачила й сама прибрала (відкат, «назавжди»), не воскрешаються: LIST_KNOWN_IDS. Ризики: вікно між читанням і записом без locks (старі WebKit) вузьке; повернення видалених назавжди — окрема ревізія 625.
+const LIST_KNOWN_IDS = {};
+const LIST_TAB_ID = 't' + Math.random().toString(36).slice(2, 10);
+function listKnownNote(domain, list){
+  const s = LIST_KNOWN_IDS[domain] || (LIST_KNOWN_IDS[domain] = new Set());
+  (list || []).forEach(function(r){ if(r && r.id) s.add(r.id); });
+}
+function listTime(v){ const t = Date.parse(v); return isNaN(t) ? 0 : t; }
+// Чиста: зливає список зі сховища в пам'ять (на місці); повертає кількість змін. known — множина id, які вкладка вже бачила.
+function listMergeStored(list, stored, known){
+  if(!known || !Array.isArray(list) || !Array.isArray(stored)) return 0;
+  let changed = 0;
+  const byId = new Map();
+  list.forEach(function(r){ if(r && r.id) byId.set(r.id, r); });
+  stored.forEach(function(s){
+    if(!s || !s.id) return;
+    const mine = byId.get(s.id);
+    if(!mine){ if(!known.has(s.id)){ list.push(s); known.add(s.id); byId.set(s.id, s); changed++; } return; }
+    if(listTime(s.updatedAt) > listTime(mine.updatedAt)){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, s); changed++; }
+  });
+  return changed;
+}
+async function listReadStored(domain, key){
+  const raw = isDomainMigrated(domain) ? await idbAdapterGet(key) : localStorage.getItem(key);
+  try{ const v = raw ? JSON.parse(raw) : []; return Array.isArray(v) ? v : []; }catch(e){ return []; }
+}
+let listChannel = null;
+try{ if(typeof BroadcastChannel === 'function'){ listChannel = new BroadcastChannel('mt-lists-v1'); } }catch(e){ listChannel = null; }
+function listDomainArray(domain){ return domain === 'expenses' ? expenses : domain === 'incomes' ? incomes : domain === 'debts' ? debts : null; }
+if(listChannel){
+  listChannel.onmessage = async function(ev){
+    const m = ev && ev.data;
+    if(!m || m.from === LIST_TAB_ID) return;
+    const list = listDomainArray(m.domain); if(!list) return;
+    const key = m.domain === 'expenses' ? LS_KEY_EXP : m.domain === 'incomes' ? LS_KEY_INC : LS_KEY_DEBT;
+    try{ const stored = await listReadStored(m.domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[m.domain])) renderAfterSync(true); }catch(e){ /* не вдалось прочитати — підхопимо при наступному записі */ }
+  };
+}
+// Запис списку зі зливанням; write — те, що раніше писав save*() (кидає виняток або повертає {success}).
+async function listPersist(domain, key, list, write){
+  const run = async function(){
+    try{ const stored = await listReadStored(domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[domain])) { try{ renderAfterSync(true); }catch(e){} } }catch(e){ /* як раніше: пишемо власний список */ }
+    const res = await write();
+    if(!res || res.success !== false){ listKnownNote(domain, list); if(typeof listChannel !== 'undefined' && listChannel){ try{ listChannel.postMessage({ domain: domain, from: LIST_TAB_ID }); }catch(e){} } }
+    return res;
+  };
+  if(typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') return navigator.locks.request('mt-write-' + domain, run);
+  return run();
+}
 async function loadExpenses(){
   if(isDomainMigrated('expenses')){
     try{
       const raw = await storageGet('expenses', LS_KEY_EXP); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       expenses = raw ? JSON.parse(raw) : [];
     }catch(e){ expenses = []; }
+    listKnownNote('expenses', expenses);
     return;
   }
   try{ expenses = JSON.parse(localStorage.getItem(LS_KEY_EXP) || '[]'); }catch(e){ expenses = []; }
@@ -3507,6 +3557,7 @@ async function loadIncomes(){
       const raw = await storageGet('incomes', LS_KEY_INC); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       incomes = raw ? JSON.parse(raw) : [];
     }catch(e){ incomes = []; }
+    listKnownNote('incomes', incomes);
     return;
   }
   try{ incomes = JSON.parse(localStorage.getItem(LS_KEY_INC) || '[]'); }catch(e){ incomes = []; }
@@ -3517,6 +3568,7 @@ async function loadDebts(){
       const raw = await storageGet('debts', LS_KEY_DEBT); // Rev 2.32.454 (OFF-2): збій читання закриває «браму сховища»
       debts = raw ? JSON.parse(raw) : [];
     }catch(e){ debts = []; }
+    listKnownNote('debts', debts);
     return;
   }
   try{ debts = JSON.parse(localStorage.getItem(LS_KEY_DEBT) || '[]'); }catch(e){ debts = []; }
@@ -3577,30 +3629,36 @@ async function loadAll(){
 // витрата") — не runtime-перевіркою, тому async-межа тут ні на що не впливає.
 async function saveExpenses(){
   shadowNormalizeList(expenses); // Rev 2.32.192 (SHADOW-REV)
-  if(isDomainMigrated('expenses')){
-    try{ await idbAdapterSet(LS_KEY_EXP, JSON.stringify(expenses)); return { success: true }; }
-    catch(err){ return { success: false, error: err.message }; }
-  }
-  localStorage.setItem(LS_KEY_EXP, JSON.stringify(expenses));
-  return { success: true };
+  return listPersist('expenses', LS_KEY_EXP, expenses, async function(){
+    if(isDomainMigrated('expenses')){
+      try{ await idbAdapterSet(LS_KEY_EXP, JSON.stringify(expenses)); return { success: true }; }
+      catch(err){ return { success: false, error: err.message }; }
+    }
+    localStorage.setItem(LS_KEY_EXP, JSON.stringify(expenses));
+    return { success: true };
+  });
 }
 async function saveIncomes(){
   shadowNormalizeList(incomes); // Rev 2.32.192 (SHADOW-REV)
-  if(isDomainMigrated('incomes')){
-    try{ await idbAdapterSet(LS_KEY_INC, JSON.stringify(incomes)); return { success: true }; }
-    catch(err){ return { success: false, error: err.message }; }
-  }
-  localStorage.setItem(LS_KEY_INC, JSON.stringify(incomes));
-  return { success: true };
+  return listPersist('incomes', LS_KEY_INC, incomes, async function(){
+    if(isDomainMigrated('incomes')){
+      try{ await idbAdapterSet(LS_KEY_INC, JSON.stringify(incomes)); return { success: true }; }
+      catch(err){ return { success: false, error: err.message }; }
+    }
+    localStorage.setItem(LS_KEY_INC, JSON.stringify(incomes));
+    return { success: true };
+  });
 }
 async function saveDebts(){
   shadowNormalizeList(debts); // Rev 2.32.192 (SHADOW-REV)
-  if(isDomainMigrated('debts')){
-    try{ await idbAdapterSet(LS_KEY_DEBT, JSON.stringify(debts)); return { success: true }; }
-    catch(err){ return { success: false, error: err.message }; }
-  }
-  localStorage.setItem(LS_KEY_DEBT, JSON.stringify(debts));
-  return { success: true };
+  return listPersist('debts', LS_KEY_DEBT, debts, async function(){
+    if(isDomainMigrated('debts')){
+      try{ await idbAdapterSet(LS_KEY_DEBT, JSON.stringify(debts)); return { success: true }; }
+      catch(err){ return { success: false, error: err.message }; }
+    }
+    localStorage.setItem(LS_KEY_DEBT, JSON.stringify(debts));
+    return { success: true };
+  });
 }
 /* ============ Rev #30 (6D.5) — Sync Engine push, expenses/incomes/debts ============
    Природа задачі тут суттєво інша, ніж 4 попередні pilot-домени (6D.2/6D.4):
@@ -6028,7 +6086,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.622';
+const APP_VERSION = '2.32.623';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10195,7 +10253,7 @@ function signOutUnsentText(pre){
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
-  return BACKUP_LS_KEYS.concat([LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
+  return BACKUP_LS_KEYS.concat(draftTabKeys()).concat([LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
 }
 async function clearLocalAccountData(){
   let cleared = 0;
@@ -11317,7 +11375,12 @@ function flashField(id){ const el=document.getElementById(id); el.style.borderCo
    removeItem, а не setItem('') — hasExpenseDraft()/restoreExpenseDraft()
    коректно трактують відсутній ключ як "чернетки нема"), формат/ключ не
    змінені. */
-const LS_KEY_DRAFT = 'budget_expense_draft_v1';
+const LS_KEY_DRAFT = 'budget_expense_draft_v1'; // Rev 2.32.623 (TAB-MERGE): спільний ключ = «остання збережена» (відновлення після перезапуску); власна чернетка кожної вкладки — окремий ключ сесії вкладки
+function draftTabId(){ try{ let t = sessionStorage.getItem('budget_tab_id_v1'); if(!t){ t = 't' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('budget_tab_id_v1', t); } return t; }catch(e){ return 'tab'; } }
+function draftTabKey(){ return LS_KEY_DRAFT + '_' + draftTabId(); }
+function readExpenseDraftRaw(){ try{ return localStorage.getItem(draftTabKey()) || localStorage.getItem(LS_KEY_DRAFT); }catch(e){ return null; } }
+function writeExpenseDraftRaw(json){ try{ localStorage.setItem(draftTabKey(), json); const d = JSON.parse(json); d.tab = draftTabId(); localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(d)); }catch(e){ try{ localStorage.setItem(LS_KEY_DRAFT, json); }catch(x){ throw x; } } }
+function draftTabKeys(){ const out = []; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k && k.indexOf(LS_KEY_DRAFT + '_') === 0) out.push(k); } }catch(e){} return out; }
 // Rev 2.32.444 (DRAFT-HINT): вміст чернетки з живої форми (спільний для збереження й копії перед «Очистити»).
 function collectExpenseDraft(){
   const nameEl = document.getElementById('expfielda7');
@@ -11355,18 +11418,22 @@ function saveExpenseDraft(keepAt){
   if(!draft) return;
   // Rev 2.32.591 (DATE-KEEP): без назви й суми чернетка лишається, лише якщо дату вибрано вручну й вона не сьогоднішня
   if(!draft.name.trim() && !draft.amount.trim() && draft.dateManual && draft.date && draft.date !== localDateISO()){
-    draft.savedAt = Date.now(); localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft)); hideDraftHint(); return;
+    draft.savedAt = Date.now(); writeExpenseDraftRaw(JSON.stringify(draft)); hideDraftHint(); return;
   }
   // Rev 2.32.444 (DRAFT-HINT): форму спорожнено вручну — чернетки нема й плашка «Відновлено…» теж зникає
   if(!draft.name.trim() && !draft.amount.trim()){ clearExpenseDraft(); hideDraftHint(); return; }
   draftUndoInvalidate(); // нове введення скасовує «Повернути» (і ховає його тост)
   draft.savedAt = (typeof keepAt === 'number' && keepAt > 0) ? keepAt : Date.now();
-  localStorage.setItem(LS_KEY_DRAFT, JSON.stringify(draft));
+  writeExpenseDraftRaw(JSON.stringify(draft));
 }
-function clearExpenseDraft(){ localStorage.removeItem(LS_KEY_DRAFT); }
+function clearExpenseDraft(){
+  localStorage.removeItem(draftTabKey());
+  // спільний «остання збережена» знімаємо лише якщо він цієї вкладки (або старого формату без мітки) — чужу чернетку не стираємо
+  try{ const sh = JSON.parse(localStorage.getItem(LS_KEY_DRAFT) || 'null'); if(!sh || !sh.tab || sh.tab === draftTabId()) localStorage.removeItem(LS_KEY_DRAFT); }catch(e){ localStorage.removeItem(LS_KEY_DRAFT); }
+}
 function hasExpenseDraft(){
   try{
-    const raw = localStorage.getItem(LS_KEY_DRAFT);
+    const raw = readExpenseDraftRaw();
     if(!raw) return false;
     const d = JSON.parse(raw);
     return !!(d && (String(d.name||'').trim() || String(d.amount||'').trim() || draftDateOnlyKeep(d))); // Rev 2.32.591 (DATE-KEEP): і чернетка лише з ручною датою
@@ -11401,7 +11468,7 @@ function draftHintText(savedAt, nowMs){
 // місці.
 function restoreExpenseDraft(){
   let draft;
-  try{ draft = JSON.parse(localStorage.getItem(LS_KEY_DRAFT) || 'null'); }catch(e){ draft = null; }
+  try{ draft = JSON.parse(readExpenseDraftRaw() || 'null'); }catch(e){ draft = null; }
   if(draft && !String(draft.name||'').trim() && !String(draft.amount||'').trim()){ // Rev 2.32.591 (DATE-KEEP): чернетка лише з датою
     if(draftDateOnlyKeep(draft)){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = true; rolloverState.dateSource = draft.dateSource || 'manual'; updateDateCaption(); }
     else clearExpenseDraft();
