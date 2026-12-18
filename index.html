@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.644">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.644"><link rel="stylesheet" href="./css/app.css?v=2.32.644"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.645">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.645"><link rel="stylesheet" href="./css/app.css?v=2.32.645"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.644</div>
+  <div class="version-footer">Money Tree · Rev 2.32.645</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.644"></script>
-<script src="./js/util-date.js?v=2.32.644"></script>
-<script src="./js/util-safe.js?v=2.32.644"></script>
-<script src="./js/util-misc.js?v=2.32.644"></script>
-<script src="./js/diag.js?v=2.32.644"></script>
-<script src="./js/shell.js?v=2.32.644"></script>
-<script src="./js/structure.js?v=2.32.644"></script>
-<script src="./js/analytics.js?v=2.32.644"></script>
-<script src="./js/payments.js?v=2.32.644"></script>
-<script src="./js/income.js?v=2.32.644"></script>
-<script src="./js/sheets.js?v=2.32.644"></script>
+<script src="./js/util-format.js?v=2.32.645"></script>
+<script src="./js/util-date.js?v=2.32.645"></script>
+<script src="./js/util-safe.js?v=2.32.645"></script>
+<script src="./js/util-misc.js?v=2.32.645"></script>
+<script src="./js/diag.js?v=2.32.645"></script>
+<script src="./js/shell.js?v=2.32.645"></script>
+<script src="./js/structure.js?v=2.32.645"></script>
+<script src="./js/analytics.js?v=2.32.645"></script>
+<script src="./js/payments.js?v=2.32.645"></script>
+<script src="./js/income.js?v=2.32.645"></script>
+<script src="./js/sheets.js?v=2.32.645"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6103,7 +6103,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.644';
+const APP_VERSION = '2.32.645';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12837,7 +12837,7 @@ function removeInstallmentAccount(i, onDone){
   const name = installmentAccounts[i].name;
   showMonthPickerModal(
     `Прибрати «${stripLeadingEmoji(name)}» зі списку? Історичні записи до обраного місяця збережуться, з нього — зникне з Obligations.`,
-    allMonths(), selectedMonth,
+    monthsForHideDialog(), selectedMonth,
     async function(fromMonth){
       // Rev 2.22.82 (6D.155) — hideEntityFromMonth(): той самий виклик для
       // першого приховання й для ПОВТОРНОГО (знімає tombstone, якщо ОЧ уже
@@ -13457,7 +13457,7 @@ function removeBankAccount(i, onDone){
   const name = bankAccounts[i].name;
   showMonthPickerModal(
     `Прибрати «${stripLeadingEmoji(name)}» зі списку? Історичні записи до обраного місяця збережуться, з нього — зникне з "Борги по картках".`,
-    allMonths(), selectedMonth,
+    monthsForHideDialog(), selectedMonth,
     async function(fromMonth){
       // Rev 2.22.82 (6D.155) — той самий hideEntityFromMonth(), що для ОЧ вище.
       hideEntityFromMonth(hideKey(name,'card'), fromMonth, hideKeyLegacy(name,'card'), name); // Rev 2.32.237 (CARD-BY-ID): старий ключ за назвою переноситься на ключ за id, accountName — підказка після self-heal
@@ -22020,6 +22020,12 @@ function showInstallmentModal(title, defaultName, defaultAmount, onSave, amountL
 // Rev 2.1.0 — модал видалення картки/ОЧ з вибором місяця "Приховати з...".
 // Дефолт — місяць, який зараз переглядається (selectedMonth); історія до
 // нього лишається без змін (Debt Data Integrity, розділ 3.4 специфікації).
+// Rev 2.32.645 (MONTH-OCH-HIDE, C): місяці діалогу приховування = ті самі, що в перемикачі (currentMonthList), плюс вікно allMonths і вибраний місяць. Раніше список був allMonths() (вікно −12…+1 і місяці з даними), а вибраний порожній місяць із перемикача до нього не входив → жодна опція не була вибрана, і браузер мовчки підставляв перший (найстаріший) місяць: картка ховалась не з того місяця. Альтернатива (блокувати діалог) гірша. Ризик: список довший у користувачів з давньою історією.
+function monthsForHideDialog(){
+  const set = new Set(allMonths().concat(currentMonthList()));
+  if(selectedMonth) set.add(selectedMonth);
+  return Array.from(set).filter(function(m){ return /^\d{4}-\d{2}$/.test(m); }).sort();
+}
 function showMonthPickerModal(message, months, defaultMonth, onConfirm){
   document.getElementById('app-modal-text').textContent = message;
   document.getElementById('app-modal-select-label').textContent = 'Приховати з місяця';
@@ -22030,6 +22036,7 @@ function showMonthPickerModal(message, months, defaultMonth, onConfirm){
   btn.textContent = 'Прибрати';
   btn.className = 'submit-btn danger';
   btn.onclick = function(){ const v = select.value; closeAppModal(); onConfirm(v); };
+  if(defaultMonth && months.indexOf(defaultMonth) !== -1) select.value = defaultMonth; // Rev 2.32.645: вибраний місяць завжди обрано явно
   presentAppModal({ select: true });
 }
 // Rev 2.1.26 — модалка додавання/редагування категорії: назва + тип

@@ -111,7 +111,7 @@ function populateMonths(){
 // Захисту від «незбережених змін» при зміні місяця немає: картки й ОЧ редагуються лише в шторці з власним «Зберегти», втрачати нічого (Rev 2.16.6).
 function onMonthChange(val){
   if(val === selectedMonth) return;
-  rolloverState.monthManual = true; // Rev 2.32.26 (M): місяць обрано вручну — опівночі не чіпаємо
+  rolloverState.monthManual = val !== monthKey(localDateISO()); // Rev 2.32.26 (M): місяць обрано вручну — опівночі не чіпаємо; Rev 2.32.644 (рев'ю): повернення на поточний місяць стрілкою чи зі списку = знову автоматично
   performMonthChange(val);
 }
 function performMonthChange(val){

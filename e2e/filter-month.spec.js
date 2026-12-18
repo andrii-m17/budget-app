@@ -151,3 +151,45 @@ test('MONTH-AUTO X3б: порожній вручну вибраний місяц
   expect(r.sel).toBe(r.empty);
   expect(errors).toEqual([]);
 });
+
+test('MONTH-OCH-HIDE X3в: місяць лише з платежем ОЧ доступний у перемикачі «Обліку»', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const today = monthKey(localDateISO()); const m = shiftMonth(today, -9);
+    const inst = installmentAccounts.find(a => !a.deletedAt);
+    expenses.push({ id: 'och-pay-1', name: 'Платіж ОЧ', amount: 500, date: m + '-12', category: '', subcategory: '', linkedInstallment: inst ? inst.name : 'ОЧ', linkedInstallmentId: inst ? (inst.cloudId || inst.clientId) : undefined, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    return { m, inPicker: currentMonthList().includes(m), inAll: allMonths().includes(m) };
+  });
+  expect(r.inPicker).toBe(true);
+  expect(errors).toEqual([]);
+});
+test('MONTH-OCH-HIDE X3г: діалог приховування показує саме вибраний місяць, а не підставляє інший', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const today = monthKey(localDateISO());
+    expenses.push({ id: 'old-2', name: 'Старе', amount: 10, date: shiftMonth(today, -20) + '-10', category: 'Їжа', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    const empty = shiftMonth(today, -16);
+    onMonthChange(empty);
+    const i = bankAccounts.findIndex(a => !a.deletedAt);
+    removeBankAccount(i);
+    const sel = document.getElementById('app-modal-select');
+    return { picked: sel.value, empty, hasOpt: Array.from(sel.options).some(o => o.value === empty) };
+  });
+  expect(r.hasOpt).toBe(true);
+  expect(r.picked).toBe(r.empty);
+  expect(errors).toEqual([]);
+});
+test('MONTH-AUTO X3д (рев\'ю 644): повернення на поточний місяць стрілкою/зі списку знімає ручний режим', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const today = monthKey(localDateISO());
+    onMonthChange(shiftMonth(today, -1)); const m1 = rolloverState.monthManual;
+    onMonthChange(today);
+    return { m1, m2: rolloverState.monthManual };
+  });
+  expect(r.m1).toBe(true); expect(r.m2).toBe(false);
+  expect(errors).toEqual([]);
+});
