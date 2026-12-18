@@ -105,3 +105,36 @@ test('624 X2: дві навмисно однакові витрати поспі
   expect(r.ids.length).toBe(2);
   expect(new Set(r.ids).size).toBe(2);
 });
+
+test('625 X3: остаточно видалене на іншому пристрої не повертається офлайн-правкою; запис прибрано з поясненням', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page, 'typical');
+  const r = await page.evaluate(async () => {
+    const rec = activeExpenses().find(e => e.syncedUpdatedAt || true);
+    const id = rec.id; const name = rec.name;
+    MockCloud.otherDevice({ table: 'expenses', op: 'harddelete', id }); // інший пристрій видалив назавжди
+    rec.amount = rec.amount + 1; rec.updatedAt = new Date().toISOString(); // правка офлайн
+    delete rec.serverUpdatedAt; delete rec.serverBase;
+    await pushExpenseRecordPilot(rec);
+    await new Promise(r => setTimeout(r, 800));
+    return { id, inCloud: MockCloud.state.tables.expenses.some(e => e.id === id), local: expenses.some(e => e.id === id), toast: window.__lastPurgedToast || (document.body.textContent.includes('видалено назавжди на іншому пристрої')) };
+  });
+  expect(r.inCloud).toBe(false);
+  expect(r.local).toBe(false);
+  expect(r.toast).toBeTruthy();
+});
+test('625: старий JSON з остаточно видаленим записом на чистому пристрої — запис не повертається, підсумок його називає', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page, 'typical');
+  const r = await page.evaluate(async () => {
+    const rec = JSON.parse(JSON.stringify(activeExpenses()[0])); const id = rec.id;
+    MockCloud.otherDevice({ table: 'expenses', op: 'harddelete', id });
+    expenses.splice(expenses.findIndex(e => e.id === id), 1); await saveExpenses(); // чистий пристрій: запису нема, локального журналу видалень нема
+    localStorage.removeItem(LS_KEY_PURGED_RECORDS);
+    const out = await restoreExpensesFromBackup(JSON.stringify([rec]));
+    return { local: expenses.some(e => e.id === id), cloud: MockCloud.state.tables.expenses.some(e => e.id === id), purged: typeof purgedRejectCount === 'function' ? purgedRejectCount() : -1 };
+  });
+  expect(r.cloud).toBe(false);
+  expect(r.local).toBe(false);
+  expect(r.purged).toBe(1);
+});
