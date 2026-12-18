@@ -398,6 +398,12 @@ function applyAppUpdate(){
   swRegistration.waiting.postMessage('SKIP_WAITING');
 }
 
+// Rev 2.32.628 (UPDATE-STATE, клас C): стан оновлення змінюється в будь-який момент (updatefound, installed, controllerchange), а «Про застосунок» малювалось лише при відкритті Налаштувань — «актуальна» лишалась, коли оновлення вже готове. Тепер кожна зміна стану перемальовує екран, банер і верхню кнопку. Ризик мінімальний: лише читання стану й перемалювання.
+function swNotifyChange(){
+  try{ if(swUiState().waiting) showUpdateAvailable(); }catch(e){}
+  try{ if(typeof refreshUpdateBanner === 'function') refreshUpdateBanner(); }catch(e){}
+  try{ if(typeof renderSettingsAbout === 'function') renderSettingsAbout(); }catch(e){}
+}
 function showUpdateAvailable(){
   const top = document.getElementById('update-btn-top');
   if(top) top.style.display = 'flex'; // Rev 2.32.145 (DESK-UPDATE): бічного пункту більше немає, оновлення пропонує лише плашка #update-banner (її показує refreshUpdateBanner)
