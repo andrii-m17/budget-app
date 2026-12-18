@@ -193,3 +193,27 @@ test('MONTH-AUTO X3д (рев\'ю 644): повернення на поточни
   expect(r.m1).toBe(true); expect(r.m2).toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('YEAR-4 X4: п\'ятизначний рік не зберігається у формі й редагуванні; не зливає місяці; імпорт відкидає; Діагностика показує існуючий запис', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const before = expenses.length;
+    document.getElementById('f-name') && (document.getElementById('f-name').value = '');
+    const nameEl = document.getElementById('expfielda7'); const amt = document.getElementById('f-amount');
+    nameEl.value = 'Тест року'; amt.value = '100'; document.getElementById('f-date').value = '20270-01-05';
+    const res = await addExpense();
+    const imp = excelDateToISO('20270-01-05');
+    const imp2 = excelDateToISO('2027-01-05');
+    expenses.push({ id: 'bad-y', name: 'Старе', amount: 1, date: '20270-01-05', category: '', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    const mk = monthKey('20270-01-05');
+    const diag = findBadDateIssues().length;
+    return { added: expenses.length - before - 1, res, imp, imp2, mk, diag, hasUndefined: allMonths().some(m => /undefined|\d{5}/.test(m)) };
+  });
+  expect(r.added, 'запис із п\'ятизначним роком не додано').toBe(0);
+  expect(r.imp).toBe(null); expect(r.imp2).toBe('2027-01-05');
+  expect(r.mk).toBe('');
+  expect(r.diag).toBe(1);
+  expect(r.hasUndefined).toBe(false);
+  expect(errors).toEqual([]);
+});

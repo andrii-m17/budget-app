@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.645">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.645"><link rel="stylesheet" href="./css/app.css?v=2.32.645"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.646">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.646"><link rel="stylesheet" href="./css/app.css?v=2.32.646"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -452,7 +452,7 @@
           <label for="f-date">Дата</label>
           <div class="date-nav-row">
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(-1)" aria-label="На день раніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <div class="date-input-wrap"><input type="date" id="f-date" oninput="updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
+            <div class="date-input-wrap"><input type="date" id="f-date" min="2000-01-01" max="2100-12-31" oninput="updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(1)" aria-label="На день пізніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
           <div class="date-caption" id="date-caption"></div>
@@ -531,7 +531,7 @@
         <div class="journal-month-nav" id="journal-month-nav">
           <div class="date-nav-row">
             <button type="button" class="date-nav-btn" onclick="shiftJournalMonth(-1)" aria-label="Попередній місяць"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <div class="date-input-wrap"><input type="date" id="journal-date-input" onchange="onJournalDatePicked(this.value)" aria-label="Перейти до дати" autocomplete="off"></div>
+            <div class="date-input-wrap"><input type="date" id="journal-date-input" min="2000-01-01" max="2100-12-31" onchange="onJournalDatePicked(this.value)" aria-label="Перейти до дати" autocomplete="off"></div>
             <button type="button" class="date-nav-btn" onclick="shiftJournalMonth(1)" aria-label="Наступний місяць"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
           <div class="journal-month-label" id="journal-month-label"></div>
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.645</div>
+  <div class="version-footer">Money Tree · Rev 2.32.646</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.645"></script>
-<script src="./js/util-date.js?v=2.32.645"></script>
-<script src="./js/util-safe.js?v=2.32.645"></script>
-<script src="./js/util-misc.js?v=2.32.645"></script>
-<script src="./js/diag.js?v=2.32.645"></script>
-<script src="./js/shell.js?v=2.32.645"></script>
-<script src="./js/structure.js?v=2.32.645"></script>
-<script src="./js/analytics.js?v=2.32.645"></script>
-<script src="./js/payments.js?v=2.32.645"></script>
-<script src="./js/income.js?v=2.32.645"></script>
-<script src="./js/sheets.js?v=2.32.645"></script>
+<script src="./js/util-format.js?v=2.32.646"></script>
+<script src="./js/util-date.js?v=2.32.646"></script>
+<script src="./js/util-safe.js?v=2.32.646"></script>
+<script src="./js/util-misc.js?v=2.32.646"></script>
+<script src="./js/diag.js?v=2.32.646"></script>
+<script src="./js/shell.js?v=2.32.646"></script>
+<script src="./js/structure.js?v=2.32.646"></script>
+<script src="./js/analytics.js?v=2.32.646"></script>
+<script src="./js/payments.js?v=2.32.646"></script>
+<script src="./js/income.js?v=2.32.646"></script>
+<script src="./js/sheets.js?v=2.32.646"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6103,7 +6103,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.645';
+const APP_VERSION = '2.32.646';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11000,6 +11000,7 @@ async function addExpenseCore(){
   const pairFix = catPairFix(category, document.getElementById('f-subcategory').value); // Rev 2.32.590 (CATPAIR-MERGE): неможлива пара не записується (підкатегорію очищено, витрату збережено)
   const subcategory = pairFix.subcategory;
   if(!name || !nameVisible || !amount || amount<=0){ flashField((!name || !nameVisible) ? 'expfielda7' : 'f-amount'); if(name && !nameVisible) showTextToast('Вкажіть назву', 'warning'); debugAddResult('rejected', (!name || !nameVisible) ? 'name-empty' : 'amount-invalid'); return false; }
+  if(date && !dateYearOk(date)){ flashField('f-date'); showTextToast('Рік має бути від 2000 до 2100', 'warning'); debugAddResult('rejected', 'date-year'); return false; } // Rev 2.32.646 (YEAR-4)
   if(!date){ flashField('f-date'); showTextToast('Вкажіть дату', 'warning'); debugAddResult('rejected', 'date-empty'); return false; } // Rev 2.32.591 (DATE-KEEP): порожня дата не стає мовчки сьогоднішньою (613 ₴ потрапили в січень)
   const formSent = expenseFormMark(); // Rev 2.32.558 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
@@ -12131,7 +12132,7 @@ function iddInvalidContract(){
   const total = v('idd-initial'); if(total){ const n = parseAmount(total); if(isNaN(n) || n <= 0) return 'idd-initial'; }
   const term = v('idd-term'); if(term){ const t = parseInt(term, 10); if(isNaN(t) || t < 1 || t > 360 || String(t) !== term) return 'idd-term'; }
   const pay = v('idd-pay'); if(ochPayManual && pay){ const n = Math.round(parseAmount(pay)); if(isNaN(n) || n <= 0) return 'idd-pay'; }
-  const start = v('idd-start'); if(start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) return 'idd-start';
+  const start = v('idd-start'); if(start && (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !dateYearOk(start))) return 'idd-start';
   return null;
 }
 function iddFlash(id){
@@ -12351,7 +12352,7 @@ async function iddCreate(){
   if(!total || isNaN(total) || total <= 0){ iddFlash('idd-initial'); return; }
   if(!rawTerm || isNaN(term) || term < 1 || term > 360 || String(term) !== rawTerm){ iddFlash('idd-term'); return; }
   const rawStart = iddRaw('idd-start');
-  if(rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)){ iddFlash('idd-start'); return; }
+  if(rawStart && (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !dateYearOk(rawStart))){ iddFlash('idd-start'); return; }
   const rawPay = iddRaw('idd-pay'), payVal = rawPay ? Math.round(parseAmount(rawPay)) : null;
   if(ochPayManual && rawPay && (isNaN(payVal) || payVal <= 0)){ iddFlash('idd-pay'); return; }
   const chk = entityNameCheck('installment', name);
@@ -12629,7 +12630,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const termVal = rawTerm ? parseInt(rawTerm, 10) : null;
   if(rawTerm && (isNaN(termVal) || termVal < 1 || termVal > 360 || String(termVal) !== rawTerm)){ iddFlash('idd-term'); return; }
   const rawStart = document.getElementById('idd-start').value.trim();
-  if(rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)){ iddFlash('idd-start'); return; }
+  if(rawStart && (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !dateYearOk(rawStart))){ iddFlash('idd-start'); return; }
   const rawStdPay = document.getElementById('idd-pay').value.trim();
   const stdPayVal = rawStdPay ? Math.round(parseAmount(rawStdPay)) : null;
   if(ochPayManual && rawStdPay && (isNaN(stdPayVal) || stdPayVal <= 0)){ iddFlash('idd-pay'); return; }
@@ -14036,7 +14037,9 @@ async function exportToExcel(){
 
 /* ============ Імпорт з Excel ============ */
 // Дата з SheetJS (cellDates:true): рік/місяць/день — з локальних getter'ів, а не toISOString() (UTC зсував дату на день назад у Києві) (BugFix 1.5.2-01).
-function excelDateToISO(val, d1904){ // Rev 2.32.617 (DATE-STRICT): d1904 — книга з календарем 1904; час відкидається без округлення; неіснуюча дата → null
+// Rev 2.32.646 (YEAR-4): імпорт приймає лише рік 2000–2100 (інакше null → рядок відкидається як «без дати»)
+function excelDateToISO(val, d1904){ const r = excelDateToISORaw(val, d1904); return r && dateYearOk(r) ? r : null; }
+function excelDateToISORaw(val, d1904){ // Rev 2.32.617 (DATE-STRICT): d1904 — книга з календарем 1904; час відкидається без округлення; неіснуюча дата → null
   if(val instanceof Date && !isNaN(val)){
     // База numdate() SheetJS іноді на кілька секунд не дотягує до локальної півночі (≈−4 с для Києва), тож мітку часу спершу округлюємо до найближчої доби (BugFix 1.5.2-02).
     const oneDay = 86400000;
@@ -15528,6 +15531,7 @@ async function saveRecordEditCore(id){
   const date = dateInput.value;
   if(!name || (name !== rec.name && !visibleName(name))){ flashField('edtfielda1-'+id); if(name) showTextToast('Вкажіть назву', 'warning'); return false; } // Rev 2.32.593 (NAME-NORM): нова назва лише з невидимих символів — не назва (стара збережена не блокує інші правки)
   if(!amount || amount<=0){ flashField('edit-amount-'+id); return false; }
+  if(date && !dateYearOk(date)){ flashField('edit-date-'+id); showTextToast('Рік має бути від 2000 до 2100', 'warning'); return false; } // Rev 2.32.646 (YEAR-4)
   if(!date){ flashField('edit-date-'+id); return false; }
   const sentFields = readEditFields(id); // Rev 2.32.565 (SAVE-NEWER): поля в момент «Зберегти»
   const editBefore = { name: rec.name, amount: rec.amount, date: rec.date, category: rec.category, subcategory: rec.subcategory, linkedInstallment: rec.linkedInstallment }; // Rev 2.32.90 (EDITED-1)
@@ -16399,7 +16403,7 @@ function recordGroupHtml(g, dayNets){
             </div></div>
           <div class="record-edit-row">
             <div class="field"><label for="edit-amount-${safeId(e.id)}">Сума, ₴</label><input type="text" id="edit-amount-${safeId(e.id)}" value="${formatThousands(e.amount)}" inputmode="numeric" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
-            <div class="field"><label for="edit-date-${safeId(e.id)}">Дата</label><input type="date" id="edit-date-${safeId(e.id)}" value="${e.date}" autocomplete="off"></div>
+            <div class="field"><label for="edit-date-${safeId(e.id)}">Дата</label><input type="date" min="2000-01-01" max="2100-12-31" id="edit-date-${safeId(e.id)}" value="${e.date}" autocomplete="off"></div>
           </div>
           <select id="edit-cat-${safeId(e.id)}" aria-label="Категорія" onchange="onRecordCategoryChange('${safeId(e.id)}')">${categoryOptionsHtml(e.category)}</select>
           <select id="edit-sub-${safeId(e.id)}" aria-label="Підкатегорія" onchange="onRecordSubcategoryChange('${safeId(e.id)}')">${subcategoryOptionsHtml(e.category, e.subcategory)}</select>
@@ -17101,7 +17105,7 @@ function findRecordIdForDate(dateStr){
 }
 // onchange прихованого #journal-date-input (Rev 2.19.0): місяць перемикається, лише якщо інший; рядок на цю дату підсвічується. history не використовується (Rev 2.19.1).
 function onJournalDatePicked(dateStr){
-  if(!dateStr) return;
+  if(!dateStr || !dateYearOk(dateStr)) return; // Rev 2.32.646 (YEAR-4)
   const month = monthKey(dateStr);
   if(month !== journalMonth){
     journalMonth = month;
