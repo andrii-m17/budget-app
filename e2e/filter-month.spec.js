@@ -217,3 +217,18 @@ test('YEAR-4 X4: п\'ятизначний рік не зберігається �
   expect(r.hasUndefined).toBe(false);
   expect(errors).toEqual([]);
 });
+test('MONTH-OCH-HIDE X3г-ОЧ (рев\'ю 645): шлях ОЧ теж показує вибраний порожній місяць', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const today = monthKey(localDateISO());
+    expenses.push({ id: 'old-3', name: 'Старе', amount: 10, date: shiftMonth(today, -20) + '-10', category: 'Їжа', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    const empty = shiftMonth(today, -16); onMonthChange(empty);
+    const i = installmentAccounts.findIndex(a => !a.deletedAt); if (i < 0) return null;
+    removeInstallmentAccount(i);
+    const sel = document.getElementById('app-modal-select');
+    return { picked: sel.value, empty };
+  });
+  expect(r).toBeTruthy(); expect(r.picked).toBe(r.empty);
+  expect(errors).toEqual([]);
+});
