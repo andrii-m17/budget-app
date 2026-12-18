@@ -145,3 +145,23 @@ test('X6. «Зменшити рух»: шторка «Налаштування»
   expect(open.tp).not.toMatch(/transform/);
   expect(await page.evaluate(() => document.getElementById('settings-drawer').classList.contains('open'))).toBe(true);
 });
+
+test('X4г. свайп рядка Журналу: скасований жест (touchcancel) і повернення пальця не лишають «Редагувати/Видалити»; завершений свайп відкриває', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => switchTab('vytraty', { noFocus: true })); await page.waitForTimeout(1200);
+  await seedJournal(page, 30);
+  await page.waitForSelector('#journal-list .expense-row-swipe', { state: 'attached' }); await page.waitForTimeout(600);
+  const pt = await page.evaluate(() => { const r = document.querySelector('#journal-list .expense-row-swipe .expense-row').getBoundingClientRect(); return { x: r.x + r.width * 0.8, y: r.y + r.height / 2 }; });
+  const fire = (type, x, y) => page.evaluate(([type, x, y]) => { const el = document.querySelector('#journal-list .expense-row-swipe .expense-row'); const ev = new Event(type, { bubbles: true, cancelable: true }); const t = { identifier: 3, clientX: x, clientY: y, target: el }; ev.touches = (type === 'touchend' || type === 'touchcancel') ? [] : [t]; ev.changedTouches = [t]; el.dispatchEvent(ev); }, [type, x, y]);
+  const state = () => page.evaluate(() => { const w = document.querySelector('#journal-list .expense-row-swipe'); return { open: w.classList.contains('swipe-open'), dragging: w.classList.contains('dragging'), tf: w.querySelector('.expense-row').style.transform }; });
+  // 1) тягнемо далеко вліво, ОС скасовує жест
+  await fire('touchstart', pt.x, pt.y); await fire('touchmove', pt.x - 40, pt.y); await fire('touchmove', pt.x - 120, pt.y);
+  await fire('touchcancel', pt.x - 120, pt.y);
+  let s = await state(); expect(s.open, 'touchcancel не відкриває дії').toBe(false); expect(s.dragging).toBe(false); expect(s.tf).toBe('');
+  // 2) тягнемо й повертаємо палець на місце
+  await fire('touchstart', pt.x, pt.y); await fire('touchmove', pt.x - 100, pt.y); await fire('touchmove', pt.x - 3, pt.y); await fire('touchend', pt.x - 3, pt.y);
+  s = await state(); expect(s.open, 'повернення пальця не відкриває').toBe(false); expect(s.tf).toBe('');
+  // 3) завершений свайп відкриває
+  await fire('touchstart', pt.x, pt.y); await fire('touchmove', pt.x - 40, pt.y); await fire('touchmove', pt.x - 140, pt.y); await fire('touchend', pt.x - 140, pt.y);
+  s = await state(); expect(s.open, 'завершений свайп відкриває').toBe(true);
+});
