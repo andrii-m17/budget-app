@@ -1,0 +1,69 @@
+// Rev 2.32.642–646 (FILTER-MONTH): фільтри Журналу за id, переходи, перемикач місяців, рік (синтетичні дані, мок).
+const { test, expect } = require('@playwright/test');
+const { installClock } = require('./clock');
+async function boot(page){
+  await page.setViewportSize({ width: 390, height: 844 }); await installClock(page);
+  const errors = []; page.on('pageerror', e => errors.push(String(e)));
+  await page.goto('/index.html?fixture=typical');
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1200);
+  return errors;
+}
+// знаходить категорію з id і витратами; відкриває Журнал на її місяці
+async function openOnCategory(page){
+  return await page.evaluate(() => {
+    const e = activeExpenses().find(x => x.category && CATEGORIES.some(c => c.name === x.category && (c.cloudId || c.clientId)));
+    if (!e) return null;
+    const c = CATEGORIES.find(c => c.name === e.category);
+    openJournal(monthKey(e.date));
+    return { name: c.name, id: c.cloudId || c.clientId, month: monthKey(e.date) };
+  });
+}
+test('FILTER-ID X1а: перейменування категорії не ламає фільтр (записи лишаються, підпис нової назви)', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const info = await openOnCategory(page); expect(info).toBeTruthy();
+  const r = await page.evaluate(async (info) => {
+    const sel = document.getElementById('journal-search-category'); sel.value = info.id; onJournalCategoryFilterChange();
+    const before = document.querySelectorAll('#journal-list .expense-row, #journal-list [id^="journal-row-"]').length;
+    const c = CATEGORIES.find(c => (c.cloudId || c.clientId) === info.id); const old = c.name; const neu = old + ' 2';
+    c.name = neu; expenses.forEach(e => { if (e.category === old) e.category = neu; });
+    renderJournalView();
+    const after = document.querySelectorAll('#journal-list .expense-row, #journal-list [id^="journal-row-"]').length;
+    return { before, after, val: document.getElementById('journal-search-category').value, label: document.getElementById('journal-search-category').selectedOptions[0].textContent, neu };
+  }, info);
+  expect(r.before).toBeGreaterThan(0);
+  expect(r.after).toBe(r.before);
+  expect(r.val).toBe(info.id); expect(r.label).toBe(r.neu);
+  expect(errors).toEqual([]);
+});
+test('FILTER-ID X1б: видалена категорія знімає фільтр з поясненням; активний фільтр завжди видно', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const info = await openOnCategory(page); expect(info).toBeTruthy();
+  const r = await page.evaluate(async (info) => {
+    const sel = document.getElementById('journal-search-category'); sel.value = info.id; onJournalCategoryFilterChange();
+    const i = CATEGORIES.findIndex(c => (c.cloudId || c.clientId) === info.id); CATEGORIES.splice(i, 1);
+    renderJournalView();
+    const toast = (document.querySelector('.toast, #toast, [class*="toast"]') || {}).textContent || '';
+    return { val: document.getElementById('journal-search-category').value, toast };
+  }, info);
+  expect(r.val).toBe('');
+  expect(r.toast).toContain('Фільтр «' + info.name + '» знято'); expect(r.toast).toContain('категорію видалено'); // тост ділить рядок на заголовок і пояснення
+  expect(errors).toEqual([]);
+});
+test('FILTER-ID X1в: записи з Кошика не потрапляють у список фільтрів; службовий пункт не плутається зі справжньою категорією', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const m = activeExpenses()[0] ? monthKey(activeExpenses()[0].date) : monthKey(localDateISO());
+    expenses.push({ id: 'trash-1', name: 'x', amount: 10, date: m + '-05', category: 'Лише в кошику', subcategory: '', deletedAt: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    expenses.push({ id: 'none-1', name: 'y', amount: 10, date: m + '-06', category: '', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    openJournal(m);
+    const opts = Array.from(document.getElementById('journal-search-category').options).map(o => o.textContent);
+    return { opts };
+  });
+  expect(r.opts).not.toContain('Лише в кошику');
+  expect(r.opts).toContain('Не визначено');
+  expect(errors).toEqual([]);
+});

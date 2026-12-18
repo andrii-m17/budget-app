@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.641">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.641"><link rel="stylesheet" href="./css/app.css?v=2.32.641"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.642">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.642"><link rel="stylesheet" href="./css/app.css?v=2.32.642"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.641</div>
+  <div class="version-footer">Money Tree · Rev 2.32.642</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.641"></script>
-<script src="./js/util-date.js?v=2.32.641"></script>
-<script src="./js/util-safe.js?v=2.32.641"></script>
-<script src="./js/util-misc.js?v=2.32.641"></script>
-<script src="./js/diag.js?v=2.32.641"></script>
-<script src="./js/shell.js?v=2.32.641"></script>
-<script src="./js/structure.js?v=2.32.641"></script>
-<script src="./js/analytics.js?v=2.32.641"></script>
-<script src="./js/payments.js?v=2.32.641"></script>
-<script src="./js/income.js?v=2.32.641"></script>
-<script src="./js/sheets.js?v=2.32.641"></script>
+<script src="./js/util-format.js?v=2.32.642"></script>
+<script src="./js/util-date.js?v=2.32.642"></script>
+<script src="./js/util-safe.js?v=2.32.642"></script>
+<script src="./js/util-misc.js?v=2.32.642"></script>
+<script src="./js/diag.js?v=2.32.642"></script>
+<script src="./js/shell.js?v=2.32.642"></script>
+<script src="./js/structure.js?v=2.32.642"></script>
+<script src="./js/analytics.js?v=2.32.642"></script>
+<script src="./js/payments.js?v=2.32.642"></script>
+<script src="./js/income.js?v=2.32.642"></script>
+<script src="./js/sheets.js?v=2.32.642"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6103,7 +6103,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.641';
+const APP_VERSION = '2.32.642';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -16836,6 +16836,41 @@ function filterJournalRecords(records, query, category, subcategory){
 // Rev 2.20.0 — чиста функція: категорії, що реально зустрічаються серед
 // ВИТРАТ (не хардкод CATEGORIES) — для випадаючого списку фільтра. '__none__'
 // у кінці — лише якщо є хоч одна витрата без категорії.
+// Rev 2.32.642 (FILTER-ID, C): фільтри Журналу тримаються за ID категорії/підкатегорії (cloudId або clientId), а не за назвою. Значення фільтра: '' (усі) | '__none__' (службовий стан «не вказано») | 'n:<назва>' (запис із назвою поза довідником, id немає) | id запису довідника. Перейменування міняє лише підпис; зникнення запису з довідника знімає фільтр з поясненням. Службовий «__none__» окремий від справжньої категорії з такою назвою (та має id або 'n:'). Альтернатива (зберігати назву й слідкувати за перейменуванням) відкинута: гонка з синхронізацією. Ризик: категорії без id (офлайн-початок) фільтруються як 'n:<назва>' і не переживають перейменування — як було досі.
+function taxIdOf(r){ return (r && (r.cloudId || r.clientId)) || ''; }
+function journalResolveFilter(value, list){
+  if(!value) return { kind: 'all' };
+  if(value === '__none__') return { kind: 'none' };
+  if(value.indexOf('n:') === 0) return { kind: 'name', name: value.slice(2), orphan: true };
+  const obj = (list || []).find(function(r){ return taxIdOf(r) === value; });
+  return obj ? { kind: 'name', name: obj.name, category: obj.category, obj: obj } : { kind: 'missing' };
+}
+// Опції фільтра: id із довідника для назв, що є серед активних витрат (+ активний вибір завжди); назва поза довідником → 'n:'.
+function journalFilterOptions(list, names, hasNone, current, noneLabel){
+  const out = [], seen = {};
+  names.forEach(function(n){
+    const obj = (list || []).find(function(r){ return r && r.name === n; });
+    const v = obj && taxIdOf(obj) ? taxIdOf(obj) : 'n:' + n;
+    if(!seen[v]){ seen[v] = 1; out.push({ value: v, label: n }); }
+  });
+  out.sort(function(a, b){ return a.label.localeCompare(b.label, 'uk'); });
+  if(current && !seen[current]){
+    const r = journalResolveFilter(current, list);
+    if(r.kind === 'name'){ seen[current] = 1; out.push({ value: current, label: r.name }); }
+  }
+  if(hasNone || current === '__none__') out.push({ value: '__none__', label: noneLabel });
+  return out;
+}
+function journalApplyTaxFilter(records, catR, subR){
+  return records.filter(function(e){
+    if(e.kind !== 'expense') return true;
+    if(catR && catR.kind === 'none' && e.category) return false;
+    if(catR && catR.kind === 'name' && (e.category || '') !== catR.name) return false;
+    if(subR && subR.kind === 'none' && e.subcategory) return false;
+    if(subR && subR.kind === 'name' && (e.subcategory || '') !== subR.name) return false;
+    return true;
+  });
+}
 function journalCategoryOptions(expenseRecords){
   const set = new Set();
   let hasNone = false;
@@ -16874,39 +16909,46 @@ function setSelectOptionsIfChanged(select, html){
 }
 function setAttrIfChanged(el, k, v){ if(typeof el.getAttribute === 'function' && el.getAttribute(k) === v) return; el.setAttribute(k, v); }
 function setTextIfChanged(el, text){ if(el && el.textContent !== text) el.textContent = text; }
+function journalDropMissingFilters(){
+  // Rev 2.32.642 (FILTER-ID): категорії/підкатегорії більше немає в довіднику (видалено, у т.ч. на іншому пристрої) — фільтр знімається з поясненням, а не лишається «невидимим»
+  const lab = journalFilterLabels;
+  if(journalSearchCategory && journalResolveFilter(journalSearchCategory, CATEGORIES).kind === 'missing'){
+    const n = lab.cat || 'категорія'; journalSearchCategory = ''; journalSearchSubcategory = ''; lab.cat = ''; lab.sub = '';
+    try{ showTextToast('Фільтр «' + n + '» знято: категорію видалено', 'info'); }catch(e){}
+  }else if(journalSearchSubcategory && journalResolveFilter(journalSearchSubcategory, SUBCATEGORIES).kind === 'missing'){
+    const n = lab.sub || 'підкатегорія'; journalSearchSubcategory = ''; lab.sub = '';
+    try{ showTextToast('Фільтр «' + n + '» знято: підкатегорію видалено', 'info'); }catch(e){}
+  }
+}
+function journalSelectHtml(allLabel, opts){
+  return ['<option value="">' + escapeHtml(allLabel) + '</option>'].concat(opts.map(function(o){ return '<option value="' + escapeAttr(o.value) + '">' + escapeHtml(o.label) + '</option>'; })).join('');
+}
 function populateJournalCategoryOptions(){
   const select = document.getElementById('journal-search-category');
   if(!select) return;
-  const cats = journalCategoryOptions(expenses);
-  const opts = ['<option value="">Усі категорії</option>'].concat(
-    cats.map(function(c){
-      const label = c === '__none__' ? 'Без категорії' : c;
-      return `<option value="${escapeAttr(c)}">${escapeHtml(label)}</option>`;
-    })
-  );
-  setSelectOptionsIfChanged(select, opts.join(''));
+  journalDropMissingFilters();
+  const act = activeExpenses(); // без записів із Кошика
+  const names = Array.from(new Set(act.map(function(e){ return e.category; }).filter(Boolean)));
+  const opts = journalFilterOptions(CATEGORIES, names, act.some(function(e){ return !e.category; }), journalSearchCategory, 'Не визначено');
+  setSelectOptionsIfChanged(select, journalSelectHtml('Усі категорії', opts));
   if(select.value !== journalSearchCategory) select.value = journalSearchCategory;
+  if(journalSearchCategory){ const o = opts.find(function(x){ return x.value === journalSearchCategory; }); if(o) journalFilterLabels.cat = o.label; }
   populateJournalSubcategoryOptions();
 }
-// Rev 2.20.2 — перебудовує <select> підкатегорій, каскадно звужений під
-// journalSearchCategory. Викликається і з populateJournalCategoryOptions
-// (кожен рендер), і одразу після зміни категорії (onJournalCategoryFilterChange).
+let journalFilterLabels = { cat: '', sub: '' };
 function populateJournalSubcategoryOptions(){
   const select = document.getElementById('journal-search-subcategory');
   if(!select) return;
-  const subs = journalSubcategoryOptions(expenses, journalSearchCategory);
-  const opts = ['<option value="">Усі підкатегорії</option>'].concat(
-    subs.map(function(s){
-      const label = s === '__none__' ? 'Без підкатегорії' : s;
-      return `<option value="${escapeAttr(s)}">${escapeHtml(label)}</option>`;
-    })
-  );
-  setSelectOptionsIfChanged(select, opts.join(''));
-  // Якщо попередньо обрана підкатегорія більше не входить у список (бо
-  // категорію щойно змінили) — скидаємо на "Усі підкатегорії", а не лишаємо
-  // "зависле" значення, якого немає серед опцій.
-  if(subs.indexOf(journalSearchSubcategory) === -1) journalSearchSubcategory = '';
+  const catR = journalResolveFilter(journalSearchCategory, CATEGORIES);
+  const scoped = activeExpenses().filter(function(e){ return catR.kind === 'none' ? !e.category : (catR.kind === 'name' ? (e.category || '') === catR.name : true); });
+  const names = Array.from(new Set(scoped.map(function(e){ return e.subcategory; }).filter(Boolean)));
+  const subList = SUBCATEGORIES.filter(function(s){ return catR.kind !== 'name' || s.category === catR.name; });
+  const opts = journalFilterOptions(subList, names, scoped.some(function(e){ return !e.subcategory; }), journalSearchSubcategory, 'Не визначено');
+  setSelectOptionsIfChanged(select, journalSelectHtml('Усі підкатегорії', opts));
+  // Якщо вибрана підкатегорія не належить новій категорії — скидаємо (як було); зникла з довідника — знімається окремим поясненням
+  if(journalSearchSubcategory && !opts.some(function(o){ return o.value === journalSearchSubcategory; })) journalSearchSubcategory = '';
   if(select.value !== journalSearchSubcategory) select.value = journalSearchSubcategory;
+  if(journalSearchSubcategory){ const o = opts.find(function(x){ return x.value === journalSearchSubcategory; }); if(o) journalFilterLabels.sub = o.label; }
 }
 // Rev 2.20.2 — onchange select КАТЕГОРІЇ: окремо від onJournalSearchChange,
 // бо зміна категорії мусить спершу перебудувати список підкатегорій
@@ -16960,7 +17002,7 @@ function renderJournalView(opts){
   const monthRecords = recordsForMonth(allCombined, journalMonth);
   const searchActive = isJournalSearchActive();
   const combined = (searchActive
-    ? filterJournalRecords(monthRecords, journalSearchQuery, journalSearchCategory, journalSearchSubcategory)
+    ? journalApplyTaxFilter(filterJournalRecords(monthRecords, journalSearchQuery, '', ''), journalResolveFilter(journalSearchCategory, CATEGORIES), journalResolveFilter(journalSearchSubcategory, SUBCATEGORIES))
     : monthRecords
   ).sort(compareRecordsForDisplay);
 
@@ -20208,8 +20250,10 @@ function showTaxonomyExpenses(plan){
   closeTrashScreen();
   switchTab('vytraty');
   openJournal();
-  journalSearchCategory = plan.kind === 'category' ? plan.name : plan.category;
-  journalSearchSubcategory = plan.kind === 'subcategory' ? plan.name : '';
+  const fc = CATEGORIES.find(function(c){ return c.name === (plan.kind === 'category' ? plan.name : plan.category); });
+  journalSearchCategory = fc && taxIdOf(fc) ? taxIdOf(fc) : 'n:' + (plan.kind === 'category' ? plan.name : plan.category); // Rev 2.32.642 (FILTER-ID): фільтр за id
+  const fs2 = plan.kind === 'subcategory' ? SUBCATEGORIES.find(function(s){ return s.name === plan.name && s.category === plan.category; }) : null;
+  journalSearchSubcategory = plan.kind === 'subcategory' ? (fs2 && taxIdOf(fs2) ? taxIdOf(fs2) : 'n:' + plan.name) : '';
   if(typeof populateJournalCategoryOptions === 'function') populateJournalCategoryOptions();
   renderRecords();
 }

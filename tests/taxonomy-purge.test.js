@@ -92,7 +92,7 @@ test('видалення: порядок Cloud-кроків слова → пі�
 });
 test('діалог і блок: purgeTrashItem блокує до діалогу, «Показати витрати» відкриває Журнал із фільтром; бекап-фільтри; журнал поза BACKUP_LS_KEYS', () => {
   assert.match(SRC, /if\(tplan\.blocked\)\{ showTaxonomyBlocked\(tplan\); return; \}/);
-  assert.match(SRC, /journalSearchCategory = plan\.kind === 'category' \? plan\.name : plan\.category;/);
+  assert.match(SRC, /journalSearchCategory = fc && taxIdOf\(fc\) \? taxIdOf\(fc\) : 'n:' \+ \(plan\.kind === 'category' \? plan\.name : plan\.category\);/); // Rev 2.32.642 (FILTER-ID): фільтр за id
   assert.match(SRC, /backupList = filterPurgedTaxonomy\(backupList, readPurgedTaxonomy\(\), 'categoryIds'\)/);
   assert.match(SRC, /backupList = filterPurgedTaxonomy\(backupList, readPurgedTaxonomy\(\), 'subcategoryIds'\)/);
   assert.match(SRC, /backupList = filterPurgedTaxonomy\(backupList, readPurgedTaxonomy\(\), 'wordIds'\)/);
