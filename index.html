@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.632">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.632"><link rel="stylesheet" href="./css/app.css?v=2.32.632"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.633">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.633"><link rel="stylesheet" href="./css/app.css?v=2.32.633"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.632</div>
+  <div class="version-footer">Money Tree · Rev 2.32.633</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.632"></script>
-<script src="./js/util-date.js?v=2.32.632"></script>
-<script src="./js/util-safe.js?v=2.32.632"></script>
-<script src="./js/util-misc.js?v=2.32.632"></script>
-<script src="./js/diag.js?v=2.32.632"></script>
-<script src="./js/shell.js?v=2.32.632"></script>
-<script src="./js/structure.js?v=2.32.632"></script>
-<script src="./js/analytics.js?v=2.32.632"></script>
-<script src="./js/payments.js?v=2.32.632"></script>
-<script src="./js/income.js?v=2.32.632"></script>
-<script src="./js/sheets.js?v=2.32.632"></script>
+<script src="./js/util-format.js?v=2.32.633"></script>
+<script src="./js/util-date.js?v=2.32.633"></script>
+<script src="./js/util-safe.js?v=2.32.633"></script>
+<script src="./js/util-misc.js?v=2.32.633"></script>
+<script src="./js/diag.js?v=2.32.633"></script>
+<script src="./js/shell.js?v=2.32.633"></script>
+<script src="./js/structure.js?v=2.32.633"></script>
+<script src="./js/analytics.js?v=2.32.633"></script>
+<script src="./js/payments.js?v=2.32.633"></script>
+<script src="./js/income.js?v=2.32.633"></script>
+<script src="./js/sheets.js?v=2.32.633"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6094,7 +6094,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.632';
+const APP_VERSION = '2.32.633';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -14763,23 +14763,33 @@ document.addEventListener('pointerdown', function(e){
 // ранжування: частіші вище, тай-брейк — новіша остання дата, не більше NAME_SUGGEST_MAX.
 const NAME_SUGGEST_MIN = 2;
 const NAME_SUGGEST_MAX = 6;
+// Rev 2.32.633 (SEARCH-FOLD): написання, однакові після textFoldKey (регістр, NBSP, «ї», апостроф), зливаються в один рядок (лічильник — сума, дата — найновіша), показується найчастіше написання; інакше шість варіантів «Кава Лате» витісняли «Кава Мока».
 function nameSuggestionsFor(historyMap, text){
-  const q = (text||'').trim().toLowerCase();
+  const q = textFoldKey(text);
   if(q.length < NAME_SUGGEST_MIN) return [];
   const map = historyMap || {};
-  return Object.keys(map)
-    .filter(function(n){ const low = n.toLowerCase(); return low !== q && low.includes(q); })
+  const groups = {};
+  Object.keys(map).forEach(function(n){
+    const k = textFoldKey(n);
+    if(!k || k === q || !k.includes(q)) return;
+    const h = map[n] || {}, c = h.count || 0, d = h.lastDate || '';
+    const g = groups[k] || (groups[k] = { name: n, best: -1, count: 0, lastDate: '' });
+    g.count += c;
+    if(d > g.lastDate) g.lastDate = d;
+    if(c > g.best){ g.best = c; g.name = n; }
+  });
+  return Object.keys(groups).map(function(k){ return groups[k]; })
     .sort(function(a,b){
-      const ha = map[a], hb = map[b];
-      if(hb.count !== ha.count) return hb.count - ha.count; // спершу найчастіші
-      return (hb.lastDate||'').localeCompare(ha.lastDate||''); // тай-брейк — новіші
+      if(b.count !== a.count) return b.count - a.count; // спершу найчастіші
+      return b.lastDate.localeCompare(a.lastDate); // тай-брейк — новіші
     })
-    .slice(0, NAME_SUGGEST_MAX);
+    .slice(0, NAME_SUGGEST_MAX)
+    .map(function(g){ return g.name; });
 }
 function updateNameSuggestions(text){
   const listEl = document.getElementById('name-suggest-list');
   if(!listEl) return;
-  const q = (text||'').trim().toLowerCase();
+  const q = textFoldKey(text);
   if(q.length < 2){ activeNameSuggestIdx = -1; lastSuggestKey = ''; nameSuggestions = []; listEl.classList.remove('show'); listEl.innerHTML=''; return; }
   const matches = nameSuggestionsFor(nameHistoryMap, text);
   // Rev 2.32.211 (SUGGEST-LAG): незмінний текст і той самий перелік — НЕ перемальовуємо й не збільшуємо suggestGen: зайве перемальовування (iOS-автокорекція/прогноз надсилають input без зміни тексту) замінювало вузли під пальцем, і дотик, що почався до нього, відхилявся (suggestTapAccepted), а вибір доходив лише запізнілим синтетичним mousedown через ≈1 с.
@@ -16742,9 +16752,9 @@ function isJournalSearchActive(){
 // ФІЛЬТР-опція за підкатегорією, journalSearchSubcategory/select нижче — її
 // не чіпали, вона лишається окремою незалежною умовою).
 function filterJournalRecords(records, query, category, subcategory){
-  const q = (query || '').trim().toLowerCase();
+  const q = textFoldKey(query); // Rev 2.32.633 (SEARCH-FOLD): порівняння після нормалізації (NFC, NBSP, апостроф, регістр)
   return records.filter(function(e){
-    if(q && !(e.name || '').toLowerCase().includes(q)) return false;
+    if(q && !textFoldKey(e.name).includes(q)) return false;
     if(category && e.kind === 'expense'){
       const cat = e.category || '';
       if(category === '__none__' ? !!cat : cat !== category) return false;

@@ -28,8 +28,12 @@ function visibleName(s){
   return String(s == null ? '' : s).normalize('NFC').replace(/[\u200B-\u200D\uFEFF\u2060\u00AD]/g, '').replace(/[\p{Cc}\s]+/gu, ' ').trim();
 }
 // Ключ УНІКАЛЬНОСТІ (категорії, підкатегорії, картки, ОЧ, слова Словника): NFC, невидимі, регістр, три види апострофа — один знак. nameKey (зіставлення збережених даних: відновлення, імпорт) НЕ змінено, щоб не розірвати наявні зв'язки.
+// Rev 2.32.633 (SEARCH-FOLD): спільне зведення тексту для ПОРІВНЯННЯ (пошук Журналу, підказки назви, ключ унікальності): NFC, невидимі символи, NBSP/вузькі пробіли → один пробіл, три апострофи → один, регістр. Збережені назви не змінюються. Ризик: ключ довший за вхід не буває (лише зведення), альтернатива — окрема нормалізація в кожному місці (так і розходилось).
+function textFoldKey(text){
+  return visibleName(text).replace(/[\u02BC\u2019]/g, "'").toLowerCase();
+}
 function nameUniqKey(name){
-  return visibleName(name).replace(/[\u02BC\u2019]/g, "'").replace(/^[^\p{L}\p{N}]+/u, '').toLowerCase();
+  return textFoldKey(name).replace(/^[^\p{L}\p{N}]+/u, '');
 }
 // Слово Словника з таким самим ключем (живе) або null
 function dictWordTaken(kw){
