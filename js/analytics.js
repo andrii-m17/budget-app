@@ -1796,5 +1796,8 @@ function dynReplay(){ if(dynLast){ dynSel = -1; renderDynCard(dynLast, true); } 
   if(seg) seg.addEventListener('click', function(e){ const b = e.target.closest('button[data-k]'); if(b) setDynMode(b.dataset.k); });
   let t = null;
   window.addEventListener('resize', function(){ clearTimeout(t); t = setTimeout(function(){ const h = document.getElementById('bal-dyn-chart'); if(h && dynLast){ delete h.dataset.sig; renderDynCard(dynLast, false); } }, 150); });
+  // Rev 2.32.650 (VIEW-FIT, B): розгортання/згортання бічної панелі міняє ширину контейнера без події window.resize — графік «Динаміки» лишався зі старою шириною (при 1 280 px обрізано грудень). ResizeObserver на контейнері перерахує ширину (лише коли вона справді змінилась). Ризик: каскад викликів при анімації панелі гасить таймер 120 мс.
+  const dh = document.getElementById('bal-dyn-chart');
+  if(dh && typeof ResizeObserver === 'function'){ let lw = 0, rt = null; new ResizeObserver(function(){ const w = dh.clientWidth; if(!w || w === lw) return; lw = w; clearTimeout(rt); rt = setTimeout(function(){ if(dynLast){ delete dh.dataset.sig; renderDynCard(dynLast, false); } }, 120); }).observe(dh); }
 })();
 (window.__MT_FILES = window.__MT_FILES || []).push('analytics.js');

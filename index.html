@@ -44,7 +44,12 @@
      accessibility — окремий in-app перемикач розміру шрифту, а не browser-level zoom. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" id="meta-color-scheme" content="light">
+
 <meta name="theme-color" id="meta-theme-color" content="#F7F8FA">
+<script>
+// Rev 2.32.650 (VIEW-FIT, B): theme-color за збереженою темою ДО першого кадру (статичний світлий колір у темній темі давав світлу панель під час повільного завантаження). Той самий вибір теми, що в anti-FOUC скрипті вище; applyTheme() пізніше лише підтверджує. Ризик: розбіжність таблиці кольорів із THEME_COLOR_MAP — їх звіряє tests/theme-color-early.test.js.
+(function(){ try{ var t = document.documentElement.getAttribute('data-theme'); var m = document.getElementById('meta-theme-color'); if(m && t === 'dark') m.setAttribute('content', '#0B0F16'); }catch(e){} })();
+</script>
 <!-- Rev 2.3.3 — PWA: маніфест дозволяє "Додати на головний екран" з
      правильною поведінкою (Android/Chrome). iOS Safari маніфест досі
      враховує частково, тому окремо дублюємо ключові речі apple-*
@@ -69,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.648">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.648"><link rel="stylesheet" href="./css/app.css?v=2.32.648"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.650">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.650"><link rel="stylesheet" href="./css/app.css?v=2.32.650"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.648</div>
+  <div class="version-footer">Money Tree · Rev 2.32.650</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1469,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.648"></script>
-<script src="./js/util-date.js?v=2.32.648"></script>
-<script src="./js/util-safe.js?v=2.32.648"></script>
-<script src="./js/util-misc.js?v=2.32.648"></script>
-<script src="./js/diag.js?v=2.32.648"></script>
-<script src="./js/shell.js?v=2.32.648"></script>
-<script src="./js/structure.js?v=2.32.648"></script>
-<script src="./js/analytics.js?v=2.32.648"></script>
-<script src="./js/payments.js?v=2.32.648"></script>
-<script src="./js/income.js?v=2.32.648"></script>
-<script src="./js/sheets.js?v=2.32.648"></script>
+<script src="./js/util-format.js?v=2.32.650"></script>
+<script src="./js/util-date.js?v=2.32.650"></script>
+<script src="./js/util-safe.js?v=2.32.650"></script>
+<script src="./js/util-misc.js?v=2.32.650"></script>
+<script src="./js/diag.js?v=2.32.650"></script>
+<script src="./js/shell.js?v=2.32.650"></script>
+<script src="./js/structure.js?v=2.32.650"></script>
+<script src="./js/analytics.js?v=2.32.650"></script>
+<script src="./js/payments.js?v=2.32.650"></script>
+<script src="./js/income.js?v=2.32.650"></script>
+<script src="./js/sheets.js?v=2.32.650"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6106,7 +6111,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.648';
+const APP_VERSION = '2.32.650';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
