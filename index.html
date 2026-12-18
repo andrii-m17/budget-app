@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.640">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.640"><link rel="stylesheet" href="./css/app.css?v=2.32.640"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.641">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.641"><link rel="stylesheet" href="./css/app.css?v=2.32.641"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.640</div>
+  <div class="version-footer">Money Tree · Rev 2.32.641</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.640"></script>
-<script src="./js/util-date.js?v=2.32.640"></script>
-<script src="./js/util-safe.js?v=2.32.640"></script>
-<script src="./js/util-misc.js?v=2.32.640"></script>
-<script src="./js/diag.js?v=2.32.640"></script>
-<script src="./js/shell.js?v=2.32.640"></script>
-<script src="./js/structure.js?v=2.32.640"></script>
-<script src="./js/analytics.js?v=2.32.640"></script>
-<script src="./js/payments.js?v=2.32.640"></script>
-<script src="./js/income.js?v=2.32.640"></script>
-<script src="./js/sheets.js?v=2.32.640"></script>
+<script src="./js/util-format.js?v=2.32.641"></script>
+<script src="./js/util-date.js?v=2.32.641"></script>
+<script src="./js/util-safe.js?v=2.32.641"></script>
+<script src="./js/util-misc.js?v=2.32.641"></script>
+<script src="./js/diag.js?v=2.32.641"></script>
+<script src="./js/shell.js?v=2.32.641"></script>
+<script src="./js/structure.js?v=2.32.641"></script>
+<script src="./js/analytics.js?v=2.32.641"></script>
+<script src="./js/payments.js?v=2.32.641"></script>
+<script src="./js/income.js?v=2.32.641"></script>
+<script src="./js/sheets.js?v=2.32.641"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6103,7 +6103,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.640';
+const APP_VERSION = '2.32.641';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -7487,9 +7487,43 @@ function purgedRowIdsFromRequest(url, init){
     return body && body.id ? [body.id] : [];
   }catch(e){ return []; }
 }
+// Rev 2.32.641 (PURGE-ALL, C): запис категорії/підкатегорії/слова/картки/ОЧ, остаточно видаленого на іншому пристрої: прибираємо локально ТИМ САМИМ шляхом, що pull надгробка або «Видалити назавжди» (applyTaxonomyRemovalLocally, applyAccountRemovalLocally: залежні дані: слова й підкатегорії гілки, борги й прив'язки ОЧ; витрати лишаються з назвою). id запису для журналу видалених береться із запиту (cloudId або ще не підтверджений clientId). Один тост на пачку. Ризик: дотик витрат, прив'язаних до ОЧ, лишається за наявним правилом «ОЧ видалена» (2.32.564); перевірка «блоковано витратами» (purgeTaxonomyPlan.blocked) тут навмисно не діє: сервер уже видалив гілку.
+async function onRecordPurgedOther(table, ids){
+  let removed = 0;
+  for(const id of ids){
+    try{
+      if(table === 'categories' || table === 'subcategories'){
+        const kind = table === 'categories' ? 'category' : 'subcategory';
+        const src = kind === 'category' ? CATEGORIES : SUBCATEGORIES;
+        const obj = src.find(function(x){ return x && (x.cloudId === id || x.clientId === id); });
+        if(obj){
+          const plan = purgeTaxonomyPlan({ kind: kind, name: obj.name, category: obj.category }, trashStateNow());
+          if(plan.exists){ plan.cloudId = plan.cloudId || id; await applyTaxonomyRemovalLocally(plan); rememberPurgedTaxonomy(plan); removed++; }
+        }
+      }else if(table === 'dictionary'){
+        const i = DICTIONARY.findIndex(function(x){ return x && (x.cloudId === id || x.clientId === id); });
+        if(i !== -1){ const d = DICTIONARY[i]; rememberPurgedRecord('word', d.id, d.cloudId || id); DICTIONARY.splice(i, 1); reportSaveResult(await saveDictionaryLocal()); try{ renderStructure(); }catch(e){} removed++; }
+      }else if(table === 'bank_accounts' || table === 'installment_accounts'){
+        const kind = table === 'bank_accounts' ? 'card' : 'installment';
+        const src = kind === 'card' ? bankAccounts : installmentAccounts;
+        const obj = src.find(function(x){ return x && (x.cloudId === id || x.clientId === id); });
+        if(obj && src.some(function(x){ return x && x !== obj && x.name === obj.name; })){ try{ recErr('purge-other-ambiguous', new Error(table)); }catch(e){} } // однойменний рахунок: за назвою план міг би зачепити чужі борги — не чіпаємо, запис лишається в черзі (рев'ю 641)
+        else if(obj){
+          const plan = purgeAccountPlan({ kind: kind, name: obj.name, cloudId: obj.cloudId || null }, trashStateNow());
+          if(plan.exists){ plan.cloudId = plan.cloudId || id; await applyAccountRemovalLocally(plan, true); rememberPurgedAccount(plan); removed++; }
+        }
+      }
+    }catch(e){ try{ recErr('purge-other', e); }catch(x){} }
+    PURGED_REJECT.ids.add(id);
+  }
+  if(!removed) return;
+  const now = Date.now();
+  if(now - PURGED_REJECT.toastAt > 3000){ PURGED_REJECT.toastAt = now; try{ showToast({ kind: 'warning', title: 'Запис видалено назавжди на іншому пристрої', subtitle: 'Ваша правка не збережена: запис прибрано і з цього пристрою.' }); }catch(e){} }
+}
 async function onRecordPurged(table, ids){
-  const dom = table === 'expenses' ? 'expenses' : table === 'incomes' ? 'incomes' : table === 'debts' ? 'debts' : null;
-  if(!dom || !ids.length) return;
+  if(table !== 'expenses' && table !== 'incomes' && table !== 'debts'){ if(ids && ids.length) await onRecordPurgedOther(table, ids); return; }
+  const dom = table === 'expenses' ? 'expenses' : table === 'incomes' ? 'incomes' : 'debts';
+  if(!ids.length) return;
   const list = listDomainArray(dom); if(!list) return;
   let removed = 0;
   ids.forEach(function(id){
@@ -7507,7 +7541,7 @@ async function onRecordPurged(table, ids){
 }
 function watchPurgedResponse(resP, url, method, init){
   if(!/^(POST|PATCH|PUT)$/i.test(String(method || ''))) return resP;
-  const tm = /\/rest\/v1\/(expenses|incomes|debts)(?:[?/]|$)/.exec(String(url || ''));
+  const tm = /\/rest\/v1\/(expenses|incomes|debts|categories|subcategories|dictionary|bank_accounts|installment_accounts)(?:[?/]|$)/.exec(String(url || '')); // Rev 2.32.641 (PURGE-ALL): усі 8 таблиць реєстру
   if(!tm) return resP;
   return resP.then(function(res){
     try{
