@@ -121,7 +121,7 @@ test('видалення іншою людиною проти моєї прав�
   assert.ok(A.expenses[0].deletedAt, 'видалення застосовано локально');
   const e = A.conflictLog[0]; assert.equal(e.kind, 'deleted');
   const m = A.conflictModel(e);
-  assert.deepEqual([m.title, m.body, m.primary, m.secondary], ['Учасниця-2 видалила запис «Футбол»', 'Ви змінювали його без мережі. Можна відновити запис із вашою правкою.', 'Відновити', 'Лишити видаленим']);
+  assert.deepEqual([m.title, m.body, m.primary, m.secondary], ['Учасниця-2 видалила запис «Футбол»', 'Цей запис одночасно змінили на одному пристрої й видалили на іншому. Можна відновити запис із вашою правкою.', 'Відновити', 'Лишити видаленим']);
   await A.conflictResolve(e.id, 'mine'); await new Promise(r => setTimeout(r, 5));
   assert.equal(A.expenses[0].deletedAt, undefined); assert.equal(A.expenses[0].amount, 120);
   assert.equal(s.rows.e1.deleted_at, null); assert.equal(s.rows.e1.amount, 120);

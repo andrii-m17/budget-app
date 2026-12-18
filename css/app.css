@@ -1458,6 +1458,7 @@
 
   .n-diag-row{ display:flex; justify-content:space-between; gap:var(--sp-3); padding:var(--sp-2) var(--sp-4); font-size:var(--fs-footnote); border-top:1px solid var(--line); }
   .n-diag-row:first-child{ border-top:none; }
+  .n-diag-copy{ background:none; border:0; color:var(--accent); font:inherit; padding:0 0 0 var(--sp-3); cursor:pointer; flex:none; } /* Rev 2.32.651 (DIAG-TRUTH): «Копіювати код» у «Надісланих» */
   .n-diag-row .ok{ color:var(--color-success); }
   .n-diag-row .bad{ color:var(--color-error); }
   /* Rev 2.32.195 (SYNC-SLOT): слот індикатора синхронізації витрати 20×20 (стани на місці); кільце — SVG stroke-dasharray, єдиний дозволений пунктир */
