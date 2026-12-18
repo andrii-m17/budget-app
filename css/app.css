@@ -2814,3 +2814,6 @@
 .restore-act-b { margin-top: var(--sp-2); margin-right: var(--sp-3); padding: var(--sp-2) 0; background: none; border: 0; color: var(--accent); font-size: var(--fs-sm); font-weight: 600; }
 /* Rev 2.32.613 (FRESH-DAY): рядок «Заплановано: N» під списком «Останніх» */
 .records-planned{ text-align:center; font-size:var(--fs-footnote); color:var(--text-2); padding:var(--sp-3) 0; }
+
+/* Rev 2.32.629 (LOGIN-LAST): кнопка входу зайнята на час запиту (не disabled — Return у WebKit мусить відправляти форму) */
+#cloud-login-form-el button[type="submit"][aria-busy="true"]{ opacity:.6; }
