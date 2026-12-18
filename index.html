@@ -3500,13 +3500,21 @@ function listKnownNote(domain, list){
 }
 function listTime(v){ const t = Date.parse(v); return isNaN(t) ? 0 : t; }
 // Чиста: зливає список зі сховища в пам'ять (на місці); повертає кількість змін. known — множина id, які вкладка вже бачила.
-function listMergeStored(list, stored, known){
+// purged — множина id, остаточно видалених на цьому пристрої (журнал LS_KEY_PURGED_RECORDS, спільний для вкладок): такі записи не повертаємо зі сховища й прибираємо зі застарілої пам'яті вкладки (рішення чату: жорстке видалення не «воскресає»).
+function listPurgedSet(){
+  const s = new Set();
+  try{ readPurgedRecords().forEach(function(p){ if(p && p.id) s.add(p.id); if(p && p.cloudId) s.add(p.cloudId); }); }catch(e){}
+  return s;
+}
+function listMergeStored(list, stored, known, purged){
   if(!known || !Array.isArray(list) || !Array.isArray(stored)) return 0;
   let changed = 0;
+  if(purged && purged.size){ for(let i = list.length - 1; i >= 0; i--){ if(list[i] && list[i].id && purged.has(list[i].id)){ list.splice(i, 1); changed++; } } }
   const byId = new Map();
   list.forEach(function(r){ if(r && r.id) byId.set(r.id, r); });
   stored.forEach(function(s){
     if(!s || !s.id) return;
+    if(purged && purged.has(s.id)) return;
     const mine = byId.get(s.id);
     if(!mine){ if(!known.has(s.id)){ list.push(s); known.add(s.id); byId.set(s.id, s); changed++; } return; }
     if(listTime(s.updatedAt) > listTime(mine.updatedAt)){ Object.keys(mine).forEach(function(k){ delete mine[k]; }); Object.assign(mine, s); changed++; }
@@ -3526,13 +3534,13 @@ if(listChannel){
     if(!m || m.from === LIST_TAB_ID) return;
     const list = listDomainArray(m.domain); if(!list) return;
     const key = m.domain === 'expenses' ? LS_KEY_EXP : m.domain === 'incomes' ? LS_KEY_INC : LS_KEY_DEBT;
-    try{ const stored = await listReadStored(m.domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[m.domain])) renderAfterSync(true); }catch(e){ /* не вдалось прочитати — підхопимо при наступному записі */ }
+    try{ const stored = await listReadStored(m.domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[m.domain], listPurgedSet())) renderAfterSync(true); }catch(e){ /* не вдалось прочитати — підхопимо при наступному записі */ }
   };
 }
 // Запис списку зі зливанням; write — те, що раніше писав save*() (кидає виняток або повертає {success}).
 async function listPersist(domain, key, list, write){
   const run = async function(){
-    try{ const stored = await listReadStored(domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[domain])) { try{ renderAfterSync(true); }catch(e){} } }catch(e){ /* як раніше: пишемо власний список */ }
+    try{ const stored = await listReadStored(domain, key); if(listMergeStored(list, stored, LIST_KNOWN_IDS[domain], listPurgedSet())) { try{ renderAfterSync(true); }catch(e){} } }catch(e){ /* як раніше: пишемо власний список */ }
     const res = await write();
     if(!res || res.success !== false){ listKnownNote(domain, list); if(typeof listChannel !== 'undefined' && listChannel){ try{ listChannel.postMessage({ domain: domain, from: LIST_TAB_ID }); }catch(e){} } }
     return res;

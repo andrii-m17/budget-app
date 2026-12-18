@@ -162,3 +162,18 @@ test('626 X4: після 401 на запис черга йде сама, без 
   });
   await page.waitForFunction(() => MockCloud.state.tables.expenses.some(e => e.note === 'Після 401'), null, { timeout: 15000 });
 });
+
+test('624 X2: після втраченої відповіді очищення форми й інша витрата → окремий запис (не перезаписує першу)', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  const first = await failFirstAttempt(page, 'Перша', 111);
+  expect(first.cloud.length).toBe(1);
+  const r = await page.evaluate(async () => {
+    resetExpenseForm(); // користувач очистив форму (або «Видалити чернетку»)
+    document.getElementById('expfielda7').value = 'Інша'; document.getElementById('f-amount').value = '77';
+    await addExpense(); await new Promise(r => setTimeout(r, 800));
+    return { first: MockCloud.state.tables.expenses.filter(e => e.note === 'Перша').length, other: MockCloud.state.tables.expenses.filter(e => e.note === 'Інша').length };
+  });
+  expect(r.first).toBe(1);
+  expect(r.other).toBe(1);
+});
