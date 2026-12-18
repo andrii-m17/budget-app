@@ -946,7 +946,7 @@ function chartScrub(el, pick, get, set){
       const dx = Math.abs(e.clientX - sx), dy = Math.abs(e.clientY - sy);
       if(Math.max(dx, dy) < 6) return;
       if(dy > dx){ down = false; return; } // вертикаль: це прокрутка, не вибір
-      decided = true;
+      decided = true; moved = true; // горизонтальне ведення завершується без зняття вибору
     }
     const i = at(e); if(i !== get()){ set(i); moved = true; }
   };
