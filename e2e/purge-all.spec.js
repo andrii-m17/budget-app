@@ -62,3 +62,26 @@ test('X2/X3. категорія з підкатегоріями й словам�
   expect(info.filtered, 'зі старого списку (імпорт/відновлення) категорія не повертається').toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('X5. дві однойменні картки: видалена на іншому пристрої зникає за id, друга з боргами без змін, повторної вставки немає', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const a = bankAccounts.find(x => x.cloudId && !x.deletedAt); if (!a) return null;
+    const sib = JSON.parse(JSON.stringify(a)); sib.cloudId = 'sib-' + a.cloudId.slice(4); delete sib.serverBase; sib.syncedUpdatedAt = sib.updatedAt;
+    bankAccounts.push(sib); await saveBankAccountsLocal();
+    const sibDebts = debts.filter(d => d.kind === 'card' && d.accountId === sib.cloudId).length + 0;
+    const d0 = { id: 'dsib-1', kind: 'card', name: a.name, month: debts[0] ? debts[0].month : '2026-01', accountId: sib.cloudId, amount: 100, updatedAt: new Date().toISOString() };
+    debts.push(d0);
+    const nameDebtsBefore = debts.filter(d => d.kind === 'card' && d.name === a.name && d.accountId !== a.cloudId).length;
+    const srv0 = window.MockCloud.state.tables.bank_accounts.length;
+    window.MockCloud.otherDevice({ table: 'bank_accounts', id: a.cloudId, op: 'harddelete' });
+    await onRecordPurged("bank_accounts", [a.cloudId]); // відповідь сервера (однойменні записи пушем не відправляються, тож обробник викликаємо напряму)
+    await new Promise(r => setTimeout(r, 800));
+    return { goneA: !bankAccounts.some(x => x.cloudId === a.cloudId), sibKept: bankAccounts.some(x => x.cloudId === sib.cloudId), sibDebtKept: debts.some(d => d.id === 'dsib-1'), srvA: window.MockCloud.state.tables.bank_accounts.some(x => x.id === a.cloudId), srvDelta: window.MockCloud.state.tables.bank_accounts.length - srv0 };
+  });
+  expect(r).toBeTruthy();
+  expect(r.goneA).toBe(true); expect(r.sibKept).toBe(true); expect(r.sibDebtKept).toBe(true);
+  expect(r.srvA).toBe(false); expect(r.srvDelta).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});

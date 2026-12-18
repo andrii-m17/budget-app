@@ -7507,9 +7507,12 @@ async function onRecordPurgedOther(table, ids){
         const kind = table === 'bank_accounts' ? 'card' : 'installment';
         const src = kind === 'card' ? bankAccounts : installmentAccounts;
         const obj = src.find(function(x){ return x && (x.cloudId === id || x.clientId === id); });
-        if(obj && src.some(function(x){ return x && x !== obj && x.name === obj.name; })){ try{ recErr('purge-other-ambiguous', new Error(table)); }catch(e){} } // однойменний рахунок: за назвою план міг би зачепити чужі борги — не чіпаємо, запис лишається в черзі (рев'ю 641)
-        else if(obj){
+        const dupName = !!obj && src.some(function(x){ return x && x !== obj && x.name === obj.name; });
+        if(obj){
+          // Rev 2.32.641 (рев'ю): однойменний рахунок — сам запис прибирається за id і виходить із черги, а каскад за НАЗВОЮ (борги, прив'язані витрати) звужується до зв'язків за id; решта лишається як борги видаленого рахунку.
+          if(dupName && !obj.cloudId) obj.cloudId = obj.clientId || id;
           const plan = purgeAccountPlan({ kind: kind, name: obj.name, cloudId: obj.cloudId || null }, trashStateNow());
+          if(dupName){ plan.debtIds = debts.filter(function(d){ return d && d.kind === kind && d.accountId === id; }).map(function(d){ return d.id; }); plan.linkedExpenseIds = kind === 'installment' ? expenses.filter(function(e){ return e && e.linkedInstallmentId === id; }).map(function(e){ return e.id; }) : []; plan.hiddenKeys = plan.hiddenKeys.filter(function(k){ return k.indexOf('#') !== -1; }); plan.hiddenKey = plan.hiddenKeys[0] || null; }
           if(plan.exists){ plan.cloudId = plan.cloudId || id; await applyAccountRemovalLocally(plan, true); rememberPurgedAccount(plan); removed++; }
         }
       }
