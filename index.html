@@ -69,8 +69,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.641">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.641"><link rel="stylesheet" href="./css/app.css?v=2.32.641"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.646">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.646"><link rel="stylesheet" href="./css/app.css?v=2.32.646"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -452,7 +452,7 @@
           <label for="f-date">Дата</label>
           <div class="date-nav-row">
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(-1)" aria-label="На день раніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <div class="date-input-wrap"><input type="date" id="f-date" oninput="updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
+            <div class="date-input-wrap"><input type="date" id="f-date" min="2000-01-01" max="2100-12-31" oninput="updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(1)" aria-label="На день пізніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
           <div class="date-caption" id="date-caption"></div>
@@ -477,7 +477,7 @@
       <div class="vytraty-recent-col">
         <div class="section-label">Останні записи</div>
         <div id="records-list"></div>
-        <button type="button" class="show-journal-link hidden" id="show-journal-btn" onclick="openJournal()">
+        <button type="button" class="show-journal-link hidden" id="show-journal-btn" onclick="openJournal(shortJournalMonth || undefined)">
           Показати весь журнал
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
         </button>
@@ -531,7 +531,7 @@
         <div class="journal-month-nav" id="journal-month-nav">
           <div class="date-nav-row">
             <button type="button" class="date-nav-btn" onclick="shiftJournalMonth(-1)" aria-label="Попередній місяць"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <div class="date-input-wrap"><input type="date" id="journal-date-input" onchange="onJournalDatePicked(this.value)" aria-label="Перейти до дати" autocomplete="off"></div>
+            <div class="date-input-wrap"><input type="date" id="journal-date-input" min="2000-01-01" max="2100-12-31" onchange="onJournalDatePicked(this.value)" aria-label="Перейти до дати" autocomplete="off"></div>
             <button type="button" class="date-nav-btn" onclick="shiftJournalMonth(1)" aria-label="Наступний місяць"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
           <div class="journal-month-label" id="journal-month-label"></div>
@@ -641,7 +641,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.641</div>
+  <div class="version-footer">Money Tree · Rev 2.32.646</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.641"></script>
-<script src="./js/util-date.js?v=2.32.641"></script>
-<script src="./js/util-safe.js?v=2.32.641"></script>
-<script src="./js/util-misc.js?v=2.32.641"></script>
-<script src="./js/diag.js?v=2.32.641"></script>
-<script src="./js/shell.js?v=2.32.641"></script>
-<script src="./js/structure.js?v=2.32.641"></script>
-<script src="./js/analytics.js?v=2.32.641"></script>
-<script src="./js/payments.js?v=2.32.641"></script>
-<script src="./js/income.js?v=2.32.641"></script>
-<script src="./js/sheets.js?v=2.32.641"></script>
+<script src="./js/util-format.js?v=2.32.646"></script>
+<script src="./js/util-date.js?v=2.32.646"></script>
+<script src="./js/util-safe.js?v=2.32.646"></script>
+<script src="./js/util-misc.js?v=2.32.646"></script>
+<script src="./js/diag.js?v=2.32.646"></script>
+<script src="./js/shell.js?v=2.32.646"></script>
+<script src="./js/structure.js?v=2.32.646"></script>
+<script src="./js/analytics.js?v=2.32.646"></script>
+<script src="./js/payments.js?v=2.32.646"></script>
+<script src="./js/income.js?v=2.32.646"></script>
+<script src="./js/sheets.js?v=2.32.646"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6103,7 +6103,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.641';
+const APP_VERSION = '2.32.646';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11000,6 +11000,7 @@ async function addExpenseCore(){
   const pairFix = catPairFix(category, document.getElementById('f-subcategory').value); // Rev 2.32.590 (CATPAIR-MERGE): неможлива пара не записується (підкатегорію очищено, витрату збережено)
   const subcategory = pairFix.subcategory;
   if(!name || !nameVisible || !amount || amount<=0){ flashField((!name || !nameVisible) ? 'expfielda7' : 'f-amount'); if(name && !nameVisible) showTextToast('Вкажіть назву', 'warning'); debugAddResult('rejected', (!name || !nameVisible) ? 'name-empty' : 'amount-invalid'); return false; }
+  if(date && !dateYearOk(date)){ flashField('f-date'); showTextToast('Рік має бути від 2000 до 2100', 'warning'); debugAddResult('rejected', 'date-year'); return false; } // Rev 2.32.646 (YEAR-4)
   if(!date){ flashField('f-date'); showTextToast('Вкажіть дату', 'warning'); debugAddResult('rejected', 'date-empty'); return false; } // Rev 2.32.591 (DATE-KEEP): порожня дата не стає мовчки сьогоднішньою (613 ₴ потрапили в січень)
   const formSent = expenseFormMark(); // Rev 2.32.558 (SAVE-TYPING): стан форми в момент натискання «Зберегти»
   const auto = autocategorize(name);
@@ -11800,9 +11801,11 @@ function checkDayRollover(reason){
   const plan = rolloverPlan({ today: localDateISO(), lastToday: rolloverState.lastToday, formDate: input ? input.value : null, formDateManual: rolloverState.dateManual, selectedMonth: selectedMonth, monthManual: rolloverState.monthManual });
   if(!plan.changed) return plan;
   rolloverState.lastToday = plan.today;
+  if(selectedMonth === plan.today.slice(0, 7)) rolloverState.monthManual = false; // Rev 2.32.644 (MONTH-AUTO): ручно відкритий місяць став поточним — далі автоматично
   if(plan.newFormDate && input){ input.value = plan.newFormDate; updateDateCaption(); }
   if(plan.newSelectedMonth){ populateMonths(); if(allMonths().includes(plan.newSelectedMonth)) performMonthChange(plan.newSelectedMonth); else renderAll(); }
   else renderAll();
+  try{ paintMonthSwitcher(); }catch(e){} // Rev 2.32.644: підпис «наступний/минулий місяць» оновлюється опівночі за Києвом без ручного перемикання
   if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'day-rollover', reason: reason, date: !!plan.newFormDate, month: !!plan.newSelectedMonth });
   return plan;
 }
@@ -12129,7 +12132,7 @@ function iddInvalidContract(){
   const total = v('idd-initial'); if(total){ const n = parseAmount(total); if(isNaN(n) || n <= 0) return 'idd-initial'; }
   const term = v('idd-term'); if(term){ const t = parseInt(term, 10); if(isNaN(t) || t < 1 || t > 360 || String(t) !== term) return 'idd-term'; }
   const pay = v('idd-pay'); if(ochPayManual && pay){ const n = Math.round(parseAmount(pay)); if(isNaN(n) || n <= 0) return 'idd-pay'; }
-  const start = v('idd-start'); if(start && !/^\d{4}-\d{2}-\d{2}$/.test(start)) return 'idd-start';
+  const start = v('idd-start'); if(start && (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !dateYearOk(start))) return 'idd-start';
   return null;
 }
 function iddFlash(id){
@@ -12349,7 +12352,7 @@ async function iddCreate(){
   if(!total || isNaN(total) || total <= 0){ iddFlash('idd-initial'); return; }
   if(!rawTerm || isNaN(term) || term < 1 || term > 360 || String(term) !== rawTerm){ iddFlash('idd-term'); return; }
   const rawStart = iddRaw('idd-start');
-  if(rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)){ iddFlash('idd-start'); return; }
+  if(rawStart && (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !dateYearOk(rawStart))){ iddFlash('idd-start'); return; }
   const rawPay = iddRaw('idd-pay'), payVal = rawPay ? Math.round(parseAmount(rawPay)) : null;
   if(ochPayManual && rawPay && (isNaN(payVal) || payVal <= 0)){ iddFlash('idd-pay'); return; }
   const chk = entityNameCheck('installment', name);
@@ -12627,7 +12630,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const termVal = rawTerm ? parseInt(rawTerm, 10) : null;
   if(rawTerm && (isNaN(termVal) || termVal < 1 || termVal > 360 || String(termVal) !== rawTerm)){ iddFlash('idd-term'); return; }
   const rawStart = document.getElementById('idd-start').value.trim();
-  if(rawStart && !/^\d{4}-\d{2}-\d{2}$/.test(rawStart)){ iddFlash('idd-start'); return; }
+  if(rawStart && (!/^\d{4}-\d{2}-\d{2}$/.test(rawStart) || !dateYearOk(rawStart))){ iddFlash('idd-start'); return; }
   const rawStdPay = document.getElementById('idd-pay').value.trim();
   const stdPayVal = rawStdPay ? Math.round(parseAmount(rawStdPay)) : null;
   if(ochPayManual && rawStdPay && (isNaN(stdPayVal) || stdPayVal <= 0)){ iddFlash('idd-pay'); return; }
@@ -12835,7 +12838,7 @@ function removeInstallmentAccount(i, onDone){
   const name = installmentAccounts[i].name;
   showMonthPickerModal(
     `Прибрати «${stripLeadingEmoji(name)}» зі списку? Історичні записи до обраного місяця збережуться, з нього — зникне з Obligations.`,
-    allMonths(), selectedMonth,
+    monthsForHideDialog(), selectedMonth,
     async function(fromMonth){
       // Rev 2.22.82 (6D.155) — hideEntityFromMonth(): той самий виклик для
       // першого приховання й для ПОВТОРНОГО (знімає tombstone, якщо ОЧ уже
@@ -13455,7 +13458,7 @@ function removeBankAccount(i, onDone){
   const name = bankAccounts[i].name;
   showMonthPickerModal(
     `Прибрати «${stripLeadingEmoji(name)}» зі списку? Історичні записи до обраного місяця збережуться, з нього — зникне з "Борги по картках".`,
-    allMonths(), selectedMonth,
+    monthsForHideDialog(), selectedMonth,
     async function(fromMonth){
       // Rev 2.22.82 (6D.155) — той самий hideEntityFromMonth(), що для ОЧ вище.
       hideEntityFromMonth(hideKey(name,'card'), fromMonth, hideKeyLegacy(name,'card'), name); // Rev 2.32.237 (CARD-BY-ID): старий ключ за назвою переноситься на ключ за id, accountName — підказка після self-heal
@@ -14034,7 +14037,9 @@ async function exportToExcel(){
 
 /* ============ Імпорт з Excel ============ */
 // Дата з SheetJS (cellDates:true): рік/місяць/день — з локальних getter'ів, а не toISOString() (UTC зсував дату на день назад у Києві) (BugFix 1.5.2-01).
-function excelDateToISO(val, d1904){ // Rev 2.32.617 (DATE-STRICT): d1904 — книга з календарем 1904; час відкидається без округлення; неіснуюча дата → null
+// Rev 2.32.646 (YEAR-4): імпорт приймає лише рік 2000–2100 (інакше null → рядок відкидається як «без дати»)
+function excelDateToISO(val, d1904){ const r = excelDateToISORaw(val, d1904); return r && dateYearOk(r) ? r : null; }
+function excelDateToISORaw(val, d1904){ // Rev 2.32.617 (DATE-STRICT): d1904 — книга з календарем 1904; час відкидається без округлення; неіснуюча дата → null
   if(val instanceof Date && !isNaN(val)){
     // База numdate() SheetJS іноді на кілька секунд не дотягує до локальної півночі (≈−4 с для Києва), тож мітку часу спершу округлюємо до найближчої доби (BugFix 1.5.2-02).
     const oneDay = 86400000;
@@ -15526,6 +15531,7 @@ async function saveRecordEditCore(id){
   const date = dateInput.value;
   if(!name || (name !== rec.name && !visibleName(name))){ flashField('edtfielda1-'+id); if(name) showTextToast('Вкажіть назву', 'warning'); return false; } // Rev 2.32.593 (NAME-NORM): нова назва лише з невидимих символів — не назва (стара збережена не блокує інші правки)
   if(!amount || amount<=0){ flashField('edit-amount-'+id); return false; }
+  if(date && !dateYearOk(date)){ flashField('edit-date-'+id); showTextToast('Рік має бути від 2000 до 2100', 'warning'); return false; } // Rev 2.32.646 (YEAR-4)
   if(!date){ flashField('edit-date-'+id); return false; }
   const sentFields = readEditFields(id); // Rev 2.32.565 (SAVE-NEWER): поля в момент «Зберегти»
   const editBefore = { name: rec.name, amount: rec.amount, date: rec.date, category: rec.category, subcategory: rec.subcategory, linkedInstallment: rec.linkedInstallment }; // Rev 2.32.90 (EDITED-1)
@@ -16397,7 +16403,7 @@ function recordGroupHtml(g, dayNets){
             </div></div>
           <div class="record-edit-row">
             <div class="field"><label for="edit-amount-${safeId(e.id)}">Сума, ₴</label><input type="text" id="edit-amount-${safeId(e.id)}" value="${formatThousands(e.amount)}" inputmode="numeric" onblur="formatAmountBlur(this)" autocomplete="off" spellcheck="false"></div>
-            <div class="field"><label for="edit-date-${safeId(e.id)}">Дата</label><input type="date" id="edit-date-${safeId(e.id)}" value="${e.date}" autocomplete="off"></div>
+            <div class="field"><label for="edit-date-${safeId(e.id)}">Дата</label><input type="date" min="2000-01-01" max="2100-12-31" id="edit-date-${safeId(e.id)}" value="${e.date}" autocomplete="off"></div>
           </div>
           <select id="edit-cat-${safeId(e.id)}" aria-label="Категорія" onchange="onRecordCategoryChange('${safeId(e.id)}')">${categoryOptionsHtml(e.category)}</select>
           <select id="edit-sub-${safeId(e.id)}" aria-label="Підкатегорія" onchange="onRecordSubcategoryChange('${safeId(e.id)}')">${subcategoryOptionsHtml(e.category, e.subcategory)}</select>
@@ -16473,6 +16479,12 @@ function compareRecordsForDisplay(a, b){
     || (b.createdAt||'').localeCompare(a.createdAt||'')
     || (b.id||'').localeCompare(a.id||'');
 }
+let shortJournalMonth = '';
+// Rev 2.32.643 (JOURNAL-REACH): місяць, на якому відкривати Журнал із «Останніх»: місяць найновішого показаного запису (інакше найновішого взагалі); '' — поточний за замовчуванням.
+function recentJournalMonth(shown, all){
+  const first = (shown && shown[0]) || (all && all[0]) || null;
+  return first && first.date ? monthKey(first.date) : '';
+}
 function recentRecordsPlan(all, today, limit){
   const dayNets = {};
   (all || []).forEach(function(e){ const k = e.date || ''; dayNets[k] = (dayNets[k] || 0) + (e.kind === 'income' ? e.amount : -e.amount); });
@@ -16501,16 +16513,18 @@ function renderRecords(){
     ...activeExpenses().map((e,i)=>({...e, kind:'expense', __srcIdx:i}))
   ].sort(compareRecordsForDisplay);
 
-  if(showJournalBtn) showJournalBtn.classList.toggle('hidden', combined.length <= SHORT_JOURNAL_LIMIT); // кнопка «весь журнал» — коли записів більше за ліміт (включно з плановими)
+  // Rev 2.32.643 (JOURNAL-REACH, B): кнопка «Показати весь журнал» видна, коли є хоч один запис (раніше ховалась за ≤ 6 записів, хоча Журнал відкриває і менші списки й місяці поза «Останніми»); Журнал відкривається на місяці найновішого показаного запису, а не лише на поточному (усі записи могли бути в минулому місяці → порожній поточний). Ризик: дата майбутнього запису не береться — лише «минулі й сьогоднішні» з recentRecordsPlan. Альтернатива (завжди поточний) давала порожній екран.
+  if(showJournalBtn) showJournalBtn.classList.toggle('hidden', combined.length === 0);
 
   if(combined.length===0){
     // Rev 2.32.233: раніше тут передавався третій аргумент keepIfSame, якого в renderRecords немає (він з renderJournalView, Rev 2.32.224) — ReferenceError у порожньому журналі; короткий журнал завжди перебудовується.
-    setJournalListHtml(container, `<div class="empty-state"><div class="glyph"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></div><div class="es-title">Ще немає жодного запису</div><div class="es-sub">Додай витрату/дохід вище або імпортуй з Excel у розділі «Сервіс».</div></div>`);
+    setJournalListHtml(container, `<div class="empty-state"><div class="glyph"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg></div><div class="es-title">Ще немає витрат</div><div class="es-sub">Додай витрату вище або імпортуй з Excel у розділі «Сервіс».</div></div>`);
     return;
   }
 
   // Rev 2.32.613 (FRESH-DAY): сума дня — за всім днем; сьогоднішні записи не витісняються майбутніми (вони окремим рядком «Заплановано: N»)
   const rp = recentRecordsPlan(combined, localDateISO(), SHORT_JOURNAL_LIMIT);
+  shortJournalMonth = recentJournalMonth(rp.shown, combined);
   writeRecordsListHtml(container, buildRecordGroupsHtml(rp.shown, rp.dayNets) + (rp.planned ? '<div class="records-planned">Заплановано: ' + rp.planned + '</div>' : '')); // Rev 2.32.568 (EDIT-KEEP)
 }
 /* ============ Повноекранний Журнал усіх записів (Rev 2.18.0) ============
@@ -16836,6 +16850,41 @@ function filterJournalRecords(records, query, category, subcategory){
 // Rev 2.20.0 — чиста функція: категорії, що реально зустрічаються серед
 // ВИТРАТ (не хардкод CATEGORIES) — для випадаючого списку фільтра. '__none__'
 // у кінці — лише якщо є хоч одна витрата без категорії.
+// Rev 2.32.642 (FILTER-ID, C): фільтри Журналу тримаються за ID категорії/підкатегорії (cloudId або clientId), а не за назвою. Значення фільтра: '' (усі) | '__none__' (службовий стан «не вказано») | 'n:<назва>' (запис із назвою поза довідником, id немає) | id запису довідника. Перейменування міняє лише підпис; зникнення запису з довідника знімає фільтр з поясненням. Службовий «__none__» окремий від справжньої категорії з такою назвою (та має id або 'n:'). Альтернатива (зберігати назву й слідкувати за перейменуванням) відкинута: гонка з синхронізацією. Ризик: категорії без id (офлайн-початок) фільтруються як 'n:<назва>' і не переживають перейменування — як було досі.
+function taxIdOf(r){ return (r && (r.cloudId || r.clientId)) || ''; }
+function journalResolveFilter(value, list){
+  if(!value) return { kind: 'all' };
+  if(value === '__none__') return { kind: 'none' };
+  if(value.indexOf('n:') === 0) return { kind: 'name', name: value.slice(2), orphan: true };
+  const obj = (list || []).find(function(r){ return taxIdOf(r) === value; });
+  return obj ? { kind: 'name', name: obj.name, category: obj.category, obj: obj } : { kind: 'missing' };
+}
+// Опції фільтра: id із довідника для назв, що є серед активних витрат (+ активний вибір завжди); назва поза довідником → 'n:'.
+function journalFilterOptions(list, names, hasNone, current, noneLabel){
+  const out = [], seen = {};
+  names.forEach(function(n){
+    const obj = (list || []).find(function(r){ return r && r.name === n; });
+    const v = obj && taxIdOf(obj) ? taxIdOf(obj) : 'n:' + n;
+    if(!seen[v]){ seen[v] = 1; out.push({ value: v, label: n }); }
+  });
+  out.sort(function(a, b){ return a.label.localeCompare(b.label, 'uk'); });
+  if(current && !seen[current]){
+    const r = journalResolveFilter(current, list);
+    if(r.kind === 'name'){ seen[current] = 1; out.push({ value: current, label: r.name }); }
+  }
+  if(hasNone || current === '__none__') out.push({ value: '__none__', label: noneLabel });
+  return out;
+}
+function journalApplyTaxFilter(records, catR, subR){
+  return records.filter(function(e){
+    if(e.kind !== 'expense') return true;
+    if(catR && catR.kind === 'none' && e.category) return false;
+    if(catR && catR.kind === 'name' && (e.category || '') !== catR.name) return false;
+    if(subR && subR.kind === 'none' && e.subcategory) return false;
+    if(subR && subR.kind === 'name' && (e.subcategory || '') !== subR.name) return false;
+    return true;
+  });
+}
 function journalCategoryOptions(expenseRecords){
   const set = new Set();
   let hasNone = false;
@@ -16874,39 +16923,47 @@ function setSelectOptionsIfChanged(select, html){
 }
 function setAttrIfChanged(el, k, v){ if(typeof el.getAttribute === 'function' && el.getAttribute(k) === v) return; el.setAttribute(k, v); }
 function setTextIfChanged(el, text){ if(el && el.textContent !== text) el.textContent = text; }
+function journalDropMissingFilters(){
+  // Rev 2.32.642 (FILTER-ID): категорії/підкатегорії більше немає в довіднику (видалено, у т.ч. на іншому пристрої) — фільтр знімається з поясненням, а не лишається «невидимим»
+  const lab = journalFilterLabels;
+  if(!CATEGORIES.length) return; // довідник ще не завантажено — фільтр не знімаємо (рев'ю 642)
+  if(journalSearchCategory && journalResolveFilter(journalSearchCategory, CATEGORIES).kind === 'missing'){
+    const n = lab.cat || 'категорія'; journalSearchCategory = ''; journalSearchSubcategory = ''; lab.cat = ''; lab.sub = '';
+    try{ showTextToast('Фільтр «' + n + '» знято: категорію видалено', 'info'); }catch(e){}
+  }else if(journalSearchSubcategory && journalResolveFilter(journalSearchSubcategory, SUBCATEGORIES).kind === 'missing'){
+    const n = lab.sub || 'підкатегорія'; journalSearchSubcategory = ''; lab.sub = '';
+    try{ showTextToast('Фільтр «' + n + '» знято: підкатегорію видалено', 'info'); }catch(e){}
+  }
+}
+function journalSelectHtml(allLabel, opts){
+  return ['<option value="">' + escapeHtml(allLabel) + '</option>'].concat(opts.map(function(o){ return '<option value="' + escapeAttr(o.value) + '">' + escapeHtml(o.label) + '</option>'; })).join('');
+}
 function populateJournalCategoryOptions(){
   const select = document.getElementById('journal-search-category');
   if(!select) return;
-  const cats = journalCategoryOptions(expenses);
-  const opts = ['<option value="">Усі категорії</option>'].concat(
-    cats.map(function(c){
-      const label = c === '__none__' ? 'Без категорії' : c;
-      return `<option value="${escapeAttr(c)}">${escapeHtml(label)}</option>`;
-    })
-  );
-  setSelectOptionsIfChanged(select, opts.join(''));
+  journalDropMissingFilters();
+  const act = activeExpenses(); // без записів із Кошика
+  const names = Array.from(new Set(act.map(function(e){ return e.category; }).filter(Boolean)));
+  const opts = journalFilterOptions(CATEGORIES, names, act.some(function(e){ return !e.category; }), journalSearchCategory, 'Не визначено');
+  setSelectOptionsIfChanged(select, journalSelectHtml('Усі категорії', opts));
   if(select.value !== journalSearchCategory) select.value = journalSearchCategory;
+  if(journalSearchCategory){ const o = opts.find(function(x){ return x.value === journalSearchCategory; }); if(o) journalFilterLabels.cat = o.label; }
   populateJournalSubcategoryOptions();
 }
-// Rev 2.20.2 — перебудовує <select> підкатегорій, каскадно звужений під
-// journalSearchCategory. Викликається і з populateJournalCategoryOptions
-// (кожен рендер), і одразу після зміни категорії (onJournalCategoryFilterChange).
+let journalFilterLabels = { cat: '', sub: '' };
 function populateJournalSubcategoryOptions(){
   const select = document.getElementById('journal-search-subcategory');
   if(!select) return;
-  const subs = journalSubcategoryOptions(expenses, journalSearchCategory);
-  const opts = ['<option value="">Усі підкатегорії</option>'].concat(
-    subs.map(function(s){
-      const label = s === '__none__' ? 'Без підкатегорії' : s;
-      return `<option value="${escapeAttr(s)}">${escapeHtml(label)}</option>`;
-    })
-  );
-  setSelectOptionsIfChanged(select, opts.join(''));
-  // Якщо попередньо обрана підкатегорія більше не входить у список (бо
-  // категорію щойно змінили) — скидаємо на "Усі підкатегорії", а не лишаємо
-  // "зависле" значення, якого немає серед опцій.
-  if(subs.indexOf(journalSearchSubcategory) === -1) journalSearchSubcategory = '';
+  const catR = journalResolveFilter(journalSearchCategory, CATEGORIES);
+  const scoped = activeExpenses().filter(function(e){ return catR.kind === 'none' ? !e.category : (catR.kind === 'name' ? (e.category || '') === catR.name : true); });
+  const names = Array.from(new Set(scoped.map(function(e){ return e.subcategory; }).filter(Boolean)));
+  const subList = SUBCATEGORIES.filter(function(s){ return catR.kind !== 'name' || s.category === catR.name; });
+  const opts = journalFilterOptions(subList, names, scoped.some(function(e){ return !e.subcategory; }), journalSearchSubcategory, 'Не визначено');
+  setSelectOptionsIfChanged(select, journalSelectHtml('Усі підкатегорії', opts));
+  // Якщо вибрана підкатегорія не належить новій категорії — скидаємо (як було); зникла з довідника — знімається окремим поясненням
+  if(journalSearchSubcategory && !opts.some(function(o){ return o.value === journalSearchSubcategory; })) journalSearchSubcategory = '';
   if(select.value !== journalSearchSubcategory) select.value = journalSearchSubcategory;
+  if(journalSearchSubcategory){ const o = opts.find(function(x){ return x.value === journalSearchSubcategory; }); if(o) journalFilterLabels.sub = o.label; }
 }
 // Rev 2.20.2 — onchange select КАТЕГОРІЇ: окремо від onJournalSearchChange,
 // бо зміна категорії мусить спершу перебудувати список підкатегорій
@@ -16960,7 +17017,7 @@ function renderJournalView(opts){
   const monthRecords = recordsForMonth(allCombined, journalMonth);
   const searchActive = isJournalSearchActive();
   const combined = (searchActive
-    ? filterJournalRecords(monthRecords, journalSearchQuery, journalSearchCategory, journalSearchSubcategory)
+    ? journalApplyTaxFilter(filterJournalRecords(monthRecords, journalSearchQuery, '', ''), journalResolveFilter(journalSearchCategory, CATEGORIES), journalResolveFilter(journalSearchSubcategory, SUBCATEGORIES))
     : monthRecords
   ).sort(compareRecordsForDisplay);
 
@@ -17048,15 +17105,23 @@ function findRecordIdForDate(dateStr){
 }
 // onchange прихованого #journal-date-input (Rev 2.19.0): місяць перемикається, лише якщо інший; рядок на цю дату підсвічується. history не використовується (Rev 2.19.1).
 function onJournalDatePicked(dateStr){
-  if(!dateStr) return;
+  if(!dateStr || !dateYearOk(dateStr)) return; // Rev 2.32.646 (YEAR-4)
   const month = monthKey(dateStr);
   if(month !== journalMonth){
     journalMonth = month;
     renderJournalView();
   }
   journalFlushChunks(); // Rev 2.32.635 (JOURNAL-FAST): рядок на цю дату міг бути ще не дописаний
-  const targetId = findRecordIdForDate(dateStr);
-  if(targetId) flashDiagnosticTarget(targetId);
+  // Rev 2.32.643 (JOURNAL-REACH): підсвічуємо ВИДИМИЙ рядок цієї дати (перший запис дати міг бути прихований фільтром — тоді раніше підсвічувався неіснуючий елемент); якщо всі записи дати приховані фільтром — пояснення замість мовчання
+  const ids = journalRowIdsForDate(dateStr);
+  const vis = ids.find(function(id){ return !!document.getElementById(id); });
+  if(vis) flashDiagnosticTarget(vis);
+  else if(ids.length && isJournalSearchActive()) showTextToast('Запис приховано фільтром: натисніть «Скинути»', 'info');
+}
+function journalRowIdsForDate(dateStr){
+  const out = [];
+  activeExpenses().forEach(function(e, i){ if(e.date === dateStr) out.push('journal-row-expense-' + i); });
+  return out;
 }
 
 function monthAggregates(month){
@@ -20208,8 +20273,10 @@ function showTaxonomyExpenses(plan){
   closeTrashScreen();
   switchTab('vytraty');
   openJournal();
-  journalSearchCategory = plan.kind === 'category' ? plan.name : plan.category;
-  journalSearchSubcategory = plan.kind === 'subcategory' ? plan.name : '';
+  const fc = CATEGORIES.find(function(c){ return c.name === (plan.kind === 'category' ? plan.name : plan.category); });
+  journalSearchCategory = fc && taxIdOf(fc) ? taxIdOf(fc) : 'n:' + (plan.kind === 'category' ? plan.name : plan.category); // Rev 2.32.642 (FILTER-ID): фільтр за id
+  const fs2 = plan.kind === 'subcategory' ? SUBCATEGORIES.find(function(s){ return s.name === plan.name && s.category === plan.category; }) : null;
+  journalSearchSubcategory = plan.kind === 'subcategory' ? (fs2 && taxIdOf(fs2) ? taxIdOf(fs2) : 'n:' + plan.name) : '';
   if(typeof populateJournalCategoryOptions === 'function') populateJournalCategoryOptions();
   renderRecords();
 }
@@ -21957,6 +22024,12 @@ function showInstallmentModal(title, defaultName, defaultAmount, onSave, amountL
 // Rev 2.1.0 — модал видалення картки/ОЧ з вибором місяця "Приховати з...".
 // Дефолт — місяць, який зараз переглядається (selectedMonth); історія до
 // нього лишається без змін (Debt Data Integrity, розділ 3.4 специфікації).
+// Rev 2.32.645 (MONTH-OCH-HIDE, C): місяці діалогу приховування = ті самі, що в перемикачі (currentMonthList), плюс вікно allMonths і вибраний місяць. Раніше список був allMonths() (вікно −12…+1 і місяці з даними), а вибраний порожній місяць із перемикача до нього не входив → жодна опція не була вибрана, і браузер мовчки підставляв перший (найстаріший) місяць: картка ховалась не з того місяця. Альтернатива (блокувати діалог) гірша. Ризик: список довший у користувачів з давньою історією.
+function monthsForHideDialog(){
+  const set = new Set(allMonths().concat(currentMonthList()));
+  if(selectedMonth) set.add(selectedMonth);
+  return Array.from(set).filter(function(m){ return /^\d{4}-\d{2}$/.test(m); }).sort();
+}
 function showMonthPickerModal(message, months, defaultMonth, onConfirm){
   document.getElementById('app-modal-text').textContent = message;
   document.getElementById('app-modal-select-label').textContent = 'Приховати з місяця';
@@ -21967,6 +22040,7 @@ function showMonthPickerModal(message, months, defaultMonth, onConfirm){
   btn.textContent = 'Прибрати';
   btn.className = 'submit-btn danger';
   btn.onclick = function(){ const v = select.value; closeAppModal(); onConfirm(v); };
+  if(defaultMonth && months.indexOf(defaultMonth) !== -1) select.value = defaultMonth; // Rev 2.32.645: вибраний місяць завжди обрано явно
   presentAppModal({ select: true });
 }
 // Rev 2.1.26 — модалка додавання/редагування категорії: назва + тип

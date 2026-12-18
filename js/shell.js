@@ -66,7 +66,13 @@ function stepMonth(delta){
   const t = monthStepTarget(currentMonthList(), selectedMonth, delta);
   if(t) onMonthChange(t);
 }
-function goCurrentMonth(){ onMonthChange(monthKey(localDateISO())); }
+// Rev 2.32.644 (MONTH-AUTO, C): «До поточного місяця» повертає АВТОМАТИЧНИЙ режим (monthManual=false): далі місяць іде за днем, у т.ч. опівночі за Києвом. Раніше шлях ішов через onMonthChange, що ставить ручний режим, і на поточному місяці не робив нічого. Ризик: ручний вибір майбутнього місяця теж скидається цією кнопкою (так і задумано).
+function goCurrentMonth(){
+  const cur = monthKey(localDateISO());
+  rolloverState.monthManual = false;
+  if(cur === selectedMonth){ paintMonthSwitcher(); return; }
+  performMonthChange(cur);
+}
 function closeMonthMenu(){
   const m = document.getElementById('month-menu'); if(!m || !m.classList.contains('on')) return;
   m.classList.remove('on'); const n = document.getElementById('month-name'); if(n) n.setAttribute('aria-expanded', 'false');
@@ -97,13 +103,15 @@ function initMonthSwitcher(){
 function populateMonths(){
   const months = allMonths();
   const todayKey = monthKey(localDateISO());
-  if(!selectedMonth || !months.includes(selectedMonth)) selectedMonth = months.includes(todayKey) ? todayKey : months[months.length-1];
+  // Rev 2.32.644 (MONTH-AUTO): порожній місяць, вибраний вручну зі списку «Обліку», не скидається синхронізацією (allMonths — вікно −12…+1 і місяці з даними, а список місяців довший); після перезапуску відкривається поточний.
+  const keepManual = !!selectedMonth && rolloverState.monthManual && currentMonthList().includes(selectedMonth);
+  if(!selectedMonth || (!months.includes(selectedMonth) && !keepManual)) selectedMonth = months.includes(todayKey) ? todayKey : months[months.length-1];
   paintMonthSwitcher(); // Rev 2.32.356 (DS-3e): замість заповнення <select>
 }
 // Захисту від «незбережених змін» при зміні місяця немає: картки й ОЧ редагуються лише в шторці з власним «Зберегти», втрачати нічого (Rev 2.16.6).
 function onMonthChange(val){
   if(val === selectedMonth) return;
-  rolloverState.monthManual = true; // Rev 2.32.26 (M): місяць обрано вручну — опівночі не чіпаємо
+  rolloverState.monthManual = val !== monthKey(localDateISO()); // Rev 2.32.26 (M): місяць обрано вручну — опівночі не чіпаємо; Rev 2.32.644 (рев'ю): повернення на поточний місяць стрілкою чи зі списку = знову автоматично
   performMonthChange(val);
 }
 function performMonthChange(val){

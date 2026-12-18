@@ -20,7 +20,7 @@ function journal(){
   const recs = [{ id: 'a', name: 'Кава', date: '2026-09-03', amount: 10 }, { id: 'b', name: 'Хліб', date: '2026-09-04', amount: 20 }];
   const ctx = buildSandbox({
     document: { getElementById(id){ return els[id] || null; } },
-    journalSearchQuery: '', journalSearchCategory: '', journalSearchSubcategory: '', journalMonth: '2026-09',
+    journalSearchQuery: '', journalSearchCategory: '', journalSearchSubcategory: '', journalMonth: '2026-09', CATEGORIES: [], SUBCATEGORIES: [], // Rev 2.32.642: фільтри за id
     populateJournalCategoryOptions(){}, updateJournalResetButton(){},
     activeExpenses(){ return recs; },
     recordsForMonth(list){ return list; },

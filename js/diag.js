@@ -195,6 +195,14 @@ function findExpenseIdIssues(){
 // Записи, де updatedAt раніше за createdAt — неможливо за нормального
 // життєвого циклу (ensureExpenseIdentity/saveRecordEdit завжди рухають
 // updatedAt вперед), ознака пошкодженого чи вручну відредагованого JSON.
+// Rev 2.32.646 (YEAR-4): записи з роком поза 2000–2100 або неможливою датою — лише тут (не в перемикачі місяців і не в Журналі)
+function findBadDateIssues(){
+  const issues = [];
+  activeExpenses().forEach(function(e, idx){
+    if(!dateYearOk(e.date)) issues.push({ label: e.name || '(без назви)', date: e.date || '—', reason: 'Некоректна дата', target: { type:'expense', idx: idx } });
+  });
+  return issues;
+}
 function findTimestampIssues(){
   const issues = [];
   // Rev #30 (6D.42) — activeExpenses(), той самий принцип, що findExpenseIdIssues() вище.
@@ -294,6 +302,7 @@ function buildDiagnosticsReport(){
   const checks = [
     { title: 'Витрати: UUID (унікальність)', issues: findExpenseIdIssues() },
     { title: 'Витрати: updatedAt/createdAt', issues: findTimestampIssues() },
+    { title: 'Витрати: некоректна дата', issues: findBadDateIssues() },
     { title: 'ОЧ: обов’язкові поля', issues: findInstallmentFieldIssues() },
     { title: 'ОЧ: розбіжність факт/очікування (>5%)', issues: findInstallmentDivergences() },
     { title: 'Картки й ОЧ: однакові назви', issues: findDuplicateAccountNames() },

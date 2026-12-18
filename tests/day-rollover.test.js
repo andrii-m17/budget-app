@@ -36,7 +36,7 @@ test('M: підключення — resume/focus/таймер, ручні мар
   assert.match(SRC, /checkDayRollover\('resume'\)/);
   assert.match(SRC, /window\.addEventListener\('focus', function\(\)\{ checkDayRollover\('focus'\); \}\)/);
   assert.match(SRC, /checkDayRollover\('midnight'\)/);
-  assert.match(SRC, /rolloverState\.monthManual = true/);
+  assert.match(SRC + require("fs").readFileSync(require("path").join(__dirname, "..", "js", "shell.js"), "utf8"), /rolloverState\.monthManual = val !== monthKey\(localDateISO\(\)\)/); // Rev 2.32.645: ручний режим, окрім повернення на поточний місяць
   assert.match(SRC, /rolloverState\.dateManual = true; rolloverState\.dateSource = 'manual'; \/\/ Rev 2\.32\.26 \(M\)/);
   assert.match(SRC, /type: 'day-rollover'/);
 });
