@@ -591,7 +591,12 @@ function payTilesModel(r, today){
 function paymentsScreenModel(r, today){
   const curM = today.slice(0, 7), monLow = function(k){ return PAY_MONTHS_NOM[+k.slice(5, 7) - 1].toLowerCase(); };
   // Rev 2.32.524 (PAY-PREV): платіж НЕ поточного місяця — «За <місяць> · сума» (без дати: «Платіж 10 лис · за листопад · сума» на 390 пт обрізався до «за листоп…» і ховав суму; місяць важливіший за день), щоб «Платіж 4 гру» не читався як платіж вибраного місяця; поточний — як було.
-  const wait = r.unconfirmed.map(function(x){ const row = payRowModel(x, today); row.text = (x.month && x.month !== curM ? 'За ' + monLow(x.month) : 'Платіж ' + payDateShort(x.date)) + ' · ' + row.amountText; row.action = 'Внести'; return row; }); // Rev 2.32.420 (DS-PAYLIST Rev 3): один рядок «Платіж дата · сума», кнопка «Внести» (для картки — наявна шторка «Позначити сплаченим»)
+  // Rev 2.32.670 (OCH-POLISH П6, C): «Чекає внесення» групується за місяцем ДАТИ за графіком (найстаріші зверху, рядки за датою); підпис рядка — завжди «Платіж 17 лис · сума» (місяць тепер у заголовку групи; «За листопад · сума» не показувало дня). ОЧ у двох місяцях — два рядки в різних групах. Заголовок групи, як у денних груп: «Листопад · 8 · 28 737 ₴», «≈» за приблизних сум. Загальний заголовок (waitTitle) лишається.
+  const waitSorted = r.unconfirmed.slice().sort(function(a, b){ return String(a.date).localeCompare(String(b.date)) || String(a.name).localeCompare(String(b.name)); });
+  const wait = waitSorted.map(function(x){ const row = payRowModel(x, today); row.text = 'Платіж ' + payDateShort(x.date) + ' · ' + row.amountText; row.action = 'Внести'; row.waitMonth = String(x.date).slice(0, 7); return row; }); // Rev 2.32.420 (DS-PAYLIST Rev 3): один рядок «Платіж дата · сума», кнопка «Внести» (для картки — наявна шторка «Позначити сплаченим»)
+  const waitGroups = []; const waitBy = {};
+  wait.forEach(function(row){ const k = row.waitMonth; if(!waitBy[k]){ waitBy[k] = { key: k, title: PAY_MONTHS_NOM[+k.slice(5, 7) - 1], rows: [] }; waitGroups.push(waitBy[k]); } waitBy[k].rows.push(row); });
+  waitGroups.forEach(function(g){ const sm = paySum(g.rows); g.count = g.rows.length; g.sub = String(g.rows.length); g.sum = { num: sm.num, approx: sm.approx }; g.sumText = paySumText(sm); });
   // Rev 2.32.524 (PAY-PREV): вибрано минулий місяць — підпис «Невнесені за <місяць>: немає | N · сума»; без вибору підпису немає.
   let selCaption = null;
   if(r.selMonth){ const sel = r.unconfirmed.filter(function(x){ return x.month === r.selMonth; }); selCaption = 'Невнесені за ' + monLow(r.selMonth) + ': ' + (sel.length ? sel.length + ' · ' + paySumText(paySum(sel.map(function(x){ return payRowModel(x, today); }))) : 'немає'); }
@@ -603,7 +608,7 @@ function paymentsScreenModel(r, today){
   const undated = r.undatedList.map(function(x){ const row = payRowModel(x, today); row.amountText = payFmt(x.amount); row.amountPlain = payFmt(x.amount); row.approx = false; return row; });
   const empty = !wait.length && !win && !later.length && !undated.length;
   const noday = r.noDay.map(function(name){ return { kind: 'installment', name: name, month: today.slice(0, 7), date: null, amount: null, estimated: false, amountText: '', amountPlain: '', approx: false, sub: 'Без дня платежу', go: 'installments', day: null, mon: null, accountId: (r.noDayIds && r.noDayIds[name]) || null }; });
-  return { selCaption: selCaption, tiles: payTilesModel(r, today), wait: wait, waitTitle: 'Чекає внесення · ' + wait.length + ' · ' + payTilesModel(r, today)[0].sumText, waitCaption: 'Ці платежі ще не внесено у витрати. «Внести» відкриває готову витрату з прив\'язкою до ОЧ.', window: win, later: later, undated: undated, undatedCaption: 'Це мінімальні платежі з «Обліку». Додайте день платежу в картці, і вона з\'явиться в календарі.', noday: noday, nodayCaption: 'Додайте день платежу в ОЧ («Облік» → ОЧ), і платіж з\'явиться в календарі.', empty: empty, caption: 'Суми з «≈» очікувані за попередніми місяцями.' };
+  return { selCaption: selCaption, tiles: payTilesModel(r, today), wait: wait, waitGroups: waitGroups, waitTitle: 'Чекає внесення · ' + wait.length + ' · ' + payTilesModel(r, today)[0].sumText, waitCaption: 'Ці платежі ще не внесено у витрати. «Внести» відкриває готову витрату з прив\'язкою до ОЧ.', window: win, later: later, undated: undated, undatedCaption: 'Це мінімальні платежі з «Обліку». Додайте день платежу в картці, і вона з\'явиться в календарі.', noday: noday, nodayCaption: 'Додайте день платежу в ОЧ («Облік» → ОЧ), і платіж з\'явиться в календарі.', empty: empty, caption: 'Суми з «≈» очікувані за попередніми місяцями.' };
 }
 // Дії для рядка: ОЧ — «Внести платіж»; картка — «Позначити сплаченим» (витрата не створюється).
 // Rev 2.32.583 (CONFIRM-FRESH): у шторці мінімального платежу є дата з роком («20 грудня 2026», без дня — «грудень 2026»): без неї грудень і січень виглядали однаково. Немає ні дати, ні місяця (старі виклики) — без дати.
@@ -643,20 +648,29 @@ function payTilesEl(tiles){
   return row;
 }
 // Rev 2.32.420 (DS-PAYLIST Rev 3): «Чекає внесення» — ОДНА бурштинова картка з рядками (і для одного платежу): логотип, назва в один рядок, бурштинове «Платіж дата · сума», праворуч компактна кнопка «Внести» (44 пт, ширина за текстом). Дотик по рядку поза кнопкою робить те саме: ОЧ — наявна підстановка форми (payInstallmentPrefill), картка — наявна шторка «Позначити сплаченим». Логіка внесення не змінена.
-function payWaitEl(rows, title, caption){
+function payWaitEl(rows, title, caption, groups){
   const sec = payEl('div', 'struct-section');
   sec.appendChild(payEl('div', 'pl-wait-title', title));
-  const card = payEl('div', 'pl-wait');
-  rows.forEach(function(r){
-    const act = function(){ if(r.kind === 'installment') payInstallmentPrefill(r); else openPayAction(r); };
-    const item = payEl('div', 'pl-wait-item'); item.addEventListener('click', act);
-    item.appendChild(payLogoEl(r.name, r.kind));
-    const tx = payEl('span', 'pl-wait-text'); tx.appendChild(payEl('span', 'pay-line-name', stripLeadingEmoji(r.name))); tx.appendChild(payEl('span', 'pl-wait-sub', r.text)); item.appendChild(tx);
-    const btn = payEl('button', 'submit-btn pill pl-wait-btn', r.action); btn.type = 'button';
-    btn.addEventListener('click', function(ev){ ev.stopPropagation(); act(); });
-    item.appendChild(btn); card.appendChild(item);
-  });
-  sec.appendChild(card);
+  const mk = function(list){
+    const card = payEl('div', 'pl-wait');
+    list.forEach(function(r){
+      const act = function(){ if(r.kind === 'installment') payInstallmentPrefill(r); else openPayAction(r); };
+      const item = payEl('div', 'pl-wait-item'); item.addEventListener('click', act);
+      item.appendChild(payLogoEl(r.name, r.kind));
+      const tx = payEl('span', 'pl-wait-text'); tx.appendChild(payEl('span', 'pay-line-name', stripLeadingEmoji(r.name))); tx.appendChild(payEl('span', 'pl-wait-sub', r.text)); item.appendChild(tx);
+      const btn = payEl('button', 'submit-btn pill pl-wait-btn', r.action); btn.type = 'button';
+      btn.addEventListener('click', function(ev){ ev.stopPropagation(); act(); });
+      item.appendChild(btn); card.appendChild(item);
+    });
+    return card;
+  };
+  if(groups && groups.length > 1){ // Rev 2.32.670 (OCH-POLISH П6): кілька місяців — групи із заголовком «Листопад · 8 · 28 737 ₴»
+    groups.forEach(function(g){
+      const wrap = payEl('div', 'pl-wait-grp');
+      const hd = payEl('div', 'pl-dayhead'); const t = payEl('span', 'pl-daytitle', g.title); t.appendChild(payEl('span', 'pl-daysub', ' · ' + g.sub)); hd.appendChild(t); hd.appendChild(paySumEl('pl-daysum', g.sum, g.sumText)); wrap.appendChild(hd);
+      wrap.appendChild(mk(g.rows)); sec.appendChild(wrap);
+    });
+  }else sec.appendChild(mk(rows));
   sec.appendChild(payEl('div', 'struct-caption', caption));
   return sec;
 }
@@ -691,7 +705,7 @@ function renderPaymentsScreen(){
   if(m.empty){ body.appendChild(payEl('div', 'mono-note', 'Найближчих платежів немає')); body.appendChild(payEl('div', 'struct-caption', m.caption)); }
   else body.appendChild(payTilesEl(m.tiles));
   if(m.selCaption) body.appendChild(payEl('div', 'struct-caption pl-selcap', m.selCaption)); // Rev 2.32.524 (PAY-PREV): над «Чекає внесення» (або на її місці)
-  if(m.wait.length) body.appendChild(payWaitEl(m.wait, m.waitTitle, m.waitCaption));
+  if(m.wait.length) body.appendChild(payWaitEl(m.wait, m.waitTitle, m.waitCaption, m.waitGroups));
   if(m.window){
     body.appendChild(payEl('div', 'struct-group-label pl-winlabel', m.window.title + ' · ' + m.window.countText + ' · ' + m.window.sumText));
     m.window.days.forEach(function(g){ body.appendChild(payDayGroupEl(g)); });

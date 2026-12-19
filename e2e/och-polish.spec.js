@@ -225,3 +225,31 @@ test('П5: відновлення чернетки з автоматичною �
   expect(r.v).toBe(r.today); expect(r.manual).toBe(false);
   expect(errors).toEqual([]);
 });
+// П6: «Чекає внесення» за місяцями
+test('П6: прострочені ОЧ у двох місяцях — дві групи «Листопад · N · сума» / «Грудень · …», рядок «Платіж 17 лис · сума» не обрізається (390)', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const Y = await page.evaluate(() => {
+    const Y = kyivTodayISO().slice(0, 4); const now = Y + '-01-01T08:00:00.000Z';
+    installmentAccounts.length = 0; expenses.length = 0; debts.length = 0;
+    ['Альфа', 'Бета', 'Гамма'].forEach((n, i) => installmentAccounts.push({ name: n + ' ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000 + i * 500, dueDay: 17 - i, firstMonth: Y + '-10', startDate: Y + '-10-' + String(17 - i), firstPayment: 'same_day', createdAt: now, updatedAt: now }));
+    // ОЧ з днем 3-го числа: прострочені і за листопад, і за грудень
+    installmentAccounts.push({ name: 'Дельта ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 2000, dueDay: 3, firstMonth: Y + '-10', startDate: Y + '-10-03', firstPayment: 'same_day', createdAt: now, updatedAt: now });
+    selectedMonth = Y + '-12'; renderAll(); switchTab('analytics'); openPaymentsScreen(null); return Y;
+  });
+  await page.waitForTimeout(800);
+  const m = await page.evaluate(() => { const up = upcomingPayments({ installments: installmentAccounts, debtsByMonth: debts, expenses: activeExpenses(), cards: [], today: kyivTodayISO(), horizonDays: 14, isHidden: () => false }); const mod = paymentsScreenModel(up, kyivTodayISO()); return { groups: mod.waitGroups.map(g => ({ t: g.title, n: g.count, s: g.sumText, texts: g.rows.map(r => r.text) })), total: mod.wait.length }; });
+  expect(m.groups.length).toBeGreaterThanOrEqual(2);
+  expect(m.groups[0].t).not.toBe(m.groups[m.groups.length - 1].t);
+  m.groups.forEach(g => g.texts.forEach(t => expect(t).toMatch(/^Платіж \d{1,2} [а-яі]{3} · /)));
+  expect(m.groups.reduce((s, g) => s + g.n, 0)).toBe(m.total);
+  const heads = await page.locator('.pl-wait-grp .pl-dayhead').allTextContents();
+  expect(heads.length).toBe(m.groups.length);
+  expect(heads[0]).toMatch(/^Жовтень|^Листопад/);
+  // жоден підпис рядка не обрізано (scrollWidth ≤ clientWidth)
+  const clipped = await page.evaluate(() => Array.from(document.querySelectorAll('.pl-wait-sub')).filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent));
+  expect(clipped).toEqual([]);
+  await page.locator('.pl-wait-title').first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'e2e-results/och-polish-wait-390.png' });
+  expect(errors).toEqual([]);
+});
