@@ -275,8 +275,7 @@ function upcomingPayments(opts){
       const stdPay = installmentStandardPayment(inst); // Rev 2.32.171 (OCH-MODEL): стандартний платіж моделі ОЧ (payment ?? сума ÷ місяці); останній платіж = залишок
       let partOf = null;
       if(allocRow && allocRow.due > 0){ // Rev 2.32.600 (OCH-DUE): сума з того самого розподілу, що статуси; для частково сплаченого — залишок, а повна сума другорядна
-        amount = allocRow.state === 'partial' ? Math.max(1, Math.round(allocRow.due - allocRow.paid)) : allocRow.due;
-        if(allocRow.state === 'partial') partOf = allocRow.due;
+        const rd = ochRowDue(allocRow); amount = rd.amount; partOf = rd.partOf; // Rev 2.32.665 (OCH-POLISH П1): спільна функція
       }
       else if(rec){ amount = rec.monthlyPayment; }
       else if(stdPay != null){ amount = installmentPayAmount(stdPay, chainBefore, ochResidual(inst)); }
@@ -820,6 +819,19 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   });
   const byMonth = {}; rows.forEach(function(r){ byMonth[r.month] = r; });
   return { rows: rows, byMonth: byMonth, start: st, closed: false };
+}
+// Rev 2.32.665 (OCH-POLISH П1, C): ЄДИНИЙ вибір суми внеску з розподілу: повний внесок або (для частково сплаченого) залишок. Формули розподілу не змінено. «Платежі» (upcomingPayments) і «Облік → Оплатити» (payInstallmentQuick) беруть суму звідси; раніше «Облік» брав поле «Платіж/міс» (1 000 замість залишку 400).
+function ochRowDue(row){
+  if(!row || !(row.due > 0)) return null;
+  const partial = row.state === 'partial';
+  return { amount: partial ? Math.max(1, Math.round(row.due - row.paid)) : row.due, partOf: partial ? row.due : null };
+}
+// Найстаріший незакритий внесок розподілу: { amount, partOf, month, date } або null (немає графіка / усе сплачено).
+function ochNextDueOf(alloc, inst){
+  const row = alloc && alloc.rows ? alloc.rows.find(function(r){ return r.state !== 'paid'; }) : null;
+  const d = ochRowDue(row);
+  if(!d) return null;
+  return { amount: d.amount, partOf: d.partOf, month: row.month, date: inst && inst.dueDay ? ppClampDate(row.month, inst.dueDay) : null };
 }
 // Rev 2.32.660 (RETEST-A п.8, C): місяці, у яких за графіком ОЧ є ще не сплачений (або частково сплачений) внесок, не пізніше сьогоднішнього місяця. Перемикач місяців «Обліку» (dataMonthKeys) раніше знав лише місяці з витратами, доходами й боргами; запланований, але не сплачений внесок за листопад був у «Платежах», а в «Обліку» листопада не було. Тест 645 брав сплачений платіж (його витрата вже давала місяць).
 function ochScheduleMonthKeys(){
