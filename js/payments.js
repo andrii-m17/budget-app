@@ -828,6 +828,12 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   const byMonth = {}; rows.forEach(function(r){ byMonth[r.month] = r; });
   return { rows: rows, byMonth: byMonth, start: st, closed: false };
 }
+// Rev 2.32.667 (OCH-POLISH П3, C): останній внесок типового графіка = сума − (термін − 1) × внесок (у банку різниця округлення лягає на останній платіж, OCH-LAST). Збігається з рядком k = term у ochAllocate без записів за місяць; прев'ю умов ОЧ бере його звідси: «23 × 417 + 428 ₴» замість «24 × 417 ₴».
+function ochLastDue(total, term, std){
+  const t = Math.round(Number(term)), s = Number(std), a = Number(total);
+  if(!(t >= 1) || !(s > 0) || !(a > 0)) return null;
+  return Math.max(1, Math.round(a) - (t - 1) * s);
+}
 // Rev 2.32.665 (OCH-POLISH П1, C): ЄДИНИЙ вибір суми внеску з розподілу: повний внесок або (для частково сплаченого) залишок. Формули розподілу не змінено. «Платежі» (upcomingPayments) і «Облік → Оплатити» (payInstallmentQuick) беруть суму звідси; раніше «Облік» брав поле «Платіж/міс» (1 000 замість залишку 400).
 function ochRowDue(row){
   if(!row || !(row.due > 0)) return null;

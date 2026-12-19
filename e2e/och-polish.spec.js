@@ -101,3 +101,17 @@ test('П2б: рядок «Обліку» для внеску, закритого
   expect(r).toBe('✓ Внесено наперед · 31.01');
   expect(errors).toEqual([]);
 });
+test('П3: превю графіка «23 × 417 + 428 ₴» збігається з останнім внеском розподілу; без залишку — «N × P»', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(() => {
+    const Y = String(new Date().getFullYear()); const now = Y + '-01-01T08:00:00.000Z';
+    const acc = { name: 'ОЧ З', cloudId: crypto.randomUUID(), initialAmount: 10019, termMonths: 24, dueDay: 10, firstMonth: Y + '-03', startDate: Y + '-03-10', firstPayment: 'same_day', createdAt: now, updatedAt: now };
+    const al = ochAllocate(acc, [], []);
+    return { a: ochScheduleSummary(10019, 24, null, Y + '-03-10', 'same_day', Y), b: ochScheduleSummary(12000, 12, null, Y + '-03-10', 'same_day', Y), last: al.rows[al.rows.length - 1].due, calc: ochLastDue(10019, 24, 417) };
+  });
+  expect(r.a).toMatch(/^23 × 417 \+ 428 ₴/);
+  expect(r.b).toMatch(/^12 × 1\s000 ₴/);
+  expect(r.last).toBe(428); expect(r.calc).toBe(428);
+  expect(errors).toEqual([]);
+});
