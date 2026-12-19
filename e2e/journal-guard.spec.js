@@ -38,3 +38,27 @@ test('661: повторне «Редагувати» (кнопка у свайп
   expect(await page.evaluate(() => !!(document.activeElement && document.activeElement.closest && document.activeElement.closest('.record-edit-panel')))).toBe(true);
   expect(errors).toEqual([]);
 });
+async function openJournalWithEdit(page) {
+  await page.evaluate(() => openJournal());
+  await expect(page.locator('#journal-list .expense-row[data-rec-id]').first()).toBeVisible();
+  const id = await page.evaluate(() => document.querySelector('#journal-list .expense-row[data-rec-id]').getAttribute('data-rec-id'));
+  await page.evaluate((i) => startEditRecord('expense', i), id);
+  await expect(page.locator('#edtfielda1-' + id)).toBeVisible();
+  return id;
+}
+test('662: пошук, під який рядок не підпадає, не ховає рядок, що редагується; «Знайдено N» рахує лише збіги; після скасування фільтр діє як звичайно', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const id = await openJournalWithEdit(page);
+  await page.locator('#edtfielda1-' + id).fill('Правка 662');
+  await page.evaluate(() => { const i = document.getElementById('journal-search-input'); i.value = 'qqqzzz-немає-такого'; onJournalSearchChange(); });
+  await page.waitForTimeout(500);
+  await expect(page.locator('#edtfielda1-' + id)).toHaveValue('Правка 662'); // рядок на місці з правкою
+  expect(await page.evaluate(() => document.getElementById('journal-search-summary').textContent)).toMatch(/Знайдено 0/);
+  expect(await page.evaluate(() => !!document.querySelector('#journal-list .empty-state'))).toBe(false);
+  await page.evaluate(() => cancelEditRecord());
+  await page.waitForTimeout(500);
+  expect(await page.evaluate((i) => !!document.getElementById('edtfielda1-' + i) || !!document.querySelector('#journal-list .expense-row[data-rec-id="' + i + '"]'), id)).toBe(false); // після скасування фільтр звичайний
+  expect(await page.evaluate(() => !!document.querySelector('#journal-list .empty-state'))).toBe(true);
+  expect(errors).toEqual([]);
+});
