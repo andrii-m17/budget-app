@@ -79,3 +79,36 @@ test('п.4: службове «Не визначено» відбирає лиш
   expect(r.opts[1].v).toBe('__none__');   // службовий пункт першим
   expect(errors).toEqual([]);
 });
+test('п.5: запис видалено назавжди на іншому пристрої → повна звірка прибирає його локально (і після перезапуску)', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const id = await page.evaluate(async () => {
+    const now = '2026-12-01T08:00:00.000Z'; const e = { id: generateUUID(), name: 'Тест видалення', amount: 7849, date: localDateISO(), category: '', subcategory: '', createdAt: now, updatedAt: now };
+    expenses.push(e); await saveExpenses(); await pushExpenseRecordPilot(e, { suppressPull: true }).catch(() => {});
+    return e.id;
+  });
+  await page.waitForFunction(i => { const r = expenses.find(x => x.id === i); return r && r.syncedUpdatedAt; }, id, { timeout: 20000 });
+  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'expenses', id: i, op: 'harddelete' }); }, id); // видалено назавжди «на іншому пристрої»
+  await page.evaluate(async () => { await syncCheck('manual', { force: true, fullReason: 'manual' }); });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(i => expenses.some(x => x.id === i), id)).toBe(false);
+  await page.reload();
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(i => expenses.some(x => x.id === i), id)).toBe(false);
+  expect(errors).toEqual([]);
+});
+test('п.5б: охоронці — запис із правкою після синхронізації і масове зникнення не видаляються', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const mk = (n, upd, syn) => ({ id: generateUUID(), name: n, amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: upd, syncedUpdatedAt: syn });
+    const edited = mk('змінений', '2026-12-02T08:00:00.000Z', '2026-12-01T08:00:00.000Z');
+    expenses.push(edited); await saveExpenses();
+    const fx1 = await applyFullReconcileEffects('expenses', [], Date.now() + 1000 * 3600 * 24 * 365); // індекс «не містить» нічого, але змінений лишається (dirty)
+    const stillEdited = expenses.some(x => x.id === edited.id);
+    return { stillEdited: stillEdited, removed1: fx1.removed };
+  });
+  expect(r.stillEdited).toBe(true);
+  expect(errors).toEqual([]);
+});

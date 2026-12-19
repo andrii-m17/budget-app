@@ -50,6 +50,7 @@ function env(over){
     isMonthRecordType: () => false,
     removeTrashLocally: async function(keys){ g.removed.push(...keys); },
     saveExpenses: async function(){ g.saved.push('expenses'); }, saveIncomes: async function(){ g.saved.push('incomes'); }, saveDebts: async function(){ g.saved.push('debts'); },
+    purgedCalls: [], onRecordPurged: async function(tb, ids){ g.purgedCalls.push([tb, ids.slice()]); const l = g[tb]; ids.forEach(function(i){ const k = l.findIndex(function(x){ return x.id === i; }); if(k !== -1) l.splice(k, 1); }); },
     reportSaveResult: function(){}, syncDiag: function(n, d){ g.diag.push([n, d]); },
   }, over || {});
   const c = buildSandbox(g, ['PULL_PAGE_SIZE', 'PULL_MAX_PAGES', 'SYNC_DELTA_OVERLAP_MS', 'syncDeltaFrom', 'sameInstantStr', 'diffServerIndex', 'fetchServerIndex', 'fetchRowsByIds', 'localSyncEntries',
@@ -97,15 +98,15 @@ test('№9 локальний синхронізований надгробок,
   await e.c.fetchFullReconcileRows(cl, 'expenses', 'id,updated_at,deleted_at,amount');
   assert.deepEqual(j(e.g.removed), ['expense:' + ID(1)]);
 });
-test('№10 локальний ЖИВИЙ синхронізований запис без рядка на сервері не видаляється, а знімається syncedUpdatedAt (повторний push); ще не синхронізований не чіпається', async function(){
-  const live = loc(1), fresh = loc(5, { syncedUpdatedAt: undefined });
-  const e = env({ expenses: [live, loc(2), fresh] });
-  await e.c.fetchFullReconcileRows(fakeClient({ expenses: [srv(2)] }), 'expenses', 'id,updated_at,deleted_at,amount');
-  assert.equal(e.g.expenses.length, 3, 'нічого не видалено');
-  assert.equal(live.syncedUpdatedAt, undefined);
-  assert.deepEqual(j(e.g.saved), ['expenses']);
+test('№10 (RETEST-A п.5): чистий синхронізований запис без рядка на сервері прибирається (видалено назавжди деінде); запис із правкою після синхронізації лишається й іде на повторний push; ще не синхронізований не чіпається', async function(){
+  const clean = loc(1), edited = loc(2, { updatedAt: U(99) }), fresh = loc(5, { syncedUpdatedAt: undefined });
+  const e = env({ expenses: [clean, edited, loc(3), fresh] });
+  await e.c.fetchFullReconcileRows(fakeClient({ expenses: [srv(3)] }), 'expenses', 'id,updated_at,deleted_at,amount');
+  assert.deepEqual(j(e.g.purgedCalls), [['expenses', [ID(1)]]]);
+  assert.equal(e.g.expenses.some(x => x.id === ID(1)), false, 'чистий прибрано');
+  assert.equal(edited.syncedUpdatedAt, undefined, 'змінений після синхронізації — на повторний push');
+  assert.ok(e.g.expenses.includes(edited) && e.g.expenses.includes(fresh));
   assert.equal(e.c.syncFullDirty, true);
-  assert.equal(e.c.localSyncEntries('expenses').length, 3);
 });
 test('захист: порожній індекс сервера при непорожніх локальних записах = помилка (мертва сесія/RLS), нічого не змінюється', async function(){
   const e = env({ expenses: [loc(1, { deletedAt: U(9) }), loc(2)] });
@@ -174,6 +175,6 @@ test('вікно між індексом і ефектами: записи, зм
   const e = env({ expenses: [liveRecent, tombRecent, liveOld, tombOld, loc(5)] });
   await e.c.fetchFullReconcileRows(fakeClient({ expenses: [srv(5)] }), 'expenses', 'id,updated_at,deleted_at,amount');
   assert.ok(liveRecent.syncedUpdatedAt, 'щойно змінений живий не чіпається');
-  assert.equal(liveOld.syncedUpdatedAt, undefined, 'давній живий без рядка на сервері — на повторний push');
+  assert.equal(e.g.expenses.includes(liveOld), false, 'давній чистий живий без рядка на сервері — прибрано (RETEST-A п.5)');
   assert.deepEqual(j(e.g.removed), ['expense:' + ID(4)], 'давній надгробок прибрано, щойно змінений лишився');
 });

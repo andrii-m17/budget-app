@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.656">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.656"><link rel="stylesheet" href="./css/app.css?v=2.32.656"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.657">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.657"><link rel="stylesheet" href="./css/app.css?v=2.32.657"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.656</div>
+  <div class="version-footer">Money Tree · Rev 2.32.657</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.656"></script>
-<script src="./js/util-date.js?v=2.32.656"></script>
-<script src="./js/util-safe.js?v=2.32.656"></script>
-<script src="./js/util-misc.js?v=2.32.656"></script>
-<script src="./js/diag.js?v=2.32.656"></script>
-<script src="./js/shell.js?v=2.32.656"></script>
-<script src="./js/structure.js?v=2.32.656"></script>
-<script src="./js/analytics.js?v=2.32.656"></script>
-<script src="./js/payments.js?v=2.32.656"></script>
-<script src="./js/income.js?v=2.32.656"></script>
-<script src="./js/sheets.js?v=2.32.656"></script>
+<script src="./js/util-format.js?v=2.32.657"></script>
+<script src="./js/util-date.js?v=2.32.657"></script>
+<script src="./js/util-safe.js?v=2.32.657"></script>
+<script src="./js/util-misc.js?v=2.32.657"></script>
+<script src="./js/diag.js?v=2.32.657"></script>
+<script src="./js/shell.js?v=2.32.657"></script>
+<script src="./js/structure.js?v=2.32.657"></script>
+<script src="./js/analytics.js?v=2.32.657"></script>
+<script src="./js/payments.js?v=2.32.657"></script>
+<script src="./js/income.js?v=2.32.657"></script>
+<script src="./js/sheets.js?v=2.32.657"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.656';
+const APP_VERSION = '2.32.657';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -9328,7 +9328,19 @@ async function applyFullReconcileEffects(table, serverRows, indexStartedAt){
     if(keys.length){ await removeTrashLocally(keys); removed = keys.length; }
   }
   if(table === 'expenses' || table === 'incomes' || table === 'debts'){
-    missing.forEach(function(e){ if(!e.deletedAt && e.synced){ delete e.rec.syncedUpdatedAt; dirty++; } });
+    // Rev 2.32.657 (RETEST-A п.5, клас C): запис, що БУВ на сервері (є syncedUpdatedAt), без правок після синхронізації, а в повному індексі його немає й надгробка немає, — його остаточно видалили на іншому пристрої (серверні purge_* і «Видалити назавжди» не лишають надгробка). Раніше такий запис лише позначався «не синхронізованим», але повторна відправка (PATCH за id) нічого не створює, тож він лишався в Журналі й IndexedDB назавжди (K3/625 покривали лише відповідь record_purged на вставку). Тепер він прибирається як при record_purged. Охоронці: індекс непорожній (вище), записи, змінені після початку читання індексу, не чіпаються, масове зникнення (> 20 % і понад 5 записів) не видаляється, а лишається за старим шляхом (позначка + повтор), щоб неповний індекс не знищив дані. Брудні (ніколи не синхронізовані) записи не чіпаються. Тест 625 емулював лише відповідь record_purged на вставку.
+    const purgeIds = [];
+    const cleanSynced = function(e){ const u = Date.parse(e.rec.updatedAt), s = Date.parse(e.rec.syncedUpdatedAt); return !isNaN(s) && (isNaN(u) || u <= s); };
+    const candidates = missing.filter(function(e){ return !e.deletedAt && e.synced; });
+    const massLoss = candidates.length > 5 && candidates.length > 0.2 * fresh.length;
+    missing.forEach(function(e){
+      if(!e.deletedAt && e.synced){
+        if(!massLoss && cleanSynced(e)) purgeIds.push(e.id);
+        else{ delete e.rec.syncedUpdatedAt; dirty++; }
+      }
+    });
+    if(massLoss && typeof syncDiag === 'function') syncDiag('full-recon-mass-missing', { table: table, missing: candidates.length, local: fresh.length });
+    if(purgeIds.length){ await onRecordPurged(table, purgeIds); removed += purgeIds.length; }
     if(dirty){
       if(table === 'expenses') reportSaveResult(await saveExpenses());
       else if(table === 'incomes') reportSaveResult(await saveIncomes());
