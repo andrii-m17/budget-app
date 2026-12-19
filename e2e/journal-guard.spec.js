@@ -62,3 +62,75 @@ test('662: пошук, під який рядок не підпадає, не х
   expect(await page.evaluate(() => !!document.querySelector('#journal-list .empty-state'))).toBe(true);
   expect(errors).toEqual([]);
 });
+const dialogOpen = (page) => page.evaluate(() => { const m = document.getElementById('app-modal'); return !!(m && m.classList.contains('open') && /Скасувати редагування запису/.test(document.getElementById('app-modal-text').textContent)); });
+test('663: зміна місяця Журналу з незбереженою правкою питає (діалог E1); без змін або з поверненою до вихідного правкою — одразу', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const id = await openJournalWithEdit(page);
+  const m0 = await page.evaluate(() => journalMonth);
+  const orig = await page.locator('#edtfielda1-' + id).inputValue();
+  // а) брудна правка → діалог, місяць не змінився
+  await page.locator('#edtfielda1-' + id).fill(orig + ' зміна');
+  await page.evaluate(() => shiftJournalMonth(-1));
+  expect(await dialogOpen(page)).toBe(true);
+  expect(await page.evaluate(() => journalMonth)).toBe(m0);
+  // «Продовжити редагування» — правка на місці
+  await page.locator('#app-modal-cancel-btn').click();
+  await expect(page.locator('#edtfielda1-' + id)).toHaveValue(orig + ' зміна');
+  // вибір дати з іншого місяця — теж питає, а повторний вибір тієї самої дати після «Продовжити» не «залипає»
+  await page.evaluate(() => { const d = new Date(); const t = (d.getFullYear() - 1) + '-03-05'; const el = document.getElementById('journal-date-input'); el.value = t; onJournalDatePicked(t); });
+  expect(await dialogOpen(page)).toBe(true);
+  expect(await page.evaluate(() => document.getElementById('journal-date-input').value)).toBe(m0 + '-01');
+  await page.locator('#app-modal-cancel-btn').click();
+  // «Скасувати зміни» — місяць змінюється
+  await page.evaluate(() => shiftJournalMonth(-1));
+  expect(await dialogOpen(page)).toBe(true);
+  await page.locator('#app-modal-confirm-btn').click();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => journalMonth)).not.toBe(m0);
+  expect(await page.evaluate(() => editingRecordKey)).toBe(null);
+  // б) відкрили і нічого не змінили → місяць міняється одразу
+  await page.evaluate(() => shiftJournalMonth(1));
+  const id2 = await page.evaluate(() => { const r = document.querySelector('#journal-list .expense-row[data-rec-id]'); return r && r.getAttribute('data-rec-id'); });
+  if (id2) {
+    await page.evaluate((i) => startEditRecord('expense', i), id2);
+    await expect(page.locator('#edtfielda1-' + id2)).toBeVisible();
+    const m1 = await page.evaluate(() => journalMonth);
+    // в) правку змінили й повернули до вихідного → змін немає
+    const o2 = await page.locator('#edtfielda1-' + id2).inputValue();
+    await page.locator('#edtfielda1-' + id2).fill(o2 + 'x'); await page.locator('#edtfielda1-' + id2).fill(o2);
+    await page.evaluate(() => shiftJournalMonth(-1));
+    expect(await dialogOpen(page)).toBe(false);
+    expect(await page.evaluate(() => journalMonth)).not.toBe(m1);
+  }
+  expect(errors).toEqual([]);
+});
+test('663б: закриття Журналу з незбереженою правкою питає; «Продовжити» лишає Журнал відкритим', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const id = await openJournalWithEdit(page);
+  await page.locator('#edtfielda1-' + id).fill('Правка 663б');
+  await page.evaluate(() => closeJournal());
+  expect(await dialogOpen(page)).toBe(true);
+  expect(await page.evaluate(() => isJournalOpen)).toBe(true);
+  await page.locator('#app-modal-cancel-btn').click();
+  await expect(page.locator('#edtfielda1-' + id)).toHaveValue('Правка 663б');
+  await page.evaluate(() => closeJournal());
+  await page.locator('#app-modal-confirm-btn').click();
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => isJournalOpen)).toBe(false);
+  expect(errors).toEqual([]);
+});
+test('663в: Escape з незбереженою правкою не гублять її мовчки', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const id = await openJournalWithEdit(page);
+  await page.locator('#edtfielda1-' + id).fill('Правка 663в');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  const afterEsc = await page.evaluate((i) => ({ journal: isJournalOpen, val: (document.getElementById('edtfielda1-' + i) || {}).value, dlg: !!document.querySelector('#app-modal.open') }), id);
+  expect(afterEsc.dlg || afterEsc.val === 'Правка 663в').toBe(true);
+  if (afterEsc.dlg) await page.locator('#app-modal-cancel-btn').click();
+  // «Назад» (history) Журнал не використовує (pushState/popstate прибрано) — окремого шляху немає
+  expect(errors).toEqual([]);
+});

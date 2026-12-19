@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.662">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.662"><link rel="stylesheet" href="./css/app.css?v=2.32.662"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.663">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.663"><link rel="stylesheet" href="./css/app.css?v=2.32.663"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.662</div>
+  <div class="version-footer">Money Tree · Rev 2.32.663</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.662"></script>
-<script src="./js/util-date.js?v=2.32.662"></script>
-<script src="./js/util-safe.js?v=2.32.662"></script>
-<script src="./js/util-misc.js?v=2.32.662"></script>
-<script src="./js/diag.js?v=2.32.662"></script>
-<script src="./js/shell.js?v=2.32.662"></script>
-<script src="./js/structure.js?v=2.32.662"></script>
-<script src="./js/analytics.js?v=2.32.662"></script>
-<script src="./js/payments.js?v=2.32.662"></script>
-<script src="./js/income.js?v=2.32.662"></script>
-<script src="./js/sheets.js?v=2.32.662"></script>
+<script src="./js/util-format.js?v=2.32.663"></script>
+<script src="./js/util-date.js?v=2.32.663"></script>
+<script src="./js/util-safe.js?v=2.32.663"></script>
+<script src="./js/util-misc.js?v=2.32.663"></script>
+<script src="./js/diag.js?v=2.32.663"></script>
+<script src="./js/shell.js?v=2.32.663"></script>
+<script src="./js/structure.js?v=2.32.663"></script>
+<script src="./js/analytics.js?v=2.32.663"></script>
+<script src="./js/payments.js?v=2.32.663"></script>
+<script src="./js/income.js?v=2.32.663"></script>
+<script src="./js/sheets.js?v=2.32.663"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.662';
+const APP_VERSION = '2.32.663';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -15216,7 +15216,7 @@ function cancelEditRecord(){
 // ===== Rev 2.32.2 (E1) — єдина дія редагування: менеджер сесії редагування запису =====
 // Стан редагування — editingRecordKey (одне значення ⇒ не більше одного редагування); editSnapshot — значення полів ПІСЛЯ відкриття (база для «є незбережені зміни»).
 // Закриття редагування при переході до іншої дії: shouldCloseEdit(trigger, dirty) → 'none' | 'close' (без змін, одразу) | 'confirm' (діалог). Збереження, клавіатуру й стрілки не чіпаємо.
-const EDIT_CLOSE_TRIGGERS = ['collapse-click', 'new-expense-focus', 'add-expense', 'open-other-edit', 'tab-switch', 'open-journal', 'open-trash', 'open-drawer'];
+const EDIT_CLOSE_TRIGGERS = ['collapse-click', 'new-expense-focus', 'add-expense', 'open-other-edit', 'tab-switch', 'open-journal', 'open-trash', 'open-drawer', 'journal-month', 'close-journal'];
 function shouldCloseEdit(trigger, dirty){
   if(EDIT_CLOSE_TRIGGERS.indexOf(trigger) < 0) return 'none';
   return dirty ? 'confirm' : 'close';
@@ -15436,6 +15436,13 @@ function guardEditOpener(name, trigger){
 }
 ['openJournal'].forEach(function(n){ guardEditOpener(n, 'open-journal'); });
 ['openTrashScreen'].forEach(function(n){ guardEditOpener(n, 'open-trash'); });
+// Rev 2.32.663 (JOURNAL-GUARD п.3, C): місяць Журналу (стрілки, вибір дати) і закриття Журналу закривають рядок редагування: з незбереженою правкою — діалог E1 (тексти ті самі), без змін чи з повернутою до вихідного — одразу. Раніше рядок зникав разом із правкою без питання.
+['shiftJournalMonth', 'onJournalDatePicked'].forEach(function(n){ guardEditOpener(n, 'journal-month'); });
+['closeJournal'].forEach(function(n){ guardEditOpener(n, 'close-journal'); });
+(function(){ // діалог відкрито (рядок ще редагується) — прихований вибір дати повертаємо на поточний місяць, щоб повторний вибір тієї ж дати знову дав подію change
+  const g = window.onJournalDatePicked; if(typeof g !== 'function') return;
+  window.onJournalDatePicked = function(){ const r = g.apply(this, arguments); if(editingRecordKey && journalMonth){ const el = document.getElementById('journal-date-input'); if(el) el.value = journalMonth + '-01'; } return r; };
+})();
 ['switchTab'].forEach(function(n){ guardEditOpener(n, 'tab-switch'); });
 ['addExpense'].forEach(function(n){ guardEditOpener(n, 'add-expense'); });
 ['openProfileLoginDrawer', 'openDebugRecordDrawer', 'openIncomeEditor', 'openInstallmentEditor', 'openCardDebtEditor', 'openTestingDrawer', 'openRecReport', 'openNotificationsDrawer', 'openSettings', 'openTrashDetail']
