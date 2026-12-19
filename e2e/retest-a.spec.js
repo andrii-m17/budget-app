@@ -167,3 +167,23 @@ test('п.6б: збій і локального, і хмарного запису
   expect(r.sent, 'жодного запису умов у хмару').toBe(0);
   expect(errors).toEqual([]);
 });
+test('п.7: контраст суми дня у світлій темі ≥ 4,5:1 на РЕАЛЬНОМУ фоні рядка Журналу (13 px), темна — теж', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  for (const theme of ['light', 'dark']) {
+    const cr = await page.evaluate(async (theme) => {
+      document.documentElement.setAttribute('data-theme', theme);
+      openJournal(monthKey(localDateISO())); await new Promise(r => setTimeout(r, 600));
+      const el = document.querySelector('#journal-overlay .jdh-net.is-negative') || (function(){ const e = document.querySelector('#journal-overlay .jdh-net'); if (e) e.classList.add('is-negative'); return e; })();
+      if (!el) return null;
+      const parse = s => (s.match(/[\d.]+/g) || []).slice(0, 4).map(Number);
+      const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+      let n = el, bg = null; while (n) { const c = getComputedStyle(n).backgroundColor; const p = parse(c); if (p.length === 3 || (p.length === 4 && p[3] > 0.99)) { bg = p; break; } n = n.parentElement; }
+      const fg = parse(getComputedStyle(el).color); const a = lum(fg), b = lum(bg);
+      return { ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), fs: getComputedStyle(el).fontSize };
+    }, theme);
+    expect(cr, 'сума дня є в Журналі').toBeTruthy();
+    expect(cr.ratio, theme).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(errors).toEqual([]);
+});
