@@ -253,6 +253,7 @@ function upcomingPayments(opts){
       if(hiddenFor(inst.name, 'installment', month)) return;
       const startM = installmentStartMonth(inst, debts, expenses); // Rev 2.32.179 (OCH-START)
       if(startM && month < startM) return;
+      const firstDueM = ochFirstDueMonth(inst, startM); if(firstDueM && month < firstDueM) return; // Rev 2.32.666 (OCH-POLISH П2а): «Наступного місяця» — у місяці оформлення внеску ще нема
       const hist = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month; }).sort(function(a, b){ return a.month.localeCompare(b.month); });
       // Завершеність — з обчисленого ланцюжка (залишок на початок місяця 0), а не з поля balance останнього запису (Rev 2.32.199).
       const chainSpec = { initial: inst.initialAmount, firstMonth: inst.firstMonth || null, std: installmentStandardPayment(inst), termMonths: inst.termMonths, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), linked: expenses.reduce(function(a, e){ if(ochExpenseIsMine(e, { accountId: inst.cloudId || null, accountName: inst.name })){ const k = String(e.date).slice(0, 7); a[k] = (a[k] || 0) + (Number(e.amount) || 0); } return a; }, {}) };
@@ -758,6 +759,13 @@ function payFormDirty(name, amount){ return String(name == null ? '' : name).tri
 // Rev 2.32.451 (BUG-OCH-PAID): «уже внесено» — лише витрата місяця, прив'язана САМЕ до цієї ОЧ (за id ОЧ; для старих записів без id — за назвою), не видалена й не та, що зараз редагується (excludeId). Сума з форми не впливає.
 // Rev 2.32.596 (OCH-PAIDSTATUS, C): ЄДИНИЙ розрахунок «внесено» для ОЧ у місяці (місяць = місяць дати чека): за id ОЧ, для записів без id — за назвою. Ним користуються «Облік» (linkedExpensesSum), календар (upcomingPayments), ланцюжок залишку, «Внести»/«Оплатити». Раніше «Облік» і календар зіставляли по-різному (назва / id), а стан майбутнього місяця для ОЧ завжди «немає». Ризик: ОЧ із пізнішим id, перейменована до синхронізації, — запис без id шукається за поточною назвою.
 // Rev 2.32.598 (OCH-ALLOC, C, рішення власника 17.12): розподіл прив'язаних оплат ОЧ ЗА ЧЕКАМИ на найстаріший незакритий внесок графіка (як у банку). Внесок закритий, коли сума його чеків ≥ очікуваного з допуском max(2, 1%); незакритий дотягується наступним чеком (400 + 600). Лишок понад внесок усередині одного чека НЕ переходить на наступний місяць (він лише зменшує залишок боргу, як і раніше), тому «наперед» буває лише коли окремий чек приходить, а попередній внесок уже закритий. Графік: від першого внеску, не закритого записом залишку (опорною точкою) перед першим чеком: k0 = term − лишилось(залишок на початок першого місяця) + 1; внесок місяця = «Платіж на місяць» запису → мода історичних → стандартний; останній — за OCH-LAST. Нічого не пишеться в дані: рахується щоразу з чеків. Повертає null, якщо термін чи внесок невідомі (старий шлях за місяцем). extra — гіпотетичний чек {amount, date} для підказки у формі. Ризик: чеки з нерегулярними сумами можуть закрити внески в іншому порядку, ніж «по даті» (це і є правило банку).
+// Rev 2.32.666 (OCH-POLISH П2а, C): місяць ПЕРШОГО внеску за графіком. Для «Наступного місяця» це місяць після дати оформлення (раніше графік і календар створювали зайвий прострочений внесок у місяці оформлення: 31.01 при першому платежі 28.02). Лише перший місяць графіка; формули розподілу не змінено, збережені дані не чіпаємо. base — запасний місяць (початок за даними).
+function ochFirstDueMonth(inst, base){
+  const sd = inst && inst.firstPayment === 'next_month' ? /^(\d{4}-\d{2})/.exec(String(inst.startDate || '')) : null;
+  if(!sd) return base || null;
+  if(!base || base <= sd[1]) return ppNextMonth(sd[1]);
+  return base;
+}
 function ochAllocate(inst, debtRecs, expenses, extra){
   if(!inst) return null;
   const term = Math.round(Number(inst.termMonths)), std = installmentStandardPayment(inst);
@@ -770,7 +778,7 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   const recs = (debtRecs || []).filter(function(d){ return d && d.month; });
   const linked = {};
   pays.forEach(function(x){ if(x.id === '__new') return; const m = x.date.slice(0, 7); linked[m] = (linked[m] || 0) + x.amount; });
-  const spec = { initial: inst.initialAmount, firstMonth: inst.firstMonth || null, std: std, termMonths: term, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: recs, linked: linked };
+  const spec = { initial: inst.initialAmount, firstMonth: inst.firstMonth ? ochFirstDueMonth(inst, String(inst.firstMonth).slice(0, 7)) : null, std: std, termMonths: term, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: recs, linked: linked };
   const st = installmentChainCalc(spec, '0000-01').start;
   if(!st) return null;
   const opening = installmentChainCalc(spec, st).before;
