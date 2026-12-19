@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.655">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.655"><link rel="stylesheet" href="./css/app.css?v=2.32.655"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.656">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.656"><link rel="stylesheet" href="./css/app.css?v=2.32.656"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.655</div>
+  <div class="version-footer">Money Tree · Rev 2.32.656</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.655"></script>
-<script src="./js/util-date.js?v=2.32.655"></script>
-<script src="./js/util-safe.js?v=2.32.655"></script>
-<script src="./js/util-misc.js?v=2.32.655"></script>
-<script src="./js/diag.js?v=2.32.655"></script>
-<script src="./js/shell.js?v=2.32.655"></script>
-<script src="./js/structure.js?v=2.32.655"></script>
-<script src="./js/analytics.js?v=2.32.655"></script>
-<script src="./js/payments.js?v=2.32.655"></script>
-<script src="./js/income.js?v=2.32.655"></script>
-<script src="./js/sheets.js?v=2.32.655"></script>
+<script src="./js/util-format.js?v=2.32.656"></script>
+<script src="./js/util-date.js?v=2.32.656"></script>
+<script src="./js/util-safe.js?v=2.32.656"></script>
+<script src="./js/util-misc.js?v=2.32.656"></script>
+<script src="./js/diag.js?v=2.32.656"></script>
+<script src="./js/shell.js?v=2.32.656"></script>
+<script src="./js/structure.js?v=2.32.656"></script>
+<script src="./js/analytics.js?v=2.32.656"></script>
+<script src="./js/payments.js?v=2.32.656"></script>
+<script src="./js/income.js?v=2.32.656"></script>
+<script src="./js/sheets.js?v=2.32.656"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.655';
+const APP_VERSION = '2.32.656';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -16890,19 +16890,20 @@ function journalResolveFilter(value, list){
   return obj ? { kind: 'name', name: obj.name, category: obj.category, obj: obj } : { kind: 'missing' };
 }
 // Опції фільтра: id із довідника для назв, що є серед активних витрат (+ активний вибір завжди); назва поза довідником → 'n:'.
+// Rev 2.32.656 (RETEST-A п.4): службовий пункт «Не визначено» (значення '__none__') завжди ПЕРШИМ, а власна категорія з такою ж назвою отримує підпис «… (категорія)», щоб пункти не зливались; id, що збігається зі службовим значенням, не береться як значення (лишається 'n:назва'). Тест 642 перевіряв лише порядок значень, не підписи й не колізію з власною категорією.
 function journalFilterOptions(list, names, hasNone, current, noneLabel){
   const out = [], seen = {};
   names.forEach(function(n){
     const obj = (list || []).find(function(r){ return r && r.name === n; });
-    const v = obj && taxIdOf(obj) ? taxIdOf(obj) : 'n:' + n;
-    if(!seen[v]){ seen[v] = 1; out.push({ value: v, label: n }); }
+    const v = obj && taxIdOf(obj) && taxIdOf(obj) !== '__none__' ? taxIdOf(obj) : 'n:' + n;
+    if(!seen[v]){ seen[v] = 1; out.push({ value: v, label: n === noneLabel ? n + ' (категорія)' : n }); }
   });
   out.sort(function(a, b){ return a.label.localeCompare(b.label, 'uk'); });
   if(current && !seen[current]){
     const r = journalResolveFilter(current, list);
     if(r.kind === 'name'){ seen[current] = 1; out.push({ value: current, label: r.name }); }
   }
-  if(hasNone || current === '__none__') out.push({ value: '__none__', label: noneLabel });
+  if(hasNone || current === '__none__') out.unshift({ value: '__none__', label: noneLabel, service: true });
   return out;
 }
 function journalApplyTaxFilter(records, catR, subR){
@@ -16966,7 +16967,7 @@ function journalDropMissingFilters(){
   }
 }
 function journalSelectHtml(allLabel, opts){
-  return ['<option value="">' + escapeHtml(allLabel) + '</option>'].concat(opts.map(function(o){ return '<option value="' + escapeAttr(o.value) + '">' + escapeHtml(o.label) + '</option>'; })).join('');
+  return ['<option value="">' + escapeHtml(allLabel) + '</option>'].concat(opts.map(function(o){ return '<option value="' + escapeAttr(o.value) + '"' + (o.service ? ' style="font-style:italic"' : '') + '>' + escapeHtml(o.label) + '</option>'; })).join('');
 }
 function populateJournalCategoryOptions(){
   const select = document.getElementById('journal-search-category');

@@ -54,3 +54,28 @@ test('п.3б: два записи поспіль не перекриваютьс
   expect(log).toEqual(['start:true', 'end:true', 'start:false', 'end:false']);
   expect(errors).toEqual([]);
 });
+test('п.4: службове «Не визначено» відбирає лише записи без категорії, навіть якщо є власна категорія «__none__» / «Не визначено»', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const m = monthKey(localDateISO());
+    const mk = (name, amount, cat) => ({ id: generateUUID(), name: name, amount: amount, date: m + '-05', category: cat, subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    CATEGORIES.push({ name: '__none__', clientId: 'c-none-1' }, { name: 'Не визначено', clientId: 'c-none-2' });
+    expenses.length = 0;
+    expenses.push(mk('а', 300, '__none__'), mk('б', 600, 'Не визначено'), mk('в', 200, ''), mk('г', 340, ''));
+    openJournal(m); populateJournalCategoryOptions();
+    const sel = document.getElementById('journal-search-category');
+    const opts = Array.from(sel.options).map(o => ({ v: o.value, t: o.textContent }));
+    sel.value = '__none__'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 300));
+    const rows = Array.from(document.querySelectorAll('#journal-overlay [data-rec-id]')).length;
+    const sum = document.getElementById('journal-search-summary') ? document.getElementById('journal-search-summary').textContent : '';
+    return { opts: opts, rows: rows, sum: sum, first: opts.filter(o => o.v !== '').map(o => o.t) };
+  });
+  expect(r.rows).toBe(2);              // лише 200 + 340 без категорії
+  expect(r.sum).toContain('2');
+  expect(r.first.filter(t => t === 'Не визначено').length).toBe(1);        // службовий пункт
+  expect(r.first.filter(t => t === 'Не визначено (категорія)').length).toBe(1); // власна категорія з такою назвою — з позначкою
+  expect(r.opts[1].v).toBe('__none__');   // службовий пункт першим
+  expect(errors).toEqual([]);
+});

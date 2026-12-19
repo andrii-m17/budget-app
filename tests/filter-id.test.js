@@ -14,9 +14,9 @@ test('resolve: зникла категорія → missing; n: → назва п
   assert.equal(ctx.journalResolveFilter('__none__', cats).kind, 'none');
   assert.equal(ctx.journalResolveFilter('c3', cats).name, '__none__'); // справжня категорія з такою назвою — звичайна
 });
-test('options: id для довідника, n: для сторонніх, службовий в кінці; активний вибір завжди видно', () => {
+test('options: id для довідника, n: для сторонніх, службовий ПЕРШИМ (RETEST-A п.4); активний вибір завжди видно', () => {
   const o = Array.from(ctx.journalFilterOptions(cats, ['Їжа', 'Стороння'], true, 'c2', 'Не визначено')).map(x => x.value);
-  assert.ok(o.includes('c1') && o.includes('n:Стороння') && o.includes('c2') && o[o.length - 1] === '__none__');
+  assert.ok(o.includes('c1') && o.includes('n:Стороння') && o.includes('c2') && o[0] === '__none__');
 });
 test('apply: службовий і назва', () => {
   const recs = [{ kind: 'expense', category: 'Їжа' }, { kind: 'expense', category: '' }, { kind: 'expense', category: '__none__' }];
