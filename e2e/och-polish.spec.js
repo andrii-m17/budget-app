@@ -308,3 +308,28 @@ test('П7: для внеску наперед і поточного дня пі�
   expect(await page.locator('#pay-date-hint').textContent()).toBe('↺ За графіком: 3 лис');
   expect(errors).toEqual([]);
 });
+test('рев\'ю П7: кнопки ± дати ховають підказку «За графіком»', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  await page.evaluate(SEED_P7);
+  const it = await page.evaluate(() => { const up = upcomingPayments({ installments: installmentAccounts, debtsByMonth: debts, expenses: activeExpenses(), cards: [], today: kyivTodayISO(), horizonDays: 14, isHidden: () => false }); return up.unconfirmed.concat(up.items).find(i => i.kind === 'installment'); });
+  await page.evaluate((it) => { switchTab('analytics'); openPaymentsScreen(null); payApplyPrefill(it, 0); }, it);
+  await expect(page.locator('#pay-date-hint')).toBeVisible();
+  await page.evaluate(() => shiftExpenseDate(-1));
+  await expect(page.locator('#pay-date-hint')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+test('рев\'ю П2а: next_month із чеком у місяці оформлення — календар не ховає цей місяць', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(() => {
+    const Y = String(new Date().getFullYear()); const now = Y + '-01-01T08:00:00.000Z';
+    const acc = { name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 20, firstMonth: Y + '-12', startDate: Y + '-12-12', firstPayment: 'next_month', createdAt: now, updatedAt: now };
+    installmentAccounts.length = 0; installmentAccounts.push(acc); debts.length = 0; expenses.length = 0;
+    expenses.push({ id: crypto.randomUUID(), name: acc.name, amount: 400, date: Y + '-12-14', category: '', subcategory: '', linkedInstallmentId: acc.cloudId, linkedInstallment: acc.name, createdAt: now, updatedAt: now });
+    const up = upcomingPayments({ installments: installmentAccounts, debtsByMonth: debts, expenses: activeExpenses(), cards: [], today: Y + '-12-15', horizonDays: 40, isHidden: () => false });
+    return up.items.concat(up.unconfirmed, up.later).map(i => i.date);
+  });
+  expect(r.some(d => d.slice(5, 7) === '12')).toBe(true);
+  expect(errors).toEqual([]);
+});

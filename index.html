@@ -11878,6 +11878,7 @@ function shiftExpenseDate(delta){
   const input = document.getElementById('f-date');
   const current = input.value || localDateISO();
   input.value = shiftDate(current, delta);
+  payDateHintDismiss(); // Rev 2.32.671 (рев'ю): ± дати теж ховає підказку «За графіком»
   updateDateCaption();
   saveExpenseDraft();
   renderInstallmentLinkHint(); // Rev 2.32.449 (OCH-LINK-TOKEN): місяць у рядку прив'язки стежить за датою
