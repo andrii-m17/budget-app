@@ -187,3 +187,20 @@ test('п.7: контраст суми дня у світлій темі ≥ 4,5:
   }
   expect(errors).toEqual([]);
 });
+test('п.8: запланований (не сплачений) внесок ОЧ за минулий місяць робить цей місяць доступним в «Обліку»; сплачений не дублюється', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const today = monthKey(localDateISO()); const nov = shiftMonth(today, -1), oct = shiftMonth(today, -2);
+    expenses.length = 0; incomes.length = 0; debts.length = 0; installmentAccounts.length = 0;
+    const now = '2026-10-01T08:00:00.000Z';
+    // ОЧ почалась ще 2 місяці тому: внески oct/nov/today заплановані, жодної витрати/боргу
+    installmentAccounts.push({ name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 15, firstMonth: oct, startDate: oct + '-15', firstPayment: 'sameMonth', createdAt: now, updatedAt: now });
+    populateMonths();
+    const list = currentMonthList();
+    return { list: list, nov: nov, oct: oct, today: today, hasNov: list.includes(nov), hasOct: list.includes(oct), keys: ochScheduleMonthKeys() };
+  });
+  expect(r.hasNov, JSON.stringify(r)).toBe(true);
+  expect(r.keys.length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});

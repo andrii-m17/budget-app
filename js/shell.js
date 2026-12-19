@@ -38,7 +38,8 @@ function monthMenuHTML(list, selected, todayKey){
   return h;
 }
 function dataMonthKeys(){
-  return Array.from(new Set([...activeExpenses().map(e=>monthKey(e.date)), ...activeIncomes().map(e=>monthKey(e.date)), ...activeDebts().map(d=>d.month)].filter(Boolean)));
+  const och = typeof ochScheduleMonthKeys === 'function' ? ochScheduleMonthKeys() : []; // Rev 2.32.660 (RETEST-A п.8): + місяці запланованих внесків ОЧ
+  return Array.from(new Set([...activeExpenses().map(e=>monthKey(e.date)), ...activeIncomes().map(e=>monthKey(e.date)), ...activeDebts().map(d=>d.month), ...och].filter(Boolean)));
 }
 function currentMonthList(){ return monthPickerList(dataMonthKeys(), monthKey(localDateISO())); }
 let monthPaintedKey = null;
