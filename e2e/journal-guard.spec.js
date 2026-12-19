@@ -134,3 +134,55 @@ test('663в: Escape з незбереженою правкою не гублят
   // «Назад» (history) Журнал не використовує (pushState/popstate прибрано) — окремого шляху немає
   expect(errors).toEqual([]);
 });
+// слухач controllerchange реєструється лише на https/localhost (e2e іде з 127.0.0.1), тому викликаємо обробник напряму
+const fireControllerChange = (page) => page.evaluate(() => { window.__mark664 = 1; onSwControllerChange(); });
+test('664: оновлення SW (controllerchange) чекає, поки правка рядка не збережена; після «Скасувати» перезавантаження відбувається; повторні події не накопичуються', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const id = await firstId(page);
+  await openEdit(page, id);
+  await page.locator('#edtfielda1-' + id).fill('Правка 664');
+  await fireControllerChange(page); await fireControllerChange(page);
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => window.__mark664)).toBe(1); // сторінку не перезавантажено
+  expect(await page.evaluate(() => swReloadPending === true && swReloadTriggered === false)).toBe(true);
+  expect(await page.locator('#edtfielda1-' + id).inputValue()).toBe('Правка 664');
+  // кнопка оновлення не діє, поки брудно
+  expect(await page.evaluate(() => isSafeToReload(swUiState()))).toBe(false);
+  await page.evaluate(() => cancelEditRecord()); // скасування правки (без діалогу)
+  await page.waitForFunction(() => window.__mark664 === undefined, null, { timeout: 10000 }); // перезавантаження відбулося
+  expect(errors).toEqual([]);
+});
+test('664б: чистий (відкритий без змін) рядок і порожній стан — controllerchange перезавантажує одразу', async ({ page }) => {
+  test.setTimeout(60000);
+  await boot(page);
+  const id = await firstId(page);
+  await openEdit(page, id);
+  await fireControllerChange(page);
+  await page.waitForFunction(() => window.__mark664 === undefined, null, { timeout: 10000 });
+});
+test('664в: брудна шторка картки (знімок FORM-DIRTY) теж відкладає перезавантаження; закриття шторки його виконує', async ({ page }) => {
+  test.setTimeout(60000);
+  await boot(page);
+  await page.evaluate(() => { switchTab('accounting'); switchAccountingTab('debts'); if(!bankAccounts.length){ bankAccounts.push({ name: 'Проба картка', cloudId: crypto.randomUUID(), limit: 10000, createdAt: '2026-12-01T08:00:00.000Z', updatedAt: '2026-12-01T08:00:00.000Z' }); } openCardDebtEditor(0); });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => { const el = document.getElementById('cddfielda1'); el.value = 'Нова картка 664'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  expect(await page.evaluate(() => hasUnsavedWork())).toBe(true);
+  await fireControllerChange(page);
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => window.__mark664)).toBe(1);
+  await page.evaluate(() => closeCardDebtEditor());
+  await page.waitForFunction(() => window.__mark664 === undefined, null, { timeout: 10000 });
+});
+test('663г: Escape під час правки в короткому списку (Журнал закритий) не викликає діалог і не закриває редагування', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const id = await firstId(page);
+  await openEdit(page, id);
+  await page.locator('#edtfielda1-' + id).fill('Правка 663г');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  expect(await dialogOpen(page)).toBe(false);
+  await expect(page.locator('#edtfielda1-' + id)).toHaveValue('Правка 663г');
+  expect(errors).toEqual([]);
+});

@@ -367,11 +367,15 @@ function updateTodayExpenseBadge(){
    Нова версія sw.js чекає в стані waiting, доки кнопка «Оновити» не надішле SKIP_WAITING (Rev 2.11.0); дані в localStorage/IndexedDB оновлення не зачіпає. swRegistration виставляється після реєстрації SW і потрібен для registration.waiting. */
 let swRegistration = null;
 let swReloadTriggered = false;
+let swReloadPending = false; // Rev 2.32.664 (JOURNAL-GUARD п.4): один прапорець «перезавантаження відкладено» — повторні controllerchange не накопичуються
 // Rev 2.32.25 (U, A3-16) — оновлення застосунку без «закрити двічі». Раніше registration.update() не викликався ніде: браузер перевіряє sw.js лише при завантаженні сторінки, а iPhone тримає PWA в пам'яті днями. Тепер перевірка при старті, при поверненні з фону (не частіше ніж раз на хвилину) і раз на 6 годин; коли нова версія встановлена й чекає — банер «Доступне оновлення · Оновити» (лише коли безпечно: без шторки/діалогу/поля вводу/клавіатури). Тап -> SKIP_WAITING, далі єдиний перезапуск по controllerchange. Автоматичного перезавантаження нема. Чисті функції — для тестів.
 const SW_UPDATE_INTERVAL_MS = 6 * 3600 * 1000;
 const SW_UPDATE_MIN_GAP_MS = 60 * 1000;
 function shouldCheckForUpdate(nowMs, lastMs){ return !lastMs || (nowMs - lastMs) >= SW_UPDATE_MIN_GAP_MS; }
-function isSafeToReload(st){ const s = st || {}; return !(s.drawerOpen || s.modalOpen || s.inputFocused || s.kbOpen); }
+// Rev 2.32.664 (JOURNAL-GUARD п.4, C): незбережена правка рядка Журналу чи брудна шторка (знімок FORM-DIRTY) — теж «небезпечно» для перезавантаження (раніше рядок Журналу без шторки й без фокуса не враховувався).
+function isSafeToReload(st){ const s = st || {}; return !(s.drawerOpen || s.modalOpen || s.inputFocused || s.kbOpen || s.dirty); }
+// controllerchange (новий SW узяв контроль, у т.ч. через іншу вкладку чи пристрій) відкладає reload лише за незбереженого: відкрита, але чиста шторка не блокує (користувач нічого не втрачає).
+function shouldDeferSwReload(st){ return !!(st && st.dirty); }
 function shouldShowUpdateBanner(st){ const s = st || {}; return !!s.waiting && isSafeToReload(s); }
 function swUiState(){
   const ae = document.activeElement;
@@ -382,6 +386,7 @@ function swUiState(){
     modalOpen: !!document.querySelector('#app-modal.open'),
     inputFocused: !!(ae && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || ae.isContentEditable)),
     kbOpen: document.body.classList.contains('kb-open'),
+    dirty: typeof hasUnsavedWork === 'function' ? hasUnsavedWork() : false, // Rev 2.32.664 (JOURNAL-GUARD п.4)
   };
 }
 let swUpdateLastCheck = 0, swUpdateFoundReported = false;
