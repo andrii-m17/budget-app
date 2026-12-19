@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.652">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.652"><link rel="stylesheet" href="./css/app.css?v=2.32.652"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.653">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.653"><link rel="stylesheet" href="./css/app.css?v=2.32.653"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.652</div>
+  <div class="version-footer">Money Tree · Rev 2.32.653</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.652"></script>
-<script src="./js/util-date.js?v=2.32.652"></script>
-<script src="./js/util-safe.js?v=2.32.652"></script>
-<script src="./js/util-misc.js?v=2.32.652"></script>
-<script src="./js/diag.js?v=2.32.652"></script>
-<script src="./js/shell.js?v=2.32.652"></script>
-<script src="./js/structure.js?v=2.32.652"></script>
-<script src="./js/analytics.js?v=2.32.652"></script>
-<script src="./js/payments.js?v=2.32.652"></script>
-<script src="./js/income.js?v=2.32.652"></script>
-<script src="./js/sheets.js?v=2.32.652"></script>
+<script src="./js/util-format.js?v=2.32.653"></script>
+<script src="./js/util-date.js?v=2.32.653"></script>
+<script src="./js/util-safe.js?v=2.32.653"></script>
+<script src="./js/util-misc.js?v=2.32.653"></script>
+<script src="./js/diag.js?v=2.32.653"></script>
+<script src="./js/shell.js?v=2.32.653"></script>
+<script src="./js/structure.js?v=2.32.653"></script>
+<script src="./js/analytics.js?v=2.32.653"></script>
+<script src="./js/payments.js?v=2.32.653"></script>
+<script src="./js/income.js?v=2.32.653"></script>
+<script src="./js/sheets.js?v=2.32.653"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.652';
+const APP_VERSION = '2.32.653';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -14056,7 +14056,8 @@ function excelDateToISORaw(val, d1904){ // Rev 2.32.617 (DATE-STRICT): d1904 —
   if(val instanceof Date && !isNaN(val)){
     // База numdate() SheetJS іноді на кілька секунд не дотягує до локальної півночі (≈−4 с для Києва), тож мітку часу спершу округлюємо до найближчої доби (BugFix 1.5.2-02).
     const oneDay = 86400000;
-    const localTs = val.getTime() - val.getTimezoneOffset()*60000;
+    // Rev 2.32.653 (RETEST-A п.1): SheetJS 0.18.5 з cellDates:true ІГНОРУЄ календар 1904 і віддає Date, зсунутий на 1462 дні (09.12.2026 → 08.12.2022); додаємо різницю до ЛОКАЛЬНОЇ мітки (не до val), щоб перехід на літній час не рухав дату. Тест 617 годував числа через заглушку SSF, а не справжній Date зі справжньої книги.
+    const localTs = val.getTime() - val.getTimezoneOffset()*60000 + (d1904 ? 1462*86400000 : 0);
     // Rev 2.32.617: раніше Math.round → 18:30 переносило запис на наступний день. Тепер календарна дата (floor); +30 с компенсує похибку SheetJS (≈−4 с до півночі).
     const rounded = new Date(Math.floor((localTs + 30000) / oneDay) * oneDay);
     const y = rounded.getUTCFullYear();
