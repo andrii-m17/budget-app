@@ -135,6 +135,14 @@
 - **VIEW-FIT (2.32.650):** ResizeObserver у js/analytics.js (`bal-dyn-chart`), ранній скрипт theme-color після meta.
 - **DIAG-TRUTH (2.32.651):** `recOnSentUpdate` (index.html) викликається з `recSentSet` (diag.js); `checksRenderMeta` ділить «Пройдено» й «Прострочено».
 - **VIEW-TEXT-HINT (2.32.652):** `renderDataStatusDot` — «ще N →» → `goToCardDebtsTab`; CSS `.jdh-net.is-negative` у світлій темі.
+- **RETEST-A-1 (2.32.653):** `excelDateToISORaw` — гілка Date враховує `d1904`.
+- **RETEST-A-2 (2.32.654):** `routeMonoNotification` приймає `nav`, перевіряє `notifNavStale`.
+- **RETEST-A-3 (2.32.655):** `NOTIF_SAVE_CHAIN`, `notifMasterTok` у `onMasterToggle`.
+- **RETEST-A-4 (2.32.656):** `journalFilterOptions` — службовий перший, колізія підписів і id.
+- **RETEST-A-5 (2.32.657):** `syncPurgedRegistry` / `syncPurgedRegistryOncePerPass` (перед `fetchFullReconcileRows`) читають `purged_records` за чекпоінтом `LS_KEY_PURGED_CKPT` і викликають `onRecordPurged`; `applyFullReconcileEffects` лише скидає `syncedUpdatedAt` зниклих (повторна відправка).
+- **RETEST-A-6 (2.32.658):** `termsHold` у `saveInstallmentDrawer`.
+- **RETEST-A-7 (2.32.659):** CSS `.jdh-net.is-negative` у світлій темі → `--ui-danger-text`.
+- **RETEST-A-8 (2.32.660):** `ochScheduleMonthKeys` (payments.js) → `dataMonthKeys` (shell.js).
 - Пара категорія+підкатегорія (Rev 2.32.590, CATPAIR-MERGE): `mdMerge` (`dom.pairs`), `catPairFix`, `conflictResolve` із `pairMine`.
 - Шторка ОЧ (Rev 2.32.462, FORM-2): `openAddInstallmentModal` (створення), `openInstallmentEditor`, `iddCreate`/`saveInstallmentDrawer`, стан `IDD`, `iddSetMode`, `iddUi`, `iddMonthRender`, `iddFoldSet`/`iddToggleFold`/`iddFlash`, чисті `ochDateLong/ContractSummary/ScheduleDates/ScheduleSummary/ProgressView/MonthBlock/NewSaveEnabled`, `ochPayTouched` (авто ↔ ручний платіж), `ochDateShort/ochDateFull` (підпис дати, FORM-2B), пробіли тисяч під час набору — `amountTypedState` (js/shell.js, Rev 2.32.552 AMOUNT-EDIT; разом із `amountPasteResult`, `amountApplyTyped`, `amountFocusSelect`/`amountReselect`/`amountSelectAll`, `isMoneyField`, `AMOUNT_MAX_DIGITS` і слухачами input/beforeinput/paste/compositionend/focusin/selectionchange/mouseup в index.html — для всіх полів суми). Специфікація `docs/specs/FORM-2.md`; тести `tests/form-2.test.js`, `e2e/form-2.spec.js`. **Rev 2.32.572 (OCH-SHEET-ID):** шторка тримає саму ОЧ — `editingInstallmentRef`; позицію дає `iddCurrentIdx()` (через `ochLinkFindIdx`), відкриту ОЧ видалено → `iddGoneClose()` (тост, шторка закривається).
 - Списки «Борги»/«ОЧ» (Rev 2.32.463, LIST-1): `cardRowState`, `cardListTotals`, `installmentListTotals`, `installmentRowSub`, `listDaysWord`, `instRowModel`, `updateBankDebtTotal`, `updateInstallmentSummary`. Специфікація `docs/specs/LIST-1.md`; тести `tests/list-1.test.js`, `e2e/list-1.spec.js`.

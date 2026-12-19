@@ -821,6 +821,20 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   const byMonth = {}; rows.forEach(function(r){ byMonth[r.month] = r; });
   return { rows: rows, byMonth: byMonth, start: st, closed: false };
 }
+// Rev 2.32.660 (RETEST-A п.8, C): місяці, у яких за графіком ОЧ є ще не сплачений (або частково сплачений) внесок, не пізніше сьогоднішнього місяця. Перемикач місяців «Обліку» (dataMonthKeys) раніше знав лише місяці з витратами, доходами й боргами; запланований, але не сплачений внесок за листопад був у «Платежах», а в «Обліку» листопада не було. Тест 645 брав сплачений платіж (його витрата вже давала місяць).
+function ochScheduleMonthKeys(){
+  const out = new Set();
+  try{
+    const todayKey = monthKey(localDateISO());
+    (installmentAccounts || []).forEach(function(inst){
+      if(!inst || inst.deletedAt) return;
+      const alloc = ochAllocate(inst, debts.filter(function(d){ return d && !d.deletedAt && d.kind === 'installment' && d.name === inst.name; }), activeExpenses());
+      if(!alloc || !alloc.rows) return;
+      alloc.rows.forEach(function(r){ if(r.month && r.month <= todayKey && r.state !== 'paid' && r.due > 0) out.add(r.month); });
+    });
+  }catch(e){}
+  return Array.from(out);
+}
 // Rev 2.32.602 (OCH-START-WARN, C): що опиниться ПОЗА графіком, якщо початок ОЧ перенести на newStart (YYYY-MM-DD): прив'язані платежі й записи залишку раніше нового початкового місяця. Лише рахує; дані не змінює (вони лишаються в Журналі й базі, але до статусів ОЧ не входять).
 function ochStartShiftImpact(acc, newStart, expenseList, debtList){
   const nm = String(newStart || '').slice(0, 7), out = { payments: 0, paymentsSum: 0, records: 0 };

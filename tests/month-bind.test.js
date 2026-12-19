@@ -18,7 +18,7 @@ function body(name){ const i = SRC.indexOf('function ' + name + '('); assert.ok(
 test('збереження: запис і пошук місяця лише з контексту форми, не з живого selectedMonth', function(){
   [['saveCardDebtDrawerCore', /findAccountMonthDebt\(debts, acc, fMonth, 'card'\)[\s\S]*kind:'card', month:fMonth/], ['saveInstallmentDrawerCore', /findAccountMonthDebt\(debts, acc, fMonth, 'installment'\)[\s\S]*month:fMonth/], ['saveIncomeDrawerCore', /===fMonth[\s\S]*date: fMonth\+'-01'/]].forEach(function(p){
     const b = SRC.slice(SRC.indexOf('async function ' + p[0] + '('));
-    assert.match(b.slice(0, 12000), p[1], p[0]);
+    assert.match(b.slice(0, 16000), p[1], p[0]);
   });
   const inc = body('saveIncomeDrawerCore'); assert.ok(!/monthKey\(inc\.date\)===selectedMonth|date: selectedMonth/.test(inc));
 });

@@ -16,10 +16,10 @@ async function dayColor(page, theme){
     const c = getComputedStyle(el).color; el.remove(); return c;
   }, theme);
 }
-test('VIEW-TEXT-HINT X1: сума дня — #DC2626 у світлій, як була (#F87171) у темній', async ({ page }) => {
+test('VIEW-TEXT-HINT X1: сума дня — #B91C1C у світлій, як була (#F87171) у темній', async ({ page }) => {
   test.setTimeout(60000);
   const errors = await boot(page);
-  expect(await dayColor(page, 'light')).toBe('rgb(220, 38, 38)');
+  expect(await dayColor(page, 'light')).toBe('rgb(185, 28, 28)'); // RETEST-A п.7: було #DC2626 (652)
   expect(await dayColor(page, 'dark')).toBe('rgb(248, 113, 113)');
   expect(errors).toEqual([]);
 });

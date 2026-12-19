@@ -16,7 +16,7 @@ function counts(src){
 }
 // Базові числа: стан після останньої ревізії DS-2 (Rev 2.32.342, DS-N3)
 // Rev 2.32.395 (DS-5e): після прибирання правил старої «Аналітики» — rgba 27 → 25, refColor 293 → 263, refRadius 50 → 49
-const BASE = { hex: 31, rgba: 25, radiusPx: 0, refColor: 263, refUi: 65, refRadius: 49 };
+const BASE = { hex: 31, rgba: 25, radiusPx: 0, refColor: 263, refUi: 66, refRadius: 49 }; // Rev 2.32.659 (RETEST-A п.7): refUi 65 → 66 — сума дня у світлій темі бере наявний токен --ui-danger-text (контраст 5,98:1)
 test('DS-2: сирі hex/rgba(, px у border-radius і посилання на старі назви не зростають', function(){
   const c = counts(APP);
   Object.keys(BASE).forEach(function(k){ assert.ok(c[k] <= BASE[k], k + ': ' + c[k] + ' > ' + BASE[k] + ' (число можна лише зменшувати; нові значення — через токени з css/tokens.css)'); });
