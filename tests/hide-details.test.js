@@ -7,7 +7,7 @@ const path = require('node:path');
 const { buildSandbox, evalInSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = v => JSON.parse(JSON.stringify(v));
-const NAMES = ['NOTIFICATION_SETTING_FIELDS', 'loadNotificationSettings', 'saveNotificationSetting', 'notificationSettingsDefaults', 'notificationRows', 'monoNotifGroupVisible'];
+const NAMES = ['NOTIFICATION_SETTING_FIELDS', 'loadNotificationSettings', 'saveNotificationSetting', 'NOTIF_SAVE_CHAIN', 'notificationSettingsDefaults', 'notificationRows', 'monoNotifGroupVisible'];
 
 test('типово вимкнено; рядок «Приховувати…» одразу після головного тумблера, перемикач без групи', () => {
   const c = buildSandbox({}, NAMES);

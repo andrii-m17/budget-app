@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.654">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.654"><link rel="stylesheet" href="./css/app.css?v=2.32.654"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.655">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.655"><link rel="stylesheet" href="./css/app.css?v=2.32.655"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.654</div>
+  <div class="version-footer">Money Tree · Rev 2.32.655</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.654"></script>
-<script src="./js/util-date.js?v=2.32.654"></script>
-<script src="./js/util-safe.js?v=2.32.654"></script>
-<script src="./js/util-misc.js?v=2.32.654"></script>
-<script src="./js/diag.js?v=2.32.654"></script>
-<script src="./js/shell.js?v=2.32.654"></script>
-<script src="./js/structure.js?v=2.32.654"></script>
-<script src="./js/analytics.js?v=2.32.654"></script>
-<script src="./js/payments.js?v=2.32.654"></script>
-<script src="./js/income.js?v=2.32.654"></script>
-<script src="./js/sheets.js?v=2.32.654"></script>
+<script src="./js/util-format.js?v=2.32.655"></script>
+<script src="./js/util-date.js?v=2.32.655"></script>
+<script src="./js/util-safe.js?v=2.32.655"></script>
+<script src="./js/util-misc.js?v=2.32.655"></script>
+<script src="./js/diag.js?v=2.32.655"></script>
+<script src="./js/shell.js?v=2.32.655"></script>
+<script src="./js/structure.js?v=2.32.655"></script>
+<script src="./js/analytics.js?v=2.32.655"></script>
+<script src="./js/payments.js?v=2.32.655"></script>
+<script src="./js/income.js?v=2.32.655"></script>
+<script src="./js/sheets.js?v=2.32.655"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.654';
+const APP_VERSION = '2.32.655';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -20504,6 +20504,8 @@ let notificationSettingsReadOnly = true;
 // Rev 2.32.632 (SETTINGS-TRUE, клас C): (1) відповіді на швидкі дотики одного перемикача могли прийти не за порядком — запізнілий запис перезаписував останній дотик; (2) відкат при помилці повертав УВЕСЬ знімок і скасовував інші перемикачі, збережені за цей час; (3) при невдалому первинному читанні показувались значення за замовчуванням, наче збережені; (4) загальна позначка дивилась лише на дозвіл iOS. Тепер: номер запиту на кожне поле (остання дія виграє), відкат лише полів патчу, невідомий стан = «Не вдалося завантажити · Повторити», позначка враховує головний перемикач. Ризики: пріоритети економії між пристроями поза обсягом (потрібен сервер); у режимі лише читання без попереднього стану екран показує помилку замість типових значень.
 const NOTIF_SET_SEQ = { n: 0, by: {} };
 const NOTIF_SET_STATE = { failed: false };
+const NOTIF_SAVE_CHAIN = { p: Promise.resolve() };
+let notifMasterTok = 0; // Rev 2.32.655: номер останнього дотику до головного перемикача — застаріла відповідь на запит дозволу нічого не пише
 function notifSettingBegin(patch){ const id = ++NOTIF_SET_SEQ.n; Object.keys(patch || {}).forEach(function(k){ NOTIF_SET_SEQ.by[k] = id; }); return id; }
 function notifSettingIsLatest(patch, id){ return Object.keys(patch || {}).every(function(k){ return NOTIF_SET_SEQ.by[k] === id; }); }
 function notifSettingsRevertKeys(cur, patch, before){ const out = Object.assign({}, cur); Object.keys(patch || {}).forEach(function(k){ if(before && k in before) out[k] = before[k]; else delete out[k]; }); return out; }
@@ -20555,7 +20557,10 @@ async function saveNotificationSetting(patch, opts){
   Object.assign(notificationSettings, patch);
   if(!(opts && opts.silent)) renderNotificationsDrawer();
   try{
-    const res = await getSupabaseClient().from('notification_settings').upsert(Object.assign({ user_id: cloudSession.user.id, family_id: cloudFamilyId }, patch), { onConflict: 'user_id' });
+    // Rev 2.32.655 (RETEST-A п.3): записи йдуть ЧЕРГОЮ — наступний upsert стартує після завершення попереднього, тож застарілий запис не може лягти на сервер після нового (632 нумерував лише відкат помилки, самі запити летіли паралельно).
+    const run = NOTIF_SAVE_CHAIN.p.then(function(){ return getSupabaseClient().from('notification_settings').upsert(Object.assign({ user_id: cloudSession.user.id, family_id: cloudFamilyId }, patch), { onConflict: 'user_id' }); });
+    NOTIF_SAVE_CHAIN.p = run.then(function(){}, function(){});
+    const res = await run;
     if(res.error) throw res.error;
     return true;
   }catch(err){
@@ -21431,6 +21436,7 @@ window.addEventListener('online', function(){ checksRefreshShared(false); });
 // Головний тумблер: вимкнення лише пише false; вмикання за дотиком користувача запитує дозвіл і створює підписку.
 async function onMasterToggle(on){
   // Rev 2.32.14 (A): дозвіл при натисканні тумблера. Системний запит МУСИТЬ іти першим синхронним кроком обробника (жест користувача; після await по мережі iOS його вже не покаже).
+  const tok = ++notifMasterTok;
   const perm = currentPermissionState();
   const state = perm.supported ? perm.permission : 'unsupported';
   let out = toggleOutcome(state, on ? 'on' : 'off');
@@ -21438,12 +21444,13 @@ async function onMasterToggle(on){
     let res = 'default';
     try{ res = await Notification.requestPermission(); }catch(e){ res = Notification.permission; }
     out = toggleOutcome(res, 'on');
+    if(tok !== notifMasterTok){ renderNotificationsDrawer(); return; } // Rev 2.32.655 (RETEST-A п.3): користувач уже натиснув перемикач знову — запізнілу відповідь дозволу відкидаємо
   }
   if(out.save !== null){
     const ok = await saveNotificationSetting({ notifications_enabled: out.save });
     if(!ok){ renderNotificationsDrawer(); return; }
   }
-  if(out.subscribe) await requestPushSubscription();
+  if(out.subscribe && tok === notifMasterTok) await requestPushSubscription();
   renderNotificationsDrawer();
   if(out.flash) flashPermissionNotice();
 }
