@@ -176,3 +176,52 @@ test('П4: правка запису в Журналі — дата раніше
   expect(await page.evaluate((id) => expenses.find(e => e.id === id).date, id)).toBe(Y + '-11-30');
   expect(errors).toEqual([]);
 });
+// П5: дата чернетки біля опівночі
+test('П5: автоматична вчорашня дата → сьогодні (Київ); ручна не змінюється; стара чернетка без позначки; привязка ОЧ і правка на місці', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  await page.evaluate(() => switchTab('vytraty')); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => {
+    const today = kyivTodayISO(); const yest = ppAddDays(today, -1); const old = ppAddDays(today, -5);
+    const at = (d) => new Date(d + 'T21:50:00Z').getTime(); // ≈ 23:50 за Києвом
+    const out = {};
+    out.auto = draftDateRestore({ date: yest, dateManual: false, savedAt: at(yest) });
+    out.manual = draftDateRestore({ date: old, dateManual: true, savedAt: at(yest) });
+    out.manualToday = draftDateRestore({ date: yest, dateManual: true, savedAt: at(yest) });
+    out.legacyAuto = draftDateRestore({ date: yest, savedAt: at(yest) });
+    out.legacyManual = draftDateRestore({ date: old, savedAt: at(yest) });
+    out.today = today; out.yest = yest; out.old = old;
+    // правка + прив'язка до ОЧ: збереження чернетки й відновлення
+    const Y = today.slice(0, 4); const now = Y + '-01-01T08:00:00.000Z';
+    const acc = { name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 20, firstMonth: today.slice(0, 7), startDate: today.slice(0, 7) + '-01', firstPayment: 'same_day', createdAt: now, updatedAt: now };
+    installmentAccounts.length = 0; installmentAccounts.push(acc); expenses.length = 0; renderAll();
+    rememberInstallmentLink(0);
+    document.getElementById('expfielda7').value = 'Проба ОЧ'; document.getElementById('f-amount').value = '777';
+    saveExpenseDraft();
+    const raw = JSON.parse(readExpenseDraftRaw());
+    // «перезапуск»: форму очищено, чернетку відновлено
+    document.getElementById('expfielda7').value = ''; document.getElementById('f-amount').value = ''; confirmedInstallmentLinkIdx = -1;
+    restoreExpenseDraft();
+    out.restored = { amount: document.getElementById('f-amount').value, link: confirmedInstallmentLinkIdx, date: document.getElementById('f-date').value, hasManualKey: typeof raw.dateManual === 'boolean' };
+    return out;
+  });
+  expect(r.auto).toEqual({ date: r.today, manual: false });
+  expect(r.manual).toEqual({ date: r.old, manual: true });
+  expect(r.manualToday).toEqual({ date: r.yest, manual: true });
+  expect(r.legacyAuto).toEqual({ date: r.today, manual: false });
+  expect(r.legacyManual).toEqual({ date: r.old, manual: true });
+  expect(r.restored.amount).toBe('777'); expect(r.restored.link).toBe(0); expect(r.restored.hasManualKey).toBe(true);
+  expect(errors).toEqual([]);
+});
+test('П5: відновлення чернетки з автоматичною вчорашньою датою ставить сьогоднішню (applyExpenseDraft)', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  await page.evaluate(() => switchTab('vytraty')); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => {
+    const today = kyivTodayISO(); const yest = ppAddDays(today, -1);
+    applyExpenseDraft({ name: 'Кава', amount: '50', date: yest, dateManual: false, savedAt: Date.now() - 600000 }, 'Відновлено', Date.now());
+    return { v: document.getElementById('f-date').value, today, manual: rolloverState.dateManual };
+  });
+  expect(r.v).toBe(r.today); expect(r.manual).toBe(false);
+  expect(errors).toEqual([]);
+});

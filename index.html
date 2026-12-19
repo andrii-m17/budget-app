@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.668">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.668"><link rel="stylesheet" href="./css/app.css?v=2.32.668"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.669">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.669"><link rel="stylesheet" href="./css/app.css?v=2.32.669"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.668</div>
+  <div class="version-footer">Money Tree · Rev 2.32.669</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.668"></script>
-<script src="./js/util-date.js?v=2.32.668"></script>
-<script src="./js/util-safe.js?v=2.32.668"></script>
-<script src="./js/util-misc.js?v=2.32.668"></script>
-<script src="./js/diag.js?v=2.32.668"></script>
-<script src="./js/shell.js?v=2.32.668"></script>
-<script src="./js/structure.js?v=2.32.668"></script>
-<script src="./js/analytics.js?v=2.32.668"></script>
-<script src="./js/payments.js?v=2.32.668"></script>
-<script src="./js/income.js?v=2.32.668"></script>
-<script src="./js/sheets.js?v=2.32.668"></script>
+<script src="./js/util-format.js?v=2.32.669"></script>
+<script src="./js/util-date.js?v=2.32.669"></script>
+<script src="./js/util-safe.js?v=2.32.669"></script>
+<script src="./js/util-misc.js?v=2.32.669"></script>
+<script src="./js/diag.js?v=2.32.669"></script>
+<script src="./js/shell.js?v=2.32.669"></script>
+<script src="./js/structure.js?v=2.32.669"></script>
+<script src="./js/analytics.js?v=2.32.669"></script>
+<script src="./js/payments.js?v=2.32.669"></script>
+<script src="./js/income.js?v=2.32.669"></script>
+<script src="./js/sheets.js?v=2.32.669"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.668';
+const APP_VERSION = '2.32.669';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11674,6 +11674,15 @@ function draftDateOnlyKeep(d, now){
   const n = now || new Date();
   return kyivTodayISO(new Date(t)) === kyivTodayISO(n);
 }
+// Rev 2.32.669 (OCH-POLISH П5, C): дата чернетки при відновленні. Раніше «ручною» вважалася будь-яка дата ≠ сьогодні, тож автоматична вчорашня дата (чернетка о 23:50, відновлення після півночі) лишалася вчорашньою. Тепер: позначка dateManual з чернетки (записується з 2.32.591) вирішує сама; ручна дата не змінюється ніколи; автоматична стає сьогоднішньою за Києвом. Чернетка без позначки (старіша): ручною вважаємо дату, що не збігається з київською датою створення чернетки (savedAt). Лише дата поля; вміст і прив'язка до ОЧ не чіпаються.
+function draftDateRestore(draft, today){
+  const t = today || kyivTodayISO();
+  if(!draft || !draft.date) return { date: t, manual: false };
+  let manual;
+  if(typeof draft.dateManual === 'boolean') manual = draft.dateManual;
+  else{ const sv = Number(draft.savedAt); manual = isFinite(sv) && sv > 0 ? draft.date !== kyivTodayISO(new Date(sv)) : draft.date !== t; }
+  return manual ? { date: draft.date, manual: true } : { date: t, manual: false };
+}
 function saveExpenseDraft(keepAt){
   const draft = collectExpenseDraft();
   if(!draft) return;
@@ -11745,7 +11754,7 @@ function applyExpenseDraft(draft, hintText, keepAt){
   ADD_ATTEMPT.id = (draft && draft.attemptId) || ''; // Rev 2.32.624 (STABLE-ID): id наміру переживає перезапуск
   document.getElementById('expfielda7').value = draft.name || '';
   document.getElementById('f-amount').value = draft.amount || '';
-  if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); rolloverState.dateSource = draft.dateSource || (rolloverState.dateManual ? 'manual' : null); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
+  if(draft.date){ const dr = draftDateRestore(draft); document.getElementById('f-date').value = dr.date; rolloverState.dateManual = dr.manual; rolloverState.dateSource = dr.manual ? (draft.dateSource || 'manual') : null; } // Rev 2.32.669 (OCH-POLISH П5, C): ручна дата не змінюється; автоматична — на сьогоднішню за Києвом // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
   updateDateCaption();
   // Rev 2.32.589 (CLASSIFY-KEEP): вибір чернетки відновлюється за id; категорію видалено чи замінено однойменною — очищено з поясненням
   let dCat = draft.category, dSub = draft.subcategory, lostCat = '';
