@@ -14,7 +14,7 @@ test('accInCloud: правка рахунку дійшла на сервер л�
 test('ліміт/день картки, умови ОЧ, створення картки й ОЧ: через saveRecordSafely з accInCloud і відкотом; «Збережено» лише після успіху', function(){
   for(const fn of ['saveCardDebtDrawerCore', 'saveInstallmentDrawerCore', 'addBankAccount', 'iddCreate']){
     const src = extractFunctionSource(fn);
-    assert.match(src, /saveRecordSafely\(save(Bank|Installment)AccountsLocal,[^\n]*accInCloud\) === 'none'/, fn);
+    assert.match(src, /saveRecordSafely\((save(Bank|Installment)AccountsLocal|termsLocalSave),[^\n]*accInCloud\) === 'none'/, fn);
     assert.doesNotMatch(src, /reportSaveResult\(await save(BankAccounts|InstallmentAccounts)\(\)\)/, fn + ': старий шлях без перевірки');
   }
   const create = extractFunctionSource('cddCreate');

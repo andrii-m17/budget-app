@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.657">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.657"><link rel="stylesheet" href="./css/app.css?v=2.32.657"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.658">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.658"><link rel="stylesheet" href="./css/app.css?v=2.32.658"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.657</div>
+  <div class="version-footer">Money Tree · Rev 2.32.658</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.657"></script>
-<script src="./js/util-date.js?v=2.32.657"></script>
-<script src="./js/util-safe.js?v=2.32.657"></script>
-<script src="./js/util-misc.js?v=2.32.657"></script>
-<script src="./js/diag.js?v=2.32.657"></script>
-<script src="./js/shell.js?v=2.32.657"></script>
-<script src="./js/structure.js?v=2.32.657"></script>
-<script src="./js/analytics.js?v=2.32.657"></script>
-<script src="./js/payments.js?v=2.32.657"></script>
-<script src="./js/income.js?v=2.32.657"></script>
-<script src="./js/sheets.js?v=2.32.657"></script>
+<script src="./js/util-format.js?v=2.32.658"></script>
+<script src="./js/util-date.js?v=2.32.658"></script>
+<script src="./js/util-safe.js?v=2.32.658"></script>
+<script src="./js/util-misc.js?v=2.32.658"></script>
+<script src="./js/diag.js?v=2.32.658"></script>
+<script src="./js/shell.js?v=2.32.658"></script>
+<script src="./js/structure.js?v=2.32.658"></script>
+<script src="./js/analytics.js?v=2.32.658"></script>
+<script src="./js/payments.js?v=2.32.658"></script>
+<script src="./js/income.js?v=2.32.658"></script>
+<script src="./js/sheets.js?v=2.32.658"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.657';
+const APP_VERSION = '2.32.658';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12650,6 +12650,7 @@ async function saveInstallmentDrawerCore(confirmedDup){
   const instBefore = instSig();
   if(newName !== oldName) acc.nameDirty = true; // Rev 2.32.242: назва шлеться в update без серверного зліпка лише після справжнього перейменування
   acc.name = newName;
+  const termsHold = { on: false, pending: false }; // Rev 2.32.658 (RETEST-A п.6): відправка умов у хмару тримається до успіху залишку
   let termsSaved = false; // Rev 2.32.609 (OCH-ONE): умови ОЧ записано в цьому збереженні (для відкоту, якщо не вдасться залишок)
   const accSnap = saveKeepSnapshot(acc); // Rev 2.32.560 (SAVE-TERMS): знімок умов до правки (назва вже нова: каскад перейменування в пам'яті вже відбувся, тож назву не відкочуємо)
   if(dirtyI('initial', fNow.initial)) acc.initialAmount = newInitial;
@@ -12676,7 +12677,10 @@ async function saveInstallmentDrawerCore(confirmedDup){
     acc.updatedAt = new Date().toISOString();
     SAVE_KEEP_ACC_PENDING.delete(acc);
     // Rev 2.32.560 (SAVE-TERMS, ретест 2.32.558): умови ОЧ (термін, сума, платіж…) через ту саму модель, що залишок місяця: не збережено ніде — умови в пам'яті повертаються, шторка лишається відкритою з введеними значеннями, «Збережено» не показується. Раніше reportSaveResult лише показував банер, а шторка закривалась із тостом «Збережено».
-    if(await saveRecordSafely(saveInstallmentAccountsLocal, function(){ return pushInstallmentAccountsPilot(); }, acc, null, null, accInCloud) === 'none'){
+    // Rev 2.32.658 (RETEST-A п.6, клас C): раніше умови йшли в хмару одразу, а відкат при збої залишку був «вогонь-і-забув» — ретест бачив термін 15 у збереженому, коли повідомлення казало «ні умови, ні залишок». Тепер, якщо локальний запис умов вдався, їх відправка в хмару ЧЕКАЄ: успіх залишку → відправляємо; збій → нічого не відправлялось, відкат лише локальний, повідомлення правдиве. Якщо локальний запис не вдався — як раніше (хмара — єдине місце). Тест 609 перевіряв лише відкат після того, як відправка вже відбулась.
+    const termsLocalSave = function(){ return Promise.resolve(saveInstallmentAccountsLocal()).then(function(r){ termsHold.on = !(r && r.success === false); return r; }, function(e){ termsHold.on = false; throw e; }); };
+    const termsPushFn = function(){ if(termsHold.on){ termsHold.pending = true; return Promise.resolve(); } return pushInstallmentAccountsPilot(); };
+    if(await saveRecordSafely(termsLocalSave, termsPushFn, acc, null, null, accInCloud) === 'none'){
       saveKeepRollback(installmentAccounts, acc, accSnap); SAVE_KEEP_ACC_PENDING.add(acc);
       saveKeepNotice('Зміни розстрочки не збережено');
       return;
@@ -12732,10 +12736,15 @@ async function saveInstallmentDrawerCore(confirmedDup){
   if(pushedRecord && await saveRecordSafely(saveDebts, pushDebtRecordPilot, pushedRecord, debts, keepSnap) === 'none'){
     // Rev 2.32.609 (OCH-ONE, клас C): термін і залишок — одна дія. Залишок не записано → умови теж відкочуються (локально і, якщо вони вже дійшли в хмару, новим штампом updatedAt — інакше pull повернув би нові умови): без «Збережено» й без половини зміни. Форма лишається відкритою, повторне «Зберегти» записує обидва.
     // Ризики: відкат у хмару — ще один запит; якщо й він не пройде, старі умови підуть при наступній синхронізації (запис «брудний»).
-    if(termsSaved){ saveKeepRollback(installmentAccounts, acc, accSnap); acc.updatedAt = new Date().toISOString(); Promise.resolve().then(saveInstallmentAccountsLocal).catch(function(){}); try{ Promise.resolve(pushInstallmentAccountsPilot()).catch(function(){}); }catch(e){} saveKeepNotice('Не збережено: ні умови, ні залишок'); return; }
+    if(termsSaved){
+      if(termsHold.pending){ saveKeepRollback(installmentAccounts, acc, accSnap); Promise.resolve().then(saveInstallmentAccountsLocal).catch(function(){}); } // умови до хмари не доходили — відкат лише локальний, у хмарі нічого змінювати не треба
+      else{ saveKeepRollback(installmentAccounts, acc, accSnap); acc.updatedAt = new Date().toISOString(); Promise.resolve().then(saveInstallmentAccountsLocal).catch(function(){}); try{ Promise.resolve(pushInstallmentAccountsPilot()).catch(function(){}); }catch(e){} }
+      saveKeepNotice('Не збережено: ні умови, ні залишок'); return;
+    }
     saveKeepNotice('Залишок не збережено');
     return;
   }
+  if(termsHold.pending){ termsHold.pending = false; try{ Promise.resolve(pushInstallmentAccountsPilot()).catch(function(){}); }catch(e){} } // Rev 2.32.658: залишок збережено (або його не було) — умови йдуть у хмару
   closeInstallmentEditor();
   renderAll();
   if(!paidBefore && installmentPaidOffNow(newName)) setTimeout(function(){ offerHidePaidOffInstallment(newName); }, 350); // Rev 2.32.69: пропозиція приховати (нічого не ховається без підтвердження); Rev 2.32.441 (OCH-CLOSE): лише при переході «не погашено» -> «погашено» (поріг 10 грн, ланцюжок і записи боргу)

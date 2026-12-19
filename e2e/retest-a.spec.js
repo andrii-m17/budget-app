@@ -112,3 +112,58 @@ test('п.5б: охоронці — запис із правкою після с�
   expect(r.stillEdited).toBe(true);
   expect(errors).toEqual([]);
 });
+for (const mode of ['network-offline', 'server-500', 'local-store-fails']) {
+  test('п.6 (' + mode + '): відмова запису ЗАЛИШКУ — термін не лишається збереженим ні локально, ні в хмарі; повідомлення відповідає стану', async ({ page }) => {
+    test.setTimeout(120000);
+    const errors = await boot(page);
+    await page.evaluate(async () => {
+      switchTab('accounting'); switchAccountingTab('installments');
+      const m = selectedMonth; const now = '2026-12-01T08:00:00.000Z';
+      installmentAccounts.length = 0;
+      const acc = { name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 28, firstMonth: m, startDate: m + '-01', createdAt: now, updatedAt: now };
+      installmentAccounts.push(acc); await saveInstallmentAccountsLocal(); await pushInstallmentAccountsPilot();
+      debts.length = 0; debts.push({ id: crypto.randomUUID(), name: 'Проба ОЧ', kind: 'installment', month: m, balance: 9800, createdAt: now, updatedAt: now, accountId: acc.cloudId });
+      populateMonths(); renderAll(); openInstallmentEditor(0);
+    });
+    await page.waitForTimeout(800);
+    await page.evaluate((mode) => {
+      document.getElementById('idd-term').value = '15'; document.getElementById('idd-balance').value = '8 200';
+      if (mode === 'local-store-fails') { window.__sd = saveDebts; saveDebts = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); }; }
+      const orig = window.MockCloud.fetch; window.__failDebts = mode !== 'local-store-fails';
+      window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); const method = String((a[1] && a[1].method) || (a[0] && a[0].method) || 'GET').toUpperCase(); if (window.__failDebts && /\/rest\/v1\/debts/.test(url) && method !== 'GET') { return mode === 'server-500' ? Promise.resolve(new Response('{"message":"boom"}', { status: 500, headers: { 'Content-Type': 'application/json' } })) : Promise.reject(new TypeError('Failed to fetch')); } return orig.apply(this, a); };
+    }, mode);
+    await page.evaluate(() => saveInstallmentDrawer());
+    await page.waitForTimeout(2500);
+    const r = await page.evaluate(() => ({ local: installmentAccounts[0].termMonths, srv: (window.MockCloud.state.tables.installment_accounts.find(x => x.id === installmentAccounts[0].cloudId) || {}).term_months, toast: (document.getElementById('success-toast-host') || { textContent: '' }).textContent, bal: (debts.find(d => d.name === 'Проба ОЧ' && !d.deletedAt) || {}).balance }));
+    const saved = r.bal === 8200 && /Збережено/.test(r.toast);
+    if (/Не збережено: ні/.test(r.toast)) { expect(r.local).toBe(12); expect(r.srv).toBe(12); }
+    else { expect(saved || r.local === 15).toBe(true); }
+    expect(errors).toEqual([]);
+  });
+}
+test('п.6б: збій і локального, і хмарного запису залишку — умови ОЧ НЕ ВІДПРАВЛЯЛИСЬ у хмару (термін там лишається 12), повідомлення «ні умови, ні залишок» правдиве', async ({ page }) => {
+  test.setTimeout(120000);
+  const errors = await boot(page);
+  await page.evaluate(async () => {
+    switchTab('accounting'); switchAccountingTab('installments');
+    const m = selectedMonth; const now = '2026-12-01T08:00:00.000Z';
+    installmentAccounts.length = 0;
+    const acc = { name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 28, firstMonth: m, startDate: m + '-01', createdAt: now, updatedAt: now };
+    installmentAccounts.push(acc); await saveInstallmentAccountsLocal(); await pushInstallmentAccountsPilot();
+    debts.length = 0; debts.push({ id: crypto.randomUUID(), name: 'Проба ОЧ', kind: 'installment', month: m, balance: 9800, createdAt: now, updatedAt: now, accountId: acc.cloudId });
+    populateMonths(); renderAll(); openInstallmentEditor(0);
+  });
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    document.getElementById('idd-term').value = '15'; document.getElementById('idd-balance').value = '8 200';
+    window.__sd = saveDebts; saveDebts = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
+    window.__sent = []; const orig = window.MockCloud.fetch;
+    window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); const method = String((a[1] && a[1].method) || 'GET').toUpperCase(); if (method !== 'GET' && /\/rest\/v1\/installment_accounts/.test(url)) window.__sent.push(method); if (/\/rest\/v1\/debts/.test(url) && method !== 'GET') return Promise.reject(new TypeError('Failed to fetch')); return orig.apply(this, a); };
+  });
+  await page.evaluate(() => saveInstallmentDrawer());
+  await page.waitForTimeout(2500);
+  const r = await page.evaluate(() => ({ local: installmentAccounts[0].termMonths, srv: window.MockCloud.state.tables.installment_accounts.find(x => x.id === installmentAccounts[0].cloudId).term_months, sent: window.__sent.length, toast: (document.getElementById('success-toast-host') || { textContent: '' }).textContent }));
+  expect(r.toast).toMatch(/Не збережено/); expect(r.local).toBe(12); expect(r.srv).toBe(12);
+  expect(r.sent, 'жодного запису умов у хмару').toBe(0);
+  expect(errors).toEqual([]);
+});
