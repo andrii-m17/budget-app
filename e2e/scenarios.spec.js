@@ -212,13 +212,13 @@ test('10. борги: те саме поле дає картку конфлік�
   });
   await page.waitForFunction(i => { const r = debts.find(x => x.id === i); return r && r.serverUpdatedAt && r.serverBase; }, id);
   await page.evaluate(() => { window.__offline = true; });
-  await page.evaluate(async i => { const r = debts.find(x => x.id === i); r.balance = 4000; r.updatedAt = new Date(Date.now() + 5).toISOString(); await saveDebts(); await pushDebtRecordPilot(r, { suppressPull: true }); }, id);
+  await page.evaluate(async i => { const r = debts.find(x => x.id === i); r.balance = 4000; r.updatedAt = new Date().toISOString(); await saveDebts(); await pushDebtRecordPilot(r, { suppressPull: true }); }, id);
   await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'debts', id: i, op: 'update', patch: { balance: 4500 } }); }, id);
   await goOnline(page);
   const card = page.locator('.success-toast');
   await expect(card).toContainText(/вже змін(ив|ила) залишок/, { timeout: 20000 });
   await expect(card).toContainText('4');
-  expect(await page.evaluate(i => debts.find(x => x.id === i).balance, id)).toBe(4500);
+  await expect.poll(() => page.evaluate(i => debts.find(x => x.id === i).balance, id), { timeout: 10000 }).toBe(4500); // FLAKY-FIX: картку показано до застосування їхнього значення; чекаємо стан, а не момент
   await card.getByRole('button', { name: 'Повернути моє' }).click();
   await expect.poll(() => page.evaluate(i => debts.find(x => x.id === i).balance, id)).toBe(4000);
   await expect.poll(() => page.evaluate(i => window.MockCloud.state.tables.debts.find(x => x.id === i).balance, id), { timeout: 20000 }).toBe(4000);
