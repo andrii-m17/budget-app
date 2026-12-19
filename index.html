@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.667">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.667"><link rel="stylesheet" href="./css/app.css?v=2.32.667"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.668">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.668"><link rel="stylesheet" href="./css/app.css?v=2.32.668"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.667</div>
+  <div class="version-footer">Money Tree · Rev 2.32.668</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.667"></script>
-<script src="./js/util-date.js?v=2.32.667"></script>
-<script src="./js/util-safe.js?v=2.32.667"></script>
-<script src="./js/util-misc.js?v=2.32.667"></script>
-<script src="./js/diag.js?v=2.32.667"></script>
-<script src="./js/shell.js?v=2.32.667"></script>
-<script src="./js/structure.js?v=2.32.667"></script>
-<script src="./js/analytics.js?v=2.32.667"></script>
-<script src="./js/payments.js?v=2.32.667"></script>
-<script src="./js/income.js?v=2.32.667"></script>
-<script src="./js/sheets.js?v=2.32.667"></script>
+<script src="./js/util-format.js?v=2.32.668"></script>
+<script src="./js/util-date.js?v=2.32.668"></script>
+<script src="./js/util-safe.js?v=2.32.668"></script>
+<script src="./js/util-misc.js?v=2.32.668"></script>
+<script src="./js/diag.js?v=2.32.668"></script>
+<script src="./js/shell.js?v=2.32.668"></script>
+<script src="./js/structure.js?v=2.32.668"></script>
+<script src="./js/analytics.js?v=2.32.668"></script>
+<script src="./js/payments.js?v=2.32.668"></script>
+<script src="./js/income.js?v=2.32.668"></script>
+<script src="./js/sheets.js?v=2.32.668"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.667';
+const APP_VERSION = '2.32.668';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11066,13 +11066,14 @@ function ochAllocFor(acc, extra, excludeId){
   const recs = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === acc.name; }).map(function(d){ return Object.assign({}, d, { month: monthKey2(d.month) }); });
   return ochAllocate(acc, recs, excludeId ? activeExpenses().filter(function(e){ return e.id !== excludeId; }) : activeExpenses(), extra); // excludeId — чек повтору збереження (SAVE-KEEP): не рахувати його двічі
 }
-const OCH_DUP_OK = { flag: false, now: false }; // Rev 2.32.596 (OCH-PAIDSTATUS): підтверджено «додати ще один платіж» — діє на одне наступне збереження
+const OCH_DUP_OK = { flag: false, now: false, sflag: false, snow: false }; // Rev 2.32.596 (OCH-PAIDSTATUS): підтверджено «додати ще один платіж» — діє на одне наступне збереження
 async function addExpense(){
+  OCH_DUP_OK.snow = OCH_DUP_OK.sflag; OCH_DUP_OK.sflag = false; // Rev 2.32.668 (OCH-POLISH П4): підтвердження «Зберегти так» для дати раніше за початок ОЧ — на один виклик
   OCH_DUP_OK.now = OCH_DUP_OK.flag; OCH_DUP_OK.flag = false; // Rev 2.32.596 (рев'ю): підтвердження діє рівно на цей виклик, не «залипає» після скасування чи відмови
-  if(!actionGateEnter('addExpense')){ OCH_DUP_OK.now = false; debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
+  if(!actionGateEnter('addExpense')){ OCH_DUP_OK.now = false; OCH_DUP_OK.snow = false; debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
   let ok = false;
   try{ ok = await addExpenseCore(); }
-  finally{ OCH_DUP_OK.now = false; actionGateLeave('addExpense', ok); }
+  finally{ OCH_DUP_OK.now = false; OCH_DUP_OK.snow = false; actionGateLeave('addExpense', ok); }
   if(ok) debugAddResult('added');
 }
 async function addExpenseCore(){
@@ -11105,6 +11106,15 @@ async function addExpenseCore(){
   // Rev 2.32.598 (OCH-ALLOC): за розподілом оплат питаємо лише коли чек піде наперед більш ніж на місяць (або всі внески ОЧ уже закриті); для ОЧ без графіка — як у 2.32.596 (внесок за місяць дати). Ризик: «понад місяць» рахується від місяця дати чека.
   if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx]){
     const dupAcc = installmentAccounts[confirmedInstallmentLinkIdx];
+
+    const startWarn = ochBeforeStartText(dupAcc, date); // Rev 2.32.668 (OCH-POLISH П4, C): дата раніше за початок ОЧ — платіж випадає з графіка; питаємо один раз
+    if(startWarn && !OCH_DUP_OK.snow){
+      showConfirmModal(startWarn, function(){ OCH_DUP_OK.sflag = true; addExpense(); }, 'Зберегти так', 'primary');
+      const sCancel = document.getElementById('app-modal-cancel-btn'); if(sCancel) sCancel.textContent = 'Змінити дату';
+      appModalCancelAction = function(){ setTimeout(function(){ const f = document.getElementById('f-date'); if(f){ try{ f.focus(); }catch(e){} } }, 120); }; // після restoreFocus закриття діалогу
+      debugAddResult('rejected', 'och-before-start');
+      return false;
+    }
     let askText = null;
     const retryId = (ADD_EXPENSE_RETRY.sig && ADD_EXPENSE_RETRY.id) || null;
     const alBefore = ochAllocFor(dupAcc, null, retryId), alWith = ochAllocFor(dupAcc, { amount: amount, date: date }, retryId);
@@ -11116,7 +11126,7 @@ async function addExpenseCore(){
       const dupPaid = ochPaidForMonth(activeExpenses(), { month: monthKey(date), accountId: dupAcc.cloudId || null, accountName: dupAcc.name });
       if(dupPaid.sum > 0) askText = 'За ' + (UA_MONTHS[+monthKey(date).slice(5, 7) - 1] || '').toLowerCase() + ' уже внесено ' + payFmt(Math.round(dupPaid.sum)) + '. Додати ще один платіж?';
     }
-    if(askText && !OCH_DUP_OK.now && !installmentPaidOffNow(dupAcc.name)){ // погашена ОЧ має власний шлях (OCH-CLOSE), без другого діалогу
+    if(askText && !OCH_DUP_OK.now && !OCH_DUP_OK.snow && !installmentPaidOffNow(dupAcc.name)){ // Rev 2.32.668 (П4): після «Зберегти так» для дати раніше за початок друге питання («наперед») не ставимо // погашена ОЧ має власний шлях (OCH-CLOSE), без другого діалогу
       showConfirmModal(askText, function(){ OCH_DUP_OK.flag = true; addExpense(); }, 'Продовжити', 'primary');
       const dupCancel = document.getElementById('app-modal-cancel-btn'); if(dupCancel) dupCancel.textContent = 'Скасувати';
       debugAddResult('rejected', 'och-paid-ask');
@@ -15627,6 +15637,7 @@ function focusRecordCategory(id){
 // Rev 2.1.16 — раніше тут можна було змінити лише категорію/підкатегорію;
 // тепер повноцінне редагування назви/суми/дати теж, з тією самою валідацією,
 // що й у формі "Нова витрата" (flashField на порожні/некоректні поля).
+const OCH_EDIT_START_OK = { id: null }; // Rev 2.32.668 (OCH-POLISH П4): запис, для якого підтверджено «Зберегти так» (одне наступне збереження)
 async function saveRecordEdit(id){
   if(!actionGateEnter('saveRecordEdit:' + id)) return; // Rev 2.32.20 (D): подвійний тап «Зберегти» не виконується двічі (друга спроба після перемальовування падала б на зниклих полях)
   let ok = false;
@@ -15663,6 +15674,18 @@ async function saveRecordEditCore(id){
   }
   const paidLink = instSel ? (instSel.value || '') : (rec.linkedInstallment || ''); // Rev 2.32.441 (OCH-CLOSE)
   const paidBefore = paidLink ? installmentPaidOffNow(paidLink) : true;
+  // Rev 2.32.668 (OCH-POLISH П4, C): правка Журналу — дата чи ОЧ змінилися, і дата раніше за початок ОЧ: те саме питання «Змінити дату» / «Зберегти так»
+  if(paidLink && (date !== rec.date || paidLink !== (rec.linkedInstallment || ''))){
+    const startAcc = installmentAccounts.find(function(a){ return a && a.name === paidLink; });
+    const startWarn = ochBeforeStartText(startAcc, date);
+    if(startWarn && OCH_EDIT_START_OK.id !== id){
+      showConfirmModal(startWarn, function(){ OCH_EDIT_START_OK.id = id; saveRecordEdit(id); }, 'Зберегти так', 'primary');
+      const eCancel = document.getElementById('app-modal-cancel-btn'); if(eCancel) eCancel.textContent = 'Змінити дату';
+      appModalCancelAction = function(){ setTimeout(function(){ const f = document.getElementById('edit-date-' + id); if(f){ try{ f.focus(); }catch(e){} } }, 120); };
+      return false;
+    }
+  }
+  OCH_EDIT_START_OK.id = null;
   const keepSnap = saveKeepSnapshot(rec); // Rev 2.32.553 (SAVE-KEEP)
   rec.name = name;
   rec.amount = amount;

@@ -115,3 +115,64 @@ test('П3: превю графіка «23 × 417 + 428 ₴» збігаєтьс�
   expect(r.last).toBe(428); expect(r.calc).toBe(428);
   expect(errors).toEqual([]);
 });
+// П4: дата чека раніше за місяць старту ОЧ — підтвердження; той самий місяць — без нього
+const SEED_P4 = () => {
+  const Y = String(new Date().getFullYear()); const now = Y + '-01-01T08:00:00.000Z';
+  const acc = { name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 12, firstMonth: Y + '-12', startDate: Y + '-12-12', firstPayment: 'same_day', createdAt: now, updatedAt: now };
+  installmentAccounts.length = 0; installmentAccounts.push(acc); expenses.length = 0; debts.length = 0; renderAll();
+  return Y;
+};
+async function tryAdd(page, date) {
+  return page.evaluate(async (d) => {
+    rememberInstallmentLink(0);
+    document.getElementById('expfielda7').value = 'Проба ОЧ'; document.getElementById('f-amount').value = '1000'; document.getElementById('f-date').value = d;
+    const before = expenses.length; await addExpense();
+    const m = document.getElementById('app-modal');
+    return { open: m.classList.contains('open'), text: document.getElementById('app-modal-text').textContent, cancel: document.getElementById('app-modal-cancel-btn').textContent, added: expenses.length - before };
+  }, date);
+}
+test('П4: 30.11 при старті 12.12 — вікно, «Змінити дату» нічого не зберігає й фокусує дату; «Зберегти так» зберігає', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const Y = await page.evaluate(SEED_P4);
+  await page.evaluate(() => switchTab('vytraty')); await page.waitForTimeout(500);
+  const r = await tryAdd(page, Y + '-11-30');
+  expect(r.open).toBe(true);
+  expect(r.text).toBe('Дата раніше за початок ОЧ (12.12.' + Y + '). Цей платіж не зарахується в графік.');
+  expect(r.cancel).toBe('Змінити дату'); expect(r.added).toBe(0);
+  await page.locator('#app-modal-cancel-btn').click(); await page.waitForTimeout(600);
+  expect(await page.evaluate(() => ({ n: expenses.length, f: document.activeElement && document.activeElement.id }))).toEqual({ n: 0, f: 'f-date' });
+  await page.evaluate(() => addExpense()); await page.waitForTimeout(300);
+  await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(800);
+  expect(await page.evaluate(() => expenses.length)).toBe(1);
+  expect(errors).toEqual([]);
+});
+test('П4: 10.12 при старті 12.12 — без вікна (той самий місяць); ОЧ без startDate — без вікна', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const Y = await page.evaluate(SEED_P4);
+  const r = await tryAdd(page, Y + '-12-10');
+  expect(r.open).toBe(false); expect(r.added).toBe(1);
+  const r2 = await page.evaluate(() => ({ a: ochBeforeStartText({ name: 'X' }, '2020-01-01'), b: ochBeforeStartText({ startDate: '2026-12-12' }, '2026-11-30') }));
+  expect(r2.a).toBeNull(); expect(r2.b).toMatch(/^Дата раніше за початок ОЧ \(12\.12\.2026\)/);
+  expect(errors).toEqual([]);
+});
+test('П4: правка запису в Журналі — дата раніше за старт ОЧ → вікно; «Зберегти так» зберігає нову дату', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const Y = await page.evaluate(SEED_P4);
+  const id = await page.evaluate((Y) => {
+    const now = Y + '-12-01T08:00:00.000Z'; const acc = installmentAccounts[0];
+    const rec = { id: crypto.randomUUID(), name: 'Проба ОЧ', amount: 1000, date: Y + '-12-14', category: '', subcategory: '', linkedInstallmentId: acc.cloudId, linkedInstallment: acc.name, createdAt: now, updatedAt: now };
+    expenses.push(rec); selectedMonth = Y + '-12'; renderAll(); return rec.id;
+  }, Y);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => switchTab('vytraty')); await page.waitForTimeout(600);
+  await page.evaluate((i) => startEditRecord('expense', i), id);
+  await expect(page.locator('#edtfielda1-' + id)).toBeVisible();
+  const r = await page.evaluate(async ({ id, Y }) => { document.getElementById('edit-date-' + id).value = Y + '-11-30'; const ok = await saveRecordEdit(id); const m = document.getElementById('app-modal'); return { open: m.classList.contains('open'), text: document.getElementById('app-modal-text').textContent, date: expenses.find(e => e.id === id).date }; }, { id, Y });
+  expect(r.open).toBe(true); expect(r.text).toMatch(/^Дата раніше за початок ОЧ \(12\.12\./); expect(r.date).toBe(Y + '-12-14');
+  await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(800);
+  expect(await page.evaluate((id) => expenses.find(e => e.id === id).date, id)).toBe(Y + '-11-30');
+  expect(errors).toEqual([]);
+});

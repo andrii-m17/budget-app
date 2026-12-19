@@ -828,6 +828,13 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   const byMonth = {}; rows.forEach(function(r){ byMonth[r.month] = r; });
   return { rows: rows, byMonth: byMonth, start: st, closed: false };
 }
+// Rev 2.32.668 (OCH-POLISH П4, C, рішення чату): попередження, коли місяць дати платежу раніше за місяць початку ОЧ (startDate): такий платіж випадає з видимого графіка («Облік» і «Платежі» ховають місяці до старту). Чек 10.12 при старті 12.12 попередження не дає (той самий місяць). ОЧ без startDate — без попередження. Імпорт перевірки не має.
+function ochBeforeStartText(inst, dateISO){
+  const sd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(inst && inst.startDate || ''));
+  if(!sd || !/^\d{4}-\d{2}/.test(String(dateISO || ''))) return null;
+  if(String(dateISO).slice(0, 7) >= sd[1] + '-' + sd[2]) return null;
+  return 'Дата раніше за початок ОЧ (' + sd[3] + '.' + sd[2] + '.' + sd[1] + '). Цей платіж не зарахується в графік.';
+}
 // Rev 2.32.667 (OCH-POLISH П3, C): останній внесок типового графіка = сума − (термін − 1) × внесок (у банку різниця округлення лягає на останній платіж, OCH-LAST). Збігається з рядком k = term у ochAllocate без записів за місяць; прев'ю умов ОЧ бере його звідси: «23 × 417 + 428 ₴» замість «24 × 417 ₴».
 function ochLastDue(total, term, std){
   const t = Math.round(Number(term)), s = Number(std), a = Number(total);
