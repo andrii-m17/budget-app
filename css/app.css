@@ -782,6 +782,8 @@
   .jdh-net{ font-size:var(--fs-footnote); font-weight:700; font-family:'JetBrains Mono',monospace; color:var(--text-2); white-space:nowrap; }
   .jdh-net.is-positive{ color:var(--color-success); }
   .jdh-net.is-negative{ color:var(--color-error); }
+  /* Rev 2.32.652 (VIEW-TEXT-HINT): у світлій темі сума дня темніша (#DC2626: 4,54:1 на #F7F8FA замість 3,54:1). Темна тема без змін (там error-hover світліший). */
+  :root:not([data-theme="dark"]) .jdh-net.is-negative{ color:var(--color-error-hover); }
   /* Rev 2.18.0 — "Показати весь журнал": веде до #journal-overlay нижче.
      Той самий прийом рядка-переходу, що .add-trigger-btn (повна ширина,
      власна рамка), лише суцільна рамка (не пунктирна — це не "додати",
