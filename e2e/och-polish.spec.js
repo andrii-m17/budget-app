@@ -253,3 +253,58 @@ test('П6: прострочені ОЧ у двох місяцях — дві г�
   await page.screenshot({ path: 'e2e-results/och-polish-wait-390.png' });
   expect(errors).toEqual([]);
 });
+// П7: підказка «↺ За графіком» у формі «Внести»
+const SEED_P7 = () => {
+  const Y = kyivTodayISO().slice(0, 4); const now = Y + '-01-01T08:00:00.000Z';
+  installmentAccounts.length = 0; expenses.length = 0; debts.length = 0;
+  installmentAccounts.push({ name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 3, firstMonth: Y + '-11', startDate: Y + '-11-03', firstPayment: 'same_day', createdAt: now, updatedAt: now });
+  selectedMonth = Y + '-12'; renderAll(); return Y;
+};
+const lum = (rgb) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); };
+test('П7 @both: «Платежі → Внести» — підказка «↺ За графіком: 3 лис»; натискання ставить дату й ховає; ручна зміна ховає; контраст ≥ 4,5 і зона ≥ 44', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  await page.evaluate(SEED_P7);
+  const item = () => page.evaluate(() => { const up = upcomingPayments({ installments: installmentAccounts, debtsByMonth: debts, expenses: activeExpenses(), cards: [], today: kyivTodayISO(), horizonDays: 14, isHidden: () => false }); const it = up.unconfirmed.concat(up.items).find(i => i.kind === 'installment'); return it; });
+  const it = await item(); expect(it.date.slice(5)).toBe('11-03');
+  await page.evaluate((it) => { switchTab('analytics'); openPaymentsScreen(null); payApplyPrefill(it, 0); }, it);
+  await page.waitForTimeout(400);
+  const hint = page.locator('#pay-date-hint');
+  await expect(hint).toBeVisible();
+  expect(await hint.textContent()).toBe('↺ За графіком: 3 лис');
+  const m = await page.evaluate(() => { const b = document.getElementById('pay-date-hint'); const cs = getComputedStyle(b); const rect = b.getBoundingClientRect(); const p = s => (s.match(/[\d.]+/g) || []).map(Number); return { color: p(cs.color), bg: p(cs.backgroundColor), h: rect.height, base: p(getComputedStyle(document.body).backgroundColor) }; });
+  expect(m.h).toBeGreaterThanOrEqual(44);
+  // контраст тексту до фону кнопки (над фоном сторінки, якщо фон напівпрозорий)
+  const a = m.bg.length > 3 ? m.bg[3] : 1; const bgc = [0, 1, 2].map(i => Math.round(m.bg[i] * a + m.base[i] * (1 - a)));
+  const L1 = lum(m.color), L2 = lum(bgc); const cr = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+  expect(cr).toBeGreaterThanOrEqual(4.5);
+  await page.screenshot({ path: 'e2e-results/och-polish-hint-390.png' });
+  await hint.click(); await page.waitForTimeout(200);
+  expect(await page.locator('#f-date').inputValue()).toBe(it.date);
+  await expect(hint).toBeHidden();
+  // ручна зміна дати ховає
+  await page.evaluate((it) => { document.getElementById('f-date').value = kyivTodayISO(); resetExpenseForm(); payApplyPrefill(it, 0); }, it);
+  await expect(hint).toBeVisible();
+  await page.evaluate(() => { const f = document.getElementById('f-date'); f.value = ppAddDays(kyivTodayISO(), -2); f.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(hint).toBeHidden();
+  expect(errors).toEqual([]);
+});
+test('П7: для внеску наперед і поточного дня підказки немає; «Облік → Оплатити» теж її показує', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  await page.evaluate(SEED_P7);
+  const r = await page.evaluate(() => {
+    const today = kyivTodayISO(); const out = {};
+    document.getElementById('f-date').value = today; paySetDateHint(ppAddDays(today, 5)); out.future = !document.getElementById('pay-date-hint').hidden;
+    paySetDateHint(today); out.today = !document.getElementById('pay-date-hint').hidden;
+    paySetDateHint(null); out.none = !document.getElementById('pay-date-hint').hidden;
+    return out;
+  });
+  expect(r).toEqual({ future: false, today: false, none: false });
+  await page.evaluate(() => { switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0); });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => payInstallmentQuick()); await page.waitForTimeout(400);
+  await expect(page.locator('#pay-date-hint')).toBeVisible();
+  expect(await page.locator('#pay-date-hint').textContent()).toBe('↺ За графіком: 3 лис');
+  expect(errors).toEqual([]);
+});

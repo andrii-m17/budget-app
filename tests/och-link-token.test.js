@@ -67,7 +67,7 @@ test('рендер і розмітка: один блок (pay-link-block при
   assert.match(css, /\.field\.installment-link-hint \.ilh-x\{[^}]*width:44px; height:44px;/);
   assert.match(css, /\.field\.installment-link-hint\.linked\{ background:var\(--color-accent-purple-bg\); color:var\(--color-accent-purple\); \}/);
   assert.match(css, /\.field\.installment-link-hint\.show\{[^}]*background:var\(--surface-2\); color:var\(--text-2\);/);
-  assert.match(SRC, /oninput="updateDateCaption\(\); saveExpenseDraft\(\); renderInstallmentLinkHint\(\)"/);
+  assert.match(SRC, /oninput="payDateHintDismiss\(\); updateDateCaption\(\); saveExpenseDraft\(\); renderInstallmentLinkHint\(\)"/);
 });
 test('TOAST-PAID: «Позначено сплаченим» без назви (лише title); інші тости картки не змінено', () => {
   const PAY = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'payments.js'), 'utf8');

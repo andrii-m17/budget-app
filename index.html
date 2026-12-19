@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.670">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.670"><link rel="stylesheet" href="./css/app.css?v=2.32.670"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.671">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.671"><link rel="stylesheet" href="./css/app.css?v=2.32.671"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -457,10 +457,11 @@
           <label for="f-date">Дата</label>
           <div class="date-nav-row">
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(-1)" aria-label="На день раніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <div class="date-input-wrap"><input type="date" id="f-date" min="2000-01-01" max="2100-12-31" oninput="updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
+            <div class="date-input-wrap"><input type="date" id="f-date" min="2000-01-01" max="2100-12-31" oninput="payDateHintDismiss(); updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(1)" aria-label="На день пізніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
           <div class="date-caption" id="date-caption"></div>
+          <button type="button" class="mono-refund-label pay-date-hint" id="pay-date-hint" hidden onclick="payDateHintApply()"></button>
         </div>
         <div class="cat-fields-wrap" id="cat-fields-wrap">
           <div class="field"><label for="f-category">Категорія</label><select id="f-category" onchange="onCategoryChange(true)"></select></div>
@@ -646,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.670</div>
+  <div class="version-footer">Money Tree · Rev 2.32.671</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.670"></script>
-<script src="./js/util-date.js?v=2.32.670"></script>
-<script src="./js/util-safe.js?v=2.32.670"></script>
-<script src="./js/util-misc.js?v=2.32.670"></script>
-<script src="./js/diag.js?v=2.32.670"></script>
-<script src="./js/shell.js?v=2.32.670"></script>
-<script src="./js/structure.js?v=2.32.670"></script>
-<script src="./js/analytics.js?v=2.32.670"></script>
-<script src="./js/payments.js?v=2.32.670"></script>
-<script src="./js/income.js?v=2.32.670"></script>
-<script src="./js/sheets.js?v=2.32.670"></script>
+<script src="./js/util-format.js?v=2.32.671"></script>
+<script src="./js/util-date.js?v=2.32.671"></script>
+<script src="./js/util-safe.js?v=2.32.671"></script>
+<script src="./js/util-misc.js?v=2.32.671"></script>
+<script src="./js/diag.js?v=2.32.671"></script>
+<script src="./js/shell.js?v=2.32.671"></script>
+<script src="./js/structure.js?v=2.32.671"></script>
+<script src="./js/analytics.js?v=2.32.671"></script>
+<script src="./js/payments.js?v=2.32.671"></script>
+<script src="./js/income.js?v=2.32.671"></script>
+<script src="./js/sheets.js?v=2.32.671"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6117,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.670';
+const APP_VERSION = '2.32.671';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11841,6 +11842,7 @@ function discardExpenseDraft(){
 // "Витрати" з іншої вкладки, див. switchTab()/resetVytratyDateToToday().
 function resetExpenseForm(){
   ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID): збережено/спорожнено — наступна витрата отримає новий id
+  payDateHint = null; renderPayDateHint(); // Rev 2.32.671 (OCH-POLISH П7)
   document.getElementById('expfielda7').value=''; document.getElementById('f-amount').value='';
   document.getElementById('f-category').value=''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); // Rev 2.32.589: id попередньої витрати не лишається в чернетці наступної
   document.getElementById('auto-hint').classList.remove('show');
@@ -11860,6 +11862,7 @@ function resetExpenseForm(){
 // Rev 2.32.558 (SAVE-TYPING): часткове очищення після збереження — поля, які користувач уже змінив для наступної витрати, лишаються (і в чернетці). Категорія/підкатегорія попередньої витрати (зокрема вибрана вручну) не переходить на нову, якщо їх не вибирали знову (рев'ю Р1); прив'язка ОЧ попередньої витрати скидається завжди, підказка перераховується за назвою. Решту (автокатегорія, підказка, розкриття блоку категорій, ОЧ, чернетка) перераховує onNameInput — той самий шлях, що й введення назви.
 function resetExpenseFormKeepingNew(kept){
   ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID)
+  payDateHint = null; renderPayDateHint(); // Rev 2.32.671 (OCH-POLISH П7)
   if(!kept.amount) document.getElementById('f-amount').value = '';
   pendingInstallmentMatchIndices = []; rememberInstallmentLink(-1); payLinkMonth = null; // Rev 2.32.564
   if(!kept.cat){ document.getElementById('f-category').value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); }
@@ -12597,6 +12600,7 @@ function payInstallmentQuick(){
   switchTab('vytraty');
   document.getElementById('expfielda7').value = stripLeadingEmoji(acc.name);
   if(amount != null) document.getElementById('f-amount').value = formatThousands(amount);
+  paySetDateHint(nd && nd.date); // Rev 2.32.671 (OCH-POLISH П7): «Облік → Оплатити» теж пропонує дату за графіком
   // Категорія — намагаємось підставити "Оплати Частинами", якщо вона активна
   // (та сама назва, що в DEFAULT_CATEGORIES); якщо користувач її перейменував
   // чи видалив — просто лишаємо без категорії, вибір вручну.

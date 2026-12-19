@@ -6,7 +6,7 @@ const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = v => JSON.parse(JSON.stringify(v));
 const common = ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'payDow', 'payDateShort', 'payFmt', 'ochOvalsModel'];
-const c = buildSandbox({}, common.concat(['payPrefillAmount', 'payFormDirty', 'payFindSimilar', 'ochPaymentNumber']));
+const c = buildSandbox({}, common.concat(['renderPayDateHint', 'paySetDateHint', 'payPrefillAmount', 'payFormDirty', 'payFindSimilar', 'ochPaymentNumber']));
 const I = (name, dueDay, extra) => Object.assign({ name, dueDay }, extra || {});
 const D = (name, month, extra) => Object.assign({ kind: 'installment', name, month, monthlyPayment: 1000, balance: 9 }, extra || {});
 
@@ -61,7 +61,7 @@ test('підстановка: дата, ціла сума, прив\'язка, �
     const log = { expenses: 0, links: [] };
     const ctx = buildSandbox({ installmentAccounts: [{ name: 'Банк А Телефон' }], document: { getElementById: id => els[id] || null }, closePaymentsScreen(){}, switchTab(){}, kyivTodayISO: () => today, localDateISO: () => today, rolloverState: { dateManual: false }, updateDateCaption(){},
       CATEGORIES: [{ active: true, name: '🏦 Оплати Частинами' }], setCategorySelect(){}, markSubManual(){}, setSubcategorySelect(){}, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [1], renderInstallmentLinkHint(){}, activeExpenses: () => [], formatThousands: n => String(n), stripLeadingEmoji: x => x,
-      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['rememberInstallmentLink', 'payPrefillAmount', 'payFindSimilar', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
+      setTimeout(){}, addExpense(){ log.expenses++; }, saveExpenses(){ log.expenses++; } }, ['renderPayDateHint', 'paySetDateHint', 'rememberInstallmentLink', 'payPrefillAmount', 'payFindSimilar', 'payApplyPrefill', 'payDateShort', 'payFmt', 'PAY_MONTHS_SHORT']);
     return { ctx, els, log };
   };
   let t = mk('2026-10-15'); t.ctx.payApplyPrefill({ name: 'Банк А Телефон', month: '2026-10', date: '2026-10-10', amount: 999.5, k: 6, n: 10 }, 0);

@@ -101,7 +101,7 @@ function partialSandbox(){
     pendingInstallmentMatchIndices: [2], confirmedInstallmentLinkIdx: 2, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', installmentAccounts: [], payLinkMonth: '2026-10',
     populateSubcategorySelect: function(c){ fields['f-subcategory'].value = ''; }, markManual: function(v){ log.manual.push(v); }, markSubManual: function(v){ log.sub.push(v); },
     onNameInput: function(ev){ log.onName++; }, hideNameSuggestions: function(){ log.hideSug++; }, hideDraftHint: function(){ log.draftHint++; },
-  }, ['resetExpenseFormKeepingNew', 'rememberInstallmentLink']);
+  }, ['renderPayDateHint', 'paySetDateHint', 'resetExpenseFormKeepingNew', 'rememberInstallmentLink']);
   return { ctx, fields, log };
 }
 test('часткове очищення: категорія попередньої (і ручна) скидається, прив\'язка ОЧ скинута, автокатегорію перераховує onNameInput', function(){

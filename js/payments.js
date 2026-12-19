@@ -979,6 +979,27 @@ function ochLinkNearText(dateISO, amountText){ return 'Схожа витрата
 // Пропозиція прив'язати (нейтральна): сходинки з назвою (з розрізнювачем для однакових назв)
 function ochLinkSuggestLadder(label){ return { singles: ['Схоже на ОЧ ' + label, 'Це ОЧ ' + label + '?'], two: ['Схоже на ОЧ ' + label] }; }
 // Підстановка в наявну вкладку «Витрати» (після підтвердження чернетки, якщо вона є)
+// Rev 2.32.671 (OCH-POLISH П7, C): підказка «↺ За графіком: 17 лис» під полем дати форми «Внести». Дата за замовчуванням — сьогодні (розподіл оплати від дати не залежить, лише місяць витрати в обліку); якщо внесок за графіком минув і ≠ сьогодні, кнопка ставить цю дату. Лише кнопка, нових полів вводу немає. Ховається після натискання, ручної зміни дати, збереження чи очищення форми.
+let payDateHint = null; // { date: дата за графіком, base: значення поля дати на момент показу }
+function paySetDateHint(scheduleISO){
+  const input = document.getElementById('f-date'), today = kyivTodayISO();
+  payDateHint = (scheduleISO && input && /^\d{4}-\d{2}-\d{2}$/.test(String(scheduleISO)) && scheduleISO < today && input.value === today) ? { date: scheduleISO, base: input.value } : null;
+  renderPayDateHint();
+}
+function renderPayDateHint(){
+  const b = document.getElementById('pay-date-hint'), input = document.getElementById('f-date');
+  if(!b) return;
+  const show = !!(payDateHint && input && input.value === payDateHint.base && payDateHint.date !== payDateHint.base);
+  b.hidden = !show;
+  if(show) b.textContent = '↺ За графіком: ' + payDateShort(payDateHint.date);
+}
+function payDateHintApply(){
+  if(!payDateHint) return;
+  const input = document.getElementById('f-date'); if(!input) return;
+  input.value = payDateHint.date; rolloverState.dateManual = true; rolloverState.dateSource = 'manual';
+  payDateHint = null; renderPayDateHint(); updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint();
+}
+function payDateHintDismiss(){ if(payDateHint){ payDateHint = null; renderPayDateHint(); } }
 function payApplyPrefill(item, i){
   const today = kyivTodayISO();
   closePaymentsScreen();
@@ -996,6 +1017,7 @@ function payApplyPrefill(item, i){
   renderInstallmentLinkHint();
   document.getElementById('auto-hint').classList.toggle('show', !!ochCat);
   if(ochCat) document.getElementById('auto-hint-text').textContent = ochCat.name;
+  paySetDateHint(item.date); // Rev 2.32.671 (OCH-POLISH П7)
   setTimeout(function(){ const el = document.getElementById('f-amount'); if(el){ el.focus(); el.select(); } }, 80);
 }
 function payInstallmentPrefill(item){

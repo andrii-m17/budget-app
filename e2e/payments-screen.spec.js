@@ -106,6 +106,7 @@ test('PAYLIST 6. дотик рядка ОЧ — одразу форма (без 
   expect(st.date, 'Rev 2.32.598 (OCH-ALLOC): «Внести» завжди ставить сьогодні').toBe(s.today);
   expect(Number.isInteger(Number(st.amount.replace(/\s| /g, '')))).toBe(true);
   const before = await page.evaluate(n => activeExpenses().filter(e => e.linkedInstallment === n).length, s.pick.name);
+  await page.evaluate(() => { const b = document.querySelector('button.submit-btn.expense'); b.scrollIntoView({ block: 'center' }); }); // Rev 2.32.671 (П7): підказка «За графіком» подовжує форму — кнопку прокручуємо в центр, щоб таббар її не перекривав
   await page.locator('button.submit-btn.expense').click();
   await page.waitForTimeout(800);
   const after = await page.evaluate(n => ({ linked: activeExpenses().filter(e => e.linkedInstallment === n).length }), s.pick.name);
