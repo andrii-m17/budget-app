@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.660">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.660"><link rel="stylesheet" href="./css/app.css?v=2.32.660"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.664">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.664"><link rel="stylesheet" href="./css/app.css?v=2.32.664"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.660</div>
+  <div class="version-footer">Money Tree · Rev 2.32.664</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.660"></script>
-<script src="./js/util-date.js?v=2.32.660"></script>
-<script src="./js/util-safe.js?v=2.32.660"></script>
-<script src="./js/util-misc.js?v=2.32.660"></script>
-<script src="./js/diag.js?v=2.32.660"></script>
-<script src="./js/shell.js?v=2.32.660"></script>
-<script src="./js/structure.js?v=2.32.660"></script>
-<script src="./js/analytics.js?v=2.32.660"></script>
-<script src="./js/payments.js?v=2.32.660"></script>
-<script src="./js/income.js?v=2.32.660"></script>
-<script src="./js/sheets.js?v=2.32.660"></script>
+<script src="./js/util-format.js?v=2.32.664"></script>
+<script src="./js/util-date.js?v=2.32.664"></script>
+<script src="./js/util-safe.js?v=2.32.664"></script>
+<script src="./js/util-misc.js?v=2.32.664"></script>
+<script src="./js/diag.js?v=2.32.664"></script>
+<script src="./js/shell.js?v=2.32.664"></script>
+<script src="./js/structure.js?v=2.32.664"></script>
+<script src="./js/analytics.js?v=2.32.664"></script>
+<script src="./js/payments.js?v=2.32.664"></script>
+<script src="./js/income.js?v=2.32.664"></script>
+<script src="./js/sheets.js?v=2.32.664"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.660';
+const APP_VERSION = '2.32.664';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -15132,6 +15132,7 @@ function beginSaveGate(kind, forceChange){
   refreshSaveGates();
 }
 function refreshSaveGates(){
+  if(typeof swReloadPending !== 'undefined' && swReloadPending) flushPendingReload(); // Rev 2.32.664 (рев'ю): будь-яке закриття шторки/правки через клік чи введення знімає відкладене перезавантаження
   ['income', 'card', 'inst'].forEach(function(kind){
     const snap = saveGateSnaps[kind];
     const btn = document.querySelector(SAVE_GATE_BTN[kind]);
@@ -15171,7 +15172,16 @@ function startEditRecord(kind, id){
     requestCloseEdit('open-other-edit', function(){ beginEditRecord(key); }, { noRender: true });
     return;
   }
+  // Rev 2.32.661 (JOURNAL-GUARD п.1, C): повторне «Редагувати» того ж рядка раніше ЗАКРИВАЛО панель (beginEditRecord: closing) і скидало введене до збереженого без питання. Тепер: нічого не перебудовується (без renderRecords: прокрутка й клавіатура не смикаються), фокус повертається у поле, що було активне. Фокус ставиться синхронно в тому ж жесті натискання (iOS не відкриває клавіатуру з асинхронного виклику). Закрити редагування, як і раніше, можна «Скасувати»/діалогом.
+  if(editingRecordKey === key){ focusActiveEditField(); return; }
   beginEditRecord(key);
+}
+function focusActiveEditField(){
+  try{
+    const id = editKeyId(editingRecordKey);
+    const f = document.getElementById(editLastFieldId || '') || document.getElementById('edtfielda1-' + id);
+    if(f && f.closest && f.closest('.record-edit-panel') && f !== document.activeElement) f.focus({ preventScroll: true });
+  }catch(e){}
 }
 function beginEditRecord(key){
   const closing = editingRecordKey === key;
@@ -15207,7 +15217,7 @@ function cancelEditRecord(){
 // ===== Rev 2.32.2 (E1) — єдина дія редагування: менеджер сесії редагування запису =====
 // Стан редагування — editingRecordKey (одне значення ⇒ не більше одного редагування); editSnapshot — значення полів ПІСЛЯ відкриття (база для «є незбережені зміни»).
 // Закриття редагування при переході до іншої дії: shouldCloseEdit(trigger, dirty) → 'none' | 'close' (без змін, одразу) | 'confirm' (діалог). Збереження, клавіатуру й стрілки не чіпаємо.
-const EDIT_CLOSE_TRIGGERS = ['collapse-click', 'new-expense-focus', 'add-expense', 'open-other-edit', 'tab-switch', 'open-journal', 'open-trash', 'open-drawer'];
+const EDIT_CLOSE_TRIGGERS = ['collapse-click', 'new-expense-focus', 'add-expense', 'open-other-edit', 'tab-switch', 'open-journal', 'open-trash', 'open-drawer', 'journal-month', 'close-journal'];
 function shouldCloseEdit(trigger, dirty){
   if(EDIT_CLOSE_TRIGGERS.indexOf(trigger) < 0) return 'none';
   return dirty ? 'confirm' : 'close';
@@ -15427,6 +15437,17 @@ function guardEditOpener(name, trigger){
 }
 ['openJournal'].forEach(function(n){ guardEditOpener(n, 'open-journal'); });
 ['openTrashScreen'].forEach(function(n){ guardEditOpener(n, 'open-trash'); });
+// Rev 2.32.663 (JOURNAL-GUARD п.3, C): місяць Журналу (стрілки, вибір дати) і закриття Журналу закривають рядок редагування: з незбереженою правкою — діалог E1 (тексти ті самі), без змін чи з повернутою до вихідного — одразу. Раніше рядок зникав разом із правкою без питання.
+['shiftJournalMonth', 'onJournalDatePicked'].forEach(function(n){ guardEditOpener(n, 'journal-month'); });
+['closeJournal'].forEach(function(n){ guardEditOpener(n, 'close-journal'); });
+(function(){ // рев'ю 664: Escape викликає closeJournal() безумовно — з закритим Журналом (правка в короткому списку) діалог не потрібен
+  const g = window.closeJournal; if(typeof g !== 'function') return;
+  window.closeJournal = function(){ if(!isJournalOpen) return; return g.apply(this, arguments); };
+})();
+(function(){ // діалог відкрито (рядок ще редагується) — прихований вибір дати повертаємо на поточний місяць, щоб повторний вибір тієї ж дати знову дав подію change
+  const g = window.onJournalDatePicked; if(typeof g !== 'function') return;
+  window.onJournalDatePicked = function(){ const r = g.apply(this, arguments); if(editingRecordKey && journalMonth){ const el = document.getElementById('journal-date-input'); if(el) el.value = journalMonth + '-01'; } return r; };
+})();
 ['switchTab'].forEach(function(n){ guardEditOpener(n, 'tab-switch'); });
 ['addExpense'].forEach(function(n){ guardEditOpener(n, 'add-expense'); });
 ['openProfileLoginDrawer', 'openDebugRecordDrawer', 'openIncomeEditor', 'openInstallmentEditor', 'openCardDebtEditor', 'openTestingDrawer', 'openRecReport', 'openNotificationsDrawer', 'openSettings', 'openTrashDetail']
@@ -17128,10 +17149,16 @@ function renderJournalView(opts){
     ? journalApplyTaxFilter(filterJournalRecords(monthRecords, journalSearchQuery, '', ''), journalResolveFilter(journalSearchCategory, CATEGORIES), journalResolveFilter(journalSearchSubcategory, SUBCATEGORIES))
     : monthRecords
   ).sort(compareRecordsForDisplay);
+  // Rev 2.32.662 (JOURNAL-GUARD п.2, C): рядок, що редагується зараз, не ховається пошуком/фільтром (раніше разом із ним зникала незбережена правка). Домішується лише рядок із поточного journalMonth; «Знайдено N» рахує тільки збіги (foundCount); вигляд — наявний стиль відкритого редагування. Після збереження/скасування editingRecordKey порожній — фільтр діє як звичайно.
+  const foundCount = combined.length;
+  if(searchActive && editingRecordKey){
+    const pinned = allCombined.find(function(e){ return recordKey(e.kind, e.id) === editingRecordKey; });
+    if(pinned && combined.indexOf(pinned) === -1 && !combined.some(function(e){ return recordKey(e.kind, e.id) === editingRecordKey; })){ combined.push(pinned); combined.sort(compareRecordsForDisplay); }
+  }
 
   if(searchSummaryEl){
     if(searchActive){
-      setTextIfChanged(searchSummaryEl, `Знайдено ${combined.length}`);
+      setTextIfChanged(searchSummaryEl, `Знайдено ${foundCount}`);
       searchSummaryEl.classList.toggle('hidden', false);
     }else{
       searchSummaryEl.classList.toggle('hidden', true);
@@ -26001,6 +26028,37 @@ if('serviceWorker' in navigator){
     }
   });
 }
+// Rev 2.32.664 (JOURNAL-GUARD п.4, C): обробник controllerchange винесено в іменовану функцію (тестується напряму). Якщо є незбережена правка (рядок Журналу чи шторка зі знімком FORM-DIRTY; «Нова витрата» має власну чернетку й не враховується), перезавантаження ВІДКЛАДАЄТЬСЯ (swReloadPending) і виконується одразу після збереження, скасування чи закриття (flushPendingReload). Ризик: відкладений reload — стара сторінка під новим SW; тому відкладаємо лише до закриття правки, без таймерів.
+function hasUnsavedWork(){
+  try{
+    if(editingRecordKey && activeEditDirty()) return true;
+    for(const kind of ['income', 'card', 'inst']){
+      const snap = saveGateSnaps[kind], btn = document.querySelector(SAVE_GATE_BTN[kind]);
+      if(snap && btn && btn.closest('.drawer.open') && saveFormChanged(snap.fields, readSaveGateFields(kind), false)) return true;
+    }
+    const sf = document.getElementById('sf-save');
+    if(sf && sf.closest('.drawer.open') && typeof structForm !== 'undefined' && structForm && structForm.cfg && structForm.cfg.edit && structForm.read && saveFormChanged(structForm.snap, structForm.read(), false)) return true;
+  }catch(e){}
+  return false;
+}
+function onSwControllerChange(){
+  try{ swNotifyChange(); }catch(e){} // Rev 2.32.628 (UPDATE-STATE)
+  if(swReloadTriggered) return;
+  if(shouldDeferSwReload(swUiState())){ swReloadPending = true; return; }
+  swReloadTriggered = true;
+  window.location.reload();
+}
+function flushPendingReload(){
+  if(!swReloadPending || swReloadTriggered) return;
+  if(hasUnsavedWork()) return;
+  swReloadPending = false; swReloadTriggered = true;
+  window.location.reload();
+}
+// Після закриття правки чи шторки (збереження, скасування, діалог): виконати відкладене перезавантаження й оновити банер «Оновити».
+['closeActiveEdit', 'cancelEditRecord', 'closeInstallmentEditor', 'closeCardDebtEditor', 'closeIncomeEditor', 'closeStructForm', 'renderRecords'].forEach(function(n){
+  const orig = window[n]; if(typeof orig !== 'function') return;
+  window[n] = function(){ const r = orig.apply(this, arguments); if(swReloadPending) setTimeout(function(){ flushPendingReload(); try{ if(typeof refreshUpdateBanner === 'function') refreshUpdateBanner(); }catch(e){} }, 0); return r; };
+});
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   // Rev 2.11.0 — 'controllerchange' спрацьовує РІВНО раз, коли новий SW
   // реально бере контроль над сторінкою (тобто вже ПІСЛЯ того, як сторінка
@@ -26010,12 +26068,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   // здогадуватись про час активації по таймеру. swReloadTriggered — захист
   // від подвійного reload (подія теоретично може спрацювати й з інших
   // причин, напр. якщо в іншій вкладці теж відкрито застосунок).
-  navigator.serviceWorker.addEventListener('controllerchange', function(){
-    try{ swNotifyChange(); }catch(e){} // Rev 2.32.628 (UPDATE-STATE)
-    if(swReloadTriggered) return;
-    swReloadTriggered = true;
-    window.location.reload();
-  });
+  navigator.serviceWorker.addEventListener('controllerchange', onSwControllerChange);
   window.addEventListener('load', function(){
     navigator.serviceWorker.register('./sw.js').then(function(registration){
       swRegistration = registration;
