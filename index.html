@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.653">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.653"><link rel="stylesheet" href="./css/app.css?v=2.32.653"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.654">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.654"><link rel="stylesheet" href="./css/app.css?v=2.32.654"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -646,7 +646,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.653</div>
+  <div class="version-footer">Money Tree · Rev 2.32.654</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.653"></script>
-<script src="./js/util-date.js?v=2.32.653"></script>
-<script src="./js/util-safe.js?v=2.32.653"></script>
-<script src="./js/util-misc.js?v=2.32.653"></script>
-<script src="./js/diag.js?v=2.32.653"></script>
-<script src="./js/shell.js?v=2.32.653"></script>
-<script src="./js/structure.js?v=2.32.653"></script>
-<script src="./js/analytics.js?v=2.32.653"></script>
-<script src="./js/payments.js?v=2.32.653"></script>
-<script src="./js/income.js?v=2.32.653"></script>
-<script src="./js/sheets.js?v=2.32.653"></script>
+<script src="./js/util-format.js?v=2.32.654"></script>
+<script src="./js/util-date.js?v=2.32.654"></script>
+<script src="./js/util-safe.js?v=2.32.654"></script>
+<script src="./js/util-misc.js?v=2.32.654"></script>
+<script src="./js/diag.js?v=2.32.654"></script>
+<script src="./js/shell.js?v=2.32.654"></script>
+<script src="./js/structure.js?v=2.32.654"></script>
+<script src="./js/analytics.js?v=2.32.654"></script>
+<script src="./js/payments.js?v=2.32.654"></script>
+<script src="./js/income.js?v=2.32.654"></script>
+<script src="./js/sheets.js?v=2.32.654"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6116,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.653';
+const APP_VERSION = '2.32.654';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -8456,11 +8456,14 @@ async function routeMonoNotification(o){
   }
   if(!opts.batchTs){ await goInbox('new'); return { kind: 'inbox', tab: 'new', ids: [] }; } // пачку не визначити: без підсвітки (не «усі нові»)
   // Rev 2.32.203 (PUSH-TAP): якщо дані пачки не прийшли швидко (ворота Cloud/мережа на холодному старті після довгої паузи могли тривати секунди, а користувач лишався на «Аналітиці»), спершу відкриваємо «Вхідні», далі підсвітка за даними пачки.
+  // Rev 2.32.654 (RETEST-A п.2): 630 охоронив лише шлях «дія іншого учасника»; цей шлях (пачка Monobank → Журнал) чекає мережу без перевірки. «Назад» в архіві піднімає NOTIF_LOCAL.nav; відповідь, що спізнилась (за будь-якої затримки), нічого не відкриває. Тест 630 перевіряв лише шлях actor.
+  const stale = function(){ return notifNavStale({ _nav: opts.nav }, NOTIF_LOCAL.nav); };
   const fetchP = monoFetchBatch(opts.batchTs);
   let navigated = false;
   const early = await Promise.race([fetchP, new Promise(function(r){ setTimeout(function(){ r('slow'); }, MONO_NAV_EARLY_MS); })]);
-  if(early === 'slow'){ await goInbox('new'); navigated = true; }
+  if(early === 'slow' && !stale()){ await goInbox('new'); navigated = true; }
   const b = await fetchP;
+  if(stale()) return { kind: 'stale' };
   if(!b.ok){ if(!navigated) await goInbox('new'); return { kind: 'inbox', tab: 'new', ids: [] }; } // офлайн: «Вхідні» покажуть своє повідомлення
   const t = monoNotifTarget(b.rows, expenses);
   if(t.kind === 'gone'){ showTextToast(notifGoneText(t), 'info'); return t; }
@@ -8836,7 +8839,7 @@ async function handlePushAction(action){
     performSwitchTab('analytics');
   }else if(route.screen === 'mono-inbox' || route.screen === 'mono'){
     // Rev 2.32.29: «Вхідні» Monobank — вкладка «Сервіс», таббар видимий, без клавіатури й focus()
-    if(route.screen === 'mono-inbox'){ await routeMonoNotification({ batchTs: action.batch_ts || action.batchTs || null, daily: action.tag === 'daily-expense-reminder' }); } // Rev 2.32.161 (NOTIF-ROUTE): єдине правило з рядком журналу
+    if(route.screen === 'mono-inbox'){ await routeMonoNotification({ batchTs: action.batch_ts || action.batchTs || null, daily: action.tag === 'daily-expense-reminder', nav: action._nav }); } // Rev 2.32.161 (NOTIF-ROUTE): єдине правило з рядком журналу
     if(route.screen === 'mono-inbox') setTimeout(function(){ try{ const sc = document.getElementById('mono-inbox-screen'); if(!sc || sc.classList.contains('hidden')) recTrigger('push-no-open'); }catch(e){} }, 3000); // Rev 2.32.260 (REC-1): після тапу по push «Вхідні» мають відкритись; інакше автозвіт
     else{ document.body.classList.remove('kb-open'); performSwitchTab('service'); openMonoScreen(); }
   }else if(route.screen === 'backup'){

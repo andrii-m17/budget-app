@@ -24,7 +24,7 @@ function env(inbox, o){
     document: { body: { classList: { remove(){} } } }, openMonoInbox: async o => log.push('inbox:' + o.tab), openExpenseInJournal: (id, d) => log.push('journal:' + id + ':' + d),
     highlightMonoRows: ids => log.push('hl:' + (ids || []).join(',')),
   };
-  const c = buildSandbox(g, ['monoSameBatch', 'monoBatchRows', 'monoNotifTarget', 'monoFetchBatch', 'monoHasNew', 'routeMonoNotification']);
+  const c = buildSandbox(g, ['monoSameBatch', 'monoBatchRows', 'monoNotifTarget', 'monoFetchBatch', 'monoHasNew', 'notifNavStale', 'routeMonoNotification']);
   return { c, log };
 }
 const R = (id, status, at, expense_id) => ({ id, status, notified_at: at, expense_id: expense_id || null });
@@ -129,6 +129,6 @@ test('«Вже оброблено» й «Запис уже недоступни�
   const done = await tap([R('a', 'added', B1, 'x1')], { daily: true }); assert.ok(!done.includes('close'));
 });
 test('охоронні: усі шляхи (системне й рядок) йдуть через routeMonoNotification; тег нагадування доходить до холодного старту', function(){
-  assert.match(SRC, /routeMonoNotification\(\{ batchTs: action\.batch_ts \|\| action\.batchTs \|\| null, daily: action\.tag === 'daily-expense-reminder' \}\)/);
+  assert.match(SRC, /routeMonoNotification\(\{ batchTs: action\.batch_ts \|\| action\.batchTs \|\| null, daily: action\.tag === 'daily-expense-reminder', nav: action\._nav \}\)/);
   assert.ok(!/reminderPending\(row, notifArchive/.test(SRC) && !/openProcessedNotification/.test(SRC) && !/highlightMonoBatch/.test(SRC), 'старі окремі гілки прибрано');
 });

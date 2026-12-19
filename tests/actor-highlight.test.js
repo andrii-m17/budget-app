@@ -179,7 +179,7 @@ test('рядок журналу й системний push дають однак
 test('інші типи без змін: deleted → кошик; monthly-debt-reminder → «Борги»; Monobank не чіпано', async function(){
   const e = env({}, {}); await e.c.handlePushAction({ type: 'other-actor-deleted' }); assert.ok(e.log.includes('trash'));
   const f = env({}, {}); await f.c.handlePushAction({ type: 'monthly-debt-reminder' }); assert.ok(f.log.includes('acc:debts'));
-  assert.match(SRC, /routeMonoNotification\(\{ batchTs: action\.batch_ts \|\| action\.batchTs \|\| null, daily: action\.tag === 'daily-expense-reminder' \}\)/);
+  assert.match(SRC, /routeMonoNotification\(\{ batchTs: action\.batch_ts \|\| action\.batchTs \|\| null, daily: action\.tag === 'daily-expense-reminder', nav: action\._nav \}\)/);
 });
 
 // ---- sw.js: URL холодного старту без розростання ----
