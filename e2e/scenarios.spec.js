@@ -212,8 +212,7 @@ test('10. борги: те саме поле дає картку конфлік�
   });
   await page.waitForFunction(i => { const r = debts.find(x => x.id === i); return r && r.serverUpdatedAt && r.serverBase; }, id);
   await page.evaluate(() => { window.__offline = true; });
-  await page.evaluate(async i => { const r = debts.find(x => x.id === i); r.balance = 4000; r.updatedAt = new Date(Date.now() + 5).toISOString(); await saveDebts(); await pushDebtRecordPilot(r, { suppressPull: true }); }, id);
-  await page.waitForTimeout(60); // FLAKY-FIX: їхня правка має бути строго пізніше моєї (updatedAt = +5 мс); інакше за LWW вигравала моя, і значення лишалось 4000
+  await page.evaluate(async i => { const r = debts.find(x => x.id === i); r.balance = 4000; r.updatedAt = new Date().toISOString(); await saveDebts(); await pushDebtRecordPilot(r, { suppressPull: true }); }, id);
   await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'debts', id: i, op: 'update', patch: { balance: 4500 } }); }, id);
   await goOnline(page);
   const card = page.locator('.success-toast');

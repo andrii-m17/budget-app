@@ -89,7 +89,13 @@
     tables.user_notifications = (fixture.notifications || []).slice();
     return state;
   }
-  const nowIso = function(st){ return st && st.clock ? st.clock() : new Date().toISOString(); };
+  // FLAKY-FIX: як серверний тригер set_updated_at_if_changed, час запису ставить сервер і він монотонно зростає (max(now, last+1 мс)): два записи в одну мілісекунду мають однозначний порядок. Годинник-підміна (st.clock) лишається як був.
+  const nowIso = function(st){
+    if(st && st.clock) return st.clock();
+    const now = Date.now(); const t = st ? Math.max(now, (st.__lastTs || 0) + 1) : now;
+    if(st) st.__lastTs = t;
+    return new Date(t).toISOString();
+  };
   const KEYS = { hidden_entities: ['family_id', 'entity_type', 'entity_id'], notification_settings: ['user_id'] };
   const rowKey = function(table, row){ return (KEYS[table] || ['id']).map(function(k){ return String(row[k]); }).join('|'); };
   function cmp(a, b){
