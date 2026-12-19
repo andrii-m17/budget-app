@@ -163,6 +163,12 @@
   // Rev 2.32.228 (B2): серверні тригери нормалізації (веде чат): trg_expenses_resolve_refs — category_id/subcategory_id за назвою при вставці й зміні категорії/підкатегорії витрати (немає такої → null);
   // trg_categories_propagate_rename / trg_subcategories_propagate_rename — при зміні name сервер сам оновлює назву в усіх витратах з цим id: нова мітка версії, updated_by = автор перейменування.
   // Rev 2.32.230: trg_deleted_at_server (на всіх дев'яти таблицях): перехід deleted_at «порожнє → заповнене» ставить серверний час, значення клієнта ігнорує; повторне видалення вже видаленого лишає перший час; повернення (→ null) дозволене.
+  // Rev 2.32.657 (RETEST-A п.5): серверний реєстр остаточно видалених (таблиця purged_records, лише читання для клієнта): тригер AFTER DELETE на 8 таблицях пише (table_name, record_id, family_id, purged_at). Мок веде і map state.purged (правило P0001), і рядки таблиці для читання клієнтом.
+  function mockRegistryAdd(state, table, id, fam, ts){
+    state.purged = state.purged || {}; state.purged[table + ':' + id] = 1;
+    const list = state.tables.purged_records || (state.tables.purged_records = []);
+    if(!list.some(function(r){ return r.table_name === table && r.record_id === id; })) list.push({ table_name: table, record_id: id, family_id: fam || state.familyId, purged_at: ts });
+  }
   function mockTriggers(state, table, old, row, ts){
     const T = state.tables;
     if(SYNC_TABLES.indexOf(table) !== -1 && row.deleted_at){
@@ -380,7 +386,7 @@
       const keep = [], gone = [];
       rows.forEach(function(r){ (fs.every(function(f){ return f(r); }) ? gone : keep).push(r); });
       state.tables[table] = keep;
-      if(gone.length && SYNC_TABLES.indexOf(table) !== -1){ state.purged = state.purged || {}; gone.forEach(function(r){ if(r.id) state.purged[table + ':' + r.id] = 1; }); } // Rev 2.32.625 (PURGE-WINS)
+      if(gone.length && SYNC_TABLES.indexOf(table) !== -1){ state.purged = state.purged || {}; gone.forEach(function(r){ if(r.id) mockRegistryAdd(state, table, r.id, r.family_id, ts); }); } // Rev 2.32.625 (PURGE-WINS); 657: + рядок реєстру
       if(gone.length) bump(state, table, true);
       gone.forEach(function(r){ emit(state, table, 'DELETE', r); });
       return wantRep ? respond(JSON.parse(JSON.stringify(sel(gone)))) : new Response(null, { status: 204 });
@@ -398,7 +404,7 @@
     if(!row) return null;
     if(spec.op === 'update'){ const old0 = Object.assign({}, row); Object.assign(row, spec.patch || {}, { updated_at: ts }); mockTriggers(state, spec.table, old0, row, ts); emit(state, spec.table, 'UPDATE', row); return row; }
     if(spec.op === 'softdelete'){ row.deleted_at = ts; row.updated_at = ts; emit(state, spec.table, 'UPDATE', row); return row; }
-    if(spec.op === 'harddelete'){ state.purged = state.purged || {}; if(row.id && spec.registry !== false) state.purged[spec.table + ':' + row.id] = 1; /* Rev 2.32.625 */ state.tables[spec.table] = rows.filter(function(r){ return r !== row; }); bump(state, spec.table, true); emit(state, spec.table, 'DELETE', row); return row; }
+    if(spec.op === 'harddelete'){ state.purged = state.purged || {}; if(row.id && spec.registry !== false) mockRegistryAdd(state, spec.table, row.id, row.family_id, nowIso(state)); /* Rev 2.32.625; 657: + рядок реєстру */ state.tables[spec.table] = rows.filter(function(r){ return r !== row; }); bump(state, spec.table, true); emit(state, spec.table, 'DELETE', row); return row; }
     return null;
   }
 

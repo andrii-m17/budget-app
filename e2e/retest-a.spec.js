@@ -79,7 +79,8 @@ test('п.4: службове «Не визначено» відбирає лиш
   expect(r.opts[1].v).toBe('__none__');   // службовий пункт першим
   expect(errors).toEqual([]);
 });
-test('п.5: запис видалено назавжди на іншому пристрої → повна звірка прибирає його локально (і після перезапуску)', async ({ page }) => {
+// Rev 2.32.657 (RETEST-A п.5, доробка за рішенням власника 19.12): прибирання — за серверним реєстром purged_records (точно за id), а не за «немає в індексі».
+test('п.5: запис видалено назавжди на іншому пристрої → після повної звірки зникає з Журналу (і після перезапуску)', async ({ page }) => {
   test.setTimeout(90000);
   const errors = await boot(page);
   const id = await page.evaluate(async () => {
@@ -88,7 +89,7 @@ test('п.5: запис видалено назавжди на іншому пр�
     return e.id;
   });
   await page.waitForFunction(i => { const r = expenses.find(x => x.id === i); return r && r.syncedUpdatedAt; }, id, { timeout: 20000 });
-  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'expenses', id: i, op: 'harddelete' }); }, id); // видалено назавжди «на іншому пристрої»
+  await page.evaluate(i => { window.MockCloud.otherDevice({ table: 'expenses', id: i, op: 'harddelete' }); }, id);
   await page.evaluate(async () => { await syncCheck('manual', { force: true, fullReason: 'manual' }); });
   await page.waitForTimeout(1500);
   expect(await page.evaluate(i => expenses.some(x => x.id === i), id)).toBe(false);
@@ -98,18 +99,87 @@ test('п.5: запис видалено назавжди на іншому пр�
   expect(await page.evaluate(i => expenses.some(x => x.id === i), id)).toBe(false);
   expect(errors).toEqual([]);
 });
-test('п.5б: охоронці — запис із правкою після синхронізації і масове зникнення не видаляються', async ({ page }) => {
+test('п.5а: запис, якого немає в неповній відповіді індексу, ЛИШАЄТЬСЯ (не в реєстрі) і йде на повторну відправку', async ({ page }) => {
+  test.setTimeout(60000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const e = Object.assign({}, { id: generateUUID(), name: 'лишається', amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T08:00:00.000Z', syncedUpdatedAt: '2026-11-01T08:00:00.000Z' });
+    expenses.push(e); await saveExpenses();
+    const srvRows = expenses.filter(x => x.id !== e.id).map(x => ({ id: x.id, updated_at: x.updatedAt, deleted_at: null }));
+    const fx = await applyFullReconcileEffects('expenses', srvRows, Date.now() + 1000 * 3600 * 24 * 365); // «обрізана» відповідь: усі записи, крім одного (не в реєстрі)
+    return { stays: expenses.some(x => x.id === e.id), removed: fx.removed, redo: !e.syncedUpdatedAt };
+  });
+  expect(r.stays).toBe(true); expect(r.removed).toBe(0); expect(r.redo).toBe(true);
+  expect(errors).toEqual([]);
+});
+test('п.5б: реєстр читається інкрементально за чекпоінтом; пагінація понад 1000 записів; повторна звірка старе не читає', async ({ page }) => {
   test.setTimeout(90000);
   const errors = await boot(page);
   const r = await page.evaluate(async () => {
-    const mk = (n, upd, syn) => ({ id: generateUUID(), name: n, amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: upd, syncedUpdatedAt: syn });
-    const edited = mk('змінений', '2026-12-02T08:00:00.000Z', '2026-12-01T08:00:00.000Z');
-    expenses.push(edited); await saveExpenses();
-    const fx1 = await applyFullReconcileEffects('expenses', [], Date.now() + 1000 * 3600 * 24 * 365); // індекс «не містить» нічого, але змінений лишається (dirty)
-    const stillEdited = expenses.some(x => x.id === edited.id);
-    return { stillEdited: stillEdited, removed1: fx1.removed };
+    const fam = cloudFamilyId;
+    const rows = []; const base = Date.parse('2026-12-10T00:00:00Z');
+    for (let i = 0; i < 2300; i++) rows.push({ table_name: 'expenses', record_id: crypto.randomUUID(), family_id: fam, purged_at: new Date(base + Math.floor(i / 3) * 1000).toISOString() }); // по 3 з однаковою міткою: ключ (purged_at, id) не губить пачку
+    window.MockCloud.state.tables.purged_records = rows;
+    const here = { id: rows[1500].record_id, name: 'зникне', amount: 5, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T08:00:00.000Z', syncedUpdatedAt: '2026-11-01T08:00:00.000Z' };
+    expenses.push(here); await saveExpenses();
+    localStorage.removeItem(LS_KEY_PURGED_CKPT);
+    const reqs = []; const orig = window.MockCloud.fetch;
+    window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if (/purged_records/.test(url)) reqs.push(url); return orig.apply(this, a); };
+    const c = getSupabaseClient();
+    const r1 = await syncPurgedRegistry(c); const n1 = reqs.length; const ck1 = purgedCheckpointGet(fam);
+    const r2 = await syncPurgedRegistry(c); const n2 = reqs.length - n1;
+    window.MockCloud.fetch = orig;
+    return { read1: r1.read, applied1: r1.applied, n1: n1, gone: !expenses.some(x => x.id === here.id), ck1: ck1, max: rows[rows.length - 1].purged_at, read2: r2.read, n2: n2 };
   });
-  expect(r.stillEdited).toBe(true);
+  expect(r.read1).toBe(2300); expect(r.n1).toBe(3); expect(r.applied1).toBe(1); expect(r.gone).toBe(true);
+  expect(r.ck1).toBe(r.max);
+  expect(r.read2).toBe(0); expect(r.n2).toBe(1);
+  expect(errors).toEqual([]);
+});
+test('п.5в: збій посередині вибірки — чекпоінт не рухається й нічого не прибрано; наступна звірка дочитує', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const fam = cloudFamilyId; const base = Date.parse('2026-12-10T00:00:00Z');
+    const rows = []; for (let i = 0; i < 1500; i++) rows.push({ table_name: 'expenses', record_id: crypto.randomUUID(), family_id: fam, purged_at: new Date(base + i * 1000).toISOString() });
+    window.MockCloud.state.tables.purged_records = rows;
+    const here = { id: rows[10].record_id, name: 'зникне', amount: 5, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T08:00:00.000Z', syncedUpdatedAt: '2026-11-01T08:00:00.000Z' };
+    expenses.push(here); await saveExpenses();
+    localStorage.removeItem(LS_KEY_PURGED_CKPT);
+    const orig = window.MockCloud.fetch; let n = 0;
+    window.MockCloud.fetch = function () { const a = arguments; const url = String(typeof a[0] === 'string' ? a[0] : (a[0] && a[0].url) || ''); if (/purged_records/.test(url) && ++n === 2) return Promise.resolve(new Response('{"message":"boom"}', { status: 500, headers: { 'Content-Type': 'application/json' } })); return orig.apply(this, a); };
+    const c = getSupabaseClient();
+    const bad = await syncPurgedRegistry(c);
+    const mid = { err: !!bad.error, ck: purgedCheckpointGet(fam), still: expenses.some(x => x.id === here.id) };
+    const good = await syncPurgedRegistry(c);
+    window.MockCloud.fetch = orig;
+    return { mid: mid, read: good.read, gone: !expenses.some(x => x.id === here.id), ck: purgedCheckpointGet(fam), max: rows[rows.length - 1].purged_at };
+  });
+  expect(r.mid.err).toBe(true); expect(r.mid.ck).toBe(null); expect(r.mid.still).toBe(true);
+  expect(r.read).toBe(1500); expect(r.gone).toBe(true); expect(r.ck).toBe(r.max);
+  expect(errors).toEqual([]);
+});
+test('п.5г: записи реєстру чужої сім\'ї у вибірку не потрапляють; п.5д: локально змінений запис і запис у черзі відправки прибираються як в onRecordPurged, з тим самим повідомленням', async ({ page }) => {
+  test.setTimeout(90000);
+  const errors = await boot(page);
+  const r = await page.evaluate(async () => {
+    const fam = cloudFamilyId; const at = '2026-12-10T00:00:00.000Z';
+    const foreign = { id: crypto.randomUUID(), name: 'чужий реєстр', amount: 5, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T08:00:00.000Z', syncedUpdatedAt: '2026-11-01T08:00:00.000Z' };
+    const dirty = { id: crypto.randomUUID(), name: 'змінений локально', amount: 6, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-12-09T08:00:00.000Z', syncedUpdatedAt: '2026-11-01T08:00:00.000Z' };
+    const queued = { id: crypto.randomUUID(), name: 'у черзі', amount: 7, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-12-09T08:00:00.000Z', updatedAt: '2026-12-09T08:00:00.000Z' };
+    expenses.push(foreign, dirty, queued); ADD_EXPENSE_PENDING.push({ id: queued.id }); await saveExpenses();
+    window.MockCloud.state.tables.purged_records = [
+      { table_name: 'expenses', record_id: foreign.id, family_id: crypto.randomUUID(), purged_at: at },
+      { table_name: 'expenses', record_id: dirty.id, family_id: fam, purged_at: at },
+      { table_name: 'expenses', record_id: queued.id, family_id: fam, purged_at: at } ];
+    localStorage.removeItem(LS_KEY_PURGED_CKPT); PURGED_REJECT.toastAt = 0;
+    const res = await syncPurgedRegistry(getSupabaseClient());
+    await new Promise(r => setTimeout(r, 400));
+    const h = document.getElementById('success-toast-host');
+    return { read: res.read, foreignStays: expenses.some(x => x.id === foreign.id), dirtyGone: !expenses.some(x => x.id === dirty.id), queuedGone: !expenses.some(x => x.id === queued.id) && !ADD_EXPENSE_PENDING.some(x => x.id === queued.id), toast: h ? h.textContent : '' };
+  });
+  expect(r.read).toBe(2); expect(r.foreignStays).toBe(true); expect(r.dirtyGone).toBe(true); expect(r.queuedGone).toBe(true);
+  expect(r.toast).toMatch(/видалено назавжди на іншому пристрої/);
   expect(errors).toEqual([]);
 });
 for (const mode of ['network-offline', 'server-500', 'local-store-fails']) {

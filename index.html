@@ -6300,6 +6300,7 @@ function backupGuard(parsed){
 let restoreSettingsFailed = 0; // Rev 2.32.619: скільки налаштувань не записалось під час відновлення (окремий рядок підсумку)
 async function applyBackupData(data){
   restoreSettingsFailed = 0;
+  try{ localStorage.removeItem(LS_KEY_PURGED_CKPT); }catch(e){} // Rev 2.32.657 (RETEST-A п.5): відновлення повертає старі записи — чекпоінт реєстру скидаємо, наступна звірка прочитає реєстр заново
   PURGED_REJECT.ids.clear(); // Rev 2.32.625 (PURGE-WINS): лічильник «видалено назавжди» для підсумку відновлення
   restoreFilteredCount = 0; // Rev 2.32.22 (W): лічильник відсічених записів для події restore-filtered
   RESTORE_AMOUNT_REJECTS.count = 0; RESTORE_AMOUNT_REJECTS.reasons = {}; // Rev 2.32.582 (AMOUNT-GATE)
@@ -9309,6 +9310,71 @@ function localSyncEntries(table){
     default: return [];
   }
 }
+// Rev 2.32.657 (RETEST-A п.5, клас C; рішення власника 19.12): читання серверного реєстру остаточно видалених (purged_records: table_name, record_id, family_id, purged_at; лише SELECT для authenticated, RLS «своя сім'я»; запис туди робить тригер AFTER DELETE на 8 таблицях, зберігання 90 днів). Інкрементально: purged_at > чекпоінт сім'ї, сторінки по 1000 за ключем (purged_at, record_id) — однакові мітки пачки не губляться. Усю вибірку СПЕРШУ читаємо, ПОТІМ застосовуємо, і лише після успіху всього записуємо чекпоінт (збій посередині → чекпоінт той самий, наступна звірка дочитує). Прибирання — тим самим шляхом, що onRecordPurged (разом із чергою відправки й локально зміненими); локально відсутні id пропускаються. Обмеження: пристрій, що був офлайн понад 90 днів, не побачить старіших остаточних видалень.
+const LS_KEY_PURGED_CKPT = 'budget_purged_ckpt_v1';
+const PURGED_REG_TABLES = ['expenses', 'incomes', 'debts', 'categories', 'subcategories', 'dictionary', 'bank_accounts', 'installment_accounts'];
+const PURGED_REG_PAGE = 1000, PURGED_REG_MAX_PAGES = 50, PURGED_REG_PASS_MS = 20000;
+const PURGED_REG_STATE = { okAt: 0, inFlight: null };
+function purgedCheckpointGet(fam){ try{ const o = JSON.parse(localStorage.getItem(LS_KEY_PURGED_CKPT) || '{}'); return (o && typeof o[fam] === 'string') ? o[fam] : null; }catch(e){ return null; } }
+function purgedCheckpointSet(fam, iso){ try{ const o = JSON.parse(localStorage.getItem(LS_KEY_PURGED_CKPT) || '{}') || {}; o[fam] = iso; localStorage.setItem(LS_KEY_PURGED_CKPT, JSON.stringify(o)); return true; }catch(e){ return false; } }
+function purgedRegistryLocalIds(table){
+  if(table === 'expenses' || table === 'incomes' || table === 'debts'){
+    const list = listDomainArray(table) || [];
+    const out = new Set(list.filter(function(x){ return x && x.id; }).map(function(x){ return x.id; }));
+    if(table === 'expenses') ADD_EXPENSE_PENDING.forEach(function(x){ if(x && x.id) out.add(x.id); });
+    return out;
+  }
+  return null; // довідники: onRecordPurgedOther сам шукає за cloudId/clientId і нічого не робить без збігу
+}
+async function syncPurgedRegistry(client, opts){
+  const fam = cloudFamilyId;
+  if(!client || !fam) return { skipped: true };
+  const ckpt = purgedCheckpointGet(fam);
+  const rows = [];
+  let cursor = null;
+  for(let page = 0; page < PURGED_REG_MAX_PAGES; page++){
+    let q = client.from('purged_records').select('table_name,record_id,purged_at').eq('family_id', fam);
+    if(cursor) q = q.or('purged_at.gt."' + cursor.p + '",and(purged_at.eq."' + cursor.p + '",record_id.gt."' + cursor.r + '")');
+    else if(ckpt) q = q.gt('purged_at', ckpt);
+    const res = await q.order('purged_at', { ascending: true }).order('record_id', { ascending: true }).limit(PURGED_REG_PAGE);
+    if(res.error || !Array.isArray(res.data)) return { error: (res.error && res.error.message) || 'no data' };
+    res.data.forEach(function(r){ if(r && r.record_id && r.purged_at && PURGED_REG_TABLES.indexOf(r.table_name) !== -1) rows.push(r); });
+    if(res.data.length < PURGED_REG_PAGE) break;
+    const last = res.data[res.data.length - 1];
+    if(!last || !last.purged_at || !last.record_id) return { error: 'bad-row' };
+    if(cursor && cursor.p === last.purged_at && cursor.r === last.record_id) return { error: 'cursor-stuck' };
+    cursor = { p: last.purged_at, r: last.record_id };
+    if(page === PURGED_REG_MAX_PAGES - 1) return { error: 'too-many-pages' }; // не видаємо неповну вибірку за повну
+  }
+  const byTable = {};
+  rows.forEach(function(r){ (byTable[r.table_name] = byTable[r.table_name] || []).push(r.record_id); });
+  let applied = 0;
+  for(const t of Object.keys(byTable)){
+    const have = purgedRegistryLocalIds(t);
+    const ids = have ? byTable[t].filter(function(id){ return have.has(id); }) : byTable[t];
+    if(!ids.length) continue;
+    await onRecordPurged(t, ids);
+    applied += ids.length;
+  }
+  if(rows.length){ const max = rows.reduce(function(m, r){ return r.purged_at > m ? r.purged_at : m; }, rows[0].purged_at); if(!purgedCheckpointSet(fam, max)) return { error: 'ckpt-store' }; }
+  return { read: rows.length, applied: applied };
+}
+// Один прохід на повну звірку: 8 таблиць викликають fetchFullReconcileRows підряд, реєстр читаємо один раз (успіх тримає 20 с). Збій не блокує звірку й не ставить позначку «успіх».
+async function syncPurgedRegistryOncePerPass(client){
+  if(PURGED_REG_STATE.inFlight) return PURGED_REG_STATE.inFlight;
+  if(Date.now() - PURGED_REG_STATE.okAt < PURGED_REG_PASS_MS) return null;
+  const p = (async function(){
+    try{
+      const r = await syncPurgedRegistry(client);
+      if(r && !r.error && !r.skipped) PURGED_REG_STATE.okAt = Date.now();
+      if(typeof syncDiag === 'function') syncDiag('purged-registry', r && r.error ? { ok: false, reason: String(r.error).slice(0, 40) } : { ok: true, fetched: r && r.read, applied: r && r.applied });
+      return r;
+    }catch(e){ try{ recErr('purged-registry', e); }catch(x){} return { error: 'throw' }; }
+    finally{ PURGED_REG_STATE.inFlight = null; }
+  })();
+  PURGED_REG_STATE.inFlight = p;
+  return p;
+}
 const FULL_RECON_TOMB_TYPES = { expenses: ['expense'], incomes: ['income'], dictionary: ['word'], debts: ['debtMonth', 'installmentMonth'] };
 // Rev 2.32.100: записи, змінені ПІСЛЯ початку читання індексу (updatedAt ≥ indexStartedAt), не вважаються «зниклими з сервера» (могли щойно запушитись): їх не чіпаємо, їх підхопить наступна звірка. Локальний стан береться заново на момент ефектів.
 async function applyFullReconcileEffects(table, serverRows, indexStartedAt){
@@ -9328,19 +9394,8 @@ async function applyFullReconcileEffects(table, serverRows, indexStartedAt){
     if(keys.length){ await removeTrashLocally(keys); removed = keys.length; }
   }
   if(table === 'expenses' || table === 'incomes' || table === 'debts'){
-    // Rev 2.32.657 (RETEST-A п.5, клас C): запис, що БУВ на сервері (є syncedUpdatedAt), без правок після синхронізації, а в повному індексі його немає й надгробка немає, — його остаточно видалили на іншому пристрої (серверні purge_* і «Видалити назавжди» не лишають надгробка). Раніше такий запис лише позначався «не синхронізованим», але повторна відправка (PATCH за id) нічого не створює, тож він лишався в Журналі й IndexedDB назавжди (K3/625 покривали лише відповідь record_purged на вставку). Тепер він прибирається як при record_purged. Охоронці: індекс непорожній (вище), записи, змінені після початку читання індексу, не чіпаються, масове зникнення (> 20 % і понад 5 записів) не видаляється, а лишається за старим шляхом (позначка + повтор), щоб неповний індекс не знищив дані. Брудні (ніколи не синхронізовані) записи не чіпаються. Тест 625 емулював лише відповідь record_purged на вставку.
-    const purgeIds = [];
-    const cleanSynced = function(e){ const u = Date.parse(e.rec.updatedAt), s = Date.parse(e.rec.syncedUpdatedAt); return !isNaN(s) && (isNaN(u) || u <= s); };
-    const candidates = missing.filter(function(e){ return !e.deletedAt && e.synced; });
-    const massLoss = candidates.length > 5 && candidates.length > 0.2 * fresh.length;
-    missing.forEach(function(e){
-      if(!e.deletedAt && e.synced){
-        if(!massLoss && cleanSynced(e)) purgeIds.push(e.id);
-        else{ delete e.rec.syncedUpdatedAt; dirty++; }
-      }
-    });
-    if(massLoss && typeof syncDiag === 'function') syncDiag('full-recon-mass-missing', { table: table, missing: candidates.length, local: fresh.length });
-    if(purgeIds.length){ await onRecordPurged(table, purgeIds); removed += purgeIds.length; }
+    // Rev 2.32.657 (RETEST-A п.5, клас C; доробка за рішенням власника 19.12): запис, якого просто немає у відповіді сервера, ЛИШАЄТЬСЯ й відправляється повторно (як до 657): неповна/обрізана відповідь не може стерти дані. Остаточно видалене на іншому пристрої прибирає не ця звірка, а читання серверного реєстру purged_records (syncPurgedRegistry, точно за id).
+    missing.forEach(function(e){ if(!e.deletedAt && e.synced){ delete e.rec.syncedUpdatedAt; dirty++; } });
     if(dirty){
       if(table === 'expenses') reportSaveResult(await saveExpenses());
       else if(table === 'incomes') reportSaveResult(await saveIncomes());
@@ -9350,6 +9405,7 @@ async function applyFullReconcileEffects(table, serverRows, indexStartedAt){
   return { removed: removed, dirty: dirty };
 }
 async function fetchFullReconcileRows(client, table, columns){
+  await syncPurgedRegistryOncePerPass(client); // Rev 2.32.657 (RETEST-A п.5): реєстр остаточно видалених — до індексу, щоб такі записи не вважались «зниклими»
   const indexStartedAt = Date.now();
   const idx = await fetchServerIndex(client, table);
   if(!idx.rows) return { data: null, error: idx.error };
@@ -10442,7 +10498,7 @@ function signOutUnsentText(pre){
 }
 // Ключі локального сховища, що належать акаунту/родині (тема й статус міграції сховища лишаються — не дані акаунта).
 function accountLocalStorageKeys(){
-  return BACKUP_LS_KEYS.concat(draftTabKeys()).concat([LS_KEY_NOTIF_READALL, LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
+  return BACKUP_LS_KEYS.concat(draftTabKeys()).concat([LS_KEY_NOTIF_READALL, LS_KEY_DRAFT, LS_KEY_RESTORE_PENDING, LS_KEY_PURGED_TAXONOMY, LS_KEY_PURGED_ACCOUNTS, LS_KEY_PURGED_RECORDS, LS_KEY_PURGED_CKPT, LS_KEY_SYNC_MARKERS, LS_KEY_SYNC_HEADS, LS_KEY_CLOUD_FAMILY_ID, LS_KEY_AUTHOR_BACKFILL, LS_KEY_NOTIF_READ_QUEUE, LS_KEY_CONFLICTS]); // Rev 2.32.147 (NOTIF-READ-QUEUE): черга id акаунта чиститься при виході
 }
 async function clearLocalAccountData(){
   let cleared = 0;

@@ -139,7 +139,7 @@
 - **RETEST-A-2 (2.32.654):** `routeMonoNotification` приймає `nav`, перевіряє `notifNavStale`.
 - **RETEST-A-3 (2.32.655):** `NOTIF_SAVE_CHAIN`, `notifMasterTok` у `onMasterToggle`.
 - **RETEST-A-4 (2.32.656):** `journalFilterOptions` — службовий перший, колізія підписів і id.
-- **RETEST-A-5 (2.32.657):** `applyFullReconcileEffects` → `onRecordPurged` для чистих синхронізованих записів без серверного рядка.
+- **RETEST-A-5 (2.32.657):** `syncPurgedRegistry` / `syncPurgedRegistryOncePerPass` (перед `fetchFullReconcileRows`) читають `purged_records` за чекпоінтом `LS_KEY_PURGED_CKPT` і викликають `onRecordPurged`; `applyFullReconcileEffects` лише скидає `syncedUpdatedAt` зниклих (повторна відправка).
 - **RETEST-A-6 (2.32.658):** `termsHold` у `saveInstallmentDrawer`.
 - **RETEST-A-7 (2.32.659):** CSS `.jdh-net.is-negative` у світлій темі → `--ui-danger-text`.
 - **RETEST-A-8 (2.32.660):** `ochScheduleMonthKeys` (payments.js) → `dataMonthKeys` (shell.js).
