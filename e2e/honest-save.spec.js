@@ -194,7 +194,7 @@ test('610 X6b: категорія — збій запису → не «відн�
   const r = await page.evaluate(async () => {
     const c = CATEGORIES.find(x => x.active && !x.deletedAt && !CATEGORIES.some(o => o !== x && nameUniqKey(o.name) === nameUniqKey(x.name))); const name = c.name;
     c.active = false; c.updatedAt = new Date().toISOString();
-    saveCategories = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
+    saveCategoriesLocal = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
     const res = await restoreCategory(name);
     return { res, active: CATEGORIES.find(x => x.name === name).active };
   });
@@ -295,8 +295,8 @@ test('610b: невдале відновлення категорії відко�
     c.active = false; c.updatedAt = now;
     SUBCATEGORIES.forEach(s => { if (s.category === c.name && s.active) { s.active = false; s.deactivatedVia = 'category'; s.updatedAt = now; } });
     await saveCategories(); await saveSubcategories();
-    window.__sc = saveCategories; let n = 0;
-    saveCategories = function () { return n++ === 0 ? Promise.resolve({ success: false, error: 'QuotaExceededError' }) : window.__sc(); };
+    window.__sc = saveCategoriesLocal; let n = 0; // Rev 2.32.673: відновлення пише лише *Local, збій першого запису категорій
+    saveCategoriesLocal = function () { return n++ === 0 ? Promise.resolve({ success: false, error: 'QuotaExceededError' }) : window.__sc(); };
     const res = await restoreCategory(c.name);
     const raw = isDomainMigrated('subcategories') ? await idbAdapterGet(LS_KEY_SUBCATEGORIES) : localStorage.getItem(LS_KEY_SUBCATEGORIES);
     return { ok: res.success, subs: JSON.parse(raw || '[]').filter(s => s.category === c.name && s.active).length };

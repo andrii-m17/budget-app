@@ -106,7 +106,7 @@ test('п.5а: запис, якого немає в неповній відпов
     const e = Object.assign({}, { id: generateUUID(), name: 'лишається', amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-11-01T08:00:00.000Z', updatedAt: '2026-11-01T08:00:00.000Z', syncedUpdatedAt: '2026-11-01T08:00:00.000Z' });
     expenses.push(e); await saveExpenses();
     const srvRows = expenses.filter(x => x.id !== e.id).map(x => ({ id: x.id, updated_at: x.updatedAt, deleted_at: null }));
-    const fx = await applyFullReconcileEffects('expenses', srvRows, Date.now() + 1000 * 3600 * 24 * 365); // «обрізана» відповідь: усі записи, крім одного (не в реєстрі)
+    const fx = await applyFullReconcileEffects('expenses', srvRows, Date.now() + 1000 * 3600); // «обрізана» (Rev 2.32.678: не +рік — це дало б «офлайн > 85 днів») відповідь: усі записи, крім одного (не в реєстрі)
     return { stays: expenses.some(x => x.id === e.id), removed: fx.removed, redo: !e.syncedUpdatedAt };
   });
   expect(r.stays).toBe(true); expect(r.removed).toBe(0); expect(r.redo).toBe(true);

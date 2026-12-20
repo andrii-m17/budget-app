@@ -63,7 +63,7 @@ test('відновлення підкатегорії повертає лише 
   const st = mkState();
   st.subcategories[1].active = false; st.categories[1].active = true;
   st.dictionary = [{ kw: 'a', cat: SH, sub: TAXI, deletedAt: 'x', deletedVia: 'subcategory' }, { kw: 'b', cat: TR, sub: TAXI, deletedAt: 'x', deletedVia: 'subcategory' }];
-  const g = ex.buildSandbox({ CATEGORIES: st.categories, SUBCATEGORIES: st.subcategories, DICTIONARY: st.dictionary, saveDictionary: async () => ({}), saveSubcategories: async () => ({}), reportSaveResult(){}, populateMonths(){}, renderAll(){}, renderStructure(){} }, ['nameKey', 'NAME_TAKEN_MSG', 'trashStructSnap', 'trashStructRollback', 'trashSavesFailed', 'restoreSubcategory', 'restoreCascadedWords']);
+  const g = ex.buildSandbox({ CATEGORIES: st.categories, SUBCATEGORIES: st.subcategories, DICTIONARY: st.dictionary, saveDictionary: async () => ({}), saveSubcategories: async () => ({}), saveDictionaryLocal: async () => ({}), saveSubcategoriesLocal: async () => ({}), pushSubcategoriesPilot(){}, pushDictionaryPilot(){}, reportSaveResult(){}, populateMonths(){}, renderAll(){}, renderStructure(){} }, ['nameKey', 'NAME_TAKEN_MSG', 'trashStructSnap', 'trashStructPushAll', 'trashStructPersist', 'trashStructRollback', 'trashSavesFailed', 'restoreSubcategory', 'restoreCascadedWords']);
   const r = await g.restoreSubcategory(SH, TAXI);
   assert.equal(r.success, true);
   assert.equal(st.dictionary[0].deletedAt, undefined, 'слово цієї категорії повернено');

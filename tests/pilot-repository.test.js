@@ -168,7 +168,7 @@ const REPOSITORY_NAMES = [
   // підтвердження) — підмінюється в globals нижче (sandbox()) на негайний
   // виклик onConfirm(), той самий принцип, що решта DOM-шару тут.
   // restoreCategory/restoreSubcategory — нові дата-функції без власного UI.
-  'deleteCategory', 'deleteSubcategory', 'restoreCascadedWords', 'trashStructSnap', 'trashStructRollback', 'trashSavesFailed', 'restoreCategory', 'restoreSubcategory',
+  'deleteCategory', 'deleteSubcategory', 'restoreCascadedWords', 'trashStructSnap', 'trashStructPushAll', 'trashStructPersist', 'trashStructRollback', 'trashSavesFailed', 'restoreCategory', 'restoreSubcategory',
   // Rev #28.D1
   'loadBankAccounts', 'loadInstallmentAccounts', 'loadHiddenFrom', 'loadIgnoredDivergences',
   'saveBankAccounts', 'saveBankAccountsLocal', 'pushBankAccountsPilot', 'bankIdSpec', 'paymentDayPayload', 'normalizePaymentDay',
@@ -227,7 +227,7 @@ const REPOSITORY_NAMES = [
   'pullIncomesCore', 'pullIncomesPilot',
   'pullDebtsCore', 'pullDebtsPilot',
   'SALARY_ICON', 'COINS_ICON', 'INCOME_SOURCES', 'incomeSourceId', 'incomeLegacyHash', 'INCOME_LEGACY_HASHES', 'INCOME_OTHER_LEGACY_KEY', 'INCOME_SLOT_NAMES_LS_KEY', 'INCOME_SLOT_NAMES_STATE', 'incomeSlotNamesRead', 'incomeSlotNamesSet', 'incomeSlotName', 'incomeSourceStore', 'incomeSourceLabel', 'sameIncomeSource', 'incomeSourceDisplay',
-  'restoreExpensesFromBackup', 'restoreIncomesFromBackup', 'restoreDebtsFromBackup',
+  'restoreExpensesFromBackup', 'uniqueAccountByName', 'expSetInstallmentLink', 'accountsOfKind', 'restoreIncomesFromBackup', 'restoreDebtsFromBackup',
   'pilotBackupKeys', 'pilotBackupValue', 'buildBackupPayloadData', 'applyBackupData',
   // Rev #30 (6D.1) — генерація/нормалізація id (UUID_FORMAT_RE — const,
   // мусить іти ПЕРЕД функціями, що на неї посилаються, хоч TDZ тут і не
@@ -6948,4 +6948,64 @@ test('PRIV-2b mdFieldEq: джерело порівнюється за id (ста
   const c = buildSandbox({}, ['SALARY_ICON', 'COINS_ICON', 'INCOME_SOURCES', 'INCOME_LEGACY_HASHES', 'INCOME_OTHER_LEGACY_KEY', 'incomeLegacyHash', 'incomeSourceId', 'sameIncomeSource', 'hiddenDecisionParts', 'mdFieldEq']);
   assert.equal(c.mdFieldEq('source', LEG_INC, 'salary_1'), true); assert.equal(c.mdFieldEq('source', 'salary_1', 'salary_2'), false);
   assert.equal(c.mdFieldEq('source', 'Своє', 'Своє'), true); assert.equal(c.mdFieldEq('amount', 1, 2), false);
+});
+
+// Rev 2.32.673 (DATA-EDGE-1 П1): атомарне відновлення категорії з Кошика.
+function p1Setup(){
+  const t = sandbox();
+  t.ctx.CATEGORIES = [{ name: 'Їжа', type: 'Гнучка', active: false }];
+  t.ctx.SUBCATEGORIES = [{ name: 'Кафе', category: 'Їжа', active: false, deactivatedVia: 'category' }];
+  t.ctx.DICTIONARY = [{ id: 'd1', kw: 'лате', cat: 'Їжа', sub: 'Кафе', deletedAt: '2020-01-01T00:00:00.000Z', deletedVia: 'category' }];
+  const pushes = []; ['Categories', 'Subcategories', 'Dictionary'].forEach(n => { t.ctx['push' + n + 'Pilot'] = function(){ pushes.push(n); return Promise.resolve(); }; });
+  return { t, pushes };
+}
+test('П1: збій на другому кроці (підкатегорії) → нічого не активне, жодного пушу, стан у сховищі той самий', async () => {
+  const { t, pushes } = p1Setup(); const ctx = t.ctx;
+  ctx.saveSubcategoriesLocal = async function(){ return { success: false, error: 'QuotaExceededError' }; };
+  const r = await ctx.restoreCategory('Їжа');
+  assert.equal(r.success, false);
+  assert.equal(ctx.CATEGORIES[0].active, false); assert.equal(ctx.SUBCATEGORIES[0].active, false);
+  assert.ok(ctx.DICTIONARY[0].deletedAt);
+  await new Promise(res => setTimeout(res, 20));
+  assert.deepEqual(pushes, [], 'жодного пушу після збою');
+});
+test('П1: успіх → пуш у порядку категорія → підкатегорії → словник, лише після всіх локальних записів', async () => {
+  const { t, pushes } = p1Setup(); const ctx = t.ctx;
+  const r = await ctx.restoreCategory('Їжа');
+  assert.equal(r.success, true);
+  await new Promise(res => setTimeout(res, 20));
+  assert.deepEqual(pushes, ['Categories', 'Subcategories', 'Dictionary']);
+});
+
+// Rev 2.32.674 (DATA-EDGE-1 П2): старий JSON без ID — прив'язка за назвою лише при єдиному збігу.
+const P2E = function(extra){ return Object.assign({ id: '11111111-1111-4111-8111-111111111111', date: '2026-09-05', name: 'Чек', amount: 100, category: '', subcategory: '', manual: true, linkedInstallment: 'Телефон', createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' }, extra || {}); };
+test('П2: два однойменні ОЧ → чек імпортується без прив\'язки (не «перша»), лічильник unlinked', async () => {
+  const { ctx } = sandbox();
+  ctx.installmentAccounts = [{ name: 'Телефон', cloudId: 'a1' }, { name: 'Телефон', cloudId: 'a2' }];
+  const r = await ctx.restoreExpensesFromBackup(JSON.stringify([P2E()]));
+  assert.equal(r.unlinked, 1); assert.equal(r.added, 1);
+  assert.equal(ctx.expenses[0].linkedInstallment, undefined); assert.equal(ctx.expenses[0].linkedInstallmentId, undefined);
+});
+test('П2: збігу немає (або ОЧ іншого типу — це картка) → без прив\'язки', async () => {
+  const { ctx } = sandbox();
+  ctx.installmentAccounts = []; ctx.bankAccounts = [{ name: 'Телефон', cloudId: 'b1' }];
+  const r = await ctx.restoreExpensesFromBackup(JSON.stringify([P2E()]));
+  assert.equal(r.unlinked, 1); assert.equal(ctx.expenses[0].linkedInstallment, undefined);
+});
+test('П2: рівно одна ОЧ з такою назвою → прив\'язано за ID', async () => {
+  const { ctx } = sandbox();
+  ctx.installmentAccounts = [{ name: 'Телефон', cloudId: 'a1' }, { name: 'Інша', cloudId: 'a2' }];
+  const r = await ctx.restoreExpensesFromBackup(JSON.stringify([P2E()]));
+  assert.equal(r.unlinked || 0, 0);
+  assert.equal(ctx.expenses[0].linkedInstallment, 'Телефон'); assert.equal(ctx.expenses[0].linkedInstallmentId, 'a1');
+});
+test('П2: борг без accountId і два однойменні рахунки → не імпортується, notImported; з одним — імпортується', async () => {
+  let t = sandbox();
+  t.ctx.bankAccounts = [{ name: 'Картка', cloudId: 'c1' }, { name: 'Картка', cloudId: 'c2' }];
+  const d = { id: '22222222-2222-4222-8222-222222222222', kind: 'card', name: 'Картка', month: '2026-09', balance: 100, minPayment: 0, createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' };
+  let r = await t.ctx.restoreDebtsFromBackup(JSON.stringify([d]));
+  assert.equal(r.notImported, 1); assert.equal(t.ctx.debts.length, 0);
+  t = sandbox(); t.ctx.bankAccounts = [{ name: 'Картка', cloudId: 'c1' }];
+  r = await t.ctx.restoreDebtsFromBackup(JSON.stringify([d]));
+  assert.equal(r.notImported || 0, 0); assert.equal(t.ctx.debts.length, 1);
 });

@@ -1122,7 +1122,11 @@ function clearAllData(){
     // Маркери синхронізації скидаються разом із даними: інакше інкрементальний pull після очищення тягнув лише найновіші рядки (6D.63).
     clearSyncMarkers();
     // Rev 2.32.607 (CLEAR-QUEUE, клас C): очищення локальних даних прибирає й чергу «Повторити», підпис повтору, чернетку форми та незавершене відновлення (хмарна копія лишається): інакше витрата з черги повернулась би після очищення, а чернетка — після запуску
+    const hadPendingQueue = ADD_EXPENSE_PENDING.length > 0; // Rev 2.32.677 (DATA-EDGE-1 П5)
     try{ ADD_EXPENSE_PENDING.length = 0; RETRY_PENDING_AGAIN.flag = false; ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; ADD_EXPENSE_RETRY.at = 0; clearExpenseDraft(); hideDraftHint(); restorePendingClear(); }catch(e){ recErr('clear-queue', e); }
+    // Rev 2.32.677 (DATA-EDGE-1 П5, клас C): пам'ять і сховище чистились, а видимі залишки жили до перезапуску: заповнені поля «Нова витрата», стан прив'язки/підказки дати, липкий червоний тост «Повторити» (кнопка вже нічого не повертала б, але вводила в оману). Тепер форма скидається тим самим resetExpenseForm, що після збереження, а тост закривається, якщо він був про чергу. Ризик: очищення стирає й те, що користувач саме набирав у формі, — це очікувано для «Очистити дані».
+    try{ resetExpenseForm(); }catch(e){ try{ recErr('clear-form', e); }catch(x){} }
+    try{ if(hadPendingQueue && typeof successToastActive !== 'undefined' && successToastActive && successToastActive.__toast && successToastActive.__toast.sticky) closeSuccessToast(successToastActive); }catch(e){ try{ recErr('clear-toast', e); }catch(x){} }
     // Rev #28.D2 — 3 нижче тепер теж routing-aware (той самий принцип, що 4 D1 нижче).
     reportSaveResult(await saveExpenses());
     reportSaveResult(await saveIncomes());
