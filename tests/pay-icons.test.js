@@ -122,16 +122,16 @@ function nodayEnv(opts){
     highlightInstallmentRow: i => log.push('row-hl:' + i), restoreFocus: () => log.push('restore'), unlockBackgroundScroll: () => log.push('unlock'), openPaymentsScreen: () => log.push('payments-open'),
     installmentReturnToPayments: false, iddFoldSet: () => {}, // Rev 2.32.462 (FORM-2): розгортання «Договору»
   };
-  const c = buildSandbox(g, ['FIELD_HINT_MS', 'clearFieldHint', 'hintField', 'clearAllFieldHints', 'openInstallmentFromPayments', 'closeInstallmentEditor', 'payAccountIdx', 'ochLinkFindIdx', 'accountNameKey']);
+  const c = buildSandbox(g, ['openInstallmentFromPayments', 'closeInstallmentEditor', 'payAccountIdx', 'ochLinkFindIdx', 'accountNameKey']);
   return { c, log, classes, timers };
 }
-test('тап по «ОЧ без дати»: «Облік» → ОЧ → шторка саме цієї ОЧ, «Дата створення» підсвічується, без автофокусу на поле', function(){
+test('тап по «ОЧ без дати»: «Облік» → ОЧ → шторка саме цієї ОЧ, «Дата створення» у видимій зоні, без підсвітки й автофокусу на поле', function(){
   const e = nodayEnv();
   assert.equal(e.c.openInstallmentFromPayments('Предмет Б'), 'drawer');
-  assert.deepEqual(e.log, ['tab:accounting', 'acc:installments', 'editor:1', 'hint-field', 'scroll-field']);
+  assert.deepEqual(e.log, ['tab:accounting', 'acc:installments', 'editor:1', 'scroll-field']);
   assert.match(SRC, /function openInstallmentEditor\(i\)\{[\s\S]*?focusFirstIn\(document\.getElementById\('installment-drawer'\)\);/, 'відкриття шторки лишається з focusFirstIn (контейнер, не поле)');
   assert.ok(!/idd-start'\)\.focus\(/.test(SRC), 'жодного програмного focus() на полі');
-  assert.ok(!/\.drawer \.field\.just-notified/.test(SRC), 'синя підсвітка поля прибрана (єдиний компонент field-hint)');
+  assert.ok(!/\.drawer \.field\.just-notified/.test(SRC) && !/field-hint/.test(SRC), 'підсвітки поля немає');
 });
 test('закриття шторки повертає на екран «Платежі», один раз; звичайне відкриття шторки (не з «Платежів») не повертає', function(){
   const e = nodayEnv(); e.c.openInstallmentFromPayments('А');

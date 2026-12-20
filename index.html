@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.678">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.678"><link rel="stylesheet" href="./css/app.css?v=2.32.678"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.679">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.679"><link rel="stylesheet" href="./css/app.css?v=2.32.679"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.678</div>
+  <div class="version-footer">Money Tree · Rev 2.32.679</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.678"></script>
-<script src="./js/util-date.js?v=2.32.678"></script>
-<script src="./js/util-safe.js?v=2.32.678"></script>
-<script src="./js/util-misc.js?v=2.32.678"></script>
-<script src="./js/diag.js?v=2.32.678"></script>
-<script src="./js/shell.js?v=2.32.678"></script>
-<script src="./js/structure.js?v=2.32.678"></script>
-<script src="./js/analytics.js?v=2.32.678"></script>
-<script src="./js/payments.js?v=2.32.678"></script>
-<script src="./js/income.js?v=2.32.678"></script>
-<script src="./js/sheets.js?v=2.32.678"></script>
+<script src="./js/util-format.js?v=2.32.679"></script>
+<script src="./js/util-date.js?v=2.32.679"></script>
+<script src="./js/util-safe.js?v=2.32.679"></script>
+<script src="./js/util-misc.js?v=2.32.679"></script>
+<script src="./js/diag.js?v=2.32.679"></script>
+<script src="./js/shell.js?v=2.32.679"></script>
+<script src="./js/structure.js?v=2.32.679"></script>
+<script src="./js/analytics.js?v=2.32.679"></script>
+<script src="./js/payments.js?v=2.32.679"></script>
+<script src="./js/income.js?v=2.32.679"></script>
+<script src="./js/sheets.js?v=2.32.679"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.678';
+const APP_VERSION = '2.32.679';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12221,25 +12221,7 @@ function iddGoneClose(){
 }
 // Дотик до ОЧ відкриває шторку з полями, заповненими фактом або очікуваним значенням, і з живою перевіркою розбіжності (Rev 2.16.6).
 // Rev 2.32.171 (OCH-MODEL): допоміжні функції форми ОЧ. ochPayManual — користувач сам змінив «Платіж/міс» (інакше він підставляється як сума ÷ місяці й у модель не записується, payment = null).
-const FIELD_HINT_MS = 6000;
-function clearFieldHint(el){
-  if(!el) return;
-  el.classList.remove('field-hint');
-  if(el._hintTimer){ clearTimeout(el._hintTimer); el._hintTimer = null; }
-  if(el._hintClear){ el.removeEventListener('input', el._hintClear); el.removeEventListener('change', el._hintClear); el._hintClear = null; }
-}
-// Rev 2.32.172 (FIELD-HINT): єдиний компонент підказки «заповніть це поле» (тап по «ОЧ без дати», «Заповнити» в модалці неповних даних): тонке тепле кільце лише на самому полі (клас field-hint, без підпису й контейнера), знімається першим введенням (input/change) або через 6 с.
-function hintField(el){
-  if(!el) return null;
-  clearFieldHint(el);
-  el.classList.add('field-hint');
-  const clear = function(){ clearFieldHint(el); };
-  el._hintClear = clear;
-  el.addEventListener('input', clear); el.addEventListener('change', clear);
-  el._hintTimer = setTimeout(clear, FIELD_HINT_MS);
-  return el;
-}
-function clearAllFieldHints(){ try{ Array.prototype.forEach.call(document.querySelectorAll('.field-hint'), clearFieldHint); }catch(e){} }
+// Rev 2.32.679 (FORM-HOTFIX П1, рішення власника): помаранчеву підсвітку порожніх полів (підказка заповнення, 2.32.172) прибрано повністю: заголовок місяця «НЕ ВНЕСЕНО» і фокус уже показують, що вносити; червона рамка лише через .ff.err після «Зберегти».
 // «Умови» (Rev 2.32.172): згорнуті за замовчуванням, стан не зберігається; рядок показує поточні значення сегментів.
 function ochCondSummary(first, mode){
   const f = first === 'next_month' ? 'Наступного місяця' : 'У день оформлення';
@@ -12466,7 +12448,7 @@ function openAddInstallmentModal(){
   iddEl('idd-heading').textContent = 'Нова ОЧ';
   iddEl('idd-prog').classList.add('hidden'); iddEl('idd-prog').dataset.balance = '';
   iddEl('idd-linked-note').innerHTML = ''; iddEl('idd-balance-diff').textContent = ''; iddEl('idd-due-hint').textContent = '';
-  clearAllFieldHints(); ochUpdateCondSummary(); iddUi();
+  ochUpdateCondSummary(); iddUi();
   beginSaveGate('inst', false);
   iddShow();
   try{ if(!(typeof window.kbAutofocusOpen === 'function' && window.kbAutofocusOpen(iddEl('installment-drawer'), iddEl('iddfielda1')))) iddEl('iddfielda1').focus({ preventScroll: true }); }catch(e){ try{ iddEl('iddfielda1').focus(); }catch(e2){} }
@@ -12552,7 +12534,7 @@ function openInstallmentEditor(i){
   // Rev 2.32.463 (FORM-2): смуга — за тією ж моделлю овалів (залишок місяця або, якщо його нема, початкова сума = 0 сплачено); блок місяця — за станом оплати цього місяця
   const progBal = balance != null ? balance : (Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null);
   document.getElementById('idd-prog').dataset.balance = progBal != null ? String(progBal) : '';
-  clearAllFieldHints(); ochSetCond(false); ochUpdateCondSummary(); // Rev 2.32.172: «Умови» згорнуті при кожному відкритті
+  ochSetCond(false); ochUpdateCondSummary(); // Rev 2.32.172: «Умови» згорнуті при кожному відкритті
   iddMonthRender(acc); iddUi();
   checkInstallmentDivergence();
   // Rev 2.32.586 (FORM-DIRTY, C): знімок форми при відкритті (див. cdd.snap): при збереженні пишуться лише змінені поля; інше лишається таким, як прийшло з синхронізації.
@@ -12578,7 +12560,6 @@ function openInstallmentFromPayments(name, accountId){
       if(document.getElementById('installment-drawer').classList.contains('open') && fieldEl){
         installmentReturnToPayments = true;
         iddFoldSet('idd-contract-btn', true); // Rev 2.32.463 (FORM-2): поле «Дата оформлення» лежить у згорнутому «Договорі»
-        hintField(fieldEl); // Rev 2.32.172: єдина підказка «заповніть поле» (тепле кільце лише на полі)
         try{ fieldEl.scrollIntoView({ block: 'center', behavior: motionReduced() ? 'auto' : 'smooth' }); }catch(e){}
         return 'drawer';
       }
@@ -12596,7 +12577,6 @@ function closeInstallmentEditor(){
   document.getElementById('installment-drawer').classList.remove('open');
   document.getElementById('installment-backdrop').setAttribute('inert','');
   document.getElementById('installment-drawer').setAttribute('inert','');
-  clearAllFieldHints();
   restoreFocus();
   if(wasOpen) unlockBackgroundScroll();
   if(wasOpen && installmentReturnToPayments){ installmentReturnToPayments = false; openPaymentsScreen(undefined, { restore: true }); } // Rev 2.32.170: назад на екран «Платежі», звідки відкрито

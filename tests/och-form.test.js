@@ -8,7 +8,7 @@ const { buildSandbox, evalInSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const CSS = require('./extract').readAppCss(); // Rev 2.32.333 (STRUCT-1)
 const j = v => JSON.parse(JSON.stringify(v));
-const g = buildSandbox({ parseAmount: v => Number(String(v).replace(/[\s ]/g, '')), ppPad: undefined }, ['ppPad', 'ppDaysInMonth', 'ppClampDate', 'OCH_FIRST_PAYMENTS', 'OCH_PAY_MODES', 'ochModelDiffers', 'applyOchModelFromRow', 'ochDefaultSegments', 'ochBankKey', 'ochNameDefaultsPlan', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'OCH_OVALS_MAX', 'ochOvalsModel', 'ochOvalsHtml', 'ochDueDayFor', 'ochCalcAutoPay', 'ochEnterNext', 'FIELD_HINT_MS', 'clearFieldHint', 'hintField', 'ochCondSummary', 'ochBalanceDiffers']);
+const g = buildSandbox({ parseAmount: v => Number(String(v).replace(/[\s ]/g, '')), ppPad: undefined }, ['ppPad', 'ppDaysInMonth', 'ppClampDate', 'OCH_FIRST_PAYMENTS', 'OCH_PAY_MODES', 'ochModelDiffers', 'applyOchModelFromRow', 'ochDefaultSegments', 'ochBankKey', 'ochNameDefaultsPlan', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'OCH_OVALS_MAX', 'ochOvalsModel', 'ochOvalsHtml', 'ochDueDayFor', 'ochCalcAutoPay', 'ochEnterNext', 'ochCondSummary', 'ochBalanceDiffers']);
 
 test('стандартний платіж: payment, інакше round(сума ÷ місяці); без даних — null; однаковий для всіх банків', function(){
   assert.equal(g.installmentStandardPayment({ initialAmount: 3000, termMonths: 3 }), 1000);
@@ -154,23 +154,10 @@ test('«Умови» (FORM-2): згортний рядок із поточним
   assert.match(tog, /kbMotionReveal\(a\)/); assert.ok(!/kb-|focusCardField|visualViewport/.test(tog));
   assert.match(SRC, /if\(typeof ochSetCond === 'function' && el\.closest && el\.closest\('#idd-cond'\)\) ochSetCond\(true\);/, '«Заповнити» розгортає «Умови» для «Залишку»');
 });
-test('підсвітка «заповніть поле»: єдиний клас field-hint лише на самому полі; знімається першим введенням (input/change) або через 6 с', function(){
-  const timers = []; const listeners = {};
-  const el = { classList: new (class { constructor(){ this.s = new Set(); } add(c){ this.s.add(c); } remove(c){ this.s.delete(c); } contains(c){ return this.s.has(c); } })(), addEventListener(t, f){ (listeners[t] = listeners[t] || []).push(f); }, removeEventListener(t, f){ listeners[t] = (listeners[t] || []).filter(x => x !== f); } };
-  const c = buildSandbox({ setTimeout: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimeout: () => {} }, ['FIELD_HINT_MS', 'clearFieldHint', 'hintField']);
-  assert.equal(evalInSandbox(c, 'FIELD_HINT_MS'), 6000);
-  c.hintField(el); assert.ok(el.classList.contains('field-hint')); assert.equal(timers[0][1], 6000);
-  (listeners.input || []).slice().forEach(f => f()); assert.ok(!el.classList.contains('field-hint'), 'знято першим введенням'); assert.equal((listeners.input || []).length, 0);
-  c.hintField(el); (listeners.change || []).slice().forEach(f => f()); assert.ok(!el.classList.contains('field-hint'), 'знято change (дата)');
-  c.hintField(el); timers[timers.length - 1][0](); assert.ok(!el.classList.contains('field-hint'), 'знято через 6 с');
-  assert.equal(c.hintField(null), null);
-  const rule = CSS.match(/html:root input\.field-hint[^{]*\{([^}]*)\}/)[1];
-  assert.match(rule, /border-color:var\(--color-warning\); box-shadow:0 0 0 2px color-mix\(in srgb, var\(--color-warning\) 55%, transparent\);/);
-  assert.ok(!/background/.test(rule), 'лише кільце: без заливки');
-  // джерела: тап по «ОЧ без дати» і «Заповнити» — один компонент; синя .just-notified лише для рядків списків
-  assert.match(SRC, /hintField\(fieldEl\); \/\/ Rev 2\.32\.172/); assert.match(SRC, /hintField\(el\); \/\/ Rev 2\.32\.172: той самий компонент/);
+// Rev 2.32.679 (FORM-HOTFIX П1): підсвітку «заповніть поле» прибрано (рішення власника); охоронний тест — нижче.
+test('підсвітки полів немає: ні hintField, ні .field-hint у коді й стилях', function(){
+  assert.ok(!/hintField|clearAllFieldHints|field-hint/.test(SRC)); assert.ok(!/field-hint/.test(CSS));
   assert.ok(!/\.field\.just-notified|\.field-hint\.just-notified/.test(CSS));
-  assert.equal([...CSS.matchAll(/\.just-notified\{/g)].length, 3, 'expense-row, service-tile, card-debt-compact-row (списки/плитки)');
 });
 test('підказка про відхилення: лише коли введено «Залишок за банком» і він відрізняється від розрахунку більше ніж на допуск; текст «Відрізняється від розрахунку (X ₴) · Застосувати»', function(){
   const d = (v, calc) => g.ochBalanceDiffers(v, calc);
