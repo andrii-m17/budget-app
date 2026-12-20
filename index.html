@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.674">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.674"><link rel="stylesheet" href="./css/app.css?v=2.32.674"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.675">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.675"><link rel="stylesheet" href="./css/app.css?v=2.32.675"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.674</div>
+  <div class="version-footer">Money Tree · Rev 2.32.675</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.674"></script>
-<script src="./js/util-date.js?v=2.32.674"></script>
-<script src="./js/util-safe.js?v=2.32.674"></script>
-<script src="./js/util-misc.js?v=2.32.674"></script>
-<script src="./js/diag.js?v=2.32.674"></script>
-<script src="./js/shell.js?v=2.32.674"></script>
-<script src="./js/structure.js?v=2.32.674"></script>
-<script src="./js/analytics.js?v=2.32.674"></script>
-<script src="./js/payments.js?v=2.32.674"></script>
-<script src="./js/income.js?v=2.32.674"></script>
-<script src="./js/sheets.js?v=2.32.674"></script>
+<script src="./js/util-format.js?v=2.32.675"></script>
+<script src="./js/util-date.js?v=2.32.675"></script>
+<script src="./js/util-safe.js?v=2.32.675"></script>
+<script src="./js/util-misc.js?v=2.32.675"></script>
+<script src="./js/diag.js?v=2.32.675"></script>
+<script src="./js/shell.js?v=2.32.675"></script>
+<script src="./js/structure.js?v=2.32.675"></script>
+<script src="./js/analytics.js?v=2.32.675"></script>
+<script src="./js/payments.js?v=2.32.675"></script>
+<script src="./js/income.js?v=2.32.675"></script>
+<script src="./js/sheets.js?v=2.32.675"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.674';
+const APP_VERSION = '2.32.675';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -6576,14 +6576,19 @@ async function performRestore(data, info){
   else await restorePendingClear(); // Rev 2.32.605: підсумок показано — ознаку знято
   try{ await renderBackupStatus(); }catch(e){}
 }
+// Rev 2.32.675 (DATA-EDGE-1 П3, клас C): токен вибору — якщо користувач обрав файл ще раз, поки перший читається, діє лише ОСТАННІЙ обраний (раніше діалог відкривав той, що дочитався останнім, тобто міг бути старий; дані відновились би не з того файла). У вікні названо файл і дату копії.
+let restoreFileSeq = 0;
+function restoreFileLabel(name, createdAtRaw){ const n = String(name || '').slice(0, 60); const d = createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? abDateText(createdAtRaw) : ''; return 'Файл: ' + (n || 'без назви') + (d ? ' · копія від ' + d : '') + '. '; }
 function handleRestoreBackupFile(event){
   const file = event.target.files[0];
   if(!file) return;
+  const seq = ++restoreFileSeq;
   const statusEl = document.getElementById('backup-status');
   const inputEl = event.target;
   statusEl.textContent = 'Читаю файл…';
   const reader = new FileReader();
   reader.onload = function(e){
+    if(seq !== restoreFileSeq) return; // Rev 2.32.675 (П3): застарілий вибір — ігноруємо
     let parsed;
     try{ parsed = JSON.parse(e.target.result); }
     catch(err){ statusEl.textContent = 'Помилка: файл пошкоджений або не є JSON.'; inputEl.value=''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); return; }
@@ -6608,13 +6613,13 @@ function handleRestoreBackupFile(event){
     if(guard.block){ statusEl.textContent = guard.block; showTextToast(guard.block, 'warning'); inputEl.value = ''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); return; }
     // Rev 2.32.235 (RESTORE-SOURCES): підтвердження за макетом (заголовок, абзац, «Повернути дані» / «Не треба»); відновлення — спільний performRestore (знімок «Перед відновленням» → звичайні правки зі злиттям → тост і статус).
     const oldSchema = schemaVersion != null && schemaVersion < SCHEMA_VERSION ? 'Файл зі старішої версії структури даних (' + schemaVersion + ' → ' + SCHEMA_VERSION + '): відновлення однаково спрацює.' : '';
-    rsConfirm('Відновити дані з файлу?', rsConfirmBody(true), async function(){
+    rsConfirm('Відновити дані з файлу?', restoreFileLabel(file.name, createdAtRaw) + rsConfirmBody(true), async function(){
       const resumeFile = restoreResumeNext; restoreResumeNext = false;
       await performRestore(guard.cleanData, { resume: resumeFile, badSections: guard.bad, settingsOnly: !!guard.settingsOnly, source: 'file', label: createdAtRaw && !isNaN(Date.parse(createdAtRaw)) ? 'до ' + abDateText(createdAtRaw) : 'з файлу' });
       inputEl.value = '';
     }, function(){ inputEl.value = ''; statusEl.textContent = ''; /* Rev 2.32.611: «Не треба» прибирає «Читаю файл…» */ if(STORAGE_GATE.restoring) storageGateRestoreDone(false); }, oldSchema);
   };
-  reader.onerror = function(){ statusEl.textContent = 'Не вдалося прочитати файл.'; inputEl.value=''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); };
+  reader.onerror = function(){ if(seq !== restoreFileSeq) return; statusEl.textContent = 'Не вдалося прочитати файл.'; inputEl.value=''; if(STORAGE_GATE.restoring) storageGateRestoreDone(false); };
   reader.readAsText(file);
 }
 
