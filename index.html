@@ -14730,6 +14730,8 @@ document.addEventListener('paste', function(e){
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }, true);
 // Rev 2.32.552 (AMOUNT-EDIT): літера з фізичної клавіатури не друкується взагалі (інакше при виділеній сумі вона б її стерла, а потім сама відсіялась фільтром). Де beforeinput не скасовується (складання тексту), спрацює фільтр input вище.
+// Rev 2.32.680 (DATA-EDGE-2 П6): Delete перед пробілом групування перескакує його й видаляє наступну цифру (amountDeleteForward); лише загальна обробка суми, клавіатурний модуль не чіпано.
+document.addEventListener('beforeinput', function(e){ const el = e.target; if(isMoneyField(el) && e.inputType === 'deleteContentForward' && el.selectionStart === el.selectionEnd){ const r = amountDeleteForward(el.value, el.selectionStart); if(r){ e.preventDefault(); el.value = r.value; try{ el.setSelectionRange(r.caret, r.caret); }catch(err){} el.dispatchEvent(new Event('input', { bubbles: true })); } } }, true);
 document.addEventListener('beforeinput', function(e){ if(isMoneyField(e.target) && e.inputType === 'insertText' && e.data && !/^[\d\s\u00A0,.\-\u2212]+$/.test(e.data)) e.preventDefault(); }, true);
 // Rev 2.32.552 (AMOUNT-EDIT): складання тексту клавіатурою завершено — тепер форматуємо (input під час складання пропущено).
 document.addEventListener('compositionend', function(e){ const el = e.target; if(isMoneyField(el) && amountApplyTyped(el)) el.dispatchEvent(new Event('input', { bubbles: true })); }, true); // змінене значення — повторний input, щоб обробники форми (чернетка, авто-платіж) побачили його
