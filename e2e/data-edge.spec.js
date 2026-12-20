@@ -64,3 +64,21 @@ test('П4: сумарний запис змінювали вручну → ли�
   expect(t).toMatch(/лишено: їх змінювали вручну/);
   expect(await page.evaluate(() => debts.some(d => d.name === EXCEL_INSTALLMENT_LUMP_COLUMN.name && d.month === '2026-11' && !d.deletedAt))).toBe(true);
 });
+
+// ---- П5 (Rev 2.32.677): «Очистити дані» скидає й форму, і тост «Повторити» ----
+test('П5: чернетка + невдала дія → «Очистити дані» → форма порожня, тоста «Повторити» немає (без перезапуску)', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await page.evaluate(() => {
+    switchTab('vytraty');
+    document.getElementById('expfielda7').value = 'Чернетка'; document.getElementById('f-amount').value = '838';
+    ADD_EXPENSE_PENDING.push({ id: crypto.randomUUID(), name: 'Черга', amount: 737, date: kyivTodayISO(), category: '', subcategory: '', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    expensePendingNotice();
+  });
+  await page.waitForFunction(() => /Повторити/.test(document.body.innerText), null, { timeout: 5000 });
+  await page.evaluate(() => { clearAllData(); });
+  await page.click('#app-modal-confirm-btn');
+  await page.waitForTimeout(1800);
+  const r = await page.evaluate(() => ({ name: document.getElementById('expfielda7').value, amount: document.getElementById('f-amount').value, retry: /Повторити/.test(document.body.innerText) && !!document.querySelector('.success-toast:not(.leaving)') && /Повторити/.test((document.querySelector('.success-toast:not(.leaving)') || {}).innerText || '') }));
+  expect(r.name).toBe(''); expect(r.amount).toBe(''); expect(r.retry).toBe(false);
+});
