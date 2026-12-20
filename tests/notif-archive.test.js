@@ -9,7 +9,9 @@ const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
 const base = ['MONO_MONTHS_GEN', 'NOTIF_ICON_BY_TYPE', 'notificationIcon', 'notificationRowStyle', 'unreadBadge', 'groupNotificationsByDay', 'notifTimeLabel'];
 const c = buildSandbox({}, base);
-const T = function(d, h, m){ return new Date(2026, 9, d, h, m).toISOString(); };
+// Rev 2.32.672 (PAGES-STUCK): київський час (+03:00) явно — тест не залежить від пояса машини
+const KY = function(d, h, m){ return new Date('2026-10-' + String(d).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00+03:00'); };
+const T = function(d, h, m){ return KY(d, h, m).toISOString(); };
 const N = function(id, at, extra){ return Object.assign({ id: id, type: 'mono-inbox', title: 'Нова операція', body: 'Uklon', data: { type: 'mono-inbox' }, created_at: at, read_at: null }, extra || {}); };
 
 test('unreadBadge: «9+» для 10 і більше, порожньо без непрочитаних', function(){
@@ -39,7 +41,7 @@ test('V: значок лічильника поза кнопкою, ідеаль
   assert.ok(ratio('#7C8699', '#161B26') >= 4.5, 'темна'); assert.ok(ratio('#5F6B7D', '#FFFFFF') >= 4.5, 'світла');
 });
 test('groupNotificationsByDay: Сьогодні/Вчора/Раніше, від новіших, порожні групи не повертаються', function(){
-  const now = new Date(2026, 9, 12, 18, 0);
+  const now = KY(12, 18, 0);
   const g = j(c.groupNotificationsByDay([N('a', T(11, 19, 0)), N('b', T(12, 8, 0)), N('c', T(12, 14, 32)), N('d', T(5, 9, 0))], now));
   assert.deepEqual(g.map(function(x){ return x.label; }), ['Сьогодні', 'Вчора', 'Раніше']);
   assert.deepEqual(g[0].rows.map(function(r){ return r.id; }), ['c', 'b']);
@@ -47,7 +49,7 @@ test('groupNotificationsByDay: Сьогодні/Вчора/Раніше, від 
   assert.deepEqual(j(c.groupNotificationsByDay([], now)), []);
 });
 test('notifTimeLabel: час для сьогодні/вчора, дата для раніше', function(){
-  const now = new Date(2026, 9, 12, 18, 0);
+  const now = KY(12, 18, 0);
   assert.equal(c.notifTimeLabel(T(12, 14, 5), now), '14:05'); assert.equal(c.notifTimeLabel(T(11, 9, 30), now), '09:30'); assert.equal(c.notifTimeLabel(T(5, 9, 0), now), '5 жовтня');
 });
 

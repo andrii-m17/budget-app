@@ -9,12 +9,14 @@ const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
 const base = ['MONO_MONTHS_GEN', 'MONO_CARD_TYPES', 'monoAccountLabel', 'monoAccountDetail', 'MONO_SKIP_LABELS', 'skipReasonLabel', 'monoFmtUah', 'monoOpsAcc', 'groupInboxByDay', 'inboxRowModel', 'monoNetUah', 'monoRefundedUah', 'monoShortMonth', 'monoSuggestLabelText', 'monoSuggestOptions', 'monoCatLabel', 'monoAutoGroupModel', 'MONO_AUTO_DAYS', 'addAllCandidates', 'monoAcceptOutcome', 'monoShowsInstRow', 'monoInstById', 'monoEffectiveInstId', 'monoInstLabelModel', 'monoInstToggleNext', 'stripLeadingEmoji'];
 const c = buildSandbox({}, base);
-const T = function(d, h, m){ return new Date(2026, 9, d, h, m).toISOString(); };
+// Rev 2.32.672 (PAGES-STUCK): київський час (+03:00) явно — тест не залежить від пояса машини
+const KY = function(d, h, m){ return new Date('2026-10-' + String(d).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00+03:00'); };
+const T = function(d, h, m){ return KY(d, h, m).toISOString(); };
 const ACC = [{ mono_account_id: 'm1', masked_pan: '537541******1234', account_type: 'black' }];
 const R = function(id, extra){ return Object.assign({ id: id, mono_account_id: 'm1', tx_time: T(12, 14, 32), description: 'Кафе', hold: false, amount_uah: 353, status: 'new', skip_reason: null, suggested_category: 'Харчування', suggested_subcategory: null }, extra || {}); };
 
 test('I1: groupInboxByDay — Сьогодні/Вчора/дата, від новіших, рядки всередині від новіших', function(){
-  const now = new Date(2026, 9, 12, 18, 0);
+  const now = KY(12, 18, 0);
   const g = j(c.groupInboxByDay([R('a', { tx_time: T(11, 19, 10) }), R('b', { tx_time: T(12, 8, 0) }), R('c', { tx_time: T(12, 14, 32) }), R('d', { tx_time: T(5, 9, 0) })], now));
   assert.deepEqual(g.map(function(x){ return x.label; }), ['Сьогодні', 'Вчора', '5 жовтня']);
   assert.deepEqual(g[0].rows.map(function(r){ return r.id; }), ['c', 'b']);
