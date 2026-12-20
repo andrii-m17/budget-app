@@ -194,7 +194,7 @@ test('610 X6b: категорія — збій запису → не «відн�
   const r = await page.evaluate(async () => {
     const c = CATEGORIES.find(x => x.active && !x.deletedAt && !CATEGORIES.some(o => o !== x && nameUniqKey(o.name) === nameUniqKey(x.name))); const name = c.name;
     c.active = false; c.updatedAt = new Date().toISOString();
-    saveCategories = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
+    saveCategoriesLocal = function () { return Promise.resolve({ success: false, error: 'QuotaExceededError' }); };
     const res = await restoreCategory(name);
     return { res, active: CATEGORIES.find(x => x.name === name).active };
   });

@@ -168,7 +168,7 @@ const REPOSITORY_NAMES = [
   // підтвердження) — підмінюється в globals нижче (sandbox()) на негайний
   // виклик onConfirm(), той самий принцип, що решта DOM-шару тут.
   // restoreCategory/restoreSubcategory — нові дата-функції без власного UI.
-  'deleteCategory', 'deleteSubcategory', 'restoreCascadedWords', 'trashStructSnap', 'trashStructRollback', 'trashSavesFailed', 'restoreCategory', 'restoreSubcategory',
+  'deleteCategory', 'deleteSubcategory', 'restoreCascadedWords', 'trashStructSnap', 'trashStructPushAll', 'trashStructPersist', 'trashStructRollback', 'trashSavesFailed', 'restoreCategory', 'restoreSubcategory',
   // Rev #28.D1
   'loadBankAccounts', 'loadInstallmentAccounts', 'loadHiddenFrom', 'loadIgnoredDivergences',
   'saveBankAccounts', 'saveBankAccountsLocal', 'pushBankAccountsPilot', 'bankIdSpec', 'paymentDayPayload', 'normalizePaymentDay',
@@ -6949,3 +6949,31 @@ test('PRIV-2b mdFieldEq: джерело порівнюється за id (ста
   assert.equal(c.mdFieldEq('source', LEG_INC, 'salary_1'), true); assert.equal(c.mdFieldEq('source', 'salary_1', 'salary_2'), false);
   assert.equal(c.mdFieldEq('source', 'Своє', 'Своє'), true); assert.equal(c.mdFieldEq('amount', 1, 2), false);
 });
+
+// Rev 2.32.673 (DATA-EDGE-1 П1): атомарне відновлення категорії з Кошика.
+function p1Setup(){
+  const t = sandbox();
+  t.ctx.CATEGORIES = [{ name: 'Їжа', type: 'Гнучка', active: false }];
+  t.ctx.SUBCATEGORIES = [{ name: 'Кафе', category: 'Їжа', active: false, deactivatedVia: 'category' }];
+  t.ctx.DICTIONARY = [{ id: 'd1', kw: 'лате', cat: 'Їжа', sub: 'Кафе', deletedAt: '2020-01-01T00:00:00.000Z', deletedVia: 'category' }];
+  const pushes = []; ['Categories', 'Subcategories', 'Dictionary'].forEach(n => { t.ctx['push' + n + 'Pilot'] = function(){ pushes.push(n); return Promise.resolve(); }; });
+  return { t, pushes };
+}
+test('П1: збій на другому кроці (підкатегорії) → нічого не активне, жодного пушу, стан у сховищі той самий', async () => {
+  const { t, pushes } = p1Setup(); const ctx = t.ctx;
+  ctx.saveSubcategoriesLocal = async function(){ return { success: false, error: 'QuotaExceededError' }; };
+  const r = await ctx.restoreCategory('Їжа');
+  assert.equal(r.success, false);
+  assert.equal(ctx.CATEGORIES[0].active, false); assert.equal(ctx.SUBCATEGORIES[0].active, false);
+  assert.ok(ctx.DICTIONARY[0].deletedAt);
+  await new Promise(res => setTimeout(res, 20));
+  assert.deepEqual(pushes, [], 'жодного пушу після збою');
+});
+test('П1: успіх → пуш у порядку категорія → підкатегорії → словник, лише після всіх локальних записів', async () => {
+  const { t, pushes } = p1Setup(); const ctx = t.ctx;
+  const r = await ctx.restoreCategory('Їжа');
+  assert.equal(r.success, true);
+  await new Promise(res => setTimeout(res, 20));
+  assert.deepEqual(pushes, ['Categories', 'Subcategories', 'Dictionary']);
+});
+
