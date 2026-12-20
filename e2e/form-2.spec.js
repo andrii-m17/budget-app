@@ -245,7 +245,7 @@ test('FORM-2B-1. «Нова ОЧ» 390×844 без клавіатури: під�
     const d = r('#installment-drawer'), sum = r('#idd-sum'), cond = r('#idd-cond-btn'), act = r('#installment-drawer .och-actions');
     return { top: d.top, sumBottom: sum.bottom, condBottom: cond.bottom, actTop: act.top, sumTxt: document.getElementById('idd-sum').textContent, scrollable: document.getElementById('installment-drawer').scrollHeight > document.getElementById('installment-drawer').clientHeight + 1 };
   });
-  expect(g.sumTxt).toMatch(/^12 × /);
+  expect(g.sumTxt).toMatch(/^\d+ × /); // Rev 2.32.667 (OCH-POLISH П3): «11 × 5 813 + 5 810 ₴» — останній внесок-залишок
   expect(g.top, 'верх шторки не вище 8 пт').toBeGreaterThanOrEqual(7.5);
   expect(g.sumBottom, 'підсумок не під кнопками').toBeLessThanOrEqual(g.actTop + 0.5);
   expect(g.condBottom, '«Умови» не під кнопками').toBeLessThanOrEqual(g.actTop + 0.5);

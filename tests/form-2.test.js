@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
-const raw = buildSandbox({}, ['ochDateLong', 'ochDateShort', 'ochDateFull', 'PAY_MONTHS_SHORT', 'ochContractSummary', 'ochScheduleDates', 'ochScheduleSummary', 'ochProgressView', 'ochMonthBlock', 'ochNewSaveEnabled', 'ochCalcAutoPay', 'formatThousands', 'ppClampDate', 'ppDaysInMonth', 'ppPad', 'PAY_MONTHS_GEN', 'ochOvalsModel', 'ochOvalsHtml', 'installmentPaymentsLeft', 'OCH_OVALS_MAX', 'parseAmount', 'normalizeAmount', 'AMOUNT_MAX']);
+const raw = buildSandbox({}, ['ochDateLong', 'ochDateShort', 'ochDateFull', 'PAY_MONTHS_SHORT', 'ochContractSummary', 'ochScheduleDates', 'ochLastDue', 'ochScheduleSummary', 'ochProgressView', 'ochMonthBlock', 'ochNewSaveEnabled', 'ochCalcAutoPay', 'formatThousands', 'ppClampDate', 'ppDaysInMonth', 'ppPad', 'PAY_MONTHS_GEN', 'ochOvalsModel', 'ochOvalsHtml', 'installmentPaymentsLeft', 'OCH_OVALS_MAX', 'parseAmount', 'normalizeAmount', 'AMOUNT_MAX']);
 // formatThousands ставить нерозривний пробіл: у порівняннях нормалізуємо до звичайного
 const norm = function(v){ return v == null || typeof v !== 'object' ? (typeof v === 'string' ? v.replace(/[\u00a0\u202f]/g, ' ') : v) : JSON.parse(JSON.stringify(v, function(k, x){ return typeof x === 'string' ? x.replace(/[\u00a0\u202f]/g, ' ') : x; })); };
 const c = new Proxy(raw, { get: function(t, k){ const f = t[k]; return typeof f === 'function' ? function(){ return norm(f.apply(t, arguments)); } : f; } });
@@ -28,16 +28,20 @@ test('дати графіка: «У день оформлення» — міся
   assert.equal(c.ochScheduleDates('2026-01-05', 'same_day', 0), null);
 });
 test('підсумок під полями: «12 × 5 813 ₴ · перший …, останній …»; бракує даних — підказка; ручний платіж переважає', function(){
-  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-01-05', 'same_day', 2026), '12 × 5 813 ₴ · перший 5 січ, останній 5 гру');
-  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-06-05', 'same_day', 2026), '12 × 5 813 ₴ · перший 5 чер, останній 5 тра 2027');
-  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-12-15', 'same_day', 2026), '12 × 5 813 ₴ · перший 15 гру, останній 15 лис 2027', 'приклад із ТЗ FORM-2B');
-  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2025-12-15', 'same_day', 2026), '12 × 5 813 ₴ · перший 15 гру 2025, останній 15 лис', 'рік дописується лише коли не поточний');
-  assert.equal(c.ochScheduleSummary(69753, 12, 6000, '2026-01-05', 'same_day', 2026), '12 × 6 000 ₴ · перший 5 січ, останній 5 гру');
-  assert.equal(c.ochScheduleSummary(69753, 12, null, '2026-01-05', 'same_day', 2026), '12 × 5 813 ₴ · перший 5 січ, останній 5 гру', 'платіж не вказано — авто');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-01-05', 'same_day', 2026), '11 × 5 813 + 5 810 ₴ · перший 5 січ, останній 5 гру');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-06-05', 'same_day', 2026), '11 × 5 813 + 5 810 ₴ · перший 5 чер, останній 5 тра 2027');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2026-12-15', 'same_day', 2026), '11 × 5 813 + 5 810 ₴ · перший 15 гру, останній 15 лис 2027', 'приклад із ТЗ FORM-2B');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '2025-12-15', 'same_day', 2026), '11 × 5 813 + 5 810 ₴ · перший 15 гру 2025, останній 15 лис', 'рік дописується лише коли не поточний');
+  assert.equal(c.ochScheduleSummary(69753, 12, 6000, '2026-01-05', 'same_day', 2026), '11 × 6 000 + 3 753 ₴ · перший 5 січ, останній 5 гру');
+  assert.equal(c.ochScheduleSummary(69753, 12, null, '2026-01-05', 'same_day', 2026), '11 × 5 813 + 5 810 ₴ · перший 5 січ, останній 5 гру', 'платіж не вказано — авто');
   assert.equal(c.ochScheduleSummary(69753, 0, null, '2026-01-05', 'same_day'), 'Вкажіть кількість місяців — порахуємо платіж');
   assert.equal(c.ochScheduleSummary(69753, null, null, '', 'same_day'), 'Вкажіть кількість місяців — порахуємо платіж');
   assert.equal(c.ochScheduleSummary(0, 0, null, '', 'same_day'), 'Вкажіть суму й кількість місяців — порахуємо платіж');
-  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '', 'same_day'), '12 × 5 813 ₴', 'без дати — без дат');
+  assert.equal(c.ochScheduleSummary(69753, 12, 5813, '', 'same_day'), '11 × 5 813 + 5 810 ₴', 'без дати — без дат');
+});
+// Rev 2.32.667 (OCH-POLISH П3): останній внесок-залишок — 69 753 = 11 × 5 813 + 5 810; без залишку (12 000 / 12) — «12 × 1 000».
+test('підсумок: сума, що ділиться націло, без «+»', function(){
+  assert.equal(c.ochScheduleSummary(12000, 12, null, '2026-01-05', 'same_day', 2026), '12 × 1 000 ₴ · перший 5 січ, останній 5 гру');
 });
 test('авто-платіж із суми й місяців (ціла гривня); ручна правка — окреме поле ochPayManual у формі', function(){
   assert.equal(c.ochCalcAutoPay('69 753', '12'), 5813);

@@ -51,11 +51,12 @@ test('PAY-PREV: вибраний позаминулий місяць — і ві
   assert.deepEqual(wait(U('2026-12-06', Object.assign({ month: '2026-11' }, o))), ['Q@2026-11', 'Q@2026-12'], 'вибрано попередній: без дубля');
   assert.deepEqual(r.noDay, ['N']); assert.deepEqual(U('2026-12-06', o).noDay, ['N']);
 });
-test('PAY-PREV P6: рядок не поточного місяця — «За листопад · сума» (без дати, щоб не обрізалось на 390 пт); поточного — без змін; грудень → січень', function(){
+// Rev 2.32.670 (OCH-POLISH П6): підпис рядка завжди «Платіж дата · сума»; місяць — у заголовку групи (waitGroups).
+test('PAY-PREV P6: рядок «Платіж дата · сума» для будь-якого місяця; групи за місяцем дати; грудень → січень', function(){
   const m = M('2026-12-06', { installments: [I('А', 4)], debtsByMonth: [D('А', '2026-11'), D('А', '2026-12')] });
-  assert.match(m.wait[0].text, /^За листопад · 1\s000\s₴$/); assert.match(m.wait[1].text, /^Платіж 4 гру · 1\s000\s₴$/);
+  assert.match(m.wait[0].text, /^Платіж 4 лис · 1\s000\s₴$/); assert.deepEqual(m.waitGroups.map(function(g){ return g.title + ':' + g.rows.length; }), ['Листопад:1', 'Грудень:1']); assert.match(m.wait[1].text, /^Платіж 4 гру · 1\s000\s₴$/);
   const jan = M('2027-01-06', { installments: [I('А', 4)], debtsByMonth: [D('А', '2026-12'), D('А', '2027-01')] });
-  assert.match(jan.wait[0].text, /^За грудень · /);
+  assert.match(jan.wait[0].text, /^Платіж 4 гру · /);
 });
 test('PAY-PREV P7: підпис вибраного минулого місяця — «немає» / «N · сума»; без вибору — немає підпису', function(){
   const base = { installments: [I('А', 4)], debtsByMonth: [D('А', '2026-06'), D('А', '2026-12')] };

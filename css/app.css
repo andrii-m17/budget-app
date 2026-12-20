@@ -1033,6 +1033,7 @@
   .struct-group-label.pl-winlabel{ margin-top:var(--sp-2); margin-bottom:var(--sp-4); } /* Rev 2.32.418 (правка): відступ від заголовка розділу до першого дня (--sp-4, як між розділом і змістом на «Структурі») */
   #payments-screen{ padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); } /* Rev 2.32.418 (правка): останній рядок не ховається під панеллю вкладок (112 пт — висота панелі з відступом) + нижня безпечна зона */
   .pl-dayhead{ display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-3); margin:0 var(--sp-4) var(--sp-2); }
+  .pl-wait-grp + .pl-wait-grp{ margin-top:var(--sp-3); } /* Rev 2.32.670 (OCH-POLISH П6): групи «Чекає внесення» за місяцями */
   .pl-daytitle{ font-size:var(--fs-subhead); font-weight:700; color:var(--text); }
   .pl-daysub{ font-weight:500; color:var(--text-2); }
   .pl-daysum{ flex:none; font-size:var(--fs-subhead); font-weight:600; color:var(--text-2); font-variant-numeric:tabular-nums; }
@@ -1361,6 +1362,8 @@
   /* Rev 2.32.330 (MONO-REFUND), макет docs/ui/mockups/mono-refund-mockup.html: мітка повернення — форма .mono-inst-label, тло --color-info-bg, текст --color-info; стара сума закреслена 12 px secondary */
   .mono-refund-label{ display:inline-flex; align-items:center; max-width:100%; margin-top:var(--sp-2); padding:var(--sp-1) var(--sp-3); border:0; border-radius:var(--r-l); background:var(--color-info-bg); color:var(--color-info); font:inherit; font-size:var(--fs-caption1); font-weight:600; -webkit-tap-highlight-color:transparent; }
   button.mono-refund-label{ cursor:pointer; text-align:left; }
+  .pay-date-hint{ min-height:44px; margin:0 auto; display:flex; width:fit-content; color:var(--inst-text); } /* Rev 2.32.671 (OCH-POLISH П7): зона дотику ≥ 44 pt за рахунок висоти */
+  .pay-date-hint[hidden]{ display:none; } /* текст --inst-text: у світлій темі --color-info (3,2:1) не дотягує до 4,5:1 */
   /* Rev 2.32.414 (FIX-1119 п.9): компактна позначка підказки повернення в рядку назви (форма й токени як .mono-refund-label, caption2); детальний текст — за дотиком (повна мітка під рядком) */
   .mono-name-row{ display:flex; align-items:center; gap:var(--sp-2); }
   .mono-name-txt{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

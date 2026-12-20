@@ -24,12 +24,12 @@ test('PAYLIST 1. екран: плитки збігаються з моделлю
   const info = await page.evaluate(() => {
     const m = paymentsScreenModel(computeUpcomingNow(14), kyivTodayISO());
     const q = s => Array.from(document.querySelectorAll('#payments-body ' + s));
-    return { model: { tiles: m.tiles.map(t => [t.label, t.count]), wait: m.wait.length, days: m.window ? m.window.days.length : 0, later: m.later.length },
+    return { model: { waitGroups: m.waitGroups.length, tiles: m.tiles.map(t => [t.label, t.count]), wait: m.wait.length, days: m.window ? m.window.days.length : 0, later: m.later.length },
       dom: { tiles: q('.pl-tile').map(t => [t.querySelector('.pl-tile-lab').textContent, parseInt(t.querySelector('.pl-tile-cnt').textContent, 10) || 0]), wait: q('.pl-wait-item').length, waitCards: q('.pl-wait').length, waitBtn: q('.pl-wait .submit-btn').map(b => b.textContent), days: q('.pl-day').length, later: q('.pl-month').length },
       text: document.getElementById('payments-body').innerText };
   });
   expect(info.dom.tiles).toEqual(info.model.tiles); expect(info.dom.wait).toBe(info.model.wait); expect(info.dom.days).toBe(info.model.days); expect(info.dom.later).toBe(info.model.later);
-  info.dom.waitBtn.forEach(t => expect(t).toBe('Внести')); expect(info.dom.waitCards).toBe(info.model.wait ? 1 : 0);
+  info.dom.waitBtn.forEach(t => expect(t).toBe('Внести')); expect(info.dom.waitCards).toBe(info.model.wait ? (info.model.waitGroups > 1 ? info.model.waitGroups : 1) : 0); // Rev 2.32.670 (OCH-POLISH П6): кілька місяців — картка на місяць
   expect(info.text).not.toMatch(/Прострочено/); expect(info.text).not.toMatch(/NaN|undefined/);
   expect(info.dom.tiles.map(t => t[0])).toEqual(['Чекає внесення', 'Цей тиждень', 'Пізніше в ' + ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'][+(await page.evaluate(() => kyivTodayISO())).slice(5, 7) - 1]]); // Rev 2.32.604 (PAY-LABELS)
 });
@@ -106,6 +106,7 @@ test('PAYLIST 6. дотик рядка ОЧ — одразу форма (без 
   expect(st.date, 'Rev 2.32.598 (OCH-ALLOC): «Внести» завжди ставить сьогодні').toBe(s.today);
   expect(Number.isInteger(Number(st.amount.replace(/\s| /g, '')))).toBe(true);
   const before = await page.evaluate(n => activeExpenses().filter(e => e.linkedInstallment === n).length, s.pick.name);
+  await page.evaluate(() => { const b = document.querySelector('button.submit-btn.expense'); b.scrollIntoView({ block: 'center' }); }); // Rev 2.32.671 (П7): підказка «За графіком» подовжує форму — кнопку прокручуємо в центр, щоб таббар її не перекривав
   await page.locator('button.submit-btn.expense').click();
   await page.waitForTimeout(800);
   const after = await page.evaluate(n => ({ linked: activeExpenses().filter(e => e.linkedInstallment === n).length }), s.pick.name);
@@ -146,7 +147,7 @@ test('PAYLIST 8. невнесені платежі попереднього мі
   });
   expect(r.a).toBeGreaterThan(0); expect(r.b).toBe(r.a); expect(r.dom).toBeGreaterThanOrEqual(r.b); // Rev 2.32.524 (PAY-PREV): раніше r.a === 0 (попередній лише після вибору)
   expect(await page.locator('#payments-body .pl-selcap').textContent()).toMatch(/^Невнесені за /);
-  expect(await page.locator('#payments-body .pl-wait-sub').first().textContent()).toMatch(/^За /);
+  expect(await page.locator('#payments-body .pl-wait-sub').first().textContent()).toMatch(/^Платіж \d/); // Rev 2.32.670 (П6): місяць у заголовку групи
   await page.waitForTimeout(300);
   const date = await page.evaluate(() => { const w = paymentsScreenModel(computeUpcomingNow(14, selectedMonth), kyivTodayISO()).wait.find(x => x.month === selectedMonth); return { w: w ? { name: w.name, date: w.date } : null }; });
   expect(date.w).not.toBeNull();

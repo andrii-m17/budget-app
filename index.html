@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.664">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.664"><link rel="stylesheet" href="./css/app.css?v=2.32.664"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.671">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.671"><link rel="stylesheet" href="./css/app.css?v=2.32.671"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -457,10 +457,11 @@
           <label for="f-date">Дата</label>
           <div class="date-nav-row">
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(-1)" aria-label="На день раніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-            <div class="date-input-wrap"><input type="date" id="f-date" min="2000-01-01" max="2100-12-31" oninput="updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
+            <div class="date-input-wrap"><input type="date" id="f-date" min="2000-01-01" max="2100-12-31" oninput="payDateHintDismiss(); updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint()" autocomplete="off"></div>
             <button type="button" class="date-nav-btn" onclick="shiftExpenseDate(1)" aria-label="На день пізніше"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
           </div>
           <div class="date-caption" id="date-caption"></div>
+          <button type="button" class="mono-refund-label pay-date-hint" id="pay-date-hint" hidden onclick="payDateHintApply()"></button>
         </div>
         <div class="cat-fields-wrap" id="cat-fields-wrap">
           <div class="field"><label for="f-category">Категорія</label><select id="f-category" onchange="onCategoryChange(true)"></select></div>
@@ -646,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.664</div>
+  <div class="version-footer">Money Tree · Rev 2.32.671</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.664"></script>
-<script src="./js/util-date.js?v=2.32.664"></script>
-<script src="./js/util-safe.js?v=2.32.664"></script>
-<script src="./js/util-misc.js?v=2.32.664"></script>
-<script src="./js/diag.js?v=2.32.664"></script>
-<script src="./js/shell.js?v=2.32.664"></script>
-<script src="./js/structure.js?v=2.32.664"></script>
-<script src="./js/analytics.js?v=2.32.664"></script>
-<script src="./js/payments.js?v=2.32.664"></script>
-<script src="./js/income.js?v=2.32.664"></script>
-<script src="./js/sheets.js?v=2.32.664"></script>
+<script src="./js/util-format.js?v=2.32.671"></script>
+<script src="./js/util-date.js?v=2.32.671"></script>
+<script src="./js/util-safe.js?v=2.32.671"></script>
+<script src="./js/util-misc.js?v=2.32.671"></script>
+<script src="./js/diag.js?v=2.32.671"></script>
+<script src="./js/shell.js?v=2.32.671"></script>
+<script src="./js/structure.js?v=2.32.671"></script>
+<script src="./js/analytics.js?v=2.32.671"></script>
+<script src="./js/payments.js?v=2.32.671"></script>
+<script src="./js/income.js?v=2.32.671"></script>
+<script src="./js/sheets.js?v=2.32.671"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6116,7 +6117,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.664';
+const APP_VERSION = '2.32.671';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11066,13 +11067,14 @@ function ochAllocFor(acc, extra, excludeId){
   const recs = activeDebts().filter(function(d){ return d.kind === 'installment' && d.name === acc.name; }).map(function(d){ return Object.assign({}, d, { month: monthKey2(d.month) }); });
   return ochAllocate(acc, recs, excludeId ? activeExpenses().filter(function(e){ return e.id !== excludeId; }) : activeExpenses(), extra); // excludeId — чек повтору збереження (SAVE-KEEP): не рахувати його двічі
 }
-const OCH_DUP_OK = { flag: false, now: false }; // Rev 2.32.596 (OCH-PAIDSTATUS): підтверджено «додати ще один платіж» — діє на одне наступне збереження
+const OCH_DUP_OK = { flag: false, now: false, sflag: false, snow: false }; // Rev 2.32.596 (OCH-PAIDSTATUS): підтверджено «додати ще один платіж» — діє на одне наступне збереження
 async function addExpense(){
+  OCH_DUP_OK.snow = OCH_DUP_OK.sflag; OCH_DUP_OK.sflag = false; // Rev 2.32.668 (OCH-POLISH П4): підтвердження «Зберегти так» для дати раніше за початок ОЧ — на один виклик
   OCH_DUP_OK.now = OCH_DUP_OK.flag; OCH_DUP_OK.flag = false; // Rev 2.32.596 (рев'ю): підтвердження діє рівно на цей виклик, не «залипає» після скасування чи відмови
-  if(!actionGateEnter('addExpense')){ OCH_DUP_OK.now = false; debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
+  if(!actionGateEnter('addExpense')){ OCH_DUP_OK.now = false; OCH_DUP_OK.snow = false; debugAddResult('rejected', 'gate'); return; } // Rev 2.32.129: результат у рекордер (лише під час запису)
   let ok = false;
   try{ ok = await addExpenseCore(); }
-  finally{ OCH_DUP_OK.now = false; actionGateLeave('addExpense', ok); }
+  finally{ OCH_DUP_OK.now = false; OCH_DUP_OK.snow = false; actionGateLeave('addExpense', ok); }
   if(ok) debugAddResult('added');
 }
 async function addExpenseCore(){
@@ -11105,6 +11107,15 @@ async function addExpenseCore(){
   // Rev 2.32.598 (OCH-ALLOC): за розподілом оплат питаємо лише коли чек піде наперед більш ніж на місяць (або всі внески ОЧ уже закриті); для ОЧ без графіка — як у 2.32.596 (внесок за місяць дати). Ризик: «понад місяць» рахується від місяця дати чека.
   if(confirmedInstallmentLinkIdx !== -1 && installmentAccounts[confirmedInstallmentLinkIdx]){
     const dupAcc = installmentAccounts[confirmedInstallmentLinkIdx];
+
+    const startWarn = ochBeforeStartText(dupAcc, date); // Rev 2.32.668 (OCH-POLISH П4, C): дата раніше за початок ОЧ — платіж випадає з графіка; питаємо один раз
+    if(startWarn && !OCH_DUP_OK.snow){
+      showConfirmModal(startWarn, function(){ OCH_DUP_OK.sflag = true; addExpense(); }, 'Зберегти так', 'primary');
+      const sCancel = document.getElementById('app-modal-cancel-btn'); if(sCancel) sCancel.textContent = 'Змінити дату';
+      appModalCancelAction = function(){ setTimeout(function(){ const f = document.getElementById('f-date'); if(f){ try{ f.focus(); }catch(e){} } }, 120); }; // після restoreFocus закриття діалогу
+      debugAddResult('rejected', 'och-before-start');
+      return false;
+    }
     let askText = null;
     const retryId = (ADD_EXPENSE_RETRY.sig && ADD_EXPENSE_RETRY.id) || null;
     const alBefore = ochAllocFor(dupAcc, null, retryId), alWith = ochAllocFor(dupAcc, { amount: amount, date: date }, retryId);
@@ -11116,7 +11127,7 @@ async function addExpenseCore(){
       const dupPaid = ochPaidForMonth(activeExpenses(), { month: monthKey(date), accountId: dupAcc.cloudId || null, accountName: dupAcc.name });
       if(dupPaid.sum > 0) askText = 'За ' + (UA_MONTHS[+monthKey(date).slice(5, 7) - 1] || '').toLowerCase() + ' уже внесено ' + payFmt(Math.round(dupPaid.sum)) + '. Додати ще один платіж?';
     }
-    if(askText && !OCH_DUP_OK.now && !installmentPaidOffNow(dupAcc.name)){ // погашена ОЧ має власний шлях (OCH-CLOSE), без другого діалогу
+    if(askText && !OCH_DUP_OK.now && !OCH_DUP_OK.snow && !installmentPaidOffNow(dupAcc.name)){ // Rev 2.32.668 (П4): після «Зберегти так» для дати раніше за початок друге питання («наперед») не ставимо // погашена ОЧ має власний шлях (OCH-CLOSE), без другого діалогу
       showConfirmModal(askText, function(){ OCH_DUP_OK.flag = true; addExpense(); }, 'Продовжити', 'primary');
       const dupCancel = document.getElementById('app-modal-cancel-btn'); if(dupCancel) dupCancel.textContent = 'Скасувати';
       debugAddResult('rejected', 'och-paid-ask');
@@ -11664,6 +11675,15 @@ function draftDateOnlyKeep(d, now){
   const n = now || new Date();
   return kyivTodayISO(new Date(t)) === kyivTodayISO(n);
 }
+// Rev 2.32.669 (OCH-POLISH П5, C): дата чернетки при відновленні. Раніше «ручною» вважалася будь-яка дата ≠ сьогодні, тож автоматична вчорашня дата (чернетка о 23:50, відновлення після півночі) лишалася вчорашньою. Тепер: позначка dateManual з чернетки (записується з 2.32.591) вирішує сама; ручна дата не змінюється ніколи; автоматична стає сьогоднішньою за Києвом. Чернетка без позначки (старіша): ручною вважаємо дату, що не збігається з київською датою створення чернетки (savedAt). Лише дата поля; вміст і прив'язка до ОЧ не чіпаються.
+function draftDateRestore(draft, today){
+  const t = today || kyivTodayISO();
+  if(!draft || !draft.date) return { date: t, manual: false };
+  let manual;
+  if(typeof draft.dateManual === 'boolean') manual = draft.dateManual;
+  else{ const sv = Number(draft.savedAt); manual = isFinite(sv) && sv > 0 ? draft.date !== kyivTodayISO(new Date(sv)) : draft.date !== t; }
+  return manual ? { date: draft.date, manual: true } : { date: t, manual: false };
+}
 function saveExpenseDraft(keepAt){
   const draft = collectExpenseDraft();
   if(!draft) return;
@@ -11735,7 +11755,7 @@ function applyExpenseDraft(draft, hintText, keepAt){
   ADD_ATTEMPT.id = (draft && draft.attemptId) || ''; // Rev 2.32.624 (STABLE-ID): id наміру переживає перезапуск
   document.getElementById('expfielda7').value = draft.name || '';
   document.getElementById('f-amount').value = draft.amount || '';
-  if(draft.date){ document.getElementById('f-date').value = draft.date; rolloverState.dateManual = draft.date !== localDateISO(); rolloverState.dateSource = draft.dateSource || (rolloverState.dateManual ? 'manual' : null); } // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
+  if(draft.date){ const dr = draftDateRestore(draft); document.getElementById('f-date').value = dr.date; rolloverState.dateManual = dr.manual; rolloverState.dateSource = dr.manual ? (draft.dateSource || 'manual') : null; } // Rev 2.32.669 (OCH-POLISH П5, C): ручна дата не змінюється; автоматична — на сьогоднішню за Києвом // Rev 2.32.26 (M): збережена чернетка з іншою датою — дата «ручна»
   updateDateCaption();
   // Rev 2.32.589 (CLASSIFY-KEEP): вибір чернетки відновлюється за id; категорію видалено чи замінено однойменною — очищено з поясненням
   let dCat = draft.category, dSub = draft.subcategory, lostCat = '';
@@ -11822,6 +11842,7 @@ function discardExpenseDraft(){
 // "Витрати" з іншої вкладки, див. switchTab()/resetVytratyDateToToday().
 function resetExpenseForm(){
   ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID): збережено/спорожнено — наступна витрата отримає новий id
+  payDateHint = null; renderPayDateHint(); // Rev 2.32.671 (OCH-POLISH П7)
   document.getElementById('expfielda7').value=''; document.getElementById('f-amount').value='';
   document.getElementById('f-category').value=''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); // Rev 2.32.589: id попередньої витрати не лишається в чернетці наступної
   document.getElementById('auto-hint').classList.remove('show');
@@ -11841,6 +11862,7 @@ function resetExpenseForm(){
 // Rev 2.32.558 (SAVE-TYPING): часткове очищення після збереження — поля, які користувач уже змінив для наступної витрати, лишаються (і в чернетці). Категорія/підкатегорія попередньої витрати (зокрема вибрана вручну) не переходить на нову, якщо їх не вибирали знову (рев'ю Р1); прив'язка ОЧ попередньої витрати скидається завжди, підказка перераховується за назвою. Решту (автокатегорія, підказка, розкриття блоку категорій, ОЧ, чернетка) перераховує onNameInput — той самий шлях, що й введення назви.
 function resetExpenseFormKeepingNew(kept){
   ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID)
+  payDateHint = null; renderPayDateHint(); // Rev 2.32.671 (OCH-POLISH П7)
   if(!kept.amount) document.getElementById('f-amount').value = '';
   pendingInstallmentMatchIndices = []; rememberInstallmentLink(-1); payLinkMonth = null; // Rev 2.32.564
   if(!kept.cat){ document.getElementById('f-category').value = ''; populateSubcategorySelect(''); markManual(false); markSubManual(false); stampFormCatIds(); }
@@ -11856,6 +11878,7 @@ function shiftExpenseDate(delta){
   const input = document.getElementById('f-date');
   const current = input.value || localDateISO();
   input.value = shiftDate(current, delta);
+  payDateHintDismiss(); // Rev 2.32.671 (рев'ю): ± дати теж ховає підказку «За графіком»
   updateDateCaption();
   saveExpenseDraft();
   renderInstallmentLinkHint(); // Rev 2.32.449 (OCH-LINK-TOKEN): місяць у рядку прив'язки стежить за датою
@@ -12048,7 +12071,7 @@ function populateInstallmentTable(){
     const paidBadge = pview.badge === 'check' ? `<span class="cdr-paid-badge" aria-hidden="true">${CHECK}</span>`
       : pview.badge === 'half' ? installmentProgressRingHtml(pview.frac, pview.text || BADGE_TITLES.half) // Rev 2.32.155: кільце замість «½»
       : pview.badge === 'bang' ? `<span class="cdr-paid-badge bang" role="img" aria-label="${BADGE_TITLES.bang}">${INSTALLMENT_BANG_SVG}</span>` : '';
-    const rsub = installmentRowSub({ paid: paid, month: selectedMonth, dueDay: acc.dueDay, k: rm.num ? rm.num.k : 0, n: rm.num ? rm.num.n : 0 }); // Rev 2.32.463 (LIST-1)
+    const rsub = installmentRowSub({ paid: paid, advanceAt: rm.pst && rm.pst.advanceAt || null, month: selectedMonth, dueDay: acc.dueDay, k: rm.num ? rm.num.k : 0, n: rm.num ? rm.num.n : 0 }); // Rev 2.32.463 (LIST-1)
     const subHtml = paidOff ? `<span class="cdr-sub"><span class="cdr-paidoff" role="button" tabindex="0" data-paidoff="${i}" onclick="event.stopPropagation(); offerHidePaidOffInstallment(installmentAccounts[${i}].name)">Закрито · Приховати з ${escapeHtml(paidOff.label)}</span></span>` : `<span class="cdr-sub${rsub.tone ? ' ' + rsub.tone : pview.accent ? ' warn' : ''}">${escapeHtml(rsub.text)}</span>`; // Rev 2.32.151: підпис стану замінює «Оплата частинами · до N числа» (один рядок)
     return `<button type="button" class="card-debt-compact-row" id="installment-row-${i}" onclick="openInstallmentEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати${paidOff ? ', закрито' : ''}">
       <span class="cdr-avatar">${bankIcon(name, 38, true, 'installment')}${paidBadge}</span>
@@ -12250,7 +12273,8 @@ function ochNameDefaults(){
   if(plan.first) ochSetSeg('idd-first', plan.first);
   if(plan.mode) ochSetSeg('idd-mode', plan.mode);
 }
-function ochSegPick(id, value){ if(id === 'idd-first') ochSegTouched.first = true; else if(id === 'idd-mode') ochSegTouched.mode = true; ochSetSeg(id, value); if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
+function ochSegPick(id, value){ if(id === 'idd-first') ochSegTouched.first = true; else if(id === 'idd-mode') ochSegTouched.mode = true; ochSetSeg(id, value); if(id === 'idd-first' && typeof iddUi === 'function') iddUi(); // Rev 2.32.666 (OCH-POLISH П2а): перемикання «Перший платіж» одразу перераховує прев'ю графіка
+  if(typeof refreshSaveGates === 'function') refreshSaveGates(); }
 // «Далі»: назва → сума → місяців → платіж/міс; nextId = null — кінець (прибрати фокус). Enter не відправляє форму.
 function ochEnterNext(e, nextId){
   if(!e || e.key !== 'Enter') return;
@@ -12316,7 +12340,8 @@ function ochScheduleSummary(total, term, pay, startDate, firstPayment, curYear){
   if(!(Number(total) > 0)) return 'Вкажіть суму й кількість місяців — порахуємо платіж';
   if(!(Number(term) > 0)) return 'Вкажіть кількість місяців — порахуємо платіж';
   const t = Math.round(Number(term)), p = Number(pay) > 0 ? Math.round(Number(pay)) : Math.round(Number(total) / t);
-  const head = t + ' × ' + formatThousands(p) + ' ₴';
+  const last = ochLastDue(total, t, p); // Rev 2.32.667 (OCH-POLISH П3): останній внесок-залишок
+  const head = t > 1 && last != null && last !== p ? (t - 1) + ' × ' + formatThousands(p) + ' + ' + formatThousands(last) + ' ₴' : t + ' × ' + formatThousands(p) + ' ₴';
   const d = ochScheduleDates(startDate, firstPayment, t);
   if(!d) return head;
   const cy = curYear != null ? curYear : kyivParts(new Date()).y; // Rev 2.32.616: рік за Києвом; Rev 2.32.466 (FORM-2B): короткі місяці, рік лише коли він не поточний
@@ -12561,8 +12586,10 @@ function payInstallmentQuick(){
   const acc = installmentAccounts[i];
   if(!acc) return;
   let amount = null;
+  const nd = ochNextDueOf(ochAllocFor(acc), acc); // Rev 2.32.665 (OCH-POLISH П1, C): сума — із розподілу збереженої моделі (залишок для частково сплаченого), як у «Платежах»; поле шторки (можливо, незбережене) — лише запасний варіант
+  if(nd) amount = nd.amount;
   const payInput = document.getElementById('idd-pay');
-  if(payInput){
+  if(amount == null && payInput){
     const v = parseAmount(payInput.value);
     if(!isNaN(v) && v>0) amount = v;
   }
@@ -12574,6 +12601,7 @@ function payInstallmentQuick(){
   switchTab('vytraty');
   document.getElementById('expfielda7').value = stripLeadingEmoji(acc.name);
   if(amount != null) document.getElementById('f-amount').value = formatThousands(amount);
+  paySetDateHint(nd && nd.date); // Rev 2.32.671 (OCH-POLISH П7): «Облік → Оплатити» теж пропонує дату за графіком
   // Категорія — намагаємось підставити "Оплати Частинами", якщо вона активна
   // (та сама назва, що в DEFAULT_CATEGORIES); якщо користувач її перейменував
   // чи видалив — просто лишаємо без категорії, вибір вручну.
@@ -13048,6 +13076,7 @@ function installmentListTotals(items){
 }
 // Підпис рядка ОЧ: «✓ Сплачено в грудні» / «Остання оплата · до 5 числа» / «3 з 12 · до 5 числа»; без терміну — «Оплата частинами · до K числа»
 function installmentRowSub(o){
+  if(o.paid && o.advanceAt) return { text: '✓ Внесено наперед · ' + String(o.advanceAt).slice(8, 10) + '.' + String(o.advanceAt).slice(5, 7), tone: 'ok' }; // Rev 2.32.666 (OCH-POLISH П2б, PAY-LABELS): внесок закрито наперед — дата оплати, а не «Сплачено в <місяці внеску>»
   if(o.paid) return { text: '✓ Сплачено в ' + incMonthLoc(o.month), tone: 'ok' };
   const due = Number(o.dueDay) > 0 ? ' · до ' + +ppClampDate(o.month, Number(o.dueDay)).slice(8, 10) + ' числа' : '';
   if(o.k > 0 && o.n > 0) return { text: (o.k >= o.n ? 'Остання оплата' : o.k + ' з ' + o.n) + due, tone: '' };
@@ -15622,6 +15651,7 @@ function focusRecordCategory(id){
 // Rev 2.1.16 — раніше тут можна було змінити лише категорію/підкатегорію;
 // тепер повноцінне редагування назви/суми/дати теж, з тією самою валідацією,
 // що й у формі "Нова витрата" (flashField на порожні/некоректні поля).
+const OCH_EDIT_START_OK = { id: null }; // Rev 2.32.668 (OCH-POLISH П4): запис, для якого підтверджено «Зберегти так» (одне наступне збереження)
 async function saveRecordEdit(id){
   if(!actionGateEnter('saveRecordEdit:' + id)) return; // Rev 2.32.20 (D): подвійний тап «Зберегти» не виконується двічі (друга спроба після перемальовування падала б на зниклих полях)
   let ok = false;
@@ -15658,6 +15688,18 @@ async function saveRecordEditCore(id){
   }
   const paidLink = instSel ? (instSel.value || '') : (rec.linkedInstallment || ''); // Rev 2.32.441 (OCH-CLOSE)
   const paidBefore = paidLink ? installmentPaidOffNow(paidLink) : true;
+  // Rev 2.32.668 (OCH-POLISH П4, C): правка Журналу — дата чи ОЧ змінилися, і дата раніше за початок ОЧ: те саме питання «Змінити дату» / «Зберегти так»
+  if(paidLink && (date !== rec.date || paidLink !== (rec.linkedInstallment || ''))){
+    const startAcc = installmentAccounts.find(function(a){ return a && a.name === paidLink; });
+    const startWarn = ochBeforeStartText(startAcc, date);
+    if(startWarn && OCH_EDIT_START_OK.id !== id){
+      showConfirmModal(startWarn, function(){ OCH_EDIT_START_OK.id = id; saveRecordEdit(id); }, 'Зберегти так', 'primary');
+      const eCancel = document.getElementById('app-modal-cancel-btn'); if(eCancel) eCancel.textContent = 'Змінити дату';
+      appModalCancelAction = function(){ setTimeout(function(){ const f = document.getElementById('edit-date-' + id); if(f){ try{ f.focus(); }catch(e){} } }, 120); };
+      return false;
+    }
+  }
+  OCH_EDIT_START_OK.id = null;
   const keepSnap = saveKeepSnapshot(rec); // Rev 2.32.553 (SAVE-KEEP)
   rec.name = name;
   rec.amount = amount;
