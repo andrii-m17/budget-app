@@ -8,7 +8,7 @@ const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const j = function(v){ return JSON.parse(JSON.stringify(v)); };
 const c = buildSandbox({}, ['monoFmtUah', 'monoNetUah', 'monoRefundedUah', 'monoHeaderModel', 'monoSuggestOptions', 'monoCatLabel', 'addAllCandidates', 'monoAutoGroupModel', 'MONO_AUTO_DAYS']);
-const R = function(extra){ return Object.assign({ id: 'x', tx_time: new Date(2026, 10, 12, 9, 5).toISOString(), description: 'Тест', amount_uah: 50, status: 'new' }, extra || {}); };
+const R = function(extra){ return Object.assign({ id: 'x', tx_time: new Date('2026-11-12T09:05:00+02:00').toISOString() /* Rev 2.32.672: київський час явно */, description: 'Тест', amount_uah: 50, status: 'new' }, extra || {}); };
 
 test('лапка: число = mono_new; лише автододані = крапка; обидва нулі, без банку чи сесії = прихована', function(){
   assert.deepEqual(j(c.monoHeaderModel(true, 3, 0, true)), { visible: true, count: '3', dot: false, label: 'Monobank, нових: 3' });

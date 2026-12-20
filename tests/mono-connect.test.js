@@ -46,14 +46,16 @@ test('екран Monobank: стани connecting/incomplete у розмітці;
   assert.match(SRC, /if\(st === 'error' \|\| st === 'incomplete'\) stateRows\.push\(monoRowHtml\(\{ label: 'Оновити токен', action: 'refresh-token'/);
   assert.equal((SRC.match(/from\('mono_connections'\)\.select\('([^']*)'\)/g) || []).every(function(x){ return x.indexOf('updated_at') === -1 && x.indexOf('created_at') === -1; }), true, 'ролі authenticated не видано SELECT(updated_at): запит із ним зламав би весь екран');
 });
+// Rev 2.32.672 (PAGES-STUCK): дати в тесті — з явним київським зсувом (жовтень 2026 = +03:00), а не з локальним поясом машини: на UTC-раннері GitHub тест падав і скасовував публікацію сайту.
+const KY = function(d, h, m){ return new Date('2026-10-' + String(d).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':00+03:00'); };
 test('formatLastEvent: сьогодні, HH:MM / вчора / дата / немає', function(){
-  const now = new Date(2026, 9, 12, 18, 0);
-  assert.equal(c.formatLastEvent(new Date(2026, 9, 12, 14, 32), now), 'сьогодні, 14:32');
-  assert.equal(c.formatLastEvent(new Date(2026, 9, 11, 23, 59), now), 'вчора');
-  assert.equal(c.formatLastEvent(new Date(2026, 9, 5, 9, 0), now), '5 жовтня');
+  const now = KY(12, 18, 0);
+  assert.equal(c.formatLastEvent(KY(12, 14, 32), now), 'сьогодні, 14:32');
+  assert.equal(c.formatLastEvent(KY(11, 23, 59), now), 'вчора');
+  assert.equal(c.formatLastEvent(KY(5, 9, 0), now), '5 жовтня');
   assert.equal(c.formatLastEvent(null, now), 'немає');
   assert.equal(c.formatLastEvent('нісенітниця', now), 'немає');
-  assert.equal(c.formatLastEvent(new Date(2026, 9, 12, 0, 1), new Date(2026, 9, 12, 0, 5)), 'сьогодні, 00:01');
+  assert.equal(c.formatLastEvent(KY(12, 0, 1), KY(12, 0, 5)), 'сьогодні, 00:01');
 });
 test('monoAccountLabel/Detail: «•••• 1234», тип картки, скарбничка', function(){
   assert.equal(c.monoAccountLabel({ masked_pan: '537541******1234' }), '•••• 1234');

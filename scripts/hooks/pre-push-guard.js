@@ -33,7 +33,8 @@ function isPush() {
 if (!isPush()) process.exit(0);
 
 // 1) Тести
-const t = spawnSync(process.execPath, ['--test'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+// Rev 2.32.672 (PAGES-STUCK): тести йдуть із TZ=UTC, як на раннері GitHub (pages.yml); раніше локально (пояс Києва) зелені тести на раннері падали й скасовували публікацію сайту 17–20.12.
+const t = spawnSync(process.execPath, ['--test'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: Object.assign({}, process.env, { TZ: 'UTC' }) });
 if (t.status !== 0) {
   const lines = ((t.stdout || '') + '\n' + (t.stderr || '')).split('\n');
   const focus = lines.filter((l) => /not ok|✖|Error|fail/i.test(l)).slice(-25);
