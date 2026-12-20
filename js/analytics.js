@@ -1079,7 +1079,7 @@ function drawBalCharts(){
     if(!host || !sel) return;
     const vals = series.map(function(t){ return t[cfg[1]]; });
     const def = vals.length ? 'за ' + vals.length + ' ' + monthsWord(vals.length) : 'немає даних';
-    const sig = chartSignature([vals, host.clientWidth]);
+    const sig = chartSignature([vals, series.map(function(t){ return t.m; }), host.clientWidth]); // Rev 2.32.680 (DATA-EDGE-2 П5): місяці точок у підписі, інакше однакові суми різних місяців лишали підказки старого місяця
     if(host.dataset.sig === sig && host.firstElementChild) return;
     host.dataset.sig = sig;
     balLineChart(host, vals, cfg[2], cfg[3], function(i){

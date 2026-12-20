@@ -11518,6 +11518,7 @@ function incSheetDataChanged(){
   if(incSheet.mode === 'add'){ // «Додати частину»: «Уже внесено» оновлюється з даних, «Разом» перераховується від нового надходження
     const nowAdd = incomeAmountOf(s.id, formMonthOf(incSheet)); incSheet.saved = nowAdd > 0 ? nowAdd : 0;
     document.getElementById('ind-added-val').textContent = fmt(incSheet.saved); incAddPartInput();
+    incSheet.series = incomeSeries(function(ym){ return incomeAmountOf(s.id, ym); }, formMonthOf(incSheet), 6); incSheetChartRender(false); // Rev 2.32.680 (DATA-EDGE-2 П5): тренд у «Додати частину» оновлюється разом з даними (раніше лишався з моменту відкриття)
     return;
   }
   const now = incomeAmountOf(s.id, formMonthOf(incSheet)), nowN = now > 0 ? now : 0;
