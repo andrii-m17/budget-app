@@ -541,8 +541,6 @@
   .och-hint:empty{ display:none; }
   .och-cond-row{ display:flex; align-items:center; gap:8px; width:100%; height:34px; padding:0 10px; margin-bottom:8px; border:1.5px solid var(--line-strong); border-radius:var(--radius-sm); background:transparent; color:var(--text); font:inherit; font-size:var(--fs-caption1); cursor:pointer; text-align:left; }
 
-  /* Rev 2.32.172 (FIELD-HINT): єдина підказка «заповніть це поле» — тонке тепле кільце (--color-warning ≈ 55%) лише на самому полі; знімається першим введенням або через 6 с. Синя .just-notified лишається для рядків списків після сповіщень. */
-  html:root input.field-hint, html:root .field input.field-hint, html:root .field-hint{ border-color:var(--color-warning); box-shadow:0 0 0 2px color-mix(in srgb, var(--color-warning) 55%, transparent); }
   .och-seg-block{ margin-bottom:8px; }
   .och-seg-label{ display:block; font-size:var(--fs-caption2); font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:.4px; margin-bottom:3px; }
   #installment-drawer .och-actions{ position:sticky; bottom:0; z-index:2; display:flex; gap:8px; padding:8px 0 4px; background:var(--surface); }

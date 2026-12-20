@@ -913,7 +913,6 @@ function fillIncomplete(kind, i, codes){
       if(!first) first = el;
       if(typeof ochSetCond === 'function' && el.closest && el.closest('#idd-cond')) ochSetCond(true);
       if(typeof iddFoldSet === 'function' && el.closest && el.closest('#idd-contract')) iddFoldSet('idd-contract-btn', true); // Rev 2.32.462 (FORM-2): поля договору лежать у згорнутому «Договорі» // «Залишок за банком» лежить у згорнутих «Умовах»
-      hintField(el); // Rev 2.32.172: той самий компонент, що в тапі по «ОЧ без дати»
     });
     if(first) first.scrollIntoView({ block: 'center' });
   }, 350);
