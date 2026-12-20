@@ -227,7 +227,7 @@ const REPOSITORY_NAMES = [
   'pullIncomesCore', 'pullIncomesPilot',
   'pullDebtsCore', 'pullDebtsPilot',
   'SALARY_ICON', 'COINS_ICON', 'INCOME_SOURCES', 'incomeSourceId', 'incomeLegacyHash', 'INCOME_LEGACY_HASHES', 'INCOME_OTHER_LEGACY_KEY', 'INCOME_SLOT_NAMES_LS_KEY', 'INCOME_SLOT_NAMES_STATE', 'incomeSlotNamesRead', 'incomeSlotNamesSet', 'incomeSlotName', 'incomeSourceStore', 'incomeSourceLabel', 'sameIncomeSource', 'incomeSourceDisplay',
-  'restoreExpensesFromBackup', 'restoreIncomesFromBackup', 'restoreDebtsFromBackup',
+  'restoreExpensesFromBackup', 'uniqueAccountByName', 'expSetInstallmentLink', 'accountsOfKind', 'restoreIncomesFromBackup', 'restoreDebtsFromBackup',
   'pilotBackupKeys', 'pilotBackupValue', 'buildBackupPayloadData', 'applyBackupData',
   // Rev #30 (6D.1) — генерація/нормалізація id (UUID_FORMAT_RE — const,
   // мусить іти ПЕРЕД функціями, що на неї посилаються, хоч TDZ тут і не
@@ -6977,3 +6977,35 @@ test('П1: успіх → пуш у порядку категорія → під
   assert.deepEqual(pushes, ['Categories', 'Subcategories', 'Dictionary']);
 });
 
+// Rev 2.32.674 (DATA-EDGE-1 П2): старий JSON без ID — прив'язка за назвою лише при єдиному збігу.
+const P2E = function(extra){ return Object.assign({ id: '11111111-1111-4111-8111-111111111111', date: '2026-09-05', name: 'Чек', amount: 100, category: '', subcategory: '', manual: true, linkedInstallment: 'Телефон', createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' }, extra || {}); };
+test('П2: два однойменні ОЧ → чек імпортується без прив\'язки (не «перша»), лічильник unlinked', async () => {
+  const { ctx } = sandbox();
+  ctx.installmentAccounts = [{ name: 'Телефон', cloudId: 'a1' }, { name: 'Телефон', cloudId: 'a2' }];
+  const r = await ctx.restoreExpensesFromBackup(JSON.stringify([P2E()]));
+  assert.equal(r.unlinked, 1); assert.equal(r.added, 1);
+  assert.equal(ctx.expenses[0].linkedInstallment, undefined); assert.equal(ctx.expenses[0].linkedInstallmentId, undefined);
+});
+test('П2: збігу немає (або ОЧ іншого типу — це картка) → без прив\'язки', async () => {
+  const { ctx } = sandbox();
+  ctx.installmentAccounts = []; ctx.bankAccounts = [{ name: 'Телефон', cloudId: 'b1' }];
+  const r = await ctx.restoreExpensesFromBackup(JSON.stringify([P2E()]));
+  assert.equal(r.unlinked, 1); assert.equal(ctx.expenses[0].linkedInstallment, undefined);
+});
+test('П2: рівно одна ОЧ з такою назвою → прив\'язано за ID', async () => {
+  const { ctx } = sandbox();
+  ctx.installmentAccounts = [{ name: 'Телефон', cloudId: 'a1' }, { name: 'Інша', cloudId: 'a2' }];
+  const r = await ctx.restoreExpensesFromBackup(JSON.stringify([P2E()]));
+  assert.equal(r.unlinked || 0, 0);
+  assert.equal(ctx.expenses[0].linkedInstallment, 'Телефон'); assert.equal(ctx.expenses[0].linkedInstallmentId, 'a1');
+});
+test('П2: борг без accountId і два однойменні рахунки → не імпортується, notImported; з одним — імпортується', async () => {
+  let t = sandbox();
+  t.ctx.bankAccounts = [{ name: 'Картка', cloudId: 'c1' }, { name: 'Картка', cloudId: 'c2' }];
+  const d = { id: '22222222-2222-4222-8222-222222222222', kind: 'card', name: 'Картка', month: '2026-09', balance: 100, minPayment: 0, createdAt: '2026-09-01T00:00:00.000Z', updatedAt: '2026-09-01T00:00:00.000Z' };
+  let r = await t.ctx.restoreDebtsFromBackup(JSON.stringify([d]));
+  assert.equal(r.notImported, 1); assert.equal(t.ctx.debts.length, 0);
+  t = sandbox(); t.ctx.bankAccounts = [{ name: 'Картка', cloudId: 'c1' }];
+  r = await t.ctx.restoreDebtsFromBackup(JSON.stringify([d]));
+  assert.equal(r.notImported || 0, 0); assert.equal(t.ctx.debts.length, 1);
+});
