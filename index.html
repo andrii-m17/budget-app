@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.677">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.677"><link rel="stylesheet" href="./css/app.css?v=2.32.677"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.678">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.678"><link rel="stylesheet" href="./css/app.css?v=2.32.678"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.677</div>
+  <div class="version-footer">Money Tree · Rev 2.32.678</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.677"></script>
-<script src="./js/util-date.js?v=2.32.677"></script>
-<script src="./js/util-safe.js?v=2.32.677"></script>
-<script src="./js/util-misc.js?v=2.32.677"></script>
-<script src="./js/diag.js?v=2.32.677"></script>
-<script src="./js/shell.js?v=2.32.677"></script>
-<script src="./js/structure.js?v=2.32.677"></script>
-<script src="./js/analytics.js?v=2.32.677"></script>
-<script src="./js/payments.js?v=2.32.677"></script>
-<script src="./js/income.js?v=2.32.677"></script>
-<script src="./js/sheets.js?v=2.32.677"></script>
+<script src="./js/util-format.js?v=2.32.678"></script>
+<script src="./js/util-date.js?v=2.32.678"></script>
+<script src="./js/util-safe.js?v=2.32.678"></script>
+<script src="./js/util-misc.js?v=2.32.678"></script>
+<script src="./js/diag.js?v=2.32.678"></script>
+<script src="./js/shell.js?v=2.32.678"></script>
+<script src="./js/structure.js?v=2.32.678"></script>
+<script src="./js/analytics.js?v=2.32.678"></script>
+<script src="./js/payments.js?v=2.32.678"></script>
+<script src="./js/income.js?v=2.32.678"></script>
+<script src="./js/sheets.js?v=2.32.678"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.677';
+const APP_VERSION = '2.32.678';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -9409,7 +9409,13 @@ async function applyFullReconcileEffects(table, serverRows, indexStartedAt){
   }
   if(table === 'expenses' || table === 'incomes' || table === 'debts'){
     // Rev 2.32.657 (RETEST-A п.5, клас C; доробка за рішенням власника 19.12): запис, якого просто немає у відповіді сервера, ЛИШАЄТЬСЯ й відправляється повторно (як до 657): неповна/обрізана відповідь не може стерти дані. Остаточно видалене на іншому пристрої прибирає не ця звірка, а читання серверного реєстру purged_records (syncPurgedRegistry, точно за id).
-    missing.forEach(function(e){ if(!e.deletedAt && e.synced){ delete e.rec.syncedUpdatedAt; dirty++; } });
+    // Rev 2.32.678 (DATA-EDGE-1 П6): пристрій не звірявся > 85 днів — чистий синхронізований запис, якого немає на сервері, найімовірніше видалено назавжди (запис у реєстрі вже міг зникнути): прибираємо тим самим шляхом, що onRecordPurged (з наявним повідомленням), а не відправляємо знову. Записи з невідправленими змінами відправляються як раніше.
+    let candidates = missing.filter(function(e){ return !e.deletedAt && e.synced; });
+    if(syncOfflineTooLong(syncPrevFullAt(), indexStartedAt)){
+      const gone = candidates.filter(function(e){ return recIsCleanSynced(e.rec); });
+      if(gone.length){ await onRecordPurged(table, gone.map(function(e){ return e.id; })); removed += gone.length; candidates = candidates.filter(function(e){ return gone.indexOf(e) === -1; }); }
+    }
+    candidates.forEach(function(e){ delete e.rec.syncedUpdatedAt; dirty++; });
     if(dirty){
       if(table === 'expenses') reportSaveResult(await saveExpenses());
       else if(table === 'incomes') reportSaveResult(await saveIncomes());
@@ -9512,6 +9518,13 @@ function loadSyncSeen(familyId){
 function saveSyncSeen(seen){
   try{ localStorage.setItem(LS_KEY_SYNC_HEADS, JSON.stringify(seen)); }catch(e){}
 }
+// Rev 2.32.678 (DATA-EDGE-1 П6, клас C): вихід з акаунта ПРИБИРАЄ локальні дані разом із «головами» (accountLocalStorageKeys містить LS_KEY_SYNC_HEADS), тож момент останньої повної звірки (seen.lastFullAt) окремо не зберігаємо: після повторного входу даних чи звірки, що потребують правила, немає.
+const SYNC_STALE_PURGE_MS = 85 * 24 * 60 * 60 * 1000; // реєстр видалених назавжди тримається 90 днів (purged_records); запас 5 днів
+// Чиста: пристрій не звірявся із сервером довше за межу реєстру (prevFullAt = 0 — невідомо: правило не діє, холодний старт).
+function syncOfflineTooLong(prevFullAt, now){ return typeof prevFullAt === 'number' && prevFullAt > 0 && now - prevFullAt > SYNC_STALE_PURGE_MS; }
+// Чиста: запис без невідправлених змін (обидві ознаки: час і лічильник правок).
+function recIsCleanSynced(rec){ return !!rec && !!rec.syncedUpdatedAt && rec.syncedUpdatedAt === rec.updatedAt && rec.localRev === rec.syncedRev; }
+function syncPrevFullAt(){ try{ const s = (syncSeenState && syncSeenState.familyId === cloudFamilyId) ? syncSeenState : loadSyncSeen(cloudFamilyId); return (s && s.lastFullAt) || 0; }catch(e){ return 0; } }
 // Відповідь sync_heads() придатна для планування, лише якщо містить усі 9 таблиць (відсутня таблиця = розбіжність очікуваного й отриманого).
 function syncHeadsComplete(heads){
   if(!heads || typeof heads !== 'object' || !heads.tables || typeof heads.tables !== 'object') return false;
