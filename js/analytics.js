@@ -1595,7 +1595,8 @@ function savingsPotential(monthExp, prio){
     .map(function(k){ const r = bySub[k]; return { name: r.name, sum: r.sum, priority: subPriorityOf(P, r.category, r.name) }; })
     .filter(function(r){ return !!r.priority; })
     .map(function(r){ return Object.assign({}, r, { weighted: r.sum * r.priority.score }); })
-    .sort(function(a, b){ return b.weighted - a.weighted; })
+    // Rev 2.32.680 (DATA-EDGE-2 П3): рівні зважені суми (напр. 1000×1 і ≈1538×0,65) раніше порядкувались за порядком введення; тепер: зважена ↓, сума ↓, назва (uk). Формула F7 не змінена.
+    .sort(function(a, b){ return (b.weighted - a.weighted) || (b.sum - a.sum) || String(a.name).localeCompare(String(b.name), 'uk'); })
     .slice(0, 5);
   return { items: items, total: items.reduce(function(s, r){ return s + r.sum; }, 0) };
 }
