@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.675">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.675"><link rel="stylesheet" href="./css/app.css?v=2.32.675"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.676">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.676"><link rel="stylesheet" href="./css/app.css?v=2.32.676"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.675</div>
+  <div class="version-footer">Money Tree · Rev 2.32.676</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.675"></script>
-<script src="./js/util-date.js?v=2.32.675"></script>
-<script src="./js/util-safe.js?v=2.32.675"></script>
-<script src="./js/util-misc.js?v=2.32.675"></script>
-<script src="./js/diag.js?v=2.32.675"></script>
-<script src="./js/shell.js?v=2.32.675"></script>
-<script src="./js/structure.js?v=2.32.675"></script>
-<script src="./js/analytics.js?v=2.32.675"></script>
-<script src="./js/payments.js?v=2.32.675"></script>
-<script src="./js/income.js?v=2.32.675"></script>
-<script src="./js/sheets.js?v=2.32.675"></script>
+<script src="./js/util-format.js?v=2.32.676"></script>
+<script src="./js/util-date.js?v=2.32.676"></script>
+<script src="./js/util-safe.js?v=2.32.676"></script>
+<script src="./js/util-misc.js?v=2.32.676"></script>
+<script src="./js/diag.js?v=2.32.676"></script>
+<script src="./js/shell.js?v=2.32.676"></script>
+<script src="./js/structure.js?v=2.32.676"></script>
+<script src="./js/analytics.js?v=2.32.676"></script>
+<script src="./js/payments.js?v=2.32.676"></script>
+<script src="./js/income.js?v=2.32.676"></script>
+<script src="./js/sheets.js?v=2.32.676"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.675';
+const APP_VERSION = '2.32.676';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -14274,6 +14274,18 @@ function excelDebtColumnsFor(hasFinSheet){
   if(!hasFinSheet) cols.push({ idx: EXCEL_INSTALLMENT_LUMP_COLUMN.idx, name: EXCEL_INSTALLMENT_LUMP_COLUMN.name, kind: EXCEL_INSTALLMENT_LUMP_COLUMN.kind });
   return cols;
 }
+// Rev 2.32.676 (DATA-EDGE-1 П4, клас C): «Історія» без «Фінансів» пише ОЧ одним сумарним записом (колонка Z), а повний файл — детальними під іншими назвами; обидва разом давали подвоєну суму за місяць. Тепер при записі детальних ОЧ місяця незмінений сумарний запис (ім'я колонки Z, installment, updatedAt = createdAt) ховається у «Видалені дані» (м'яке видалення, його можна повернути); змінений вручну лишається, і про це сказано в підсумку. Чиста функція; prev — для відкату, якщо запис боргів не вдався.
+function importReplaceLumpDebts(debtList, month, lumpName, nowISO){
+  const replaced = [], kept = [];
+  (debtList || []).forEach(function(d){
+    if(!d || d.deletedAt || d.kind !== 'installment' || d.name !== lumpName || d.month !== month) return;
+    const c = Date.parse(d.createdAt), u = Date.parse(d.updatedAt);
+    if(!isNaN(c) && !isNaN(u) && Math.abs(u - c) <= 1000){ replaced.push({ rec: d, prevUpdatedAt: d.updatedAt }); d.deletedAt = nowISO; d.updatedAt = nowISO; }
+    else kept.push(d);
+  });
+  return { replaced: replaced, kept: kept };
+}
+function importLumpRevert(replaced){ (replaced || []).forEach(function(r){ delete r.rec.deletedAt; r.rec.updatedAt = r.prevUpdatedAt; }); }
 // Чиста: створює в списках відсутні картки/ОЧ за імпортованими боргами; нові картки з createdAt/updatedAt (щоб синхронізація їх підхопила й відправила). Повертає кількість нових.
 function importEnsureAccounts(debtList, banks, installments, nowISO){
   let addedCards = 0, addedInstallments = 0;
@@ -14488,7 +14500,7 @@ async function handleImportFile(event){
       // Rev 2.32.618 (правка чату): перевага «Фінансів» — по місяцю: місяць знімка «Фінансів» береться звідти, інші місяці — з «Історії» (колонка ОЧ)
       let finSnapMonth = null;
       if(finUsable){ const fr0 = XLSX.utils.sheet_to_json(wsFin, {header:1, defval:null}); finSnapMonth = selectedMonth || monthKey(localDateISO()); for(const r0 of fr0){ if(r0 && typeof r0[1]==='string' && r0[1].trim()==='Сьогодні:' && r0[4]){ const iso0 = excelDateToISO(r0[4], book1904); if(iso0) finSnapMonth = monthKey(iso0); break; } } }
-      let histOchMonths = 0;
+      let histOchMonths = 0, lumpReplaced = [], lumpNote = ''; // Rev 2.32.676 (П4)
       const touchedAccs = []; // Rev 2.32.618: умови наявних ОЧ, змінені цим імпортом (для відкату, якщо запис не вдався)
       if(wsHist){
         const rows = XLSX.utils.sheet_to_json(wsHist, {header:1, defval:null});
@@ -14562,6 +14574,7 @@ async function handleImportFile(event){
           finEntries.push(mapped);
           finDebugLines.push(`✓ рядок ${i+1} "${String(bank).trim()}" додано — залишок=${mapped.balance}, платіж=${mapped.monthlyPay}. ${rawDump}`);
         }
+        if(finEntries.length){ const lr = importReplaceLumpDebts(debts, finMonth, EXCEL_INSTALLMENT_LUMP_COLUMN.name, new Date().toISOString()); lumpReplaced = lr.replaced; if(lr.replaced.length) lumpNote = `\nПідсумки за ${monthLabel(finMonth)} замінено детальними записами.`; else if(lr.kept.length) lumpNote = `\nПідсумки за ${monthLabel(finMonth)} лишено: їх змінювали вручну.`; } // Rev 2.32.676 (П4)
         const nameCounts = {};
         finEntries.forEach(function(e){ nameCounts[e.baseName] = (nameCounts[e.baseName]||0) + 1; });
         const usedLabels = {};
@@ -14622,7 +14635,7 @@ async function handleImportFile(event){
       const savedInc = await importSaveDomain(saveIncomes, incomes, importedIncRefs);
       const savedDebt = await importSaveDomain(saveDebts, debts, importedDebtRefs.filter(function(d){ return debts.indexOf(d) !== -1; }));
       const revertTouched = function(){ touchedAccs.slice().reverse().forEach(function(t){ t.acc.initialAmount = t.initialAmount; t.acc.updatedAt = t.updatedAt; }); touchedAccs.length = 0; }; // Rev 2.32.618: відкат умов наявних ОЧ
-      if(!savedDebt.ok){ revertTouched(); importedInstRefs.forEach(function(a){ const i = installmentAccounts.indexOf(a); if(i !== -1) installmentAccounts.splice(i, 1); }); } // нові ОЧ з «Фінансів» без своїх боргів не лишаємо
+      if(!savedDebt.ok){ importLumpRevert(lumpReplaced); lumpNote = ''; revertTouched(); importedInstRefs.forEach(function(a){ const i = installmentAccounts.indexOf(a); if(i !== -1) installmentAccounts.splice(i, 1); }); } // нові ОЧ з «Фінансів» без своїх боргів не лишаємо
       const saveFail = [savedExp, savedInc, savedDebt].filter(function(r){ return !r.ok; })[0];
       reportSaveResult(saveFail ? { success: false, error: saveFail.error } : { success: true });
       if(saveFail){ try{ recErr('import-save', new Error(saveFail.error || 'not-saved')); }catch(e){} }
@@ -14640,10 +14653,10 @@ async function handleImportFile(event){
       if(instRes && instRes.success === false && savedDebt.ok){
         const instDebts = importedDebtRefs.filter(function(d){ return d.kind === 'installment' && debts.indexOf(d) !== -1; });
         instDebts.forEach(function(d){ const i = debts.indexOf(d); if(i !== -1) debts.splice(i, 1); });
-        revertTouched();
+        revertTouched(); importLumpRevert(lumpReplaced); lumpNote = '';
         importedInstRefs.forEach(function(a){ const i = installmentAccounts.indexOf(a); if(i !== -1) installmentAccounts.splice(i, 1); });
         pairLost = instDebts.length;
-        if(pairLost){ try{ const rb = await saveDebts(); if(rb && rb.success === false) pairRollbackFailed = true; }catch(e){ pairRollbackFailed = true; recErr('import-pair-rollback', e); } savedDebt.saved -= pairLost; savedDebt.failed += pairLost; }
+        if(pairLost || lumpReplaced.length){ try{ const rb = await saveDebts(); if(rb && rb.success === false) pairRollbackFailed = true; }catch(e){ pairRollbackFailed = true; recErr('import-pair-rollback', e); } savedDebt.saved -= pairLost; savedDebt.failed += pairLost; }
       }
       if(saveFail) reportSaveResult({ success: false, error: saveFail.error }); // Rev 2.32.577 (рев'ю В1): успішні записи рахунків вище (і ensureInstallmentFirstMonth) ховали банер — повертаємо його, поки частину імпорту не збережено
       if(ensured.addedCards > 0){ try{ await pushBankAccountsPilot(); }catch(e){ recErr('import-bank-push', e); } } // Rev 2.32.136: нові картки з імпорту одразу йдуть у Cloud (дані місячних боргів пушаться окремо, як раніше)
@@ -14671,7 +14684,7 @@ async function handleImportFile(event){
         : '';
 
       statusEl.textContent = importSummaryText({ expenses: savedExp.saved, incomes: savedInc.saved, debts: savedDebt.saved }, { expenses: savedExp.failed, incomes: savedInc.failed, debts: savedDebt.failed }) +
-        (pairRollbackFailed ? `\nУвага: скасувати борги ОЧ на пристрої не вдалося — перевірте «Облік» і повторіть імпорт.` : '') + (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + (finUsable && histOchMonths ? `\nОЧ: з «Фінансів» — 1 місяць, з «Історії» — ${histOchMonths}.` : '') + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedBadYear ? `\nПропущено рядків: рік поза 2000–2100: ${skippedBadYear}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
+        (pairRollbackFailed ? `\nУвага: скасувати борги ОЧ на пристрої не вдалося — перевірте «Облік» і повторіть імпорт.` : '') + (pairLost ? `\nНе збережено умови ОЧ: ${pairLost} записів боргів ОЧ скасовано разом з ними. Повторіть імпорт того самого файла.` : '') + finEmptyNote + lumpNote + (finUsable && histOchMonths ? `\nОЧ: з «Фінансів» — 1 місяць, з «Історії» — ${histOchMonths}.` : '') + (skipped ? `\nПропущено рядків без суми/дати: ${skipped}.` : '') + (skippedBadDate ? `\nПропущено рядків: неіснуюча дата: ${skippedBadDate}.` : '') + (skippedBadYear ? `\nПропущено рядків: рік поза 2000–2100: ${skippedBadYear}.` : '') + (skippedSmall ? `\nПропущено рядків: сума менше 1 ₴: ${skippedSmall}.` : '') + (importAskFailed ? '\nІмпорт карток і оплат частинами пропущено. Спробуйте ще раз.' : '') + (declinedNew ? `\nНових карток і ОЧ пропущено: записів боргів ${declinedNew}.` : '') + duplicatesNote + sheetsWarning + renderWarning + finDebugBlock;
     }catch(err){
       statusEl.textContent = 'Помилка при читанні файлу: ' + err.message;
       console.error(err);

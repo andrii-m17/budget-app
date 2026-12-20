@@ -25,3 +25,42 @@ test('П3: A повільний, B швидкий → діалог віднов�
   expect(r.length).toBe(1);
   expect(r[0]).toContain('B-нова.json'); expect(r[0]).toContain('копія від'); expect(r[0]).not.toContain('A-стара');
 });
+
+// ---- П4 (Rev 2.32.676): «Історія», потім повний файл того ж місяця ----
+async function importBook(page, sheets){
+  return page.evaluate(async (sheets) => {
+    await loadExcelLibrary(); window.askImportNewAccounts = async () => 'add';
+    const wb = XLSX.utils.book_new();
+    for(const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+    const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    const input = document.getElementById('import-file'); const dt = new DataTransfer(); dt.items.add(new File([buf], 'тест.xlsx', { type: 'application/octet-stream' })); input.files = dt.files;
+    const st = document.getElementById('import-status'); st.textContent = '';
+    handleImportFile({ target: input });
+    for(let i = 0; i < 100 && !/Готово|Імпорт не завершено|Помилка/.test(st.textContent); i++) await new Promise(r => setTimeout(r, 100));
+    return st.textContent;
+  }, sheets);
+}
+const HIST_HEAD = [['Історія'], ['Місяць']];
+const histRow = (month, cells) => { const r = [month]; for (const [i, v] of Object.entries(cells)) r[+i] = v; return r; };
+const FIN_OK = [[], [null, 'Сьогодні:', null, null, '2026-11-15'], [null, 'Банк'], [null, 'ОЧ-тест', null, null, null, 1000, 24000, null, 4100]];
+const liveSum = (page) => page.evaluate(() => debts.filter(d => d.kind === 'installment' && d.month === '2026-11' && !d.deletedAt).reduce((s, d) => s + d.balance, 0));
+test('П4: «Історія», потім повний файл → сума місяця 4100, а не 8200; підсумок названо, сумарний запис у Кошику', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await importBook(page, { 'Історія': [...HIST_HEAD, histRow('листопад 2026', { 25: 4100 })] });
+  expect(await liveSum(page)).toBe(4100);
+  const t = await importBook(page, { 'Історія': [...HIST_HEAD, histRow('листопад 2026', { 25: 4100 })], 'Фінанси': FIN_OK });
+  expect(t).toMatch(/Підсумки за .* замінено детальними записами/);
+  expect(await liveSum(page)).toBe(4100);
+  const lump = await page.evaluate(() => debts.filter(d => d.name === EXCEL_INSTALLMENT_LUMP_COLUMN.name && d.month === '2026-11').map(d => !!d.deletedAt));
+  expect(lump).toEqual([true]);
+});
+test('П4: сумарний запис змінювали вручну → лишається, у підсумку «лишено: їх змінювали вручну»', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await importBook(page, { 'Історія': [...HIST_HEAD, histRow('листопад 2026', { 25: 4100 })] });
+  await page.evaluate(() => { const d = debts.find(x => x.name === EXCEL_INSTALLMENT_LUMP_COLUMN.name && x.month === '2026-11'); d.updatedAt = new Date(Date.parse(d.createdAt) + 60000).toISOString(); });
+  const t = await importBook(page, { 'Історія': [...HIST_HEAD, histRow('листопад 2026', { 25: 4100 })], 'Фінанси': FIN_OK });
+  expect(t).toMatch(/лишено: їх змінювали вручну/);
+  expect(await page.evaluate(() => debts.some(d => d.name === EXCEL_INSTALLMENT_LUMP_COLUMN.name && d.month === '2026-11' && !d.deletedAt))).toBe(true);
+});
