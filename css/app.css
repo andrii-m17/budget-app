@@ -655,7 +655,7 @@
   .auto-hint-edit-btn{ flex:0 0 auto; background:none; border:none; padding:0; font:inherit; font-size:var(--fs-caption1); font-weight:700; color:var(--text-2); cursor:pointer; text-decoration:underline; text-underline-offset:2px; }
   /* Rev 2.21.16 — той самий фікс "залипаючого :hover", що .gear-btn вище. */
   @media (hover:hover) and (pointer:fine){ .auto-hint-edit-btn:hover{ color:var(--text); } }
-  .field select.manual-flag{ border-color:var(--color-warning); background:var(--color-warning-bg); }
+  /* Rev 2.32.687 (DATA-EDGE-2 П8, рішення власника): позначка «обрано вручну» (клас manual-flag) більше не малює помаранчеву рамку й фон: у формах лише зелена рамка фокусу й червона помилки. Клас і захист від автокласифікатора (catLocked) лишаються. */
   .submit-btn{ width:100%; margin-top:var(--sp-2); background:var(--accent); color:#fff; border:none; border-radius:var(--r-s); padding:var(--sp-4); font-size:var(--fs-subhead); font-weight:600; cursor:pointer; transition:background var(--duration-fast) var(--easing-standard); }
   .submit-btn.income{ background:var(--accent); }
   .submit-btn.debt{ background:var(--color-warning); }
@@ -1361,8 +1361,8 @@
   .mono-refund-label{ display:inline-flex; align-items:center; max-width:100%; margin-top:var(--sp-2); padding:var(--sp-1) var(--sp-3); border:0; border-radius:var(--r-l); background:var(--color-info-bg); color:var(--color-info); font:inherit; font-size:var(--fs-caption1); font-weight:600; -webkit-tap-highlight-color:transparent; }
   button.mono-refund-label{ cursor:pointer; text-align:left; }
   .pay-date-hint{ min-height:44px; margin:var(--sp-2) auto 0; display:flex; width:fit-content; color:var(--inst-text); } /* Rev 2.32.686 (П7): відступ зверху від підпису дати, щоб кнопка не торкалась тексту; Rev 2.32.671 (OCH-POLISH П7): зона дотику ≥ 44 pt за рахунок висоти */
-  /* Rev 2.32.686 (П7): допоміжна дія, не основна — без заливки й кольорового акценту: приглушений текст --text-2, середня вага, іконка успадковує колір; зона дотику лишається 44 pt */
-  .pay-date-hint{ align-items:center; gap:var(--sp-2); background:transparent; color:var(--text-2); font-weight:500; }
+  /* Rev 2.32.686–687 (П7): допоміжна дія, не основна (патерн як у monobank): нейтральна заливка --surface-2, звичайний колір тексту, без кольорового акценту; іконка успадковує колір */
+  .pay-date-hint{ align-items:center; gap:var(--sp-2); background:var(--surface-2); color:var(--text); font-weight:600; min-height:40px; padding:var(--sp-1) var(--sp-4); border-radius:var(--r-l); }
   .pay-date-hint .pay-hint-ic{ width:1.1em; height:1.1em; flex:0 0 auto; } /* Rev 2.32.686 (П7): іконка = висота рядка тексту, колір currentColor */
   .pay-date-hint[hidden]{ display:none; } /* текст --inst-text: у світлій темі --color-info (3,2:1) не дотягує до 4,5:1 */
   /* Rev 2.32.414 (FIX-1119 п.9): компактна позначка підказки повернення в рядку назви (форма й токени як .mono-refund-label, caption2); детальний текст — за дотиком (повна мітка під рядком) */
@@ -2514,7 +2514,7 @@
   html:root :is(.success-toast, .app-modal, .drawer){ box-shadow:inset 0 1px 0 var(--ui-btn-highlight), var(--shadow-lg); }
   html:root :is(.app-modal, .drawer){ border-radius:var(--ui-r-container); }
   /* Поля вводу: лише поверхня/межа/радіус (id, атрибути й поведінка не чіпались). background-color (не shorthand) — щоб не скинути стрілку select; .manual-flag зберігає свій фон. */
-  html:root :is(.field input, .field select:not(.manual-flag), .field textarea){ border-radius:var(--r-m); background-color:var(--ui-glass); box-shadow:inset 0 1px 2px rgba(16,24,40,.05); }
+  html:root :is(.field input, .field select, .field textarea){ border-radius:var(--r-m); background-color:var(--ui-glass); box-shadow:inset 0 1px 2px rgba(16,24,40,.05); }
   html:root :is(.field input, .field select, .field textarea):focus{ border-color:var(--ui-accent); box-shadow:0 0 0 3px var(--accent-bg); }
   html:root .field select.manual-flag{ border-radius:var(--r-m); }
   /* Тумблер: трек-скло, бігунок з відблиском і пружиною (--ease-spring — єдине місце, де вона дозволена); увімкнено — --ui-success */

@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.686">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.686"><link rel="stylesheet" href="./css/app.css?v=2.32.686"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.687">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.687"><link rel="stylesheet" href="./css/app.css?v=2.32.687"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.686</div>
+  <div class="version-footer">Money Tree · Rev 2.32.687</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.686"></script>
-<script src="./js/util-date.js?v=2.32.686"></script>
-<script src="./js/util-safe.js?v=2.32.686"></script>
-<script src="./js/util-misc.js?v=2.32.686"></script>
-<script src="./js/diag.js?v=2.32.686"></script>
-<script src="./js/shell.js?v=2.32.686"></script>
-<script src="./js/structure.js?v=2.32.686"></script>
-<script src="./js/analytics.js?v=2.32.686"></script>
-<script src="./js/payments.js?v=2.32.686"></script>
-<script src="./js/income.js?v=2.32.686"></script>
-<script src="./js/sheets.js?v=2.32.686"></script>
+<script src="./js/util-format.js?v=2.32.687"></script>
+<script src="./js/util-date.js?v=2.32.687"></script>
+<script src="./js/util-safe.js?v=2.32.687"></script>
+<script src="./js/util-misc.js?v=2.32.687"></script>
+<script src="./js/diag.js?v=2.32.687"></script>
+<script src="./js/shell.js?v=2.32.687"></script>
+<script src="./js/structure.js?v=2.32.687"></script>
+<script src="./js/analytics.js?v=2.32.687"></script>
+<script src="./js/payments.js?v=2.32.687"></script>
+<script src="./js/income.js?v=2.32.687"></script>
+<script src="./js/sheets.js?v=2.32.687"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.686';
+const APP_VERSION = '2.32.687';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -15951,7 +15951,7 @@ function editSubcategory(i){
   const curPrio = subPriorityOf(SUBCATEGORY_PRIORITY, sub.category, sub.name), currentPriority = curPrio ? curPrio.label : 'Середній'; // Rev 2.32.451 (BUG-SUBCAT-PAIR)
   let renameAsked = null; // Rev 2.32.24 (R)
   let renamedCount = 0;
-  showSubcategoryModal('Редагувати підкатегорію:', sub.name, sub.category, currentPriority, async function(newName, newCategory, priorityLabel){
+  showSubcategoryModal('Редагувати підкатегорію:', sub.name, sub.category, currentPriority, async function(newName, newCategory, priorityLabel, priorityTouched){
     if(newName !== sub.name || newCategory !== sub.category){ const chk = entityNameCheck('subcategory', newName, { category: newCategory, except: sub }); if(!chk.ok) return { error: chk.message }; } // Rev 2.32.450 (DUP-GUARD)
     const oldName = sub.name;
     if(newName !== oldName){
@@ -15971,8 +15971,8 @@ function editSubcategory(i){
     sub.updatedAt = new Date().toISOString();
     const p = SUBCATEGORY_PRIORITY_OPTIONS.find(o=>o.label===priorityLabel);
     if(newCategory !== prevCat){ delete SUBCATEGORY_PRIORITY[subPrioKey(prevCat, newName)]; } // перенесення в іншу категорію: пара старої категорії зникає
-    // Rev 2.32.680 (DATA-EDGE-2 П1): рівень, якого раніше не було й якого користувач не змінював («Середній» лише показано за замовчуванням), не записується: інакше підкатегорія без рівня (поза потенціалом) після будь-якого збереження входила б у потенціал як «Середній».
-    if(curPrio || priorityLabel !== currentPriority) SUBCATEGORY_PRIORITY[subPrioKey(newCategory, newName)] = {label:p.label, score:p.score, color:p.color}; // Rev 2.32.451 (BUG-SUBCAT-PAIR)
+    // Rev 2.32.680 (DATA-EDGE-2 П1): рівень, якого раніше не було й якого користувач не змінював («Середній» лише показано за замовчуванням), не записується; явний вибір (priorityTouched — дотик до вибору, навіть того самого значення) записується: інакше підкатегорія без рівня (поза потенціалом) після будь-якого збереження входила б у потенціал як «Середній».
+    if(curPrio || priorityTouched || priorityLabel !== currentPriority) SUBCATEGORY_PRIORITY[subPrioKey(newCategory, newName)] = {label:p.label, score:p.score, color:p.color}; // Rev 2.32.451 (BUG-SUBCAT-PAIR)
     reportSaveResult(await saveSubcategories());
     reportSaveResult(await saveSubcategoryPriority());
     populateMonths(); renderAll(); renderStructure();
@@ -22301,7 +22301,7 @@ function sfPickRow(label, options, value, onChange){
   const val = sfEl('span', 'sf-value'); row.appendChild(val);
   const chev = sfEl('span', 'sf-chev'); chev.innerHTML = SF_CHEV_SVG; row.appendChild(chev);
   const sel = sfEl('select', 'sf-select'); sel.setAttribute('aria-label', label); row.appendChild(sel);
-  const api = { row: row, select: sel,
+  const api = { row: row, select: sel, touched: false, // Rev 2.32.687 (DATA-EDGE-2 П1): будь-яка взаємодія користувача з вибором (у т.ч. вибір уже показаного значення, що не дає change) — явний вибір
     setOptions: function(opts, v){
       sel.textContent = '';
       opts.forEach(function(o){ sel.appendChild(new Option(o.label, o.value)); });
@@ -22312,6 +22312,7 @@ function sfPickRow(label, options, value, onChange){
     refresh: function(){ val.textContent = selectRowValue({ options: api.options, value: sel.value }); } };
   api.setOptions(options, value);
   sel.addEventListener('change', function(){ api.refresh(); if(onChange) onChange(sel.value); });
+  ['change', 'input', 'click'].forEach(function(t){ sel.addEventListener(t, function(){ api.touched = true; }); });
   return api;
 }
 // cfg: { kind, edit, field:{ value, label, tile }, type:{ items, value }|null, picks:[{ key, label, options, value, onChange }], onSave(vals) → Promise<false|void>, del:{ label, note, onDelete }|null }
@@ -22363,7 +22364,7 @@ function openStructForm(cfg){
   }
   structForm = { cfg: cfg };
   // Rev 2.32.144 (SAVE-DIRTY): у редагуванні «Зберегти» активна лише за зміни назви/типу/вибору (read() — поточні значення, snap — початкові).
-  structForm.read = function(){ const v = { name: input.value.trim(), type: state.type }; Object.keys(picks).forEach(function(k){ v[k] = picks[k].select.value; }); return v; };
+  structForm.read = function(){ const v = { name: input.value.trim(), type: state.type }; Object.keys(picks).forEach(function(k){ v[k] = picks[k].select.value; v[k + 'Touched'] = !!picks[k].touched; }); return v; };
   structForm.snap = structForm.read();
   const save = document.getElementById('sf-save');
   save.textContent = cfg.edit ? 'Зберегти' : 'Додати';
@@ -22371,7 +22372,7 @@ function openStructForm(cfg){
   save.onclick = async function(){
     if(cfg.edit && structForm && structForm.snap && !saveFormChanged(structForm.snap, structForm.read(), false)){ closeStructForm(); return; } // Rev 2.32.220 (NO-OP-SAVE): редагування без змін нічого не зберігає й не оновлює час
     const vals = { name: input.value.trim(), type: state.type };
-    Object.keys(picks).forEach(function(k){ vals[k] = picks[k].select.value; });
+    Object.keys(picks).forEach(function(k){ vals[k] = picks[k].select.value; vals[k + 'Touched'] = !!picks[k].touched; });
     if(!vals.name){ flashField('sf-group-main'); return; }
     if(cfg.picks && cfg.picks.some(function(pk){ return pk.required && !vals[pk.key]; })){ flashField('sf-group-main'); return; }
     const ok = await cfg.onSave(vals);
@@ -22425,7 +22426,7 @@ function showSubcategoryModal(title, defaultName, defaultCategory, defaultPriori
   const prios = SUBCATEGORY_PRIORITY_OPTIONS.map(function(p){ return { value: p.label, label: p.label }; });
   openStructForm({ kind: 'subcategory', edit: !!del, field: { value: defaultName, label: 'Назва', tile: true, placeholder: 'напр. ☕ Кава' }, type: null,
     picks: [{ key: 'category', label: 'Категорія', options: cats, value: defaultCategory, required: true }, { key: 'priority', label: 'Потенціал економії', options: prios, value: defaultPriorityLabel }],
-    del: del, onSave: function(v){ return onSave(v.name, v.category, v.priority); } });
+    del: del, onSave: function(v){ return onSave(v.name, v.category, v.priority, v.priorityTouched); } });
 }
 // Rev 2.1.28 — модалка додавання/редагування слова словника: ключове слово +
 // категорія (перший select) + опціональна підкатегорія (другий select).

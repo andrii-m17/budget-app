@@ -1036,8 +1036,9 @@ function renderBalanceCard(ctx, replay){
   const barHtml = '<span class="bal-dwrap">' + (x === null ? '' : '<span class="bal-dtag' + tagCls + '" style="left:' + x.toFixed(2) + '%">сьогодні</span><span class="bal-dline" style="left:' + x.toFixed(2) + '%"></span>') +
     '<span class="bal-dsegs" role="img" aria-label="' + escapeAttr(aria) + '">' + segs + '</span></span>' +
     '<span class="bal-dax"><span>1 ' + abbr + '</span><span>' + m.N + ' ' + abbr + '</span></span>' +
-    '<span class="bal-dsum"><span>Витрачено <b>' + fmtPlain(spent) + '</b> з ' + fmt(income) + '</span><span>' + rightSum + '</span></span>' +
+    '<span class="bal-dsum"><span>Витрачено <b>' + fmtPlain(spent) + '</b>' + (noIncome ? ' ₴' : ' з ' + fmt(income)) + '</span><span>' + rightSum + '</span></span>' +
     '<span class="bal-dstate">' + stateHtml + '</span>';
+  // Rev 2.32.687 (DATA-EDGE-2 П4): у рядку «Витрачено» без доходу немає «з 0 ₴» (суперечило б напису «Дохід ще не внесено»)
   const dbar = document.getElementById('bal-dbar');
   const sig = chartSignature([m.N, m.T, m.phase, m.tone, m.diff, m.spentPct, spent, income, m.over, abbr, m.fills.map(function(f){ return Math.round(f * 100); })]);
   if(dbar && (replay || dbar.dataset.sig !== sig)){ dbar.innerHTML = barHtml; dbar.dataset.sig = sig; }

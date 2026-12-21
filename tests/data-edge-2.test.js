@@ -27,7 +27,7 @@ test('П1: лише зміна категорії (назва та сама) т�
   assert.equal(g2.cascadeTaxonomyRename('subcategory', N, N, A).priority, false);
 });
 test('П1: збереження не записує рівень, якого не було й який користувач не змінював; pull передає стару категорію', () => {
-  assert.match(SRC, /if\(curPrio \|\| priorityLabel !== currentPriority\) SUBCATEGORY_PRIORITY\[subPrioKey\(newCategory, newName\)\]/);
+  assert.match(SRC, /if\(curPrio \|\| priorityTouched \|\| priorityLabel !== currentPriority\) SUBCATEGORY_PRIORITY\[subPrioKey\(newCategory, newName\)\]/);
   assert.match(SRC, /cascadeTaxonomyRename\('subcategory', oldNameS, row\.name, parentCat\.name, oldCatS\)/);
 });
 
@@ -104,4 +104,21 @@ test('П7: у кнопці «За графіком» — SVG-іконка (curre
   assert.ok(!/b\.textContent = '↺/.test(body));
   assert.match(body, /setAttribute\('stroke', 'currentColor'\)/); assert.match(body, /setAttribute\('aria-hidden', 'true'\)/);
   assert.match(SRC, /\.pay-date-hint \.pay-hint-ic\{ width:1\.1em; height:1\.1em;/);
+});
+
+test('П1 (доробка): явний вибір «Середній» у підкатегорії без рівня записується; без дотику — ні', () => {
+  assert.match(SRC, /if\(curPrio \|\| priorityTouched \|\| priorityLabel !== currentPriority\) SUBCATEGORY_PRIORITY/);
+  assert.match(SRC, /onSave\(v\.name, v\.category, v\.priority, v\.priorityTouched\)/);
+  assert.match(SRC, /\['change', 'input', 'click'\]\.forEach\(function\(t\)\{ sel\.addEventListener\(t, function\(\)\{ api\.touched = true; \}\); \}\)/);
+  assert.equal((SRC.match(/\[k \+ 'Touched'\] = !!picks\[k\]\.touched/g) || []).length, 2);
+});
+test('П4 (доробка): без доходу — «Витрачено X ₴», без «з 0 ₴»', () => {
+  assert.match(SRC, /Витрачено <b>' \+ fmtPlain\(spent\) \+ '<\/b>' \+ \(noIncome \? ' ₴' : ' з ' \+ fmt\(income\)\)/);
+});
+test('П8: manual-flag не малює помаранчеву рамку й фон; клас і захист від автокласифікатора лишаються', () => {
+  const css = ex.readAppCss();
+  assert.ok(!/manual-flag\s*\{[^}]*(color-warning|border-color)/.test(css), 'правила manual-flag без warning');
+  assert.ok(!/select:not\(\.manual-flag\)/.test(css));
+  assert.match(SRC, /function catLocked\(sel\)\{ return sel\.classList\.contains\('manual-flag'\) \|\| sel\.classList\.contains\('manual-none'\); \}/);
+  assert.match(SRC, /function markManual\(isManual\)\{[\s\S]*?classList\.add\('manual-flag'\)/);
 });

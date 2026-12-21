@@ -22,6 +22,8 @@ test('П4: без доходу при витратах — «Дохід ще н�
   expect(r.noIncome).toBe('Дохід ще не внесено');
   expect(r.cls).toContain('noinc'); expect(r.cls).not.toContain('neg');
   expect(r.withIncome).not.toContain('Дохід ще не внесено');
+  const sum = await page.locator('.bal-dsum').first().textContent();
+  expect(sum.replace(/\s+/g, ' ').trim()).toMatch(/^Витрачено [\d ]+ ₴/); expect(sum).not.toContain('з 0');
   await page.screenshot({ path: 'e2e-results/data-edge-2-p4-dark-390.png' });
 });
 test('П7: кнопка «За графіком» — SVG-іконка, текст без «↺»', async ({ page }) => {
@@ -39,4 +41,19 @@ test('П7: кнопка «За графіком» — SVG-іконка, текс
   expect(r.stroke).toBe(r.color); expect(r.w).toBeGreaterThan(10);
   await page.locator('#pay-date-hint').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'e2e-results/data-edge-2-p7-dark-390.png' });
+});
+
+test('П8: після ручного вибору категорії помаранчевої рамки немає; клас manual-flag лишається', async ({ page }) => {
+  test.setTimeout(60000);
+  await boot(page);
+  const r = await page.evaluate(() => {
+    switchTab('vytraty');
+    const cat = CATEGORIES.find(c => c.active).name;
+    setCategorySelect(cat, true);
+    const s = document.getElementById('f-category'); const cs = getComputedStyle(s);
+    return { flag: s.classList.contains('manual-flag'), locked: catLocked(s), border: cs.borderTopColor, bg: cs.backgroundColor, shadow: cs.boxShadow };
+  });
+  expect(r.flag).toBe(true); expect(r.locked).toBe(true);
+  for (const v of [r.border, r.bg, r.shadow]) expect(v).not.toMatch(/245, 158, 11/);
+  await page.screenshot({ path: 'e2e-results/data-edge-2-p8-dark-390.png' });
 });
