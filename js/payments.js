@@ -981,7 +981,7 @@ function ochLinkNearText(dateISO, amountText){ return 'Схожа витрата
 // Пропозиція прив'язати (нейтральна): сходинки з назвою (з розрізнювачем для однакових назв)
 function ochLinkSuggestLadder(label){ return { singles: ['Схоже на ОЧ ' + label, 'Це ОЧ ' + label + '?'], two: ['Схоже на ОЧ ' + label] }; }
 // Підстановка в наявну вкладку «Витрати» (після підтвердження чернетки, якщо вона є)
-// Rev 2.32.671 (OCH-POLISH П7, C): підказка «↺ За графіком: 17 лис» під полем дати форми «Внести». Дата за замовчуванням — сьогодні (розподіл оплати від дати не залежить, лише місяць витрати в обліку); якщо внесок за графіком минув і ≠ сьогодні, кнопка ставить цю дату. Лише кнопка, нових полів вводу немає. Ховається після натискання, ручної зміни дати, збереження чи очищення форми.
+// Rev 2.32.671 (OCH-POLISH П7, C): підказка «За графіком: 17 лис» з іконкою під полем дати форми «Внести». Дата за замовчуванням — сьогодні (розподіл оплати від дати не залежить, лише місяць витрати в обліку); якщо внесок за графіком минув і ≠ сьогодні, кнопка ставить цю дату. Лише кнопка, нових полів вводу немає. Ховається після натискання, ручної зміни дати, збереження чи очищення форми.
 let payDateHint = null; // { date: дата за графіком, base: значення поля дати на момент показу }
 function paySetDateHint(scheduleISO){
   const input = document.getElementById('f-date'), today = kyivTodayISO();
@@ -993,7 +993,14 @@ function renderPayDateHint(){
   if(!b) return;
   const show = !!(payDateHint && input && input.value === payDateHint.base && payDateHint.date !== payDateHint.base);
   b.hidden = !show;
-  if(show) b.textContent = '↺ За графіком: ' + payDateShort(payDateHint.date);
+  // Rev 2.32.686 (DATA-EDGE-2 П7): символ «↺» на iOS схожий на стрілку вгору; замість нього вбудована SVG «вигнута стрілка назад» (як SF Symbol arrow.uturn.backward), колір currentColor; текст у окремому span (textContent кнопки — «За графіком: 3 лис»).
+  if(show){
+    b.textContent = '';
+    const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ic.setAttribute('class', 'pay-hint-ic'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round'); ic.setAttribute('aria-hidden', 'true');
+    ['M9 14 4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'].forEach(function(d){ const pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', d); ic.appendChild(pa); });
+    const tx = document.createElement('span'); tx.textContent = 'За графіком: ' + payDateShort(payDateHint.date);
+    b.appendChild(ic); b.appendChild(tx);
+  }
 }
 function payDateHintApply(){
   if(!payDateHint) return;

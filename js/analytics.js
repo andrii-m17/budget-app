@@ -649,7 +649,7 @@ function renderDashboard(){
   const month = selectedMonth;
   if(!month) return;
   const { monthExp, monthInc, totalIncome, totalExpense, savings } = monthAggregates(month);
-  lastDashSavings = savings; miniHeadPaint(); // Rev 2.32.365 (DS-3f): те саме значення «Баланс», що й #kpi-savings, для капсули при прокрутці
+  lastDashSavings = (totalIncome === 0 && totalExpense > 0) ? null : savings; miniHeadPaint(); // Rev 2.32.680 (DATA-EDGE-2 П4): дохід не внесено — не показувати від'ємний баланс як факт («—») // Rev 2.32.365 (DS-3f): те саме значення «Баланс», що й #kpi-savings, для капсули при прокрутці
   const debtNow = debtTotalsForMonth(month);
   const debtPrev = debtTotalsForMonth(shiftMonth(month,-1));
   // Rev #30 (6D.44) — activeDebts(): якщо всі борги tombstoned, це логічно "немає даних", не "є дані".
@@ -1007,7 +1007,9 @@ function renderBalanceCard(ctx, replay){
   const g = monthGenitive(ctx.month) + (ctx.month.slice(0, 4) !== localDateISO().slice(0, 4) ? ' ' + ctx.month.slice(0, 4) : '');
   setText('bal-sub', 'залишок ' + g + (pos.phase === 'current' ? ' · день ' + pos.T + ' з ' + pos.N : (pos.phase === 'past' ? ' · місяць завершено' : ' · місяць ще не почався')));
   const big = document.getElementById('kpi-savings');
-  if(big){ big.dataset.final = String(Math.round(ctx.savings)); big.classList.toggle('neg', ctx.savings < 0); odoRender(big, ctx.savings === 0 ? fmt(0) : fmtSigned(ctx.savings), replay); }
+  // Rev 2.32.680 (DATA-EDGE-2 П4): дохід місяця не внесено (totalIncome 0), а витрати є — замість від'ємної суми «Дохід ще не внесено» (стан NO-DATA, як в інсайті «Фінансовий результат»); частковий дохід чи внесений дохід — звичайний розрахунок.
+  const noIncome = income === 0 && spent > 0;
+  if(big){ if(noIncome) delete big.dataset.final; else big.dataset.final = String(Math.round(ctx.savings)); big.classList.toggle('neg', !noIncome && ctx.savings < 0); big.classList.toggle('noinc', noIncome); odoRender(big, noIncome ? 'Дохід ще не внесено' : (ctx.savings === 0 ? fmt(0) : fmtSigned(ctx.savings)), replay); }
   // смуга днів
   const todayISO = localDateISO();
   const spentToDate = pos.phase === 'current' ? (ctx.curExp || []).reduce(function(s, e){ return s + (e && e.date && e.date <= todayISO ? (Number(e.amount) || 0) : 0); }, 0) : null;

@@ -98,3 +98,10 @@ test('П6: Delete перед пробілом групування переск�
   assert.equal(g.amountDeleteForward('1\u00A0', 1), null);
   assert.match(SRC, /e\.inputType === 'deleteContentForward'/);
 });
+
+test('П7: у кнопці «За графіком» — SVG-іконка (currentColor, aria-hidden), а не символ «↺»', () => {
+  const body = SRC.slice(SRC.indexOf('function renderPayDateHint'), SRC.indexOf('function renderPayDateHint') + 1500);
+  assert.ok(!/b\.textContent = '↺/.test(body));
+  assert.match(body, /setAttribute\('stroke', 'currentColor'\)/); assert.match(body, /setAttribute\('aria-hidden', 'true'\)/);
+  assert.match(SRC, /\.pay-date-hint \.pay-hint-ic\{ width:1\.1em; height:1\.1em;/);
+});

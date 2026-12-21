@@ -72,6 +72,6 @@ test('відновлення підкатегорії повертає лише 
 
 test('кошик: лічильник слів підкатегорії рахує лише слова своєї категорії; каскади синхронізації передають категорію', () => {
   assert.match(SRC, /d\.deletedVia === 'subcategory' && d\.sub === x\.name && d\.cat === x\.category/);
-  assert.match(SRC, /cascadeTaxonomyRename\('subcategory', oldNameS, row\.name, parentCat\.name\)/, 'pull підкатегорій');
+  assert.match(SRC, /cascadeTaxonomyRename\('subcategory', oldNameS, row\.name, parentCat\.name, oldCatS\)/, 'pull підкатегорій');
   assert.match(SRC, /cascadeTaxonomyRename\('subcategory', oldName, rec\.name, rec\.category\)/, 'злиття realtime');
 });
