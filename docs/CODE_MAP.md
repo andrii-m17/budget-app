@@ -162,6 +162,14 @@
 - **DATA-EDGE-1 П5 (2.32.677):** `clearAllData` (js/payments.js).
 - **DATA-EDGE-1 П6 (2.32.678):** `applyFullReconcileEffects` (syncOfflineTooLong, recIsCleanSynced, syncPrevFullAt).
 - **FORM-HOTFIX П1 (2.32.679):** прибрано `hintField`/`clearFieldHint`/`clearAllFieldHints`/CSS `field-hint`.
+- **DATA-EDGE-2 (2.32.680):** П1: рівень підкатегорії при зміні категорії/назви з сервера.
+- **DATA-EDGE-2 (2.32.681):** П2: категорія платежу ОЧ — останній платіж цієї ОЧ.
+- **DATA-EDGE-2 (2.32.682):** П3: детермінований порядок рівних у потенціалі економії.
+- **DATA-EDGE-2 (2.32.683):** П5: кеш мініграфіків за місяцями й тренд у «Додати частину».
+- **DATA-EDGE-2 (2.32.684):** П6: Delete перед пробілом групування суми.
+- **DATA-EDGE-2 (2.32.685):** П4: «Дохід ще не внесено» замість від'ємного балансу.
+- **DATA-EDGE-2 П7 (2.32.686):** `renderPayDateHint` будує SVG-іконку.
+- **DATA-EDGE-2 (2.32.687):** `sfPickRow` `touched`; `manual-flag` без стилів.
 - Пара категорія+підкатегорія (Rev 2.32.590, CATPAIR-MERGE): `mdMerge` (`dom.pairs`), `catPairFix`, `conflictResolve` із `pairMine`.
 - Шторка ОЧ (Rev 2.32.462, FORM-2): `openAddInstallmentModal` (створення), `openInstallmentEditor`, `iddCreate`/`saveInstallmentDrawer`, стан `IDD`, `iddSetMode`, `iddUi`, `iddMonthRender`, `iddFoldSet`/`iddToggleFold`/`iddFlash`, чисті `ochDateLong/ContractSummary/ScheduleDates/ScheduleSummary/ProgressView/MonthBlock/NewSaveEnabled`, `ochPayTouched` (авто ↔ ручний платіж), `ochDateShort/ochDateFull` (підпис дати, FORM-2B), пробіли тисяч під час набору — `amountTypedState` (js/shell.js, Rev 2.32.552 AMOUNT-EDIT; разом із `amountPasteResult`, `amountApplyTyped`, `amountFocusSelect`/`amountReselect`/`amountSelectAll`, `isMoneyField`, `AMOUNT_MAX_DIGITS` і слухачами input/beforeinput/paste/compositionend/focusin/selectionchange/mouseup в index.html — для всіх полів суми). Специфікація `docs/specs/FORM-2.md`; тести `tests/form-2.test.js`, `e2e/form-2.spec.js`. **Rev 2.32.572 (OCH-SHEET-ID):** шторка тримає саму ОЧ — `editingInstallmentRef`; позицію дає `iddCurrentIdx()` (через `ochLinkFindIdx`), відкриту ОЧ видалено → `iddGoneClose()` (тост, шторка закривається).
 - Списки «Борги»/«ОЧ» (Rev 2.32.463, LIST-1): `cardRowState`, `cardListTotals`, `installmentListTotals`, `installmentRowSub`, `listDaysWord`, `instRowModel`, `updateBankDebtTotal`, `updateInstallmentSummary`. Специфікація `docs/specs/LIST-1.md`; тести `tests/list-1.test.js`, `e2e/list-1.spec.js`.

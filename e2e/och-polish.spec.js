@@ -253,7 +253,7 @@ test('П6: прострочені ОЧ у двох місяцях — дві г�
   await page.screenshot({ path: 'e2e-results/och-polish-wait-390.png' });
   expect(errors).toEqual([]);
 });
-// П7: підказка «↺ За графіком» у формі «Внести»
+// П7: підказка «За графіком» у формі «Внести»
 const SEED_P7 = () => {
   const Y = kyivTodayISO().slice(0, 4); const now = Y + '-01-01T08:00:00.000Z';
   installmentAccounts.length = 0; expenses.length = 0; debts.length = 0;
@@ -261,7 +261,7 @@ const SEED_P7 = () => {
   selectedMonth = Y + '-12'; renderAll(); return Y;
 };
 const lum = (rgb) => { const f = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]); };
-test('П7 @both: «Платежі → Внести» — підказка «↺ За графіком: 3 лис»; натискання ставить дату й ховає; ручна зміна ховає; контраст ≥ 4,5 і зона ≥ 44', async ({ page }) => {
+test('П7 @both: «Платежі → Внести» — підказка «За графіком: 3 лис»; натискання ставить дату й ховає; ручна зміна ховає; контраст ≥ 4,5 і зона ≥ 44', async ({ page }) => {
   test.setTimeout(90000);
   const errors = await boot(page);
   await page.evaluate(SEED_P7);
@@ -271,7 +271,7 @@ test('П7 @both: «Платежі → Внести» — підказка «↺ 
   await page.waitForTimeout(400);
   const hint = page.locator('#pay-date-hint');
   await expect(hint).toBeVisible();
-  expect(await hint.textContent()).toBe('↺ За графіком: 3 лис');
+  expect(await hint.textContent()).toBe('За графіком: 3 лис');
   const m = await page.evaluate(() => { const b = document.getElementById('pay-date-hint'); const cs = getComputedStyle(b); const rect = b.getBoundingClientRect(); const p = s => (s.match(/[\d.]+/g) || []).map(Number); return { color: p(cs.color), bg: p(cs.backgroundColor), h: rect.height, base: p(getComputedStyle(document.body).backgroundColor) }; });
   expect(m.h).toBeGreaterThanOrEqual(44);
   // контраст тексту до фону кнопки (над фоном сторінки, якщо фон напівпрозорий)
@@ -305,7 +305,7 @@ test('П7: для внеску наперед і поточного дня пі�
   await page.waitForTimeout(700);
   await page.evaluate(() => payInstallmentQuick()); await page.waitForTimeout(400);
   await expect(page.locator('#pay-date-hint')).toBeVisible();
-  expect(await page.locator('#pay-date-hint').textContent()).toBe('↺ За графіком: 3 лис');
+  expect(await page.locator('#pay-date-hint').textContent()).toBe('За графіком: 3 лис');
   expect(errors).toEqual([]);
 });
 test('рев\'ю П7: кнопки ± дати ховають підказку «За графіком»', async ({ page }) => {

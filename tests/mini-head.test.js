@@ -18,8 +18,8 @@ test('капсула підключена до спільного слухача
   assert.ok(/subscribeMainScroll\(miniHeadOnScroll\)/.test(SRC));
   assert.equal((SRC.match(/mainColEl\.addEventListener\('scroll', /g) || []).length, 1);
   assert.ok(!/getElementById\('main-col'\)\.addEventListener\('scroll'/.test(SRC));
-  assert.ok(/const \{ monthExp, monthInc, totalIncome, totalExpense, savings \} = monthAggregates\(month\);\n\s+lastDashSavings = savings; miniHeadPaint\(\);/.test(SRC), 'значення з monthAggregates(month).savings');
-  assert.ok(/big\.dataset\.final = String\(Math\.round\(ctx\.savings\)\)/.test(SRC) && /odoRender\(big, ctx\.savings === 0 \? fmt\(0\) : fmtSigned\(ctx\.savings\)/.test(SRC) && /b\.textContent = \(typeof lastDashSavings === 'number' && isFinite\(lastDashSavings\)\) \? fmt\(lastDashSavings\)/.test(SRC), 'формат fmt() як у KPI');
+  assert.ok(/const \{ monthExp, monthInc, totalIncome, totalExpense, savings \} = monthAggregates\(month\);\n\s+lastDashSavings = \(totalIncome === 0 && totalExpense > 0\) \? null : savings; miniHeadPaint\(\);/.test(SRC), 'значення з monthAggregates(month).savings (Rev 2.32.685: без доходу «—»)');
+  assert.ok(/big\.dataset\.final = String\(Math\.round\(ctx\.savings\)\)/.test(SRC) && /odoRender\(big, noIncome \? 'Дохід ще не внесено' : \(ctx\.savings === 0 \? fmt\(0\) : fmtSigned\(ctx\.savings\)\)/.test(SRC) && /b\.textContent = \(typeof lastDashSavings === 'number' && isFinite\(lastDashSavings\)\) \? fmt\(lastDashSavings\)/.test(SRC), 'формат fmt() як у KPI');
   assert.ok(/monthShortName\(selectedMonth, monthKey\(localDateISO\(\)\)\)/.test(SRC), 'місяць із роком, як на пігулці');
 });
 test('на «Аналітиці» кнопку «вгору» замінює капсула; запасний варіант без розмиття — константа', function(){

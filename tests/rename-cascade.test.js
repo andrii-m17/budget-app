@@ -41,6 +41,6 @@ test('джерело: редактори не штампують витрати 
   const ec = SRC.match(/function editCategory\(i\)\{([\s\S]*?)\n\}/)[1], es = SRC.match(/function editSubcategory\(i\)\{([\s\S]*?)\n\}/)[1];
   [ec, es].forEach(m => { assert.ok(!/renameRecordsStamp\(/.test(m)); assert.ok(/reportSaveResult\(await saveTaxonomyCascade\(ci\)\)/.test(m)); assert.ok(!/await saveDictionary\(\)/.test(m)); });
   assert.match(SRC, /if\(oldNameC !== row\.name\) await saveTaxonomyCascade\(cascadeTaxonomyRename\('category'/);
-  assert.match(SRC, /if\(oldNameS !== row\.name\) await saveTaxonomyCascade\(cascadeTaxonomyRename\('subcategory'/);
+  assert.match(SRC, /if\(oldNameS !== row\.name \|\| oldCatS !== parentCat\.name\) await saveTaxonomyCascade\(cascadeTaxonomyRename\('subcategory'/);
   assert.match(SRC, /beforeMerge: function\(rec\)\{ return rec\.name; \},\n    afterMerge: function\(rec, oldName\)\{ \/\/ Rev 2\.32\.228/);
 });

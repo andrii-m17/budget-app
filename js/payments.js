@@ -981,7 +981,7 @@ function ochLinkNearText(dateISO, amountText){ return 'Схожа витрата
 // Пропозиція прив'язати (нейтральна): сходинки з назвою (з розрізнювачем для однакових назв)
 function ochLinkSuggestLadder(label){ return { singles: ['Схоже на ОЧ ' + label, 'Це ОЧ ' + label + '?'], two: ['Схоже на ОЧ ' + label] }; }
 // Підстановка в наявну вкладку «Витрати» (після підтвердження чернетки, якщо вона є)
-// Rev 2.32.671 (OCH-POLISH П7, C): підказка «↺ За графіком: 17 лис» під полем дати форми «Внести». Дата за замовчуванням — сьогодні (розподіл оплати від дати не залежить, лише місяць витрати в обліку); якщо внесок за графіком минув і ≠ сьогодні, кнопка ставить цю дату. Лише кнопка, нових полів вводу немає. Ховається після натискання, ручної зміни дати, збереження чи очищення форми.
+// Rev 2.32.671 (OCH-POLISH П7, C): підказка «За графіком: 17 лис» з іконкою під полем дати форми «Внести». Дата за замовчуванням — сьогодні (розподіл оплати від дати не залежить, лише місяць витрати в обліку); якщо внесок за графіком минув і ≠ сьогодні, кнопка ставить цю дату. Лише кнопка, нових полів вводу немає. Ховається після натискання, ручної зміни дати, збереження чи очищення форми.
 let payDateHint = null; // { date: дата за графіком, base: значення поля дати на момент показу }
 function paySetDateHint(scheduleISO){
   const input = document.getElementById('f-date'), today = kyivTodayISO();
@@ -993,7 +993,14 @@ function renderPayDateHint(){
   if(!b) return;
   const show = !!(payDateHint && input && input.value === payDateHint.base && payDateHint.date !== payDateHint.base);
   b.hidden = !show;
-  if(show) b.textContent = '↺ За графіком: ' + payDateShort(payDateHint.date);
+  // Rev 2.32.686 (DATA-EDGE-2 П7): символ «↺» на iOS схожий на стрілку вгору; замість нього вбудована SVG «вигнута стрілка назад» (як SF Symbol arrow.uturn.backward), колір currentColor; текст у окремому span (textContent кнопки — «За графіком: 3 лис»).
+  if(show){
+    b.textContent = '';
+    const ic = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); ic.setAttribute('class', 'pay-hint-ic'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round'); ic.setAttribute('aria-hidden', 'true');
+    ['M9 14 4 9l5-5', 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11'].forEach(function(d){ const pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', d); ic.appendChild(pa); });
+    const tx = document.createElement('span'); tx.textContent = 'За графіком: ' + payDateShort(payDateHint.date);
+    b.appendChild(ic); b.appendChild(tx);
+  }
 }
 function payDateHintApply(){
   if(!payDateHint) return;
@@ -1002,6 +1009,24 @@ function payDateHintApply(){
   payDateHint = null; renderPayDateHint(); updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint();
 }
 function payDateHintDismiss(){ if(payDateHint){ payDateHint = null; renderPayDateHint(); } }
+// Rev 2.32.680 (DATA-EDGE-2 П2, C): категорія платежу ОЧ: (1) категорія й підкатегорія останнього платежу цієї ОЧ (за linkedInstallmentId, запасний варіант — назва), (2) активна «🏦 Оплати Частинами», (3) null — поле порожнє. Раніше лише (2) за буквальною назвою: після перейменування категорії лишалась категорія з чернетки «Нова витрата».
+function ochPayCategoryFor(acc, expensesList, categoriesList, subcategoriesList){
+  const cats = categoriesList || [], activeCat = function(n){ return !!n && cats.some(function(c){ return c && c.active && c.name === n; }); };
+  if(acc){
+    const mine = (expensesList || []).filter(function(e){ return e && !e.deletedAt && activeCat(e.category) && (acc.cloudId && e.linkedInstallmentId ? e.linkedInstallmentId === acc.cloudId : (!!e.linkedInstallment && e.linkedInstallment === acc.name)); });
+    mine.sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+    if(mine.length){
+      const e = mine[0], subOk = !!e.subcategory && (subcategoriesList || []).some(function(s){ return s && !s.deletedAt && s.active !== false && s.name === e.subcategory && s.category === e.category; });
+      return { cat: e.category, sub: subOk ? e.subcategory : '', source: 'history' };
+    }
+  }
+  const def = cats.find(function(c){ return c && c.active && c.name === '🏦 Оплати Частинами'; });
+  return def ? { cat: def.name, sub: '', source: 'default' } : null;
+}
+function ochPayApplyCategory(res){
+  if(res){ setCategorySelect(res.cat, true); markSubManual(false); setSubcategorySelect(res.sub || ''); }
+  else{ setCategorySelect('', false); markSubManual(false); setSubcategorySelect(''); } // категорію з чернетки не лишаємо: порожнє поле, діє вимога заповнити
+}
 function payApplyPrefill(item, i){
   const today = kyivTodayISO();
   closePaymentsScreen();
@@ -1011,14 +1036,13 @@ function payApplyPrefill(item, i){
   document.getElementById('f-amount').value = amt != null ? formatThousands(amt) : '';
   const date = today; // Rev 2.32.598 (OCH-ALLOC): «Внести» ставить сьогодні (дату можна змінити вручну); внесок, який закриє оплата, визначає розподіл
   document.getElementById('f-date').value = date; rolloverState.dateManual = false; rolloverState.dateSource = null; updateDateCaption(); // Rev 2.32.598 (OCH-ALLOC): сьогодні, не «з календаря»; раніше Rev 2.32.591 (DATE-KEEP): дата з «Платежів» — не ручна, після збереження повертається на сьогодні
-  const ochCat = CATEGORIES.find(function(c){ return c.active && c.name === '🏦 Оплати Частинами'; });
-  if(ochCat){ setCategorySelect(ochCat.name, true); markSubManual(false); setSubcategorySelect(''); } // Rev 2.32.589 (CLASSIFY-KEEP): внесок ОЧ не успадковує підкатегорію й ручні прапорці попередньої витрати
+  const ochCat = ochPayCategoryFor(installmentAccounts[i], expenses, CATEGORIES, SUBCATEGORIES); ochPayApplyCategory(ochCat); // Rev 2.32.589 (CLASSIFY-KEEP): внесок ОЧ не успадковує підкатегорію й ручні прапорці; Rev 2.32.680 (П2): категорія останнього платежу цієї ОЧ попередньої витрати
   rememberInstallmentLink(i); // Rev 2.32.564 (PAY-LINK-ID): прив'язка за самою ОЧ, не за позицією
   pendingInstallmentMatchIndices = [];
   payLinkMonth = item.month || String(item.date || date).slice(0, 7); // Rev 2.32.449 (OCH-LINK-TOKEN): місяць платежу береться з «Платежів»
   renderInstallmentLinkHint();
   document.getElementById('auto-hint').classList.toggle('show', !!ochCat);
-  if(ochCat) document.getElementById('auto-hint-text').textContent = ochCat.name;
+  if(ochCat) document.getElementById('auto-hint-text').textContent = ochCat.cat;
   paySetDateHint(item.date); // Rev 2.32.671 (OCH-POLISH П7)
   setTimeout(function(){ const el = document.getElementById('f-amount'); if(el){ el.focus(); el.select(); } }, 80);
 }

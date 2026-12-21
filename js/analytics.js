@@ -649,7 +649,7 @@ function renderDashboard(){
   const month = selectedMonth;
   if(!month) return;
   const { monthExp, monthInc, totalIncome, totalExpense, savings } = monthAggregates(month);
-  lastDashSavings = savings; miniHeadPaint(); // Rev 2.32.365 (DS-3f): те саме значення «Баланс», що й #kpi-savings, для капсули при прокрутці
+  lastDashSavings = (totalIncome === 0 && totalExpense > 0) ? null : savings; miniHeadPaint(); // Rev 2.32.680 (DATA-EDGE-2 П4): дохід не внесено — не показувати від'ємний баланс як факт («—») // Rev 2.32.365 (DS-3f): те саме значення «Баланс», що й #kpi-savings, для капсули при прокрутці
   const debtNow = debtTotalsForMonth(month);
   const debtPrev = debtTotalsForMonth(shiftMonth(month,-1));
   // Rev #30 (6D.44) — activeDebts(): якщо всі борги tombstoned, це логічно "немає даних", не "є дані".
@@ -1007,7 +1007,9 @@ function renderBalanceCard(ctx, replay){
   const g = monthGenitive(ctx.month) + (ctx.month.slice(0, 4) !== localDateISO().slice(0, 4) ? ' ' + ctx.month.slice(0, 4) : '');
   setText('bal-sub', 'залишок ' + g + (pos.phase === 'current' ? ' · день ' + pos.T + ' з ' + pos.N : (pos.phase === 'past' ? ' · місяць завершено' : ' · місяць ще не почався')));
   const big = document.getElementById('kpi-savings');
-  if(big){ big.dataset.final = String(Math.round(ctx.savings)); big.classList.toggle('neg', ctx.savings < 0); odoRender(big, ctx.savings === 0 ? fmt(0) : fmtSigned(ctx.savings), replay); }
+  // Rev 2.32.680 (DATA-EDGE-2 П4): дохід місяця не внесено (totalIncome 0), а витрати є — замість від'ємної суми «Дохід ще не внесено» (стан NO-DATA, як в інсайті «Фінансовий результат»); частковий дохід чи внесений дохід — звичайний розрахунок.
+  const noIncome = income === 0 && spent > 0;
+  if(big){ if(noIncome) delete big.dataset.final; else big.dataset.final = String(Math.round(ctx.savings)); big.classList.toggle('neg', !noIncome && ctx.savings < 0); big.classList.toggle('noinc', noIncome); odoRender(big, noIncome ? 'Дохід ще не внесено' : (ctx.savings === 0 ? fmt(0) : fmtSigned(ctx.savings)), replay); }
   // смуга днів
   const todayISO = localDateISO();
   const spentToDate = pos.phase === 'current' ? (ctx.curExp || []).reduce(function(s, e){ return s + (e && e.date && e.date <= todayISO ? (Number(e.amount) || 0) : 0); }, 0) : null;
@@ -1034,8 +1036,9 @@ function renderBalanceCard(ctx, replay){
   const barHtml = '<span class="bal-dwrap">' + (x === null ? '' : '<span class="bal-dtag' + tagCls + '" style="left:' + x.toFixed(2) + '%">сьогодні</span><span class="bal-dline" style="left:' + x.toFixed(2) + '%"></span>') +
     '<span class="bal-dsegs" role="img" aria-label="' + escapeAttr(aria) + '">' + segs + '</span></span>' +
     '<span class="bal-dax"><span>1 ' + abbr + '</span><span>' + m.N + ' ' + abbr + '</span></span>' +
-    '<span class="bal-dsum"><span>Витрачено <b>' + fmtPlain(spent) + '</b> з ' + fmt(income) + '</span><span>' + rightSum + '</span></span>' +
+    '<span class="bal-dsum"><span>Витрачено <b>' + fmtPlain(spent) + '</b>' + (noIncome ? ' ₴' : ' з ' + fmt(income)) + '</span><span>' + rightSum + '</span></span>' +
     '<span class="bal-dstate">' + stateHtml + '</span>';
+  // Rev 2.32.687 (DATA-EDGE-2 П4): у рядку «Витрачено» без доходу немає «з 0 ₴» (суперечило б напису «Дохід ще не внесено»)
   const dbar = document.getElementById('bal-dbar');
   const sig = chartSignature([m.N, m.T, m.phase, m.tone, m.diff, m.spentPct, spent, income, m.over, abbr, m.fills.map(function(f){ return Math.round(f * 100); })]);
   if(dbar && (replay || dbar.dataset.sig !== sig)){ dbar.innerHTML = barHtml; dbar.dataset.sig = sig; }
@@ -1079,7 +1082,7 @@ function drawBalCharts(){
     if(!host || !sel) return;
     const vals = series.map(function(t){ return t[cfg[1]]; });
     const def = vals.length ? 'за ' + vals.length + ' ' + monthsWord(vals.length) : 'немає даних';
-    const sig = chartSignature([vals, host.clientWidth]);
+    const sig = chartSignature([vals, series.map(function(t){ return t.m; }), host.clientWidth]); // Rev 2.32.680 (DATA-EDGE-2 П5): місяці точок у підписі, інакше однакові суми різних місяців лишали підказки старого місяця
     if(host.dataset.sig === sig && host.firstElementChild) return;
     host.dataset.sig = sig;
     balLineChart(host, vals, cfg[2], cfg[3], function(i){
@@ -1595,7 +1598,8 @@ function savingsPotential(monthExp, prio){
     .map(function(k){ const r = bySub[k]; return { name: r.name, sum: r.sum, priority: subPriorityOf(P, r.category, r.name) }; })
     .filter(function(r){ return !!r.priority; })
     .map(function(r){ return Object.assign({}, r, { weighted: r.sum * r.priority.score }); })
-    .sort(function(a, b){ return b.weighted - a.weighted; })
+    // Rev 2.32.680 (DATA-EDGE-2 П3): рівні зважені суми (напр. 1000×1 і ≈1538×0,65) раніше порядкувались за порядком введення; тепер: зважена ↓, сума ↓, назва (uk). Формула F7 не змінена.
+    .sort(function(a, b){ return (b.weighted - a.weighted) || (b.sum - a.sum) || String(a.name).localeCompare(String(b.name), 'uk'); })
     .slice(0, 5);
   return { items: items, total: items.reduce(function(s, r){ return s + r.sum; }, 0) };
 }

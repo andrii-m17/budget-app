@@ -229,6 +229,14 @@ function isMoneyField(el){
   return isAmountField(el) && !el.hasAttribute('maxlength');
 }
 // Чиста частина набору: лишає цифри (кома, крапка й мінус на початку лишаються — їх оцінює normalizeAmount на виході з поля, щоб «12,50» не стало 1 250, а «-5» дало помилку), ставить пробіли тисяч; курсор — після тієї ж кількості цифр. Нулі на початку прибираються лише тоді, коли курсор у кінці (правка «1 000» → Backspace першої цифри не губить нулі). over — понад 10 значущих цифр (такий набір відкидається).
+// Rev 2.32.680 (DATA-EDGE-2 П6): Delete перед пробілом групування (десктоп) — раніше видаляв лише пробіл, який форматування одразу повертало, тож нічого не відбувалось. Повертає { value, caret } після видалення наступної цифри за пробілом (`1| 484` → `1|84`) або null, якщо за курсором не пробіл групування.
+function amountDeleteForward(value, caret){
+  const v = String(value == null ? '' : value);
+  if(caret == null || caret < 0 || caret >= v.length || !/[\s\u00A0\u202F]/.test(v[caret])) return null;
+  let n = caret; while(n < v.length && /[\s\u00A0\u202F]/.test(v[n])) n++;
+  if(n >= v.length) return null;
+  return { value: v.slice(0, caret) + v.slice(n + 1), caret: caret };
+}
 function amountTypedState(value, caret){
   const v = String(value == null ? '' : value);
   const c = caret == null ? v.length : Math.max(0, Math.min(caret, v.length));
