@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.694">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.694"><link rel="stylesheet" href="./css/app.css?v=2.32.694"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.695">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.695"><link rel="stylesheet" href="./css/app.css?v=2.32.695"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.694</div>
+  <div class="version-footer">Money Tree · Rev 2.32.695</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.694"></script>
-<script src="./js/util-date.js?v=2.32.694"></script>
-<script src="./js/util-safe.js?v=2.32.694"></script>
-<script src="./js/util-misc.js?v=2.32.694"></script>
-<script src="./js/diag.js?v=2.32.694"></script>
-<script src="./js/shell.js?v=2.32.694"></script>
-<script src="./js/structure.js?v=2.32.694"></script>
-<script src="./js/analytics.js?v=2.32.694"></script>
-<script src="./js/payments.js?v=2.32.694"></script>
-<script src="./js/income.js?v=2.32.694"></script>
-<script src="./js/sheets.js?v=2.32.694"></script>
+<script src="./js/util-format.js?v=2.32.695"></script>
+<script src="./js/util-date.js?v=2.32.695"></script>
+<script src="./js/util-safe.js?v=2.32.695"></script>
+<script src="./js/util-misc.js?v=2.32.695"></script>
+<script src="./js/diag.js?v=2.32.695"></script>
+<script src="./js/shell.js?v=2.32.695"></script>
+<script src="./js/structure.js?v=2.32.695"></script>
+<script src="./js/analytics.js?v=2.32.695"></script>
+<script src="./js/payments.js?v=2.32.695"></script>
+<script src="./js/income.js?v=2.32.695"></script>
+<script src="./js/sheets.js?v=2.32.695"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.694';
+const APP_VERSION = '2.32.695';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -8576,14 +8576,17 @@ function monoRefundSeenAdd(ids){
 }
 // Чиста модель тостів: refunds — рядки повернень (id, amount_minor, refund_of, expense_id), charges — карта списань за id (description, net_uah, amount_uah), seen — id, що вже показувались.
 function monoRefundToastPlan(refunds, charges, seen){
-  const out = [];
+  // Rev 2.32.695 (MONO-FIX П6): кілька повернень однієї покупки в одному оновленні — одне сповіщення (групування за refund_of): «1 200 → 700 ₴ · 2 повернення»
+  const out = [], byCharge = {};
   (refunds || []).forEach(function(r){
     if(!r || !r.id || (seen || []).indexOf(r.id) !== -1 || !r.expense_id) return;
     const ch = (charges || {})[r.refund_of];
     if(!ch) return;
     const n = Math.round(Math.abs(Number(r.amount_minor) || 0) / 100);
     const after = Math.round(Math.abs(Number(ch.net_uah != null ? ch.net_uah : ch.amount_uah) || 0));
-    out.push({ id: r.id, name: ch.description || '', refundUah: n, oldAmount: after + n, newAmount: after, deleted: after <= 0 });
+    const g = byCharge[r.refund_of];
+    if(g){ g.refundUah += n; g.oldAmount += n; g.count = (g.count || 1) + 1; return; }
+    out.push(byCharge[r.refund_of] = { id: r.id, name: ch.description || '', refundUah: n, oldAmount: after + n, newAmount: after, deleted: after <= 0 });
   });
   return out;
 }
@@ -19791,7 +19794,7 @@ function toastModel(kind, data){
     return { kind: 'success', title: 'Повернення враховано', subtitle: (d.name || 'Витрата') + ' · ' + (d.deleted ? monoFmtUah(d.oldAmount) + ' → видалено' : monoFmtUah(d.oldAmount) + ' → ' + monoFmtUah(d.newAmount)), actionLabel: '', action: null };
   }
   if(kind === 'mono-refund-auto'){ // Rev 2.32.330 (MONO-REFUND): info, без кнопки, без push
-    return { kind: 'info', icon: 'info', title: 'Повернення ' + monoFmtUah(d.refundUah) + ' враховано', subtitle: (d.name || 'Витрата') + ': ' + monoFmtUah(d.oldAmount) + ' → ' + (d.deleted ? 'видалено' : monoFmtUah(d.newAmount)), actionLabel: '', action: null };
+    return { kind: 'info', icon: 'info', title: 'Повернення ' + monoFmtUah(d.refundUah) + ' враховано', subtitle: (d.name || 'Витрата') + ': ' + monoFmtUah(d.oldAmount) + ' → ' + (d.deleted ? 'видалено' : monoFmtUah(d.newAmount)) + (d.count > 1 ? ' · ' + d.count + ' ' + pluralUa(d.count, ['повернення', 'повернення', 'повернень']) : ''), actionLabel: '', action: null };
   }
   if(kind === 'other-actor'){
     const t = toastActionTarget(d.domain, d.action); // Rev 2.32.127: кнопка веде за змістом події
