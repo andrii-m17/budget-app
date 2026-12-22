@@ -1,6 +1,6 @@
 // FORM-SAFE (Rev 2.32.591–593, C): дата, Enter, тост «Повернути», назви. Мок хмари; у живу базу нічого не пишеться.
 const { test, expect } = require('@playwright/test');
-const { installClock } = require('./clock');
+const { installClock, fixedNow } = require('./clock');
 const KEY = 'budget_expense_draft_v1';
 async function boot(page, draft) {
   await installClock(page);
@@ -13,7 +13,8 @@ async function boot(page, draft) {
   await page.waitForTimeout(300);
 }
 const dateOf = (page) => page.evaluate(() => document.getElementById('f-date').value);
-const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+// TEST-HEAL-2: «n днів тому» — від годинника сторінки, а не машини (інакше за різниці в 3 дні «ручна дата» дорівнює сьогодні)
+const daysAgo = (n) => { const d = fixedNow(); d.setDate(d.getDate() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const setDateManually = (page, v) => page.evaluate((v) => { const el = document.getElementById('f-date'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); updateDateCaption(); saveExpenseDraft(); }, v);
 const countExp = (page) => page.evaluate(() => expenses.filter(e => !e.deletedAt).length);
 const fill = (page, name, amount) => page.evaluate(([n, a]) => { document.getElementById('expfielda7').value = n; document.getElementById('f-amount').value = a; }, [name, amount]);
