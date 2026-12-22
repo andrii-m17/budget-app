@@ -71,12 +71,13 @@ test('П2б: запізніла відповідь іншої вкладки н�
 
 test('П3: дві однакові покупки розрізняються часом і карткою', async ({ page }) => {
   await boot(page);
-  await seed(page, { rows: [{ id: 'rr', status: 'skipped', skip_reason: 'income_or_refund', amount_minor: 20000, amount_uah: 200 }, { id: 'c1', tx_time: new Date(2026, 10, 5, 14, 32).toISOString(), status: 'added', expense_id: 'e1', amount_minor: -85000 }, { id: 'c2', tx_time: new Date(2026, 10, 5, 19, 7).toISOString(), status: 'added', expense_id: 'e2', amount_minor: -85000 }] });
+  await seed(page, { rows: [{ id: 'rr', refund_suggest: 'zz', status: 'skipped', skip_reason: 'income_or_refund', amount_minor: 20000, amount_uah: 200 }, { id: 'c1', tx_time: new Date(2026, 10, 5, 14, 32).toISOString(), status: 'added', expense_id: 'e1', amount_minor: -85000 }, { id: 'c2', tx_time: new Date(2026, 10, 5, 19, 7).toISOString(), status: 'added', expense_id: 'e2', amount_minor: -85000 }] });
   await openInbox(page, 'new');
   await page.evaluate(() => { MockCloud.state.rpcResults = { mono_refund_options: () => ['c1', 'c2'].map((id, i) => ({ charge_inbox_id: id, expense_id: 'e' + (i + 1), tx_date: '2026-11-05', amount: 850, note: 'Тест Ринок', status: 'added', suggested: false })) }; openMonoDetail('rr'); return monoRefundStart(); });
   await expect(page.locator('#mono-detail-refund button.mono-row')).toHaveCount(2);
   const txt = await page.locator('#mono-detail-refund button.mono-row').allInnerTexts();
   expect(txt[0]).toContain('5 лис · 14:32 · ••0000'); expect(txt[1]).toContain('5 лис · 19:07 · ••0000'); expect(txt[0]).toContain('Тест Ринок');
+  await page.waitForTimeout(900);
   await page.screenshot({ path: 'e2e-results/mono-fix-p3.png' });
   await page.locator('#mono-detail-refund button.mono-row').first().click();
   await expect(page.locator('#app-modal-text')).toContainText('5 лис · 14:32 · ••0000');
