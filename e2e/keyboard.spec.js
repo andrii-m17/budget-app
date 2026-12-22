@@ -1823,11 +1823,14 @@ test('121. SHEET-FOOTER: installment-drawer при відкритій клаві
 });
 
 // Rev 2.32.314 (KB-SHOT, C): шторка після скріншота (window blur → vvH повна → window focus → vvH лишається повною).
+// TEST-HEAL-2: з FORM-COLLAPSE (2.32.473) «Договір» збереженої ОЧ згорнутий (inert) — дотик по координатах idd-pay влучав у «Видалити ОЧ»
+const kbShotUnfold = async (page) => { await page.evaluate(() => iddFoldSet('idd-contract-btn', true)); await page.waitForTimeout(500); await page.evaluate(() => document.getElementById('idd-pay').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); };
 async function kbShotOpen(browser, fid){
   fid = fid || 'idd-pay'; // Rev 2.32.319 (FACEID-FIX): поля входу (autocomplete username/current-password) KB-SHOT не чіпає; сценарій скріншота — у полі ОЧ
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   await page.evaluate((f) => { window.__vv.h = null; window.__vv.top = 0; if(f === 'idd-pay'){ switchTab('accounting'); openInstallmentEditor(0); } else showProfileLoginForm(); }, fid);
   await page.waitForTimeout(900);
+  if(fid === 'idd-pay') await kbShotUnfold(page);
   const bb = await page.locator('#' + fid).boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await page.waitForTimeout(120);
   await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
@@ -1877,6 +1880,7 @@ test('124. KB-SHOT/3 (контроль): клавіатури не було (з�
   try{
     await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openInstallmentEditor(0); });
     await page.waitForTimeout(900);
+    await kbShotUnfold(page);
     const bb = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await page.waitForTimeout(600); // vvH так і лишається повною: клавіатура не з'являлась
     await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });
