@@ -24,7 +24,7 @@ const delayFirst = (page, re, ms) => page.evaluate(([re, ms]) => { const orig = 
 
 const trashExpense = (page) => page.evaluate(() => {
   const now = new Date().toISOString(), del = new Date(Date.now() - 3600000).toISOString();
-  const rec = { id: crypto.randomUUID(), name: 'Покупка', amount: 1200, date: selectedMonth + '-05', category: 'Транспорт', subcategory: '', source: 'monobank', externalId: 'x1', createdAt: now, updatedAt: del, deletedAt: del };
+  const rec = { id: crypto.randomUUID(), name: 'Покупка', amount: 1200, date: selectedMonth + '-05', category: 'Транспорт', subcategory: '', source: 'mono', externalId: 'x1', createdAt: now, updatedAt: del, deletedAt: del };
   expenses.push(rec);
   MockCloud.state.tables.mono_inbox.push({ id: 'r9', user_id: MockCloud.state.users[0].id, expense_id: rec.id, status: 'refunded', refund_deleted: window.__full !== false, amount_minor: 120000 });
   return { id: rec.id, key: buildTrashItems(trashStateNow()).find((i) => i.id === rec.id).key };
@@ -114,6 +114,7 @@ test('П8: без доходу — посилання й «—»; з доход�
   await page.waitForTimeout(900);
   await expect(page.locator('#bal-add-income')).toHaveText('Внесіть дохід, щоб бачити залишок →');
   await expect(page.locator('#bal-c-inc-v')).toHaveText('—');
+  await expect(page.locator('#bal-c-exp-v')).toHaveText(/\d/);
   await page.screenshot({ path: 'e2e-results/mono-fix-p8.png' });
   await page.locator('#bal-add-income').click();
   await page.waitForTimeout(700);

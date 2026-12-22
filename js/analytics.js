@@ -1054,7 +1054,8 @@ function renderBalanceCard(ctx, replay){
   }
   const prevLabel = !lim ? '' : (lim.full ? ('за ' + UA_MONTHS[parseInt(ctx.prevMonth.slice(5, 7), 10) - 1]) : ('на ' + lim.prevDay + ' ' + monthGenitive(ctx.prevMonth).slice(0, 3)));
   const capOf = function(prevSum, hasRecs){ return !lim ? '' : (prevLabel + ': ' + ((prevSum > 0 || hasRecs) ? fmtPlain(prevSum) : '—')); };
-  setText('bal-c-inc-v', income === 0 ? '—' : fmt(income)); // Rev 2.32.697 (MONO-FIX П8): дохід не внесено — «—», а не «0 ₴» setText('bal-c-exp-v', fmt(spent));
+  setText('bal-c-inc-v', income === 0 ? '—' : fmt(income)); // Rev 2.32.697 (MONO-FIX П8): дохід не внесено — «—», а не «0 ₴»
+  setText('bal-c-exp-v', fmt(spent));
   setText('bal-c-inc-cap', capOf(incPrev, ctx.prevInc.length > 0)); setText('bal-c-exp-cap', capOf(expPrev, ctx.prevExp.length > 0));
   const dExp = balCompareHtml(expCmp, false), dInc = balCompareHtml(incCmp, true);
   const setPill = function(id, d){ const el = document.getElementById(id); if(!el) return; el.textContent = d.text; el.className = 'bal-pill' + d.cls; el.classList.toggle('hidden', !d.text); };
