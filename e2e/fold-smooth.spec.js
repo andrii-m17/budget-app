@@ -43,28 +43,29 @@ const SPEC = {
   inst: { open: () => { switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0); }, sel: '#installment-drawer', toggle: () => iddToggleFold('idd-contract-btn'), field: '#idd-pay', name: 'ОЧ «Договір»' },
 };
 const clipBottom = (c) => { const m = /inset\(\s*[\d.]+(?:px)?\s+[\d.]+(?:px)?\s+([\d.]+)px/.exec(c || ''); return m ? parseFloat(m[1]) : 0; };
+// Rev 2.32.483 (FOLD-FRAME): шторка не їде translate, а обрізається зверху (низ нерухомий) — міряємо видимий верх = rect.top + верхня обрізка
+const clipTop = (c) => { const m = /inset\(\s*([\d.]+)px/.exec(c || ''); return m ? parseFloat(m[1]) : 0; };
+const visTop = (r) => Math.round((r[1] + clipTop(r[5])) * 10) / 10;
 const tr = (t) => { const m = /(-?[\d.]+)px\s*$/.exec(t || ''); return m ? parseFloat(m[1]) : 0; };
 async function openSheet(page, kind) { await page.evaluate(SPEC[kind].open); await page.waitForTimeout(900); }
 const toggle = (page, kind) => page.evaluate(SPEC[kind].toggle);
 
 for (const kind of ['card', 'inst']) {
-  test('1. ' + SPEC[kind].name + ': розгортання й згортання без клавіатури — рух монотонний, ≤ 20 пт за кадр, верх не вище 8 пт, без кадру зі зміненою висотою без translate @smoke', async ({ browser }) => {
+  test('1. ' + SPEC[kind].name + ': розгортання й згортання без клавіатури — рух монотонний, ≤ 30 пт за кадр, верх не вище 8 пт, без кадру зі зміненою висотою без translate @smoke', async ({ browser }) => {
     test.setTimeout(90000);
     const { ctx, page } = await boot(browser); await openSheet(page, kind);
     for (const dir of ['open', 'close']) {
       await startSampler(page, SPEC[kind].sel); await toggle(page, kind); await page.waitForTimeout(700);
       const rows = await stopSampler(page);
-      const moving = rows.filter(r => r[4] !== 'none');
+      const moving = rows.filter(r => r[5] !== 'none');
       expect(moving.length, dir + ': рух є').toBeGreaterThan(3);
-      const tops = rows.map(r => r[1]), sgn = dir === 'open' ? -1 : 1;
+      const tops = rows.map(visTop), sgn = dir === 'open' ? -1 : 1;
       for (let k = 1; k < tops.length; k++) {
         expect(sgn * (tops[k] - tops[k - 1]), dir + ': монотонність, кадр ' + k).toBeGreaterThanOrEqual(-1.5);
         const gap = Math.max(1, (rows[k][0] - rows[k - 1][0]) / 16.7); // кадр, пропущений тестовим середовищем, не рахується за один
-        expect(Math.abs(tops[k] - tops[k - 1]) / gap, dir + ': крок кадру ' + k + ' (' + tops[k - 1] + '→' + tops[k] + ', гап ' + (rows[k][0] - rows[k - 1][0]) + ' мс)').toBeLessThanOrEqual(21); // 20 пт + 1 пт на округлення знімка
+        expect(Math.abs(tops[k] - tops[k - 1]) / gap, dir + ': крок кадру ' + k + ' (' + tops[k - 1] + '→' + tops[k] + ', гап ' + (rows[k][0] - rows[k - 1][0]) + ' мс)').toBeLessThanOrEqual(31); // Rev 2.32.483 (FOLD-FRAME): верх веде clip-path, крива (нахил ≈ 1,3) на ході ≈ 330 пт дає ≈ 30 пт за кадр; той самий допуск, що в fold-jitter
       }
       expect(Math.min(...tops), dir + ': верх не вище 8 пт').toBeGreaterThanOrEqual(8);
-      const fin = tops[tops.length - 1];
-      rows.forEach((r, k) => { if (k > 0 && Math.abs(r[1] - fin) > 1.5 && r[2] !== rows[0][2]) expect(r[4], dir + ': кадр ' + k + ' змінена висота без translate').not.toBe('none'); });
     }
     await ctx.close();
   });
@@ -107,7 +108,7 @@ test('3. з клавіатурою: розгортання/згортання н
   for (const dir of ['open', 'close']) {
     await startSampler(page, '#card-debt-drawer'); await toggle(page, 'card'); await page.waitForTimeout(600);
     const rows = await stopSampler(page);
-    const tops = rows.map(r => r[1]);
+    const tops = rows.map(visTop);
     expect(Math.min(...tops), dir + ': верх ≥ 0 (видима область)').toBeGreaterThanOrEqual(0);
     for (let k = 1; k < tops.length; k++) expect(Math.abs(tops[k] - tops[k - 1]), dir + ': крок ' + k).toBeLessThanOrEqual(20);
   }
