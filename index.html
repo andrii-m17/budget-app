@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.687">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.687"><link rel="stylesheet" href="./css/app.css?v=2.32.687"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.688">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.688"><link rel="stylesheet" href="./css/app.css?v=2.32.688"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.687</div>
+  <div class="version-footer">Money Tree · Rev 2.32.688</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.687"></script>
-<script src="./js/util-date.js?v=2.32.687"></script>
-<script src="./js/util-safe.js?v=2.32.687"></script>
-<script src="./js/util-misc.js?v=2.32.687"></script>
-<script src="./js/diag.js?v=2.32.687"></script>
-<script src="./js/shell.js?v=2.32.687"></script>
-<script src="./js/structure.js?v=2.32.687"></script>
-<script src="./js/analytics.js?v=2.32.687"></script>
-<script src="./js/payments.js?v=2.32.687"></script>
-<script src="./js/income.js?v=2.32.687"></script>
-<script src="./js/sheets.js?v=2.32.687"></script>
+<script src="./js/util-format.js?v=2.32.688"></script>
+<script src="./js/util-date.js?v=2.32.688"></script>
+<script src="./js/util-safe.js?v=2.32.688"></script>
+<script src="./js/util-misc.js?v=2.32.688"></script>
+<script src="./js/diag.js?v=2.32.688"></script>
+<script src="./js/shell.js?v=2.32.688"></script>
+<script src="./js/structure.js?v=2.32.688"></script>
+<script src="./js/analytics.js?v=2.32.688"></script>
+<script src="./js/payments.js?v=2.32.688"></script>
+<script src="./js/income.js?v=2.32.688"></script>
+<script src="./js/sheets.js?v=2.32.688"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.687';
+const APP_VERSION = '2.32.688';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -22921,6 +22921,7 @@ function planCaretRestore(o){
   return !!o && (o.transitionEnded === true || (o.elapsedMs || 0) >= 320);
 }
 let kbMovingGen = 0;
+const KB_AUTO_CARET_MS = 900; // Rev 2.32.688 (KB-CARET): скільки після автовідкриття перенесення фокуса не знімає прихований курсор
 // Rev 2.32.288 (KB-33, B): звіт MT-1111-0911: при зміні типу клавіатури курсор був видно ~170 мс до vv-події: iOS малює курсор одразу при фокусі, тож клас ховання ставиться ДО виклику focus() (дотик-перемикання, Enter «Далі») і далі ним керує beginSheetMoving із focusin; якщо за 600 мс focusin не дійшов — клас знімається.
 function kbPreHideCaret(){
   const g = kbMovingGen;
@@ -23486,6 +23487,8 @@ function beginKbFocusProxy(target, drawerEl, onTransferred, opts){
   configureKbProxy(proxy, target);
   let proxyDist;
   if(auto){ // лист ще виїжджає, поле нижче клавіатури: допоміжне поле стоїть у видимій частині (угорі вікна), щоб iOS не зсувала екран
+    // Rev 2.32.688 (KB-CARET, C): курсор справжнього поля ховаємо ДО фокуса: перенесення (143–169 мс) йшло раніше за beginSheetMoving, і iOS малювала курсор вгорі, поки лист їхав (MT-1221-1840). Далі клас веде beginSheetMoving; запасне зняття 600 мс — у kbPreHideCaret.
+    kbPreHideCaret();
     document.body.appendChild(proxy);
     proxy.style.cssText = proxyCaretStyle() + 'position:fixed; left:8px; top:8px;';
     proxyDist = 0;
@@ -25193,7 +25196,7 @@ function handleKeyboardFieldFocusIn(target){
       }else if(via === 'tap' || via === 'flow'){
         // Rev 2.32.500 (KB-TAP-FIELD, C): дотик до іншого поля при відкритій клавіатурі (тип не змінився): те саме правило, що для Return — плавна прокрутка до цілі одразу. KB-25 вимкнула цей шлях, бо курсор ховався на час руху; тут курсор не ховаємо (beginSheetMoving не викликається). Якщо iOS сама прокрутила контейнер, FLIP бере поточне положення (kbFlipRead міряє до зміни), а запасна перевірка через 340 мс довершує.
         if(kbStartFieldScroll(drawerEl, target)) beginSheetMoving(drawerEl, 'switch', fromField, target); // Rev 2.32.501 (KB-CARET, C): курсор ховається на час руху й показується після нього (setSelectionRange у finish)
-        else if(document.documentElement.classList.contains('kb-sheet-moving') && !document.documentElement.classList.contains('kb-sheet-switching')){ kbMovingGen++; document.documentElement.classList.remove('kb-sheet-moving'); } // передбачили рух, а його нема — курсор не тримаємо прихованим (KB-25 C)
+        else if(document.documentElement.classList.contains('kb-sheet-moving') && !document.documentElement.classList.contains('kb-sheet-switching') && !(kbAutoOpenAt && Date.now() - kbAutoOpenAt <= KB_AUTO_CARET_MS)){ /* Rev 2.32.688 (KB-CARET, C): перенесення фокуса з допоміжного поля при автовідкритті (kbAutoOpenAt) не знімає прихований курсор: лист ще їде (рух веде beginSheetMoving 'open'); раніше цей рядок обривав його (kbMovingGen++), і курсор справжнього поля було видно (MT-1221-1840). Запас: 600 мс у kbPreHideCaret, 320 мс у beginSheetMoving. */ kbMovingGen++; document.documentElement.classList.remove('kb-sheet-moving'); } // передбачили рух, а його нема — курсор не тримаємо прихованим (KB-25 C)
       }else if(via !== 'tap' && via !== 'flow'){
         // Rev 2.32.281 (KB-25, C): звіт MT-1111-6091: курсор мав ховатись лише коли очікується рух. Тип клавіатури не змінився: рух є лише якщо поле не повністю видиме (одна прокрутка до нього); тоді курсор ховається на час прокрутки, інакше курсор не чіпаємо.
         if(kbStartFieldScroll(drawerEl, target)) beginSheetMoving(drawerEl, 'switch', fromField, target);
