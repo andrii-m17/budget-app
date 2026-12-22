@@ -57,7 +57,8 @@ for (const w of [390, 320]){
 test('2. «Все вірно» — один RPC mono_auto_review(null), група зникає, лапка → число лишається', async ({ page }) => {
   await boot(page); await seed(page); await refresh(page); await openInbox(page);
   await page.locator('.mono-auto-ok').click();
-  await expect.poll(() => bodies(page, 'mono_auto_review')).toEqual([{ p_ids: null }]);
+  await expect.poll(() => bodies(page, 'mono_auto_review')).toHaveLength(1); // Rev 2.32.694: лише показані ID
+  expect((await bodies(page, 'mono_auto_review'))[0].p_ids.slice().sort()).toEqual(['a1', 'a2', 'a3']);
   await expect(page.locator('.mono-auto-row')).toHaveCount(0);
 });
 

@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.693">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.693"><link rel="stylesheet" href="./css/app.css?v=2.32.693"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.694">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.694"><link rel="stylesheet" href="./css/app.css?v=2.32.694"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.693</div>
+  <div class="version-footer">Money Tree · Rev 2.32.694</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.693"></script>
-<script src="./js/util-date.js?v=2.32.693"></script>
-<script src="./js/util-safe.js?v=2.32.693"></script>
-<script src="./js/util-misc.js?v=2.32.693"></script>
-<script src="./js/diag.js?v=2.32.693"></script>
-<script src="./js/shell.js?v=2.32.693"></script>
-<script src="./js/structure.js?v=2.32.693"></script>
-<script src="./js/analytics.js?v=2.32.693"></script>
-<script src="./js/payments.js?v=2.32.693"></script>
-<script src="./js/income.js?v=2.32.693"></script>
-<script src="./js/sheets.js?v=2.32.693"></script>
+<script src="./js/util-format.js?v=2.32.694"></script>
+<script src="./js/util-date.js?v=2.32.694"></script>
+<script src="./js/util-safe.js?v=2.32.694"></script>
+<script src="./js/util-misc.js?v=2.32.694"></script>
+<script src="./js/diag.js?v=2.32.694"></script>
+<script src="./js/shell.js?v=2.32.694"></script>
+<script src="./js/structure.js?v=2.32.694"></script>
+<script src="./js/analytics.js?v=2.32.694"></script>
+<script src="./js/payments.js?v=2.32.694"></script>
+<script src="./js/income.js?v=2.32.694"></script>
+<script src="./js/sheets.js?v=2.32.694"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.693';
+const APP_VERSION = '2.32.694';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -18677,7 +18677,7 @@ function monoRefundOutcome(error){
   if(error.code === 'P0002') return { kind: 'notfound', toast: 'Не знайдено', refresh: true };
   return { kind: 'network', toast: 'Немає зв\'язку, спробуйте пізніше' };
 }
-let monoInbox = { gate: 'ready', tab: 'new', rows: [], loaded: false, newCount: 0, detailId: null, busy: false, instPick: {}, suggestRows: {}, refundOpen: {}, autoRows: [], autoOpen: null, autoReviewCount: 0, countsKnown: false, refundSeq: 0, loadSeq: 0 };
+let monoInbox = { gate: 'ready', tab: 'new', rows: [], loaded: false, newCount: 0, detailId: null, busy: false, instPick: {}, suggestRows: {}, refundOpen: {}, autoRows: [], autoOpen: null, autoReviewCount: 0, countsKnown: false, refundSeq: 0, loadSeq: 0, autoTotal: 0 };
 let isMonoInboxOpen = false;
 const MONO_AUTO_DAYS = 3;
 async function refreshMonoNewCount(){
@@ -18755,6 +18755,13 @@ async function loadMonoInbox(){
       const ar = await getSupabaseClient().from('mono_inbox').select(cols).eq('status', 'added').eq('auto_added', true).is('reviewed_at', null).gt('decided_at', since).order('tx_time', { ascending: false }).limit(100);
       if(stale()) return;
       if(!ar.error) monoInbox.autoRows = ar.data || [];
+      // Rev 2.32.694 (MONO-FIX П5): показуємо не більше 100; для «Все вірно» рахуємо, скільки лишиться на наступний огляд
+      monoInbox.autoTotal = monoInbox.autoRows.length;
+      if(monoInbox.autoRows.length >= 100){
+        const cnt = await getSupabaseClient().from('mono_inbox').select('id').eq('status', 'added').eq('auto_added', true).is('reviewed_at', null).gt('decided_at', since).limit(1000);
+        if(stale()) return;
+        if(!cnt.error && cnt.data) monoInbox.autoTotal = cnt.data.length;
+      }
     }
     await loadMonoSuggestRows();
     monoInbox.loaded = true;
@@ -18939,7 +18946,13 @@ async function monoAutoFinish(r, okToast){
   await monoAfterChange();
   return true;
 }
-async function monoAutoReviewAll(){ await monoAutoFinish(await monoAutoRpc('mono_auto_review', { p_ids: null }), ''); }
+// Rev 2.32.694 (MONO-FIX П5, C): позначаються лише показані ID (mono_auto_review уже приймає список); решту видно в наступному огляді
+function monoReviewToast(shown, total){ const rest = Math.max(0, (Number(total) || 0) - shown); return 'Перевірено ' + shown + '.' + (rest ? ' Ще ' + rest + ' — у наступному огляді.' : ''); }
+async function monoAutoReviewAll(){
+  const ids = monoInbox.autoRows.map(function(r){ return r.id; });
+  if(!ids.length) return;
+  await monoAutoFinish(await monoAutoRpc('mono_auto_review', { p_ids: ids }), monoReviewToast(ids.length, monoInbox.autoTotal));
+}
 async function monoAutoRecat(id, idx){
   const row = monoInbox.autoRows.filter(function(r){ return safeId(r.id) === id; })[0];
   const o = row && monoSuggestOptions(row)[idx];
