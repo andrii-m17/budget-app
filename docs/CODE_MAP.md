@@ -171,6 +171,16 @@
 - **DATA-EDGE-2 П7 (2.32.686):** `renderPayDateHint` будує SVG-іконку.
 - **DATA-EDGE-2 (2.32.687):** `sfPickRow` `touched`; `manual-flag` без стилів.
 - **KB-CARET (2.32.688):** `beginKbFocusProxy` (гілка `auto`) `kbPreHideCaret`; `KB_AUTO_CARET_MS` у `handleKeyboardFieldFocusIn`; охорона фокусу `tests/kb-caret-guard.test.js`.
+- **П0 (2.32.689):** лише тест `e2e/form-2`.
+- **П1 (2.32.690):** `monoRefundRestoreBlock` у `restoreTrashItemCore`.
+- **П2 (2.32.691):** `monoInbox.refundSeq`/`loadSeq` у `monoRefundStart`, `loadMonoInbox`.
+- **П3 (2.32.692):** `monoCandSub`.
+- **П4 (2.32.693):** `runMonoAddAll(ids)`, `monoAddAllSummary`.
+- **П5 (2.32.694):** `monoReviewToast`, `monoInbox.autoTotal`.
+- **П6 (2.32.695):** групування в `monoRefundToastPlan`.
+- **П7 (2.32.696):** порядок у `monoDetailRecategorize`.
+- **П8 (2.32.697):** `balOpenIncomes`, `.bal-addinc` у `js/analytics.js`.
+- **MONO-FIX (2.32.698):** `restoreTrashItemCore` (`source === 'mono'`), `monoAutoReviewAll` (ID з моделі групи).
 - Пара категорія+підкатегорія (Rev 2.32.590, CATPAIR-MERGE): `mdMerge` (`dom.pairs`), `catPairFix`, `conflictResolve` із `pairMine`.
 - Шторка ОЧ (Rev 2.32.462, FORM-2): `openAddInstallmentModal` (створення), `openInstallmentEditor`, `iddCreate`/`saveInstallmentDrawer`, стан `IDD`, `iddSetMode`, `iddUi`, `iddMonthRender`, `iddFoldSet`/`iddToggleFold`/`iddFlash`, чисті `ochDateLong/ContractSummary/ScheduleDates/ScheduleSummary/ProgressView/MonthBlock/NewSaveEnabled`, `ochPayTouched` (авто ↔ ручний платіж), `ochDateShort/ochDateFull` (підпис дати, FORM-2B), пробіли тисяч під час набору — `amountTypedState` (js/shell.js, Rev 2.32.552 AMOUNT-EDIT; разом із `amountPasteResult`, `amountApplyTyped`, `amountFocusSelect`/`amountReselect`/`amountSelectAll`, `isMoneyField`, `AMOUNT_MAX_DIGITS` і слухачами input/beforeinput/paste/compositionend/focusin/selectionchange/mouseup в index.html — для всіх полів суми). Специфікація `docs/specs/FORM-2.md`; тести `tests/form-2.test.js`, `e2e/form-2.spec.js`. **Rev 2.32.572 (OCH-SHEET-ID):** шторка тримає саму ОЧ — `editingInstallmentRef`; позицію дає `iddCurrentIdx()` (через `ochLinkFindIdx`), відкриту ОЧ видалено → `iddGoneClose()` (тост, шторка закривається).
 - Списки «Борги»/«ОЧ» (Rev 2.32.463, LIST-1): `cardRowState`, `cardListTotals`, `installmentListTotals`, `installmentRowSub`, `listDaysWord`, `instRowModel`, `updateBankDebtTotal`, `updateInstallmentSummary`. Специфікація `docs/specs/LIST-1.md`; тести `tests/list-1.test.js`, `e2e/list-1.spec.js`.

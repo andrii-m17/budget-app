@@ -71,3 +71,11 @@ test('охоронні: вкладки «Нові»/«Пропущені», но
   assert.match(SRC, /heads\.mono_refund_at/); assert.match(SRC, /eq\('refund_auto', true\)\.gt\('decided_at', prev\)/);
   assert.doesNotMatch(SRC, /rpc\('mono_refund_candidates'/);
 });
+
+test('MONO-FIX П6: два повернення однієї покупки — одне сповіщення (Rev 2.32.695)', function(){
+  const sb = require('./extract').buildSandbox({}, ['monoRefundToastPlan']);
+  const r = (id, amt) => ({ id: id, amount_minor: amt * 100, refund_of: 'c1', expense_id: 'e1' });
+  const plan = sb.monoRefundToastPlan([r('r1', 300), r('r2', 200)], { c1: { description: 'Магазин', net_uah: 700 } }, []);
+  assert.equal(plan.length, 1);
+  assert.equal(plan[0].oldAmount, 1200); assert.equal(plan[0].newAmount, 700); assert.equal(plan[0].refundUah, 500); assert.equal(plan[0].count, 2);
+});

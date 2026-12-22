@@ -85,7 +85,7 @@ test('2. створення (мінімум): шторка з розгорнут
   await fillNew(page, null, null, '12');
   expect((await val(page, 'idd-pay')).replace(/\s/g, '')).toBe('5813');
   expect(await txt(page, 'idd-pay-lbl')).toBe('Платіж/міс · авто');
-  expect(await txt(page, 'idd-sum')).toMatch(/^12 × 5 813 ₴ · перший \d+ \S+, останній \d+ \S+/);
+  expect(await txt(page, 'idd-sum')).toMatch(/^11 × 5 813 \+ 5 810 ₴ · перший \d+ \S+, останній \d+ \S+/); // Rev 2.32.667: менший останній внесок окремо
   expect(await gated(page, 'idd-save')).toBe(false);
   await addTap(page);
   expect(await sheetOpen(page)).toBe(false);
@@ -98,7 +98,7 @@ test('3. створення зі зміненим платежем: «авто»
   expect((await val(page, 'idd-pay')).replace(/\s/g, '')).toBe('6000');
   await setVal(page, 'idd-pay', '6500');
   expect(await txt(page, 'idd-pay-lbl')).toBe('Платіж/міс');
-  expect(await txt(page, 'idd-sum')).toMatch(/^10 × 6 500 ₴/);
+  expect(await txt(page, 'idd-sum')).toMatch(/^9 × 6 500 \+ 1 500 ₴/); // Rev 2.32.667
   await setVal(page, 'idd-pay', '');
   expect(await txt(page, 'idd-pay-lbl')).toBe('Платіж/міс · авто');
   expect((await val(page, 'idd-pay')).replace(/\s/g, '')).toBe('6000');

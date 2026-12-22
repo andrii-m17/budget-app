@@ -852,6 +852,8 @@ function dayBarModel(spent, income, pos, spentToDate){ // Rev 2.32.615: spentToD
   else tone = diff > 0 ? 'ahead' : (diff < 0 ? 'behind' : 'even');
   return { N: N, T: T, phase: phase, hasIncome: hasIncome, S: S, fills: fills, diff: diff, spentPct: spentPct, tone: tone, over: (hasIncome && sp > inc) ? Math.round(sp - inc) : 0, lineFrac: phase === 'current' ? T / N : null };
 }
+// Rev 2.32.697 (MONO-FIX П8): посилання «Внесіть дохід» веде на «Облік → Доходи» (місяць картки — вибраний)
+function balOpenIncomes(){ switchTab('accounting'); switchAccountingTab('data'); }
 // F2: сума записів місяця до дня включно (records: [{date:'YYYY-MM-DD', amount}], уже без надгробків).
 function sumUpToDay(records, month, day){
   let s = 0;
@@ -1018,7 +1020,7 @@ function renderBalanceCard(ctx, replay){
   const left = daysLeftCount(pos);
   let stateHtml;
   if(m.tone === 'future') stateHtml = '<span>Місяць ще не почався</span>';
-  else if(m.tone === 'noincome') stateHtml = '<span>Немає доходів за місяць: смуга з’явиться, коли вони будуть</span>';
+  else if(m.tone === 'noincome') stateHtml = '<button type="button" class="bal-addinc" id="bal-add-income" onclick="event.stopPropagation(); balOpenIncomes();">Внесіть дохід, щоб бачити залишок →</button>'; // Rev 2.32.697 (MONO-FIX П8)
   else if(m.tone === 'over') stateHtml = '<span class="bal-bad">Витрати перевищили дохід на <b>' + fmt(m.over) + '</b></span>';
   else if(m.tone === 'done') stateHtml = '<span>Місяць завершено: витрачено ' + m.spentPct + '% доходу</span>';
   else if(m.tone === 'ahead') stateHtml = '<span class="bal-amber">Витрати на <b>' + fmt(m.diff) + '</b> випереджають дні</span>';
@@ -1052,7 +1054,8 @@ function renderBalanceCard(ctx, replay){
   }
   const prevLabel = !lim ? '' : (lim.full ? ('за ' + UA_MONTHS[parseInt(ctx.prevMonth.slice(5, 7), 10) - 1]) : ('на ' + lim.prevDay + ' ' + monthGenitive(ctx.prevMonth).slice(0, 3)));
   const capOf = function(prevSum, hasRecs){ return !lim ? '' : (prevLabel + ': ' + ((prevSum > 0 || hasRecs) ? fmtPlain(prevSum) : '—')); };
-  setText('bal-c-inc-v', fmt(income)); setText('bal-c-exp-v', fmt(spent));
+  setText('bal-c-inc-v', income === 0 ? '—' : fmt(income)); // Rev 2.32.697 (MONO-FIX П8): дохід не внесено — «—», а не «0 ₴»
+  setText('bal-c-exp-v', fmt(spent));
   setText('bal-c-inc-cap', capOf(incPrev, ctx.prevInc.length > 0)); setText('bal-c-exp-cap', capOf(expPrev, ctx.prevExp.length > 0));
   const dExp = balCompareHtml(expCmp, false), dInc = balCompareHtml(incCmp, true);
   const setPill = function(id, d){ const el = document.getElementById(id); if(!el) return; el.textContent = d.text; el.className = 'bal-pill' + d.cls; el.classList.toggle('hidden', !d.text); };

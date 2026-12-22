@@ -1278,6 +1278,10 @@
   button.mono-row{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .mono-row.dim{ opacity:.55; }
   .mono-row.danger{ color:var(--color-error); }
+  .mono-cand{ display:flex; flex-direction:column; min-width:0; padding:var(--sp-2) 0; } /* Rev 2.32.692 (MONO-FIX П3) */
+  .mono-cand-sub{ color:var(--text-2); font-size:var(--fs-footnote); }
+  #app-modal-text{ white-space:pre-line; }
+  .bal-addinc{ display:block; width:100%; min-height:44px; padding:0; background:transparent; border:0; font:inherit; font-size:var(--fs-subhead); font-weight:600; text-align:left; white-space:nowrap; color:var(--color-primary-text, var(--accent)); cursor:pointer; -webkit-tap-highlight-color:transparent; } /* Rev 2.32.697 (MONO-FIX П8) */
   .mono-row.link{ color:var(--color-primary-text, var(--accent)); }
   .mono-row-side{ display:flex; align-items:center; gap:var(--sp-3); color:var(--text-2); font-size:var(--fs-subhead); }
   .mono-dot{ width:8px; height:8px; border-radius:50%; background:var(--color-success); flex:none; }

@@ -44,7 +44,7 @@ test('охоронні: банера немає, лапка й пункт біч
   assert.doesNotMatch(SRC, /id="mono-banner"|mono-banner-text/);
   assert.match(SRC, /id="mono-paw-btn" onclick="openMonoInbox\(\{ tab: 'new' \}\)" aria-label="Monobank"/);
   assert.match(SRC, /id="mono-side-tab"/);
-  assert.match(SRC, /rpc\('mono_auto_review', \{ p_ids: null \}|monoAutoRpc\('mono_auto_review', \{ p_ids: null \}\)/);
+  assert.match(SRC, /monoAutoRpc\('mono_auto_review', \{ p_ids: ids \}\)/); // Rev 2.32.694: лише показані
   assert.match(SRC, /monoAutoRpc\('mono_recategorize', \{ p_inbox_id: row\.id, p_category: o\.c, p_subcategory: o\.s \|\| null \}\)/);
   assert.match(SRC, /monoAutoRpc\('mono_auto_revert', \{ p_inbox_id: row\.id \}\)/);
   assert.match(SRC, /rpc\('mono_set_auto_add', \{ p_on: next \}\)/);
@@ -54,4 +54,17 @@ test('охоронні: банера немає, лапка й пункт біч
   assert.match(SRC, /Супермаркети завжди чекають вашого вибору\./);
   assert.match(SRC, /heads\.mono_auto_review/);
   assert.match(SRC, /\.mono-cat-btn::after\{[^}]*height:44px/);
+});
+
+test('MONO-FIX П4: підсумок «Додати всі» (Rev 2.32.693)', function(){
+  const sb = require('./extract').buildSandbox({}, ['monoAddAllSummary']);
+  assert.equal(sb.monoAddAllSummary(5, 5, 0), '');
+  assert.equal(sb.monoAddAllSummary(5, 3, 0), 'Додано 3 з 5. Інші вже додані.');
+  assert.equal(sb.monoAddAllSummary(5, 3, 2), 'Додано 3 з 5. Решта — у «Нових».');
+});
+
+test('MONO-FIX П5: тост «Все вірно» (Rev 2.32.694)', function(){
+  const sb = require('./extract').buildSandbox({}, ['monoReviewToast']);
+  assert.equal(sb.monoReviewToast(3, 3), 'Перевірено 3.');
+  assert.equal(sb.monoReviewToast(100, 140), 'Перевірено 100. Ще 40 — у наступному огляді.');
 });

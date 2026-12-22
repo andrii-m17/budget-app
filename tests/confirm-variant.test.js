@@ -13,7 +13,7 @@ test('confirmButtonClass: primary — зелена, решта (типово) �
 });
 test('кнопки «Заповнити», «Додати», «Оновити зараз», часткове «Врахувати» — primary; руйнівні лишаються червоними', function(){
   assert.match(SRC, /'Заповнити', 'primary'\)/);
-  assert.match(SRC, /runMonoAddAll, 'Додати', 'primary'\)/);
+  assert.match(SRC, /runMonoAddAll\(ids\); \}, 'Додати', 'primary'\)/); // Rev 2.32.693: фіксовані ID
   assert.match(SRC, /'Оновити зараз',\s*'primary'/);
   assert.match(SRC, /=== 'Видалити' \? 'danger' : 'primary'/);
   assert.ok(!/confirm-btn'\)\.className = 'submit-btn'; \/\/ основна дія/.test(SRC), 'нема пізнього перезапису класу');
