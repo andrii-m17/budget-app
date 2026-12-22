@@ -52,7 +52,7 @@ test('П1: повністю повернену покупку не віднов�
 
 test('П2а: запізніла відповідь пошуку покупок не підміняє список нової шторки', async ({ page }) => {
   await boot(page);
-  const refund = (id) => ({ id, status: 'skipped', skip_reason: 'income_or_refund', amount_minor: 20000, amount_uah: 200 });
+  const refund = (id) => ({ id, status: 'skipped', skip_reason: 'income_or_refund', refund_suggest: 'zz', amount_minor: 20000, amount_uah: 200 });
   await seed(page, { rows: [refund('rA'), refund('rB')] }); await openInbox(page, 'new');
   await page.evaluate(() => { MockCloud.state.rpcResults = { mono_refund_options: (b) => [{ charge_inbox_id: null, expense_id: 'e1', tx_date: '2026-11-05', amount: 850, note: 'Для ' + b.p_inbox_id, status: 'added', suggested: false }] }; });
   await delayFirst(page, 'rpc/mono_refund_options', 1200);

@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.690">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.690"><link rel="stylesheet" href="./css/app.css?v=2.32.690"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.691">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.691"><link rel="stylesheet" href="./css/app.css?v=2.32.691"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.690</div>
+  <div class="version-footer">Money Tree · Rev 2.32.691</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.690"></script>
-<script src="./js/util-date.js?v=2.32.690"></script>
-<script src="./js/util-safe.js?v=2.32.690"></script>
-<script src="./js/util-misc.js?v=2.32.690"></script>
-<script src="./js/diag.js?v=2.32.690"></script>
-<script src="./js/shell.js?v=2.32.690"></script>
-<script src="./js/structure.js?v=2.32.690"></script>
-<script src="./js/analytics.js?v=2.32.690"></script>
-<script src="./js/payments.js?v=2.32.690"></script>
-<script src="./js/income.js?v=2.32.690"></script>
-<script src="./js/sheets.js?v=2.32.690"></script>
+<script src="./js/util-format.js?v=2.32.691"></script>
+<script src="./js/util-date.js?v=2.32.691"></script>
+<script src="./js/util-safe.js?v=2.32.691"></script>
+<script src="./js/util-misc.js?v=2.32.691"></script>
+<script src="./js/diag.js?v=2.32.691"></script>
+<script src="./js/shell.js?v=2.32.691"></script>
+<script src="./js/structure.js?v=2.32.691"></script>
+<script src="./js/analytics.js?v=2.32.691"></script>
+<script src="./js/payments.js?v=2.32.691"></script>
+<script src="./js/income.js?v=2.32.691"></script>
+<script src="./js/sheets.js?v=2.32.691"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.690';
+const APP_VERSION = '2.32.691';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -18677,7 +18677,7 @@ function monoRefundOutcome(error){
   if(error.code === 'P0002') return { kind: 'notfound', toast: 'Не знайдено', refresh: true };
   return { kind: 'network', toast: 'Немає зв\'язку, спробуйте пізніше' };
 }
-let monoInbox = { gate: 'ready', tab: 'new', rows: [], loaded: false, newCount: 0, detailId: null, busy: false, instPick: {}, suggestRows: {}, refundOpen: {}, autoRows: [], autoOpen: null, autoReviewCount: 0, countsKnown: false };
+let monoInbox = { gate: 'ready', tab: 'new', rows: [], loaded: false, newCount: 0, detailId: null, busy: false, instPick: {}, suggestRows: {}, refundOpen: {}, autoRows: [], autoOpen: null, autoReviewCount: 0, countsKnown: false, refundSeq: 0, loadSeq: 0 };
 let isMonoInboxOpen = false;
 const MONO_AUTO_DAYS = 3;
 async function refreshMonoNewCount(){
@@ -18732,7 +18732,10 @@ function updateMonoBadges(){
   if(side){ side.classList.toggle('hidden', !m.visible); side.setAttribute('aria-label', m.label); }
 }
 async function loadMonoInbox(){
+  // Rev 2.32.691 (MONO-FIX П2): запізніла відповідь іншої вкладки чи попереднього виклику не чіпає стан
+  const seq = ++monoInbox.loadSeq, tab = monoInbox.tab, stale = function(){ return seq !== monoInbox.loadSeq || tab !== monoInbox.tab; };
   monoInbox.gate = await awaitCloudGate(); // Rev 2.32.89 (SYNCUI-1)
+  if(stale()) return;
   if(monoInbox.gate !== 'ready'){ monoInbox.loaded = true; monoInbox.rows = []; monoInbox.offline = true; return; }
   monoInbox.offline = false;
   if(!monoState.loaded || !monoState.accounts.length) await loadMonoState();
@@ -18742,6 +18745,7 @@ async function loadMonoInbox(){
     // Rev 2.32.330 (MONO-REFUND): «Нові» = нові + повернення з підказкою (skipped + refund_suggest); «Пропущені» без підказок (вони у «Нових»). Нові колонки вже на сервері (запасного шляху немає: підтвердив чат).
     q = monoInbox.tab === 'skipped' ? q.or('status.in.(ignored,refunded),and(status.eq.skipped,refund_suggest.is.null)') : (monoInbox.tab === 'new' ? q.or('status.eq.new,and(status.eq.skipped,refund_suggest.not.is.null)') : q.eq('status', monoInbox.tab));
     const r = await q;
+    if(stale()) return;
     if(r.error) throw r.error;
     monoInbox.rows = r.data || [];
     // Rev 2.32.331 (MONO-FLOW): група «Додано автоматично» — added + auto_added + не підтверджено + за останні 3 дні (як у серверному лічильнику)
@@ -18749,6 +18753,7 @@ async function loadMonoInbox(){
     if(monoInbox.tab === 'new'){
       const since = new Date(Date.now() - MONO_AUTO_DAYS * 86400000).toISOString();
       const ar = await getSupabaseClient().from('mono_inbox').select(cols).eq('status', 'added').eq('auto_added', true).is('reviewed_at', null).gt('decided_at', since).order('tx_time', { ascending: false }).limit(100);
+      if(stale()) return;
       if(!ar.error) monoInbox.autoRows = ar.data || [];
     }
     await loadMonoSuggestRows();
@@ -18757,7 +18762,7 @@ async function loadMonoInbox(){
       const cnt = function(st){ return monoInbox.rows.filter(function(x){ return x.status === st; }).length; };
       pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'mono-inbox', new: cnt('new'), added: cnt('added'), ignored: cnt('ignored') });
     }
-  }catch(e){ monoInbox.offline = true; monoInbox.loaded = true; }
+  }catch(e){ if(!stale()){ monoInbox.offline = true; monoInbox.loaded = true; } }
 }
 // Rev 2.32.330 (MONO-REFUND): рядки списань, на які вказують підказки (дата й сума для мітки; дані для «Врахувати» зі свайпу). Збій = мітка без дати.
 async function loadMonoSuggestRows(){
@@ -19002,6 +19007,7 @@ function openMonoDetail(id){
   const row = monoInbox.rows.concat(monoInbox.autoRows || []).filter(function(r){ return safeId(r.id) === id; })[0]; // Rev 2.32.331 (MONO-FLOW): і рядки групи «Додано автоматично»
   if(!row) return;
   monoInbox.detailId = id;
+  monoInbox.refundSeq++; // Rev 2.32.691 (MONO-FIX П2): відповідь пошуку покупок, надіслана до цієї шторки, застаріла
   const m = inboxRowModel(row, monoState.accounts, monoInbox.suggestRows);
   const isNew = row.status === 'new';
   const isAuto = row.status === 'added' && !!row.auto_added && !row.reviewed_at; // Rev 2.32.331 (MONO-FLOW): шторка зміни категорії автододаної
@@ -19194,10 +19200,11 @@ function monoOptDate(v){ const t = String(v || ''); return new Date(/^\d{4}-\d{2
 async function monoRefundStart(){
   const id = monoInbox.detailId, row = monoRefundRowOf(id);
   if(!row || monoInbox.busy) return;
-  monoInbox.busy = true;
+  // Rev 2.32.691 (MONO-FIX П2, C): пошук лише читає, тож busy не ставимо (інакше нова шторка не могла почати свій пошук); відповідь застосовується, лише якщо це досі той самий запит і та сама шторка
+  const seq = ++monoInbox.refundSeq, stale = function(){ return seq !== monoInbox.refundSeq || monoInbox.detailId !== id; };
   let data = null, error = null;
   try{ const r = await getSupabaseClient().rpc('mono_refund_options', { p_inbox_id: row.id }); data = monoOptionsSorted(r.data || []); error = r.error || null; }catch(e){ error = { message: 'network' }; }
-  monoInbox.busy = false;
+  if(stale()) return;
   const out = monoRefundOutcome(error);
   if(out.kind !== 'ok'){ showTextToast(out.toast, 'error'); return; }
   if(debugRecordingActive) pushDebugEvent({ t: Math.round(performance.now() - debugRecordingStartedAt), type: 'mono-refund', candidates: data.length });
