@@ -55,3 +55,10 @@ test('охоронні: банера немає, лапка й пункт біч
   assert.match(SRC, /heads\.mono_auto_review/);
   assert.match(SRC, /\.mono-cat-btn::after\{[^}]*height:44px/);
 });
+
+test('MONO-FIX П4: підсумок «Додати всі» (Rev 2.32.693)', function(){
+  const sb = require('./extract').buildSandbox({}, ['monoAddAllSummary']);
+  assert.equal(sb.monoAddAllSummary(5, 5, 0), '');
+  assert.equal(sb.monoAddAllSummary(5, 3, 0), 'Додано 3 з 5. Інші вже додані.');
+  assert.equal(sb.monoAddAllSummary(5, 3, 2), 'Додано 3 з 5. Решта — у «Нових».');
+});

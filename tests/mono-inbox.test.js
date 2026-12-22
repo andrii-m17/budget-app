@@ -119,7 +119,7 @@ test('I2: «Додати всі» — діалог, ≤ 3 паралельних
     monoAfterChange: async function(){}, showMonoAddedToast: function(n, sum){ g.toasts.push('Додано ' + n); }, // Rev 2.32.37 (T)
     monoAcceptRow: async function(row){ active++; maxActive = Math.max(maxActive, active); await new Promise(function(r){ setTimeout(r, 5); }); active--; accepted.push(row.id); return { kind: 'ok' }; },
   };
-  const ctx = buildSandbox(g, base.concat(['runMonoAddAll']));
+  const ctx = buildSandbox(g, base.concat(['runMonoAddAll', 'monoAddAllSummary']));
   await ctx.runMonoAddAll();
   assert.equal(accepted.length, 6);
   assert.ok(maxActive <= 3 && maxActive >= 2, 'паралельність ' + maxActive);

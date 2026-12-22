@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.692">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.692"><link rel="stylesheet" href="./css/app.css?v=2.32.692"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.693">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.693"><link rel="stylesheet" href="./css/app.css?v=2.32.693"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.692</div>
+  <div class="version-footer">Money Tree · Rev 2.32.693</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.692"></script>
-<script src="./js/util-date.js?v=2.32.692"></script>
-<script src="./js/util-safe.js?v=2.32.692"></script>
-<script src="./js/util-misc.js?v=2.32.692"></script>
-<script src="./js/diag.js?v=2.32.692"></script>
-<script src="./js/shell.js?v=2.32.692"></script>
-<script src="./js/structure.js?v=2.32.692"></script>
-<script src="./js/analytics.js?v=2.32.692"></script>
-<script src="./js/payments.js?v=2.32.692"></script>
-<script src="./js/income.js?v=2.32.692"></script>
-<script src="./js/sheets.js?v=2.32.692"></script>
+<script src="./js/util-format.js?v=2.32.693"></script>
+<script src="./js/util-date.js?v=2.32.693"></script>
+<script src="./js/util-safe.js?v=2.32.693"></script>
+<script src="./js/util-misc.js?v=2.32.693"></script>
+<script src="./js/diag.js?v=2.32.693"></script>
+<script src="./js/shell.js?v=2.32.693"></script>
+<script src="./js/structure.js?v=2.32.693"></script>
+<script src="./js/analytics.js?v=2.32.693"></script>
+<script src="./js/payments.js?v=2.32.693"></script>
+<script src="./js/income.js?v=2.32.693"></script>
+<script src="./js/sheets.js?v=2.32.693"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.692';
+const APP_VERSION = '2.32.693';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -18974,26 +18974,32 @@ async function monoIgnoreRow(id){
   await monoAfterChange();
 }
 function confirmMonoAddAll(){
-  const n = addAllCandidates(monoInbox.rows).length;
+  // Rev 2.32.693 (MONO-FIX П4, C): склад пакета фіксується в момент відкриття діалогу — нові операції, що прийшли під час нього, лишаються в «Нових»
+  const ids = addAllCandidates(monoInbox.rows).map(function(r){ return r.id; }), n = ids.length;
   if(!n) return;
-  showConfirmModal('Додати ' + n + ' ' + monoOpsAcc(n) + ' як витрати?', runMonoAddAll, 'Додати', 'primary'); // Rev 2.32.45 (FB)
+  showConfirmModal('Додати ' + n + ' ' + monoOpsAcc(n) + ' як витрати?', function(){ runMonoAddAll(ids); }, 'Додати', 'primary'); // Rev 2.32.45 (FB)
 }
-async function runMonoAddAll(){
-  const list = addAllCandidates(monoInbox.rows);
-  let done = 0, i = 0, sum = 0;
+// Підсумок пакета (чиста): total зафіксованих, done доданих, failed не доданих з інших причин (мережа тощо); решта (зниклі, вже розглянуті) — «Інші вже додані»
+function monoAddAllSummary(total, done, failed){ return done >= total ? '' : 'Додано ' + done + ' з ' + total + '. ' + (failed ? 'Решта — у «Нових».' : 'Інші вже додані.'); }
+async function runMonoAddAll(ids){
+  const all = addAllCandidates(monoInbox.rows), list = ids ? all.filter(function(r){ return ids.indexOf(r.id) !== -1; }) : all;
+  const total = ids ? ids.length : list.length;
+  let done = 0, i = 0, sum = 0, failed = 0;
   const worker = async function(){
     while(i < list.length){
       const row = list[i++];
       const o1 = monoSuggestOptions(row)[0]; // Rev 2.32.331 (MONO-FLOW): єдиний варіант (addAllCandidates) — із suggestions або suggested_category
-      if(!o1) continue;
+      if(!o1){ failed++; continue; }
       const out = await monoAcceptRow(row, o1.c, o1.s, row.description, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts));
       if(out.kind === 'ok'){ done++; sum += Math.abs(monoNetUah(row) || 0); }
+      else if(out.kind !== 'already' && out.kind !== 'notfound') failed++;
     }
   };
   monoInbox.busy = true;
   await Promise.all([worker(), worker(), worker()]); // не більше 3 паралельних
   monoInbox.busy = false;
-  if(done) showMonoAddedToast(done, sum); else showTextToast('Додано 0', 'error'); // Rev 2.32.37 (T)
+  const summary = monoAddAllSummary(total, done, failed); // Rev 2.32.693 (MONO-FIX П4): часткова невдача називається, а не мовчить
+  if(summary) showTextToast(summary, failed || !done ? 'error' : 'success'); else showMonoAddedToast(done, sum); // Rev 2.32.37 (T)
   await monoAfterChange();
 }
 // ----- шторка з деталями -----
