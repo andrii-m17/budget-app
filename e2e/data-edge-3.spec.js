@@ -94,4 +94,7 @@ test('П4: відновлення одразу після попередньої
     return { restored: !expenses.find(e => e.id === ids[1]).deletedAt, queued: TRASH_RESTORE_QUEUE.length };
   });
   expect(state).toEqual({ restored: true, queued: 0 });
+  // після вдалої дії: інша — одразу, повтор того самого — ігнорується без тоста
+  const s2 = await page.evaluate(async () => { const t = new Date().toISOString(), id = generateUUID(); expenses.push({ id, name: 'третій', amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: t, updatedAt: t, deletedAt: t }); await saveExpenses(); const a = await restoreTrashItem('expense:' + id), again = await restoreTrashItem('expense:' + id); return { a, again, queued: TRASH_RESTORE_QUEUE.length }; });
+  expect(s2).toEqual({ a: true, again: false, queued: 0 });
 });
