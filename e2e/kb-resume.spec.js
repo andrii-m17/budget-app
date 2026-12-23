@@ -429,9 +429,9 @@ for (const v of ['звичайний']) {
   });
 }
 
-// Rev 2.32.725 (KB-JUMPS П2, C): після повернення без клавіатури шторка плавно опускається в спокій; перший дотик до поля — звичайний підйом.
+// Rev 2.32.730 (KB-QUICK): після повернення без клавіатури шторка одразу в спокої, без анімації; перший дотик до поля — звичайний підйом.
 for (const v2 of [true, false]) {
-  test('П2: повернення без клавіатури — шторка опускається в спокій, дотик знову піднімає' + (v2 ? ' (v2, плавно)' : ''), async ({ browser }) => {
+  test('П2: повернення без клавіатури — шторка одразу в спокої, дотик знову піднімає' + (v2 ? ' (v2)' : ''), async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page } = await open(browser, null, true);
     try {
@@ -445,8 +445,7 @@ for (const v2 of [true, false]) {
       expect([back.kbKeep, back.kbSheet, back.kbOpen, back.lift]).toEqual([false, false, false, 0]);
       expect(Math.abs(back.top - rest.top), 'те саме положення, що до клавіатури').toBeLessThanOrEqual(1);
       // покадрово — лише v2: без v2 закриття росте через clip-path, і прямокутник не дорівнює видимому краю
-      if (v2) for (let i = 1; i < rows.length; i++) expect(rows[i], 'лише вниз, кадр ' + i).toBeGreaterThanOrEqual(rows[i - 1] - 0.5);
-      if (v2) expect(rows.filter(t => t > rows[0] + 1 && t < back.top - 1).length, 'є проміжні кадри').toBeGreaterThanOrEqual(3);
+      if (v2) expect(rows.filter(t => t > rows[0] + 1 && t < back.top - 1), 'жодного проміжного кадру').toEqual([]);
       await openWithKeyboard(page);
       const again = await sheet(page);
       expect(again.kbSheet).toBe(true); expect(again.lift).toBeGreaterThan(50); expect(again.active).toBe('cdd-balance');
@@ -454,18 +453,3 @@ for (const v2 of [true, false]) {
   });
 }
 
-test('П2: дотик по полю в перші кадри після повернення — шторка з-під пальця не їде', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page } = await open(browser, null, true);
-  try {
-    await openWithKeyboard(page);
-    await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
-    // visible і touchstart в одному завданні — раніше за два кадри звільнення
-    await page.evaluate((f) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'));
-      const el = document.querySelector(f), r = el.getBoundingClientRect(), ev = new Event('touchstart', { bubbles: true, cancelable: true }), tt = [{ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, identifier: 1, target: el }];
-      Object.defineProperty(ev, 'touches', { value: tt }); Object.defineProperty(ev, 'changedTouches', { value: tt }); el.dispatchEvent(ev); }, FIELD);
-    await page.waitForTimeout(200);
-    const s = await sheet(page);
-    expect([s.kbKeep, s.kbSheet]).toEqual([true, true]);
-  } finally { await ctx.close(); }
-});

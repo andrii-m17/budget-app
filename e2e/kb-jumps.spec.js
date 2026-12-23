@@ -236,3 +236,34 @@ test('727: набрана сума → «Боргу немає»: рядок «�
   await expect(page.locator('#cdd-paid')).toBeEnabled();
   await ctx.close();
 });
+
+test('728: вибрана «Боргу немає» → ввели 500: вибір знято, висота та сама, перехід лише кольору', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+  const chip = page.locator('#cdd-nodebt'), h = () => page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
+  await page.evaluate(() => cddNoDebt()); await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  const h0 = await h();
+  await page.locator('#cdd-balance').fill('500');
+  await expect(chip).toHaveAttribute('aria-pressed', 'false'); await expect(chip).toBeVisible();
+  expect(Math.abs(await h() - h0)).toBeLessThanOrEqual(0.5);
+  expect(await chip.evaluate((e) => getComputedStyle(e).transitionDuration)).toContain('0.12s');
+  await ctx.close();
+});
+
+test('729: у внесеному місяці стерли борг — рядок «внесено» лишається неактивним, висота та сама, низ без стрибка', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openCard(page);
+  await page.locator('#cdd-balance').fill('5000'); await page.evaluate(() => saveCardDebtDrawer()); await page.waitForTimeout(900);
+  await page.evaluate(() => openCardDebtEditor(0)); await page.waitForTimeout(900);
+  await expect(page.locator('#cdd-paid')).toBeEnabled();
+  await kbOpen(page, '#cdd-balance');
+  const h0 = await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
+  await rec2(page);
+  await page.locator('#cdd-balance').fill(''); await kbClose(page); await page.waitForTimeout(1800);
+  const rows = await page.evaluate(() => { window.__r2.stop = true; return window.__r2.rows; });
+  const end = rows[rows.length - 1];
+  for (let i = 1; i < rows.length; i++) expect(rows[i].b, 'низ не нижче спокою, кадр ' + i).toBeLessThanOrEqual(end.b + 0.5);
+  expect(Math.abs(await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight) - h0)).toBeLessThanOrEqual(0.5);
+  await expect(page.locator('#cdd-paid-row')).toBeVisible(); await expect(page.locator('#cdd-paid')).toBeDisabled();
+  await ctx.close();
+});
