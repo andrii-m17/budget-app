@@ -54,7 +54,7 @@ function env(over){
     syncPurgedRegistryOncePerPass: async function(){ return null; }, reportSaveResult: function(){}, syncDiag: function(n, d){ g.diag.push([n, d]); },
   }, over || {});
   const c = buildSandbox(g, ['PULL_PAGE_SIZE', 'PULL_MAX_PAGES', 'SYNC_DELTA_OVERLAP_MS', 'syncDeltaFrom', 'sameInstantStr', 'diffServerIndex', 'fetchServerIndex', 'fetchRowsByIds', 'localSyncEntries',
-    'FULL_RECON_TOMB_TYPES', 'trashTombstonesForReconcile', 'reconcilePlan', 'applyFullReconcileEffects', 'syncOfflineTooLong', 'recIsCleanSynced', 'syncPrevFullAt', 'SYNC_STALE_PURGE_MS', 'loadSyncSeen', 'normalizeSyncSeen', 'emptySyncSeen', 'fetchFullReconcileRows', 'fetchDeltaRows']);
+    'FULL_RECON_TOMB_TYPES', 'trashTombstonesForReconcile', 'reconcilePlan', 'applyFullReconcileEffects', 'syncOfflineTooLong', 'kyivTodayISO', 'skipEmptyRecon', 'recIsCleanSynced', 'syncPrevFullAt', 'SYNC_STALE_PURGE_DAYS', 'loadSyncSeen', 'normalizeSyncSeen', 'emptySyncSeen', 'fetchFullReconcileRows', 'fetchDeltaRows']);
   return { c, g };
 }
 
@@ -112,8 +112,9 @@ test('захист: порожній індекс сервера при непо
   const e = env({ expenses: [loc(1, { deletedAt: U(9) }), loc(2)] });
   const r = await e.c.fetchFullReconcileRows(fakeClient({ expenses: [] }), 'expenses', 'id');
   assert.equal(r.data, null); assert.equal(r.error.message, 'empty-index');
-  assert.deepEqual(j(e.g.removed), []); assert.deepEqual(j(e.g.saved), []);
-  assert.ok(e.g.expenses[1].syncedUpdatedAt);
+  assert.deepEqual(j(e.g.removed), [], 'порожня таблиця нічого не видаляє'); assert.equal(e.g.expenses.length, 2);
+  assert.equal(e.g.expenses[1].syncedUpdatedAt, undefined, 'Rev 2.32.699: чистий запис відправляється повторно');
+  assert.equal(e.c.syncFullDirty, true);
 });
 test('№2 помилка мережі на другій сторінці індексу: дані null, побічних ефектів немає', async function(){
   const rows = []; for(let i = 0; i < 700; i++) rows.push(srv(i));
