@@ -871,13 +871,21 @@ function ochNextDueOf(alloc, inst){
   return { amount: d.amount, partOf: d.partOf, month: row.month, date: inst && inst.dueDay ? ppClampDate(row.month, inst.dueDay) : null };
 }
 // Rev 2.32.660 (RETEST-A п.8, C): місяці, у яких за графіком ОЧ є ще не сплачений (або частково сплачений) внесок, не пізніше сьогоднішнього місяця. Перемикач місяців «Обліку» (dataMonthKeys) раніше знав лише місяці з витратами, доходами й боргами; запланований, але не сплачений внесок за листопад був у «Платежах», а в «Обліку» листопада не було. Тест 645 брав сплачений платіж (його витрата вже давала місяць).
+// Rev 2.32.709 (UI-SMALL П1, C): локальний firstMonth не синхронізується — без нього перший місяць виводиться з даних сервера: місяць startDate, +1 для «Наступного місяця» (правило OCH-POLISH П2а). Без startDate — null (як раніше)
+function ochFirstMonth(acc){
+  if(!acc) return null;
+  if(acc.firstMonth) return acc.firstMonth;
+  const m = /^(\d{4}-\d{2})/.exec(String(acc.startDate || ''));
+  if(!m) return null;
+  return acc.firstPayment === 'next_month' ? ppNextMonth(m[1]) : m[1];
+}
 function ochScheduleMonthKeys(){
   const out = new Set();
   try{
     const todayKey = monthKey(localDateISO());
     (installmentAccounts || []).forEach(function(inst){
       if(!inst || inst.deletedAt) return;
-      const alloc = ochAllocate(inst, debts.filter(function(d){ return d && !d.deletedAt && d.kind === 'installment' && d.name === inst.name; }), activeExpenses());
+      const alloc = ochAllocate(Object.assign({}, inst, { firstMonth: ochFirstMonth(inst) }), debts.filter(function(d){ return d && !d.deletedAt && d.kind === 'installment' && d.name === inst.name; }), activeExpenses());
       if(!alloc || !alloc.rows) return;
       alloc.rows.forEach(function(r){ if(r.month && r.month <= todayKey && r.state !== 'paid' && r.due > 0) out.add(r.month); });
     });

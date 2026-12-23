@@ -1,0 +1,67 @@
+// UI-SMALL: дрібні дефекти. Синтетичні дані, мок.
+const { test, expect } = require('@playwright/test');
+const { installClock } = require('./clock');
+
+async function boot(page) {
+  await page.setViewportSize({ width: 390, height: 844 }); await installClock(page);
+  await page.goto('/index.html?fixture=empty');
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(1800);
+}
+
+test('П1: ОЧ з іншого пристрою, лише запланований внесок у минулому місяці → місяць є в перемикачі', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const nov = shiftMonth(monthKey(localDateISO()), -1), at = new Date().toISOString();
+    expenses.length = 0; incomes.length = 0; debts.length = 0; installmentAccounts.length = 0;
+    const res = await getSupabaseClient().from('installment_accounts').insert({ id: crypto.randomUUID(), family_id: cloudFamilyId, name: 'Проба ОЧ', initial_amount: 12000, due_day: 15, term_months: 12, start_date: nov + '-15', first_payment: 'this_month', payment: 1000, created_at: at, updated_at: at });
+    await pullInstallmentAccountsCore(); populateMonths();
+    return { err: res.error && res.error.message, got: installmentAccounts.length, has: currentMonthList().includes(nov) };
+  });
+  expect(r).toEqual({ err: null, got: 1, has: true });
+});
+for (const [label, first, day, shift] of [['next_month', 'next_month', '15', 1], ['next_month, оформлення 31-го', 'next_month', '31', 1], ['same_day', 'this_month', '15', 0]]) {
+  test('П1: перший місяць синхронізованої ОЧ — ' + label, async ({ page }) => {
+    await boot(page);
+    const r = await page.evaluate(([first, day, shift]) => {
+      const base = day === '31' ? monthKey(localDateISO()).slice(0, 4) + '-01' : shiftMonth(monthKey(localDateISO()), -3);
+      const acc = { name: 'Проба ОЧ', initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 15, startDate: base + '-' + day, firstPayment: first };
+      expenses.length = 0; debts.length = 0; installmentAccounts.length = 0; installmentAccounts.push(acc);
+      return { first: ochFirstMonth(acc), want: shiftMonth(base, shift), keys0: ochScheduleMonthKeys().sort()[0], local: ochFirstMonth(Object.assign({}, acc, { firstMonth: '2020-05' })) };
+    }, [first, day, shift]);
+    expect(r.first).toBe(r.want);
+    expect(r.keys0).toBe(r.want);
+    expect(r.local).toBe('2020-05');
+  });
+}
+test('П2: відкритий Журнал після київської півночі — вчорашнє в «Вчора»', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(async () => {
+    const at = new Date().toISOString();
+    expenses.push({ id: crypto.randomUUID(), name: 'вечірня', amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: at, updatedAt: at });
+    await saveExpenses(); renderAll(); openJournal();
+  });
+  await expect(page.locator('#journal-list')).toContainText('Сьогодні');
+  await page.clock.fastForward('13:00:00');
+  await page.evaluate(() => checkDayRollover('resume'));
+  await expect(page.locator('#journal-list')).toContainText('Вчора');
+  await expect(page.locator('#journal-list')).not.toContainText('Сьогодні');
+});
+test('П5: «Оплатити» під час збереження попередньої витрати не губить прив\'язку й категорію', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(async () => {
+    const t = localDateISO(), at = new Date().toISOString();
+    expenses.length = 0; installmentAccounts.length = 0; debts.length = 0;
+    installmentAccounts.push({ name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 1000, termMonths: 1, payment: 1000, dueDay: 28, firstMonth: t.slice(0, 7), startDate: t.slice(0, 7) + '-01', firstPayment: 'this_month', createdAt: at, updatedAt: at });
+    renderAll(); switchTab('vytraty');
+    const orig = saveExpenses; saveExpenses = async function () { await new Promise(res => setTimeout(res, 1500)); return orig(); };
+    document.getElementById('expfielda7').value = 'перша'; document.getElementById('f-amount').value = '50';
+    const saving = addExpense();
+    await new Promise(res => setTimeout(res, 100));
+    payInstallmentPrefill({ name: 'Проба ОЧ', accountId: installmentAccounts[0].cloudId, amount: 1000, month: t.slice(0, 7), date: t });
+    const m = document.getElementById('app-modal'); if (m.classList.contains('open')) document.getElementById('app-modal-confirm-btn').click();
+    await saving; await new Promise(res => setTimeout(res, 600));
+    return { name: document.getElementById('expfielda7').value, linked: confirmedInstallmentLinkIdx !== -1, cat: !!document.getElementById('f-category').value };
+  });
+  expect(r).toEqual({ name: 'Проба ОЧ', linked: true, cat: true });
+});
