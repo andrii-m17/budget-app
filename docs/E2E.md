@@ -7,6 +7,8 @@
 npm install            # один раз (devDependency @playwright/test)
 npx playwright install webkit   # один раз, завантажує браузер WebKit
 npm run e2e            # повний: ≈ 3,5 хв; один повтор при збої; ліміт усього запуску 7 хв
+npm run e2e:analytics-1   # «Аналітика», частина 1 (ds5a–ds5c1b); разом в один запуск у ліміт не вкладається
+npm run e2e:analytics-2   # «Аналітика», частина 2 (ds5c2, ds5d, analytics-fix, bal-card, view-*)
 npm run e2e:smoke      # 10 сценаріїв з тегом @smoke (старт, додати/редагувати витрату, «Перевірки», індикатор синхронізації, конфлікт, закрита ОЧ у «Платежах», підказка в полі, таббар, відновлення), ≈ 30 с, лише тема dark
 ```
 - Не входить у `pre-push-guard` і в `npm test` (`node --test` файлів `e2e/` не бачить).

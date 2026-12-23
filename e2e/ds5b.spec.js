@@ -76,7 +76,8 @@ test('DS-5b 3. шторка «ОЧ»: логотип, «початкова су�
 test('DS-5b 4. порожні стани: немає боргів і ОЧ — плитки «—», шторки з поясненням, без NaN', async ({ page }) => {
   test.setTimeout(120000);
   await boot(page);
-  await page.evaluate(() => { debts.forEach(d => { d.deletedAt = new Date().toISOString(); }); renderDashboard(); }); await page.waitForTimeout(800);
+  // Rev 2.32.614 (NO-DATA): ОЧ з умовами договору видна й без залишків, тож «ОЧ немає» — лише коли немає й самих ОЧ
+  await page.evaluate(() => { debts.forEach(d => { d.deletedAt = new Date().toISOString(); }); installmentAccounts.forEach(a => { a.deletedAt = new Date().toISOString(); }); renderDashboard(); }); await page.waitForTimeout(800);
   const t = await tiles(page);
   expect(t.debtLabel).toBe('—'); expect(t.cap).toBe('Боргів немає'); expect(t.ochLabel).toBe('—'); expect(t.icap).toBe('ОЧ немає'); expect(t.dot1).toBe(false); clean(t.text, 'порожньо');
   await page.evaluate(() => document.getElementById('bal-pair').scrollIntoView({ block: 'center' }));
