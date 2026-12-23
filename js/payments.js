@@ -1052,7 +1052,7 @@ function payApplyPrefill(item, i){
 function payInstallmentPrefill(item){
   const i = payAccountIdx(installmentAccounts, item.name, item.accountId); // Rev 2.32.587 (SHEET-ID): за id ОЧ, далі за єдиною назвою (раніше за назвою: після перейменування платіж міг прив'язатись до іншої ОЧ)
   if(i < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
-  payConfirmReplace(function(){ payApplyPrefill(item, i); });
+  payConfirmReplace(function(){ const j = payAccountIdx(installmentAccounts, item.name, item.accountId); if(j < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; } payApplyPrefill(item, j); }); // Rev 2.32.708: позиція — на момент «Замінити» (синхронізація могла зсунути список)
 }
 // Rev 2.32.706 (OCH-DRAFT П2, C): одне вікно для «Облік → Оплатити» і «Платежі → Внести»; «Скасувати» лишає чернетку й екран без змін
 function payConfirmReplace(apply){

@@ -36,6 +36,8 @@ test('П1: відв\'язати → перезапуск → не прив\'яз
   await page.evaluate(() => { confirmInstallmentLink(0); saveExpenseDraft(); cancelInstallmentLink(); });
   await restart(page);
   expect(await linked(page)).toBe(false);
+  await expect(page.locator('#installment-link-hint button', { hasText: 'Прив\'язати' })).toHaveCount(0);
+  expect(await page.evaluate(() => activeExpenses().filter(e => e.linkedInstallment).length)).toBe(0);
 });
 test('П2: чернетка з даними → «Оплатити» з картки ОЧ → вікно; «Скасувати» лишає чернетку', async ({ page }) => {
   await boot(page); await typeForm(page, 'чернетка', '75');
@@ -54,6 +56,23 @@ test('П2: «Оплатити» ставить сьогодні, а не дат�
   await page.waitForTimeout(700);
   await page.evaluate(() => payInstallmentQuick());
   expect(await page.evaluate(() => document.getElementById('f-date').value === kyivTodayISO())).toBe(true);
+});
+test('П2: «Замінити» з картки ОЧ → дані ОЧ, прив\'язка, без залишків чернетки', async ({ page }) => {
+  await boot(page); await typeForm(page, 'чернетка', '75');
+  await page.evaluate(() => { switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0); });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => payInstallmentQuick());
+  await page.locator('#app-modal-confirm-btn').click();
+  await page.waitForTimeout(600);
+  expect(await page.locator('#expfielda7').inputValue()).toBe('Проба ОЧ');
+  expect((await page.locator('#f-amount').inputValue()).replace(/\s/g, '')).toBe('1000');
+  expect(await linked(page)).toBe(true);
+});
+test('П3: звичайна витрата без категорії зберігається', async ({ page }) => {
+  await boot(page); await typeForm(page, 'щось незнайоме', '40');
+  await page.evaluate(() => addExpense());
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => activeExpenses().map(e => [e.amount, e.category]))).toEqual([[40, '']]);
 });
 test('П3: категорію визначити не вдалося → поле видно, без категорії не зберігається', async ({ page }) => {
   await boot(page);

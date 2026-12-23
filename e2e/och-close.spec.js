@@ -25,6 +25,7 @@ const pay = (page, amount) => page.evaluate(async (a) => {
   switchTab('vytraty');
   document.getElementById('expfielda7').value = 'Платіж ОЧ-тест'; document.getElementById('f-amount').value = String(a);
   confirmedInstallmentLinkIdx = 0;
+  setCategorySelect(CATEGORIES.find(c => c.active).name, true); // Rev 2.32.707: платіж ОЧ — лише з категорією
   await addExpenseCore();
 }, amount);
 const modalOpen = (page) => page.evaluate(() => { const m = document.getElementById('app-modal'); return !!m && m.classList.contains('open') ? m.textContent : null; });
