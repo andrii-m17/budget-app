@@ -115,11 +115,11 @@ test('5. місяць не внесено: підпис «не внесено»,
   expect(await txt(page, '#cdd-sub')).toBe('Ліміт 50 000 ₴ · платіж до 25 числа');
   expect(await page.inputValue('#cdd-balance')).toBe(''); expect(await page.inputValue('#cdd-minpay')).toBe('');
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'cdd-balance'); expect(await active(page)).toBe('cdd-balance');
-  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await vis(page, '#cdd-paid-row')).toBe(false); expect(await vis(page, '#cdd-usage')).toBe(false);
+  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await page.isDisabled('#cdd-paid')).toBe(true); expect(await vis(page, '#cdd-usage')).toBe(false);
   expect(await gated(page)).toBe(false); // відсутній запис за місяць = зміна (явний «0» можна зберегти)
   await page.evaluate(() => document.getElementById('cdd-nodebt').click()); await page.waitForTimeout(200); // клік без tap(): у емуляції tap знімає фокус з поля й зсуває клавіатурну шторку (на iPhone кнопка фокус не забирає)
   expect(await page.inputValue('#cdd-balance')).toBe('0'); expect(await page.inputValue('#cdd-minpay')).toBe('0');
-  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await page.getAttribute('#cdd-nodebt', 'aria-pressed')).toBe('true'); expect(await vis(page, '#cdd-paid-row')).toBe(false); // Rev 2.32.727
+  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await page.getAttribute('#cdd-nodebt', 'aria-pressed')).toBe('true'); expect(await page.isDisabled('#cdd-paid')).toBe(true); // Rev 2.32.727
   await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.waitForTimeout(500); // емуляція: tap по кнопці знімає фокус і зсуває клавіатурну шторку — знімаємо фокус заздалегідь
   await saveTap(page);
   expect((await card(page, 'Тест Три')).debt).toEqual({ balance: 0, min: 0, done: false });
@@ -242,7 +242,8 @@ test('12. вміщається над цифровою клавіатурою б
     if (await sheetOpen(page)) { await page.evaluate(() => closeCardDebtEditor()); await page.waitForTimeout(500); }
     const nm = 'Тест Вис' + w; await addCard(page, nm, 50000, 25);
     await rowOpen(page, nm); await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'cdd-balance'); await page.waitForTimeout(400);
-    expect(await H(), w + ' не внесено').toBeLessThanOrEqual(limit); expect(await noScroll()).toBe(true);
+    // Rev 2.32.729: рядок «внесено» тепер завжди на місці (висота стала) — на 390×844 за клавіатуру може виходити лише «Видалити картку», «Скасувати»/«Зберегти» видно
+    expect(await page.evaluate(() => Math.round(document.getElementById('cdd-save').getBoundingClientRect().bottom - document.getElementById('card-debt-drawer').getBoundingClientRect().top)), w + ' не внесено: «Зберегти» над клавіатурою').toBeLessThanOrEqual(limit);
     await setVal(page, 'cdd-balance', '12 400'); await setVal(page, 'cdd-minpay', '620'); await saveTap(page);
     await rowOpen(page, nm); await page.waitForTimeout(500);
     await tapField(page, 'cdd-balance'); await page.waitForTimeout(300);

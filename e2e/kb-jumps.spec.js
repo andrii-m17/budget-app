@@ -216,7 +216,7 @@ test('727: «Боргу немає» — вибирається, скасову�
   expect([await page.inputValue('#cdd-balance'), await page.inputValue('#cdd-minpay')]).toEqual(['', '']);
   await ctx.close();
 });
-test('727: набрана сума → «Боргу немає»: рядка «внесено» у невнесеному місяці немає, без стрибка', async ({ browser }) => {
+test('727: набрана сума → «Боргу немає»: рядок «внесено» лишає своє місце, без стрибка', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
   await page.locator('#cdd-balance').fill('5000'); await page.waitForTimeout(300);
@@ -230,9 +230,10 @@ test('727: набрана сума → «Боргу немає»: рядка «�
   const end = rows[rows.length - 1];
   for (let i = 1; i < rows.length; i++) expect(rows[i].b, 'низ не нижче спокою, кадр ' + i).toBeLessThanOrEqual(end.b + 0.5);
   expect(Math.abs(await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight) - h0)).toBeLessThanOrEqual(0.5);
-  await expect(page.locator('#cdd-paid-row')).toBeHidden(); // Rev 2.32.731
-  await page.evaluate(() => cddNoDebt()); // повернення набраної суми
+  await expect(page.locator('#cdd-paid')).toBeDisabled();
+  await page.evaluate(() => cddNoDebt()); // повернення: 5000 і активний перемикач
   expect((await page.inputValue('#cdd-balance')).replace(/\D/g, '')).toBe('5000');
+  await expect(page.locator('#cdd-paid')).toBeEnabled();
   await ctx.close();
 });
 
