@@ -116,15 +116,15 @@ test('PAYLIST 6. дотик рядка ОЧ — одразу форма (без 
   const m2 = await page.evaluate(([n, date]) => { const m = paymentsScreenModel(computeUpcomingNow(14, null), kyivTodayISO()); const all = m.wait.concat(m.window ? m.window.days.reduce((a, d) => a.concat(d.rows), []) : [], m.later.reduce((a, x) => a.concat(x.days.reduce((b, d) => b.concat(d.rows), [])), [])); return { still: all.some(r => r.name === n && r.date === date), nextK: (all.find(r => r.name === n) || {}).k }; }, [s.pick.name, s.pick.date]);
   if (s.pick.month === s.today.slice(0, 7) && s.pick.k) expect(m2.still, 'платіж більше не в списку (прив\'язана витрата ≥ очікуваного)').toBe(false);
 });
-test('PAYLIST 7. чернетка: у формі є дані — «Замінити чернетку?»; «Ні» лишає чернетку й екран, «Так» замінює', async ({ page }) => {
+test('PAYLIST 7. чернетка: у формі є дані — «Замінити незбережену витрату?»; «Скасувати» лишає чернетку й екран, «Замінити» замінює', async ({ page }) => {
   await openScreen(page);
   const s = await seedAndModel(page);
   test.skip(!s.pick, 'немає ОЧ у вікні на цей день');
   await page.evaluate(() => { document.getElementById('expfielda7').value = 'Моя чернетка'; });
   await tapPick(page, s.pick);
   await expect(page.locator('#app-modal.open')).toHaveCount(1);
-  await expect(page.locator('#app-modal-text')).toContainText('Замінити чернетку?');
-  await expect(page.locator('#app-modal-cancel-btn')).toHaveText('Ні');
+  await expect(page.locator('#app-modal-text')).toContainText('Замінити незбережену витрату?');
+  await expect(page.locator('#app-modal-cancel-btn')).toHaveText('Скасувати');
   await page.locator('#app-modal-cancel-btn').click();
   await page.waitForTimeout(400);
   const no = await page.evaluate(() => ({ name: document.getElementById('expfielda7').value, screen: isPaymentsOpen }));
