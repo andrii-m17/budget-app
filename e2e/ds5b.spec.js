@@ -173,12 +173,24 @@ test('ds5b-shots', async ({ page }) => {
   }
 });
 
-// Rev 2.32.734 (OCH-TILE): залишки ОЧ не внесено, а самі ОЧ видні з умов — плитка не стверджує «усі ОЧ сплачено» і не малює повну смугу.
-test('DS-5b 4a. залишки ОЧ не внесено: «залишок не внесено» без «усі ОЧ сплачено», смуга порожня', async ({ page }) => {
+// Rev 2.32.735 (OCH-TILE-2): залишки ОЧ не внесено — плитка показує стан платежів місяця, окремо рядок із дією; шторка показує ОЧ.
+test('DS-5b 4a. залишки ОЧ не внесено: стан платежів + «Внести»; шторка зі списком ОЧ', async ({ page }) => {
   test.setTimeout(120000);
   await boot(page);
-  await page.evaluate(() => { debts.forEach(d => { d.deletedAt = new Date().toISOString(); }); renderDashboard(); }); await page.waitForTimeout(1200);
-  const t = await tiles(page);
-  expect(t.icap).toBe('залишок не внесено'); expect(t.icap2).toBe('');
-  expect(await page.evaluate(() => document.getElementById('bal-inst-fill').getBoundingClientRect().width)).toBeLessThan(1);
+  const n = await page.evaluate(() => { debts.forEach(d => { d.deletedAt = new Date().toISOString(); }); window.instRowModelOrig = instRowModel; instRowModel = (a, m) => Object.assign(instRowModelOrig(a, m), { paid: true }); renderDashboard(); return ochVisibleAccounts(selectedMonth).length; });
+  await page.waitForTimeout(1200);
+  let t = await tiles(page);
+  expect(n).toBeGreaterThan(0); expect(t.icap).toBe('Усі ОЧ сплачено ✓'); expect(t.icap2).toBe('');
+  await expect(page.locator('#bal-inst-nobal')).toContainText('Залишки за банком не внесено · Внести');
+  expect(await page.evaluate(() => document.getElementById('bal-inst-fill').getBoundingClientRect().width)).toBeGreaterThan(50);
+  await page.evaluate(() => document.getElementById('bal-pair').scrollIntoView({ block: 'center' })); await page.waitForTimeout(600);
+  await page.screenshot({ path: 'docs/ui/och-tile/after-dark-390.png' });
+  await page.evaluate(() => openInstSheet()); await page.waitForTimeout(700);
+  const body = await page.locator('#bal-sheet-inst').innerText();
+  expect(body).toContain('залишок не внесено'); expect(body).not.toContain('Немає активних ОЧ');
+  expect(await page.locator('#bal-sheet-inst .bal-dr').count()).toBe(n);
+  await page.evaluate(() => { closeInstSheet(); instRowModel = window.instRowModelOrig; renderDashboard(); }); await page.waitForTimeout(700);
+  t = await tiles(page); expect(t.icap).toMatch(/^сплачено \d+ з \d+$|^Усі ОЧ сплачено ✓$/);
+  await page.locator('#bal-inst-nobal').click();
+  await expect(page.locator('#acct-tab-panel-installments')).toBeVisible();
 });
