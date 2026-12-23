@@ -49,3 +49,9 @@ test('KB-CARET: розгортання блоку ховає курсор (foldM
   assert.ok(fold.indexOf('window.kbFoldCaret(drawer)') > 0 && fold.indexOf('window.kbFoldCaret(drawer)') < fold.indexOf('window.kbV2Fold('), 'курсор ховається до зміни розмітки');
   assert.match(src, /window\.kbFoldCaret = function[\s\S]{0,300}beginSheetMoving\(drawer, 'fold'/);
 });
+test('KB-CARET: дотик по цифрах після повернення ховає курсор до фокуса, Rev 2.32.733', function(){
+  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const i = src.indexOf('if(start.returnTap){'), seg = src.slice(i, i + 600);
+  const hide = seg.indexOf('kbPreHideCaret()'), focus = seg.indexOf('focusWithoutScrollIfSupported(f');
+  assert.ok(i > 0 && hide > 0 && hide < focus);
+});
