@@ -72,3 +72,25 @@ test('П4: вміст виріс під час набору (з’явився �
   }
   await ctx.close();
 });
+
+for (const dir of ['open', 'close']) {
+  test('П1: ' + (dir === 'open' ? 'розгортання' : 'згортання') + ' блоку «Картка» з клавіатурою — один рух: верх і кнопки без стрибка', async ({ browser }) => {
+    test.setTimeout(90000);
+    const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+    const toggle = () => page.evaluate(() => document.getElementById('cdd-cardrow').click());
+    if (dir === 'close') { await toggle(); await page.waitForTimeout(900); }
+    const h0 = await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
+    await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), b = d.querySelector('.cdd-actions'); window.__r = { rows: [], stop: false };
+      const push = () => window.__r.rows.push([d.getBoundingClientRect().top, b.getBoundingClientRect().top]); push();
+      (function tick() { if (window.__r.stop) return; push(); requestAnimationFrame(tick); })(); });
+    await toggle(); await page.waitForTimeout(900);
+    const rows = await recStop(page);
+    const h1 = await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
+    expect(Math.abs(h1 - h0), 'блок справді змінив висоту').toBeGreaterThan(20);
+    [['верх', 0], ['кнопки', 1]].forEach(([name, k]) => {
+      const a = rows[0][k], z = rows[rows.length - 1][k], sign = Math.sign(z - a);
+      rows.forEach((r, i) => { expect(r[k], name + ' у межах [старт, кінець], кадр ' + i).toBeGreaterThanOrEqual(Math.min(a, z) - 1); expect(r[k], name + ', кадр ' + i).toBeLessThanOrEqual(Math.max(a, z) + 1); if (i) expect((r[k] - rows[i - 1][k]) * sign, name + ' в один бік, кадр ' + i).toBeGreaterThanOrEqual(-1); });
+    });
+    await ctx.close();
+  });
+}

@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.720">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.720"><link rel="stylesheet" href="./css/app.css?v=2.32.720"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.721">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.721"><link rel="stylesheet" href="./css/app.css?v=2.32.721"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -635,7 +635,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.720</div>
+  <div class="version-footer">Money Tree · Rev 2.32.721</div>
 </div>
   </div>
 </div>
@@ -1463,17 +1463,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.720"></script>
-<script src="./js/util-date.js?v=2.32.720"></script>
-<script src="./js/util-safe.js?v=2.32.720"></script>
-<script src="./js/util-misc.js?v=2.32.720"></script>
-<script src="./js/diag.js?v=2.32.720"></script>
-<script src="./js/shell.js?v=2.32.720"></script>
-<script src="./js/structure.js?v=2.32.720"></script>
-<script src="./js/analytics.js?v=2.32.720"></script>
-<script src="./js/payments.js?v=2.32.720"></script>
-<script src="./js/income.js?v=2.32.720"></script>
-<script src="./js/sheets.js?v=2.32.720"></script>
+<script src="./js/util-format.js?v=2.32.721"></script>
+<script src="./js/util-date.js?v=2.32.721"></script>
+<script src="./js/util-safe.js?v=2.32.721"></script>
+<script src="./js/util-misc.js?v=2.32.721"></script>
+<script src="./js/diag.js?v=2.32.721"></script>
+<script src="./js/shell.js?v=2.32.721"></script>
+<script src="./js/structure.js?v=2.32.721"></script>
+<script src="./js/analytics.js?v=2.32.721"></script>
+<script src="./js/payments.js?v=2.32.721"></script>
+<script src="./js/income.js?v=2.32.721"></script>
+<script src="./js/sheets.js?v=2.32.721"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6110,7 +6110,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.720';
+const APP_VERSION = '2.32.721';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24687,17 +24687,59 @@ function kbV2Close(drawerEl, liftAnim){
 // Висота, прихована клавіатурою, для прокрутки до поля (0 без v2).
 function kbV2Hidden(drawerEl){ return (kbV2 && kbV2.el === drawerEl && kbSheetActive) ? kbV2.hid : 0; }
 // Згортання/розгортання блоку з клавіатурою у v2: розкладка змінюється одним кадром (без обрізання), підйом перераховується й їде звичайним зсувом.
+// Rev 2.32.721 (KB-JUMPS П1, C): було — розкладка мінялась одним кадром, а зсув лишався старим: верх злітав на висоту блоку й повертався. Тепер перший кадр лишає верх і ряд кнопок на місці, далі один рух тією ж кривою (без clip-path).
+// Розгортання: нова висота одразу, зсув стартує меншим на різницю верхів. Згортання: висота тимчасово стара (зайве — за клавіатурою), нова знімається в кінці руху, в тому ж кадрі, що й кінцевий зсув.
 window.kbV2Fold = function(drawer, apply){
   const s = kbV2;
   if(!s || s.el !== drawer || !kbSheetActive) return false;
   try{
-    drawer.style.height = ''; document.documentElement.style.setProperty('--kb-v2-pad', '0px'); // висота спокою міряється без відступу
+    const root = document.documentElement, bar = kbV2BarOf(drawer);
+    if(s.foldDone) s.foldDone();
+    kbLiftCommit(drawer); kbLiftStop(true); // рух, що ще триває, фіксується: старт нового — з видимого положення
+    const lift0 = parseFloat(root.style.getPropertyValue('--sheet-lift')) || 0, top0 = drawer.getBoundingClientRect().top, bar0 = bar ? bar.getBoundingClientRect().top : 0, H0 = drawer.offsetHeight, restTop0 = s.restTop;
+    drawer.style.height = ''; root.style.setProperty('--kb-v2-pad', '0px'); // висота спокою міряється без відступу
     apply();
     kbV2FixHeight(drawer);
+    const H1 = drawer.offsetHeight, shrink = H1 < H0 - 0.5;
     if(s.mo) s.mo.takeRecords(); s.dirty = false; // Rev 2.32.720: зміну блоку вже враховано
-    s.restTop = s.restBottom - drawer.offsetHeight;
+    s.restTop = s.restBottom - H1;
     const L = kbV2Cap(s.Lfull);
-    kbSheetCurrentLift = L; kbSetLift(L); kbV2Sync();
+    const held = shrink ? H0 - H1 : 0; // на скільки шторка тимчасово вища за нову
+    const target = L - held, from = lift0 - (restTop0 - (s.restBottom - (shrink ? H0 : H1)));
+    if(shrink) drawer.style.height = H0 + 'px';
+    kbSheetCurrentLift = L;
+    if(s.anim){ try{ s.anim.cancel(); }catch(e){} s.anim = null; }
+    root.style.setProperty('--kb-v2-pad', s.hid + 'px');
+    root.style.setProperty('--kb-v2-bar', s.hid + 'px');
+    s.m = null; s.tgt = null;
+    const tr = drawer.style.transition; drawer.style.transition = 'none'; // інакше зміна --sheet-lift запустила б CSS-перехід, і kbSetLift стартував би з нього
+    root.style.setProperty('--sheet-lift', String(Math.round(from * 10) / 10)); // старт видимого положення: на ньому й міряємо ряд кнопок
+    const bar1 = bar ? bar.getBoundingClientRect().top : 0;
+    kbSetLift(target, 0, from);
+    void drawer.offsetHeight; drawer.style.transition = tr;
+    if(bar && typeof bar.animate === 'function' && Math.abs(bar0 - bar1) >= 0.5){
+      const a = bar.animate([{ transform: 'translateY(' + (bar0 - bar1) + 'px)' }, { transform: 'translateY(0px)' }], { duration: KB_MOTION_DUR, easing: KB_MOTION_EASING });
+      try{ if(kbLiftObj && kbLiftObj.startTime != null) a.startTime = kbLiftObj.startTime; }catch(e){}
+      s.anim = a;
+    }
+    if(shrink){
+      s.dirty = true; // закриття посеред руху переміряє висоту (П4)
+      const lift = kbLiftObj;
+      s.foldDone = function(){
+        s.foldDone = null;
+        if(kbV2 !== s || !kbSheetActive) return;
+        const prev = drawer.style.transition;
+        kbLiftStop(true);
+        drawer.style.transition = 'none'; drawer.style.height = H1 + 'px'; kbV2FixHeight(drawer);
+        root.style.setProperty('--sheet-lift', String(Math.round(L * 10) / 10)); root.style.setProperty('--sheet-lift-target', String(Math.round(L * 10) / 10));
+        void drawer.offsetHeight; drawer.style.transition = prev; s.dirty = false;
+      };
+      if(lift) lift.addEventListener('finish', function(){ if(s.foldDone) s.foldDone(); }); else s.foldDone();
+    }else{
+      const body = apply && drawer.querySelector('.fold-head[aria-expanded="true"] + .fold-body');
+      if(body && typeof body.animate === 'function') body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: KB_MOTION_DUR, easing: 'linear' });
+    }
+    try{ sheetFitScroll(drawer); }catch(e){}
     const af = document.activeElement;
     if(af && af !== document.body && drawer.contains(af) && /^(INPUT|TEXTAREA)$/.test(af.tagName)) kbStartFieldScroll(drawer, af);
     return true;
