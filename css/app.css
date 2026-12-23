@@ -1282,7 +1282,6 @@
   .mono-cand{ display:flex; flex-direction:column; min-width:0; padding:var(--sp-2) 0; } /* Rev 2.32.692 (MONO-FIX П3) */
   .mono-cand-sub{ color:var(--text-2); font-size:var(--fs-footnote); }
   #app-modal-text{ white-space:pre-line; }
-  .bal-addinc{ display:block; width:100%; min-height:44px; padding:0; background:transparent; border:0; font:inherit; font-size:var(--fs-subhead); font-weight:600; text-align:left; white-space:nowrap; color:var(--color-primary-text, var(--accent)); cursor:pointer; -webkit-tap-highlight-color:transparent; } /* Rev 2.32.697 (MONO-FIX П8) */
   .mono-row.link{ color:var(--color-primary-text, var(--accent)); }
   .mono-row-side{ display:flex; align-items:center; gap:var(--sp-3); color:var(--text-2); font-size:var(--fs-subhead); }
   .mono-dot{ width:8px; height:8px; border-radius:50%; background:var(--color-success); flex:none; }
@@ -2566,7 +2565,7 @@
 /* ===== Rev 2.32.385 (DS-5a): картка «Сімейний баланс» (макет docs/ui/mockups/analytics-ds, v18). Лише токени; рух — transform/opacity, висота розгортання — grid-template-rows (виняток ДС-плану, як у «Словнику»). Значення макета, що не лягають на шкалу токенів (відступи 6/10 px, шрифт 19 px), округлено до найближчого токена. ===== */
 .bal-wrap{ margin-bottom:var(--sp-3); }
 .bal-wrap.hidden{ display:none; }
-.bal-card{ --bal-seg-step:14ms; --bal-seg-base:150ms; --bal-late:650ms; --bal-dot-step:60ms; --bal-dot-base:250ms; --bal-inx:0ms; --bal-line:150ms; display:flex; flex-direction:column; gap:var(--sp-3); padding:var(--sp-4); margin-top:0; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-l); box-shadow:none; min-width:0; }
+.bal-card{ --bal-seg-step:14ms; --bal-seg-base:150ms; --bal-late:650ms; --bal-inx:0ms; display:flex; flex-direction:column; gap:var(--sp-3); padding:var(--sp-4); margin-top:0; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-l); box-shadow:none; min-width:0; }
 .bal-sum{ display:flex; flex-direction:column; gap:var(--sp-3); width:100%; margin:0; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:var(--r-xs); transition:opacity var(--t-micro) var(--ease-standard); }
 .bal-sum:active{ opacity:.6; }
 .bal-top{ display:flex; align-items:center; gap:var(--sp-3); }
@@ -2620,52 +2619,52 @@
 .bal-xin{ display:flex; flex-direction:column; gap:var(--sp-3); padding-top:var(--sp-3); opacity:0; transition:opacity var(--t-s) var(--ease-out); } /* Rev 2.32.417: вміст з'являється швидше за ріст висоти (200 мс ease-out проти 320 мс), щоб не було кадрів із порожньою карткою */
 .bal-card.open > .bal-xp{ grid-template-rows:1fr; }
 .bal-card.open > .bal-xp .bal-xin{ opacity:1; transition-delay:var(--bal-inx); }
-.bal-xp.bal-inv{ grid-template-rows:1fr; }
-.bal-xp.bal-inv .bal-xin{ opacity:1; }
-.bal-card.open > .bal-xp.bal-inv{ grid-template-rows:0fr; }
-.bal-card.open > .bal-xp.bal-inv .bal-xin{ opacity:0; transition-delay:0ms; }
 .bal-divider{ height:1px; background:var(--line); }
-/* Rev 2.32.415 (FIX-1119 п.10): FLIP-розгортання «Сімейного балансу»: копії значень летять між нижніми колонками й верхніми плитками (лише transform/opacity) */
+/* Rev 2.32.717 (BAL-CARD): згорнута частина картки — display:none; рух у toggleBalanceCard (FOLD-FRAME) */
 .bal-card{ position:relative; }
-.bal-ghost{ position:absolute; left:0; top:0; margin:0; pointer-events:none; white-space:nowrap; transform-origin:0 0; z-index:5; will-change:transform, opacity; }
-/* час вимірювання: переходи .bal-xp/.bal-xin вимикаються інлайном із JS (balFlipPlan), без !important */
+.bal-fold{ display:none; }
+.bal-card.open .bal-fold, .bal-card.closing .bal-fold{ display:block; }
+.bal-fin{ display:flex; flex-direction:column; gap:var(--sp-3); }
+.bal-card .bal-chev{ transition:transform var(--t-m) cubic-bezier(0.32, 0.72, 0, 1); }
+.bal-add:empty{ display:none; }
+.bal-add{ display:flex; margin-top:calc(var(--sp-1) * -1); }
+.bal-addinc{ display:inline-flex; align-items:center; gap:var(--sp-2); height:44px; margin:-2px 0; padding:0 var(--sp-4); border:0 solid transparent; border-width:2px 0; border-radius:calc(var(--r-s) + var(--r-2xs)); background:var(--accent-bg); background-clip:padding-box; color:var(--accent-text); font:inherit; font-size:var(--fs-subhead); font-weight:600; white-space:nowrap; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.bal-addinc:active{ opacity:.6; }
+.bal-dbar{ cursor:pointer; }
+.bal-mic{ width:16px; height:16px; flex:none; }
+.bal-mic.c-income{ color:var(--income); }
+.bal-mic.c-expense{ color:var(--expense); }
+.bal-mic.c-inst{ color:var(--inst); }
+.bal-mic.c-free{ color:var(--color-accent-purple); }
 .bal-cols{ display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-4); }
 .bal-lab{ display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-footnote); line-height:18px; font-weight:500; color:var(--text-2); }
-.bal-cv{ font-size:var(--fs-title3); line-height:26px; font-weight:600; white-space:nowrap; color:var(--text); }
+.bal-cv{ font-size:var(--fs-title3); line-height:26px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--text); }
+.bal-cols > div{ min-width:0; }
+.bal-cols .bal-cap{ font-variant-numeric:tabular-nums; text-wrap:balance; }
+.bal-cols .bal-lab{ gap:var(--sp-1); }
+.bal-fin .bal-sel{ text-wrap:balance; }
 .bal-pill{ display:inline-block; padding:0 var(--sp-2); border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-2); font-size:var(--fs-caption1); line-height:18px; font-weight:600; white-space:nowrap; text-transform:none; letter-spacing:0; }
 .bal-pill.good{ background:var(--accent-bg); color:var(--income-text); }
 .bal-pill.bad{ background:color-mix(in srgb, var(--expense) 16%, transparent); color:var(--expense); }
 .bal-pill.hidden{ display:none; }
-/* плитки 2×2 */
-.bal-kpis{ display:grid; grid-template-columns:1fr 1fr; gap:var(--sp-3); }
-.bal-kpi{ display:flex; flex-direction:column; gap:var(--sp-1); min-width:0; padding:var(--sp-3); background:var(--surface-2); border-radius:var(--r-s); }
-.bal-khd{ display:flex; align-items:center; gap:var(--sp-2); min-height:28px; font-size:var(--fs-caption2); line-height:13px; font-weight:700; text-transform:uppercase; letter-spacing:.2px; color:var(--text); }
-.bal-kvrow{ display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--sp-1) var(--sp-2); min-width:0; }
-.bal-kvrow .bal-pill{ flex:none; padding:0; background:none; }
-.bal-kl{ flex:1; min-width:0; white-space:normal; overflow-wrap:break-word; }
 .bal-kic{ width:28px; height:28px; flex:none; display:grid; place-items:center; border-radius:50%; color:var(--c); background:color-mix(in srgb, var(--c) 16%, transparent); }
 .bal-kic svg{ width:15px; height:15px; }
 .bal-kic.c-income{ --c:var(--income); }
 .bal-kic.c-expense{ --c:var(--expense); }
 .bal-kic.c-inst{ --c:var(--inst); }
-.bal-kv{ font-family:'JetBrains Mono',monospace; font-size:var(--fs-body); line-height:24px; font-weight:700; letter-spacing:-.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); }
-.bal-kfoot{ display:flex; flex-direction:column; justify-content:flex-end; gap:var(--sp-1); min-height:62px; }
-.bal-sel{ height:16px; font-size:var(--fs-caption1); line-height:16px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bal-sel{ min-height:16px; margin-top:var(--sp-1); font-size:var(--fs-caption1); line-height:16px; color:var(--text-3); }
 .bal-sel b{ color:var(--text); font-weight:600; }
-.bal-krow{ display:flex; align-items:center; justify-content:space-between; white-space:nowrap; }
-.bal-kcap{ font-size:var(--fs-caption1); line-height:16px; color:var(--text-2); }
-.bal-kcap3{ display:block; min-height:16px; font-size:var(--fs-caption1); line-height:16px; color:var(--text-3); }
 .bal-track{ position:relative; height:6px; overflow:hidden; border-radius:var(--r-2xs); background:var(--line-strong); }
 .bal-fill{ position:absolute; inset:0; transform-origin:left; transform:scaleX(var(--v, 0)); animation:balGrow var(--t-count) var(--ease-out) backwards; animation-delay:var(--t-s); }
 .bal-fill.inst{ background:var(--inst); }
 .bal-fill.income{ background:var(--income); }
 .bal-fill.income.over{ background:var(--expense); }
-.bal-kpi .bal-krow .bal-kcap{ white-space:normal; }
 /* міні-графік за місяці: дотик або проведення пальцем; вертикальна прокрутка лишається сторінці */
 .bal-chart{ position:relative; touch-action:pan-y; cursor:pointer; -webkit-user-select:none; user-select:none; }
 .bal-chart text{ font-size:var(--fs-caption2); fill:var(--text-3); }
-.bal-chart .ln{ fill:none; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1; animation:balDraw var(--t-count) var(--ease-out) backwards; animation-delay:var(--bal-line); }
-.bal-chart circle{ transform-box:fill-box; transform-origin:center; transition:transform var(--t-s) var(--ease-spring); animation:balDot var(--t-m) var(--ease-spring) backwards; animation-delay:calc(var(--n) * var(--bal-dot-step) + var(--bal-dot-base)); }
+.bal-chart .ln{ fill:none; stroke-linecap:round; stroke-linejoin:round; } /* Rev 2.32.717: без домальовування — графік з'являється разом із вмістом */
+.bal-chart .bs{ stroke:var(--line); stroke-width:1; }
+.bal-chart circle{ transform-box:fill-box; transform-origin:center; transition:transform var(--t-s) var(--ease-spring); }
 .bal-chart circle.on{ transform:scale(1.7); }
 .bal-chart .vl{ stroke:var(--text-3); stroke-width:1; opacity:0; transition:opacity var(--t-micro) var(--ease-standard); }
 .bal-chart .vl.on{ opacity:.8; }

@@ -112,7 +112,7 @@ test('П8: без доходу — посилання й «—»; з доход�
   await boot(page);
   await page.evaluate(() => { incomes.forEach((i) => { if (String(i.date).slice(0, 7) === selectedMonth) i.deletedAt = new Date().toISOString(); }); renderAll(); switchTab('analytics'); });
   await page.waitForTimeout(900);
-  await expect(page.locator('#bal-add-income')).toHaveText('Внесіть дохід, щоб бачити залишок →');
+  await expect(page.locator('#bal-add-income')).toHaveText('Внести дохід');
   await expect(page.locator('#bal-c-inc-v')).toHaveText('—');
   await expect(page.locator('#bal-c-exp-v')).toHaveText(/\d/);
   await page.screenshot({ path: 'e2e-results/mono-fix-p8.png' });

@@ -974,9 +974,10 @@ function balLineChart(host, vals, color, label, ro){
   const Y = function(v){ return span > 0 ? pt + (H - pt - pb) * (1 - (v - mn) / (hi - mn)) : (pt + H - pb) / 2; };
   const path = vals.map(function(v, i){ return (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ');
   host.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + escapeAttr(label) + '">' +
+    '<line class="bs" x1="0" x2="' + W + '" y1="' + (H - .5) + '" y2="' + (H - .5) + '"/>' +
     '<line class="vl" y1="' + (pt - 6) + '" y2="' + (H - pb + 2) + '"/>' +
     '<path class="ln" pathLength="1" stroke="' + color + '" stroke-width="2" d="' + path + '"/>' +
-    vals.map(function(v, i){ return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3.5" fill="' + color + '" stroke="var(--surface-2)" stroke-width="1.5" style="--n:' + i + '"/>'; }).join('') + '</svg>';
+    vals.map(function(v, i){ return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3.5" fill="' + color + '" stroke="var(--surface)" stroke-width="1.5"/>'; }).join('') + '</svg>';
   let sel = -1;
   const vl = host.querySelector('.vl'), cs = host.querySelectorAll('circle');
   const set = function(i){
@@ -1020,7 +1021,7 @@ function renderBalanceCard(ctx, replay){
   const left = daysLeftCount(pos);
   let stateHtml;
   if(m.tone === 'future') stateHtml = '<span>Місяць ще не почався</span>';
-  else if(m.tone === 'noincome') stateHtml = '<button type="button" class="bal-addinc" id="bal-add-income" onclick="event.stopPropagation(); balOpenIncomes();">Внесіть дохід, щоб бачити залишок →</button>'; // Rev 2.32.697 (MONO-FIX П8)
+  else if(m.tone === 'noincome') stateHtml = ''; // Rev 2.32.717 (BAL-CARD П5): замість речення — кнопка «Внести дохід» під заголовком (#bal-add)
   else if(m.tone === 'over') stateHtml = '<span class="bal-bad">Витрати перевищили дохід на <b>' + fmt(m.over) + '</b></span>';
   else if(m.tone === 'done') stateHtml = '<span>Місяць завершено: витрачено ' + m.spentPct + '% доходу</span>';
   else if(m.tone === 'ahead') stateHtml = '<span class="bal-amber">Витрати на <b>' + fmt(m.diff) + '</b> випереджають дні</span>';
@@ -1041,6 +1042,8 @@ function renderBalanceCard(ctx, replay){
     '<span class="bal-dsum"><span>Витрачено <b>' + fmtPlain(spent) + '</b>' + (noIncome ? ' ₴' : ' з ' + fmt(income)) + '</span><span>' + rightSum + '</span></span>' +
     '<span class="bal-dstate">' + stateHtml + '</span>';
   // Rev 2.32.687 (DATA-EDGE-2 П4): у рядку «Витрачено» без доходу немає «з 0 ₴» (суперечило б напису «Дохід ще не внесено»)
+  const add = document.getElementById('bal-add');
+  if(add){ const want = m.tone === 'noincome'; if(want !== !!add.firstElementChild) add.innerHTML = want ? '<button type="button" class="bal-addinc" id="bal-add-income" onclick="balOpenIncomes()"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Внести дохід</button>' : ''; }
   const dbar = document.getElementById('bal-dbar');
   const sig = chartSignature([m.N, m.T, m.phase, m.tone, m.diff, m.spentPct, spent, income, m.over, abbr, m.fills.map(function(f){ return Math.round(f * 100); })]);
   if(dbar && (replay || dbar.dataset.sig !== sig)){ dbar.innerHTML = barHtml; dbar.dataset.sig = sig; }
@@ -1059,22 +1062,13 @@ function renderBalanceCard(ctx, replay){
   setText('bal-c-inc-cap', capOf(incPrev, ctx.prevInc.length > 0)); setText('bal-c-exp-cap', capOf(expPrev, ctx.prevExp.length > 0));
   const dExp = balCompareHtml(expCmp, false), dInc = balCompareHtml(incCmp, true);
   const setPill = function(id, d){ const el = document.getElementById(id); if(!el) return; el.textContent = d.text; el.className = 'bal-pill' + d.cls; el.classList.toggle('hidden', !d.text); };
-  setPill('bal-c-exp-pill', dExp); setPill('bal-tr-exp', dExp); setPill('bal-tr-inc', dInc);
-  // плитки 2×2
-  setText('bal-v-inc', fmt(income)); setText('bal-v-exp', fmt(spent));
-  setText('bal-v-man', fmt(ctx.mandatory)); setText('bal-v-free', fmt(ctx.freeMoney));
+  setPill('bal-c-exp-pill', dExp); setPill('bal-c-inc-pill', income === 0 ? { text: '', cls: '' } : dInc);
+  // друга пара: дохід не внесено — «—» замість від'ємної суми (Rev 2.32.717, П4)
   const hasInc = income > 0;
-  setText('bal-m-pct', hasInc ? Math.round(ctx.mandatory / income * 100) + '% доходу' : 'немає доходу');
-  const setFill = function(id, v){ const el = document.getElementById(id); if(el) el.style.setProperty('--v', String(Math.max(0, Math.min(1, v)))); };
-  setFill('bal-m-fill', hasInc ? ctx.mandatory / income : 0);
-  setText('bal-m-hint', '');
-  // «Після обов'язкових»: смуга = витрачене з вільних грошей, сірий залишок = решта (balanceRest)
-  const rb = balanceRest(income, spent, ctx.mandatory);
-  setFill('bal-f-fill', rb.fill);
-  const ff = document.getElementById('bal-f-fill'); if(ff) ff.classList.toggle('over', rb.rest < 0);
-  setText('bal-f-pct', rb.rest < 0 ? 'Перевищено на ' + fmt(rb.over) : 'решта ' + fmt(rb.rest));
-  const pd = freePerDay(rb.rest, pos);
-  setText('bal-f-hint', pd === null ? '' : (pd > 0 ? '≈ ' + fmt(pd) + ' на день' : 'менше 1 ₴ на день'));
+  setText('bal-v-man', fmt(ctx.mandatory)); setText('bal-v-free', hasInc ? fmt(ctx.freeMoney) : '—');
+  setText('bal-m-pct', hasInc ? Math.round(ctx.mandatory / income * 100) + '% доходу' : 'ОЧ і картки за ' + UA_MONTHS[parseInt(ctx.month.slice(5, 7), 10) - 1].toLowerCase());
+  // Rev 2.32.718 (BAL-CARD): під «Вільними грошима» — нейтральна частка доходу, дзеркально до «Обов'язкових» (100 − їхній відсоток); перевищення показує лише рядок угорі картки
+  setText('bal-f-pct', hasInc ? (100 - Math.round(ctx.mandatory / income * 100)) + '% доходу' : 'після внесення доходу');
   if(balOpen) drawBalCharts();
 }
 function drawBalCharts(){
@@ -1083,90 +1077,62 @@ function drawBalCharts(){
   [['inc', 'totalIncome', 'var(--income)', 'Доходи за останні місяці'], ['exp', 'totalExpense', 'var(--expense)', 'Витрати за останні місяці']].forEach(function(cfg){
     const host = document.getElementById('bal-ch-' + cfg[0]), sel = document.getElementById('bal-sel-' + cfg[0]);
     if(!host || !sel) return;
-    const vals = series.map(function(t){ return t[cfg[1]]; });
-    const def = vals.length ? 'за ' + vals.length + ' ' + monthsWord(vals.length) : 'немає даних';
-    const sig = chartSignature([vals, series.map(function(t){ return t.m; }), host.clientWidth]); // Rev 2.32.680 (DATA-EDGE-2 П5): місяці точок у підписі, інакше однакові суми різних місяців лишали підказки старого місяця
+    // Rev 2.32.717 (П2, П4): підпис «6 місяців» + стан поточного місяця; невнесений дохід поточного місяця точкою не малюється (це не нуль)
+    const cur = !!(ctx.pos && ctx.pos.phase === 'current'), noInc = cur && cfg[0] === 'inc' && ctx.totalIncome === 0;
+    const pts = noInc ? series.filter(function(t){ return t.m !== ctx.month; }) : series;
+    const vals = pts.map(function(t){ return t[cfg[1]]; });
+    const name = UA_MONTHS[parseInt(ctx.month.slice(5, 7), 10) - 1].toLowerCase();
+    const def = !series.length ? 'немає даних' : series.length + ' ' + monthsWord(series.length) + (noInc ? ' · ' + name + ' не внесено' : (cur && cfg[0] === 'exp' ? ' · ' + name + ' неповний' : ''));
+    const sig = chartSignature([vals, pts.map(function(t){ return t.m; }), def, host.clientWidth]); // Rev 2.32.680 (DATA-EDGE-2 П5): місяці точок у підписі
     if(host.dataset.sig === sig && host.firstElementChild) return;
     host.dataset.sig = sig;
     balLineChart(host, vals, cfg[2], cfg[3], function(i){
-      sel.innerHTML = i < 0 ? def : (UA_MONTHS[parseInt(series[i].m.slice(5, 7), 10) - 1] + ': <b>' + fmt(vals[i]) + '</b>');
+      if(i < 0) sel.textContent = def;
+      else sel.innerHTML = escapeHtml(UA_MONTHS[parseInt(pts[i].m.slice(5, 7), 10) - 1]) + ': <b>' + escapeHtml(fmt(vals[i])) + '</b>';
     });
   });
 }
-// Розгортання «Сімейного балансу» (FLIP, лише transform/opacity, --t-m): «Доходи»/«Витрати» перетікають у верхні плитки, решта з'являється слідом; «Зменшити рух» — миттєво; повторний дотик скасовує попередню анімацію (balFlipClear). Висота — grid-template-rows (виняток DS-5a). Rev 2.32.415.
-const BAL_FLIP_MS = 320, BAL_FLIP_EASE = 'cubic-bezier(.22, 1, .36, 1)', BAL_FLIP_LATE_MS = 100;
-let balFlipAnims = [];
-function balFlipPairs(){
-  const cols = document.querySelectorAll('#bal-card .bal-cols > div'), tiles = document.querySelectorAll('#bal-card .bal-kpi'), out = [];
-  for(let i = 0; i < 2; i++){
-    if(!cols[i] || !tiles[i]) continue;
-    out.push({ bottom: cols[i].querySelector('.bal-cv'), tile: tiles[i].querySelector('.bal-kv'), label: false });
-    out.push({ bottom: cols[i].querySelector('.bal-lab'), tile: tiles[i].querySelector('.bal-kl'), label: true });
-  }
-  return out.filter(function(p){ return p.bottom && p.tile; });
-}
-function balFlipText(el, isLabel){ return isLabel ? String((el.childNodes[0] && el.childNodes[0].textContent) || el.textContent).trim() : String(el.textContent).trim(); } // підпис «Витрати» без мітки «+36%»
-function balFlipClear(){
-  balFlipAnims.forEach(function(a){ try{ a.cancel(); }catch(e){} });
-  balFlipAnims = [];
-  Array.prototype.forEach.call(document.querySelectorAll('#bal-card .bal-ghost'), function(g){ g.remove(); });
-  balFlipPairs().forEach(function(p){ p.bottom.style.opacity = ''; p.tile.style.opacity = ''; });
-}
-// Вимірювання: «перші» позиції (до зміни), «останні» (після) — тимчасовим перемиканням класу .open без переходів; стан картки після виклику той самий, що був.
-function balFlipPlan(card, pairs, toOpen){
-  balFlipClear();
-  const rel = function(el, cr){ const r = el.getBoundingClientRect(); return { x: r.left - cr.left, y: r.top - cr.top, w: r.width, h: r.height }; };
-  const cr0 = card.getBoundingClientRect();
-  const first = pairs.map(function(p){ return rel(toOpen ? p.bottom : p.tile, cr0); });
-  const styles = pairs.map(function(p){ const cs = getComputedStyle(toOpen ? p.bottom : p.tile); return { fontFamily: cs.fontFamily, fontSize: cs.fontSize, fontWeight: cs.fontWeight, letterSpacing: cs.letterSpacing, lineHeight: cs.lineHeight, color: cs.color, textTransform: cs.textTransform }; });
-  const quiet = Array.prototype.slice.call(card.querySelectorAll('.bal-xp, .bal-xin')); // на час вимірювання переходи вимкнено інлайном (без !important)
-  quiet.forEach(function(el){ el.style.transition = 'none'; });
-  card.classList.toggle('open', toOpen);
-  const cr1 = card.getBoundingClientRect();
-  const last = pairs.map(function(p){ return rel(toOpen ? p.tile : p.bottom, cr1); });
-  const toFs = pairs.map(function(p){ return parseFloat(getComputedStyle(toOpen ? p.tile : p.bottom).fontSize) || 0; });
-  const texts = pairs.map(function(p){ return balFlipText(toOpen ? p.bottom : p.tile, p.label); });
-  card.classList.toggle('open', !toOpen);
-  void card.offsetHeight; // зафіксувати початковий стан до повернення переходів
-  quiet.forEach(function(el){ el.style.transition = ''; });
-  return { first: first, last: last, styles: styles, toFs: toFs, texts: texts };
-}
-function balFlipRun(card, pairs, plan, toOpen){
-  const run = function(el, frames, opts){ const a = el.animate(frames, opts); balFlipAnims.push(a); return a; };
-  const base = { duration: BAL_FLIP_MS, easing: BAL_FLIP_EASE, fill: 'both' };
-  pairs.forEach(function(p, i){
-    const f = plan.first[i], l = plan.last[i], st = plan.styles[i];
-    const g = document.createElement('span'); g.className = 'bal-ghost'; g.setAttribute('aria-hidden', 'true'); g.textContent = plan.texts[i];
-    Object.keys(st).forEach(function(k){ g.style[k] = st[k]; });
-    g.style.left = f.x + 'px'; g.style.top = f.y + 'px';
-    card.appendChild(g);
-    const fs = parseFloat(st.fontSize) || 1, sc = plan.toFs[i] > 0 ? plan.toFs[i] / fs : 1, gh = g.getBoundingClientRect().height;
-    const dx = l.x - f.x, dy = (l.y + l.h / 2) - f.y - gh * sc / 2; // вирівнювання за центром рядка
-    // Летить одна копія суми; справжні елементи приховані на час польоту, щоб не було двох сум одночасно (Rev 2.32.416).
-    run(g, [{ transform: 'translate(0, 0) scale(1)' }, { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + sc + ')' }], base);
-    const src = toOpen ? p.bottom : p.tile, dst = toOpen ? p.tile : p.bottom;
-    src.style.opacity = '0';
-    dst.style.opacity = '0';
-  });
-  const tiles = document.querySelectorAll('#bal-card .bal-kpi');
-  Array.prototype.forEach.call(tiles, function(t, i){
-    if(i < 2) return;
-    if(toOpen) run(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: BAL_FLIP_LATE_MS, easing: BAL_FLIP_EASE, fill: 'backwards' });
-    else run(t, [{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'ease-out', fill: 'forwards' });
-  });
-  Promise.all(balFlipAnims.map(function(a){ return a.finished; })).then(balFlipClear, function(){ /* скасовано новим дотиком */ });
-}
+// Rev 2.32.717 (BAL-CARD П3): розгортання за патерном FOLD-FRAME (483): розмітка міняється одним кадром, рух — обрізання низу картки (clip-path) і translate елементів під нею;
+// новий вміст — лише opacity/translate (із затримкою), «Доходи/Витрати» не рухаються. Згортання: спершу згасає вміст, потім рамка. «Зменшити рух» — без анімації.
+// Альтернатива (grid-template-rows) перераховувала розмітку на кожному кадрі. Ризик: під час руху тінь картки обрізана.
+const BAL_OPEN_MS = 300, BAL_CLOSE_MS = 220, BAL_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)', BAL_IN_DELAY_MS = 60, BAL_OUT_MS = 90;
+let balFoldDone = null;
 function toggleBalanceCard(){
   const card = document.getElementById('bal-card'), btn = document.getElementById('bal-toggle');
   if(!card) return;
+  if(balFoldDone) balFoldDone();
   balOpen = !balOpen;
-  const pairs = (!motionReduced() && typeof card.animate === 'function') ? balFlipPairs() : [];
-  const plan = pairs.length === 4 ? balFlipPlan(card, pairs, balOpen) : null;
-  if(!plan) balFlipClear();
-  card.classList.toggle('open', balOpen);
-  if(btn) btn.setAttribute('aria-expanded', balOpen ? 'true' : 'false');
-  if(plan) balFlipRun(card, pairs, plan, balOpen);
-  if(balOpen) requestAnimationFrame(drawBalCharts);
+  const open = balOpen, fin = card.querySelector('.bal-fin'), fold = card.querySelector('.bal-fold');
+  if(btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const set = function(){ card.classList.toggle('open', open); if(open) drawBalCharts(); };
+  if(motionReduced() || typeof card.animate !== 'function' || !fin || !fold){ set(); return; }
+  const below = [];
+  for(let n = card.parentElement; n && !n.classList.contains('view'); n = n.parentElement){ for(let s = n.nextElementSibling; s; s = s.nextElementSibling) below.push(s); }
+  const top = function(el){ return el.getBoundingClientRect().top; };
+  const H0 = card.getBoundingClientRect().height, T0 = below.map(top);
+  if(!open) card.classList.remove('open'); else set();
+  const H1 = card.getBoundingClientRect().height, T1 = below.map(top);
+  const D = Math.abs(H1 - H0);
+  if(!open) card.classList.add('closing'); // вміст лишається видимим, доки рамка їде
+  const R = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0;
+  const clip = function(b){ return 'inset(0px 0px ' + b + 'px 0px round ' + R + 'px)'; };
+  const opt = open ? { duration: BAL_OPEN_MS, easing: BAL_EASE, fill: 'both' } : { duration: BAL_CLOSE_MS - BAL_OUT_MS / 2, delay: BAL_OUT_MS / 2, easing: BAL_EASE, fill: 'both' };
+  const anims = [card.animate([{ clipPath: clip(open ? D : 0) }, { clipPath: clip(open ? 0 : D) }], opt)];
+  below.forEach(function(el, i){
+    const ds = T0[i] - T1[i]; // open: старе − нове; close: відкрите − згорнуте
+    if(!ds) return;
+    anims.push(el.animate([{ translate: '0px ' + (open ? ds : 0) + 'px' }, { translate: '0px ' + (open ? 0 : -ds) + 'px' }], opt));
+  });
+  anims.push(fin.animate(open ? [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }] : [{ opacity: 1 }, { opacity: 0 }],
+    open ? { duration: BAL_OPEN_MS - BAL_IN_DELAY_MS, delay: BAL_IN_DELAY_MS, easing: BAL_EASE, fill: 'both' } : { duration: BAL_OUT_MS, easing: 'linear', fill: 'both' }));
+  let over = false;
+  const done = function(){
+    if(over) return; over = true; balFoldDone = null;
+    card.classList.remove('closing');
+    anims.forEach(function(x){ try{ x.cancel(); }catch(e){} });
+  };
+  balFoldDone = done;
+  Promise.all(anims.map(function(x){ return x.finished; })).then(done, function(){ /* скасовано новим дотиком */ });
 }
 // Повторна поява (візит/зміна місяця): число котиться від нуля, смуга днів з'являється знову.
 function balReplay(){ if(balLast) renderBalanceCard(balLast, true); if(balTilesLast) renderDebtOchTiles(balTilesLast, true); if(balPotLast) renderPotentialCard(balPotLast, true); dynReplay(); }

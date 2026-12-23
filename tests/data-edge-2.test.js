@@ -85,7 +85,7 @@ test('П4: дохід не внесено (0) при витратах — «До
 });
 
 test('П5: підпис кешу мініграфіків містить місяці точок; тренд у «Додати частину» оновлюється з даними', () => {
-  assert.match(SRC, /chartSignature\(\[vals, series\.map\(function\(t\)\{ return t\.m; \}\), host\.clientWidth\]\)/);
+  assert.match(SRC, /chartSignature\(\[vals, pts\.map\(function\(t\)\{ return t\.m; \}\), def, host\.clientWidth\]\)/);
   assert.match(SRC, /incSheet\.mode === 'add'\)\{[\s\S]*?incSheet\.series = incomeSeries\([\s\S]*?incSheetChartRender\(false\);[\s\S]*?return;/);
 });
 
