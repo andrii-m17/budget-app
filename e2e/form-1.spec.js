@@ -242,7 +242,8 @@ test('12. вміщається над цифровою клавіатурою б
     if (await sheetOpen(page)) { await page.evaluate(() => closeCardDebtEditor()); await page.waitForTimeout(500); }
     const nm = 'Тест Вис' + w; await addCard(page, nm, 50000, 25);
     await rowOpen(page, nm); await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'cdd-balance'); await page.waitForTimeout(400);
-    expect(await H(), w + ' не внесено').toBeLessThanOrEqual(limit); expect(await noScroll()).toBe(true);
+    // Rev 2.32.729: рядок «внесено» тепер завжди на місці (висота стала) — на 390×844 за клавіатуру може виходити лише «Видалити картку», «Скасувати»/«Зберегти» видно
+    expect(await page.evaluate(() => Math.round(document.getElementById('cdd-save').getBoundingClientRect().bottom - document.getElementById('card-debt-drawer').getBoundingClientRect().top)), w + ' не внесено: «Зберегти» над клавіатурою').toBeLessThanOrEqual(limit);
     await setVal(page, 'cdd-balance', '12 400'); await setVal(page, 'cdd-minpay', '620'); await saveTap(page);
     await rowOpen(page, nm); await page.waitForTimeout(500);
     await tapField(page, 'cdd-balance'); await page.waitForTimeout(300);
