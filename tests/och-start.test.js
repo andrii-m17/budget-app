@@ -65,5 +65,5 @@ test('охоронні: розрахунок залишку не чіпали; �
   const SRC = require('./extract').readIndexWithCss();
   assert.match(SRC, /const startM = installmentStartMonth\(inst, debts, expenses\);[^\n]*\n\s*if\(startM && month < startM\) return;/);
   assert.match(SRC, /firstMonth: installmentStartMonthFor\(acc\) \|\| null/);
-  assert.match(SRC, /const chainSpec = \{ initial: inst\.initialAmount, firstMonth: inst\.firstMonth \|\| null/, 'ланцюжок залишку лишився на локальному firstMonth');
+  assert.match(SRC, /const chainSpec = \{ initial: inst\.initialAmount, firstMonth: ochChainStart\(inst, /, 'ланцюжок залишку лишився на локальному firstMonth');
 });

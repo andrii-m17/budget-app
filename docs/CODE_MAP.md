@@ -191,6 +191,14 @@
 - **OCH-DRAFT П2 (2.32.706):** `payConfirmReplace`, `payQuickApply`.
 - **OCH-DRAFT П3 (2.32.707):** `expenseCatRequired` в `addExpenseCore`.
 - **OCH-DRAFT (2.32.708):** `payInstallmentPrefill`, `payQuickApply` — пошук ОЧ за id після вікна.
+- **UI-SMALL П1 (2.32.709):** `ochFirstMonth` (js/payments.js).
+- **UI-SMALL П2 (2.32.710):** `journalSigOf`.
+- **UI-SMALL П3 (2.32.711):** `.pay-date-hint`.
+- **UI-SMALL П4 (2.32.712):** `SYNC_MANUAL_LIMIT_MS`, `manualSyncStalled`.
+- **UI-SMALL П5 (2.32.713):** `ADD_EXPENSE_INFLIGHT`, `payConfirmReplace`.
+- **UI-SMALL (2.32.714):** `syncAbandonHung`, `syncEpoch` у `withSyncIndicator`.
+- **UI-SMALL П6 (2.32.715):** `ochStartMonth`, `ochFirstMonth`, `ochGraphStart`, `ochChainStart` (js/payments.js).
+- **UI-SMALL (2.32.716):** `ochChainStart` (js/payments.js) — перший місяць ланцюжка залишків.
 - Пара категорія+підкатегорія (Rev 2.32.590, CATPAIR-MERGE): `mdMerge` (`dom.pairs`), `catPairFix`, `conflictResolve` із `pairMine`.
 - Шторка ОЧ (Rev 2.32.462, FORM-2): `openAddInstallmentModal` (створення), `openInstallmentEditor`, `iddCreate`/`saveInstallmentDrawer`, стан `IDD`, `iddSetMode`, `iddUi`, `iddMonthRender`, `iddFoldSet`/`iddToggleFold`/`iddFlash`, чисті `ochDateLong/ContractSummary/ScheduleDates/ScheduleSummary/ProgressView/MonthBlock/NewSaveEnabled`, `ochPayTouched` (авто ↔ ручний платіж), `ochDateShort/ochDateFull` (підпис дати, FORM-2B), пробіли тисяч під час набору — `amountTypedState` (js/shell.js, Rev 2.32.552 AMOUNT-EDIT; разом із `amountPasteResult`, `amountApplyTyped`, `amountFocusSelect`/`amountReselect`/`amountSelectAll`, `isMoneyField`, `AMOUNT_MAX_DIGITS` і слухачами input/beforeinput/paste/compositionend/focusin/selectionchange/mouseup в index.html — для всіх полів суми). Специфікація `docs/specs/FORM-2.md`; тести `tests/form-2.test.js`, `e2e/form-2.spec.js`. **Rev 2.32.572 (OCH-SHEET-ID):** шторка тримає саму ОЧ — `editingInstallmentRef`; позицію дає `iddCurrentIdx()` (через `ochLinkFindIdx`), відкриту ОЧ видалено → `iddGoneClose()` (тост, шторка закривається).
 - Списки «Борги»/«ОЧ» (Rev 2.32.463, LIST-1): `cardRowState`, `cardListTotals`, `installmentListTotals`, `installmentRowSub`, `listDaysWord`, `instRowModel`, `updateBankDebtTotal`, `updateInstallmentSummary`. Специфікація `docs/specs/LIST-1.md`; тести `tests/list-1.test.js`, `e2e/list-1.spec.js`.

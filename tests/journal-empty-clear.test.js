@@ -22,6 +22,7 @@ function journal(){
     document: { getElementById(id){ return els[id] || null; } },
     journalSearchQuery: '', journalSearchCategory: '', journalSearchSubcategory: '', journalMonth: '2026-09', CATEGORIES: [], SUBCATEGORIES: [], // Rev 2.32.642: фільтри за id
     populateJournalCategoryOptions(){}, updateJournalResetButton(){},
+    localDateISO(){ return '2026-09-15'; },
     activeExpenses(){ return recs; },
     recordsForMonth(list){ return list; },
     monthKey(d){ return String(d || '').slice(0, 7); }, expSyncEntries: new Map(), recentlyPulledExpenseState: new Map(), recordKey(k, id){ return k + ':' + id; }, journalChunkGen: 0, journalChunkRest: null, // Rev 2.32.635 (JOURNAL-FAST)
