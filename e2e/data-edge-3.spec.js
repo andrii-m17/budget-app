@@ -57,8 +57,17 @@ test('П2: повний файл, потім «Історія» → 4100', async
   test.setTimeout(120000);
   await boot(page);
   await importBook(page, { 'Фінанси': FIN_OK });
-  await importBook(page, HIST_ONLY);
+  const t = await importBook(page, HIST_ONLY);
+  expect(t).toMatch(/Підсумки за .* пропущено: є детальні записи\./);
   expect(await liveSum(page)).toBe(4100);
+});
+test('П2: змішані місяці — детальний листопад + «Історія» з жовтнем і листопадом → листопад 4100, жовтень узято з «Історії»', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await importBook(page, { 'Фінанси': FIN_OK });
+  await importBook(page, { 'Історія': [...HIST_HEAD, histRow('жовтень 2026', { 25: 3000 }), histRow('листопад 2026', { 25: 4100 })] });
+  expect(await liveSum(page)).toBe(4100);
+  expect(await page.evaluate(() => debts.filter(d => d.kind === 'installment' && d.month === '2026-10' && !d.deletedAt).map(d => d.balance))).toEqual([3000]);
 });
 // П3
 test('П3: видалення «Дім» не чіпає правило «Їжа → Інше»', async ({ page }) => {
