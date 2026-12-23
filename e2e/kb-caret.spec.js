@@ -49,3 +49,35 @@ for (const [name, drawerId, open] of CASES) {
     } finally { await ctx.close(); }
   });
 }
+
+// Rev 2.32.722 (KB-JUMPS П5, C): розгортання й згортання блоку при полі у фокусі — курсор прихований, доки вміст рухається.
+for (const [name, id, v2, open, field] of [
+  ['картка, v2', 'card-debt-drawer', true, () => { switchTab('accounting'); switchAccountingTab('debts'); openCardDebtEditor(1); }, '#cdd-balance'],
+  ['картка', 'card-debt-drawer', false, () => { switchTab('accounting'); switchAccountingTab('debts'); openCardDebtEditor(1); }, '#cdd-balance'],
+  ['ОЧ', 'installment-drawer', false, () => { switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0); }, '#idd-pay'],
+]) {
+  test('KB-CARET. розгортання блоку (' + name + '): курсор прихований під час руху, після — повернений', async ({ browser }) => {
+    test.setTimeout(90000);
+    const { ctx, page } = await boot(browser);
+    try {
+      if (v2) await page.evaluate(() => localStorage.setItem('budget-kb-motion-v2', '1'));
+      await page.evaluate((fn) => { window.__vv.h = null; new Function('return (' + fn + ')')()(); }, open.toString());
+      await page.waitForTimeout(1200);
+      if (id === 'installment-drawer') { await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700); } // поля — у блоці «Договір»
+      await page.locator(field).tap(); await page.waitForTimeout(200);
+      await page.evaluate(() => { const k = Math.round(window.__H0 * 0.4); window.__vv.h = window.__H0 - k; window.visualViewport.dispatchEvent(new Event('resize')); });
+      await page.waitForTimeout(1200);
+      for (const step of [1, 2]) {
+        const r = await page.evaluate(([drawerId, f]) => new Promise(resolve => {
+          const d = document.getElementById(drawerId), inp = d.querySelector(f), heads = d.querySelectorAll('.fold-head'), head = heads[heads.length - 1];
+          const transparent = () => /^rgba\(0, 0, 0, 0\)$|^transparent$/.test(getComputedStyle(inp).caretColor);
+          const focused = document.activeElement === inp;
+          head.click();
+          const first = transparent();
+          setTimeout(() => { const mid = transparent(); setTimeout(() => resolve({ focused, first, mid, last: transparent() }), 1100); }, 120);
+        }), [id, field]);
+        expect(r, 'крок ' + step).toEqual({ focused: true, first: true, mid: true, last: false });
+      }
+    } finally { await ctx.close(); }
+  });
+}

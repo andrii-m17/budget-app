@@ -43,3 +43,9 @@ test('KB-CARET: автошлях ховає курсор до фокуса, а �
   assert.ok(hide > 0 && focus > 0 && hide < focus, 'kbPreHideCaret() має йти до proxy.focus() у гілці auto');
   assert.match(src, /kbAutoOpenAt && Date\.now\(\) - kbAutoOpenAt <= KB_AUTO_CARET_MS/, 'focusin не знімає клас руху під час автовідкриття');
 });
+test('KB-CARET: розгортання блоку ховає курсор (foldMotion → kbFoldCaret → beginSheetMoving), Rev 2.32.722', function(){
+  const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const fold = src.slice(src.indexOf('function foldMotion('), src.indexOf('function foldMotion(') + 900);
+  assert.ok(fold.indexOf('window.kbFoldCaret(drawer)') > 0 && fold.indexOf('window.kbFoldCaret(drawer)') < fold.indexOf('window.kbV2Fold('), 'курсор ховається до зміни розмітки');
+  assert.match(src, /window\.kbFoldCaret = function[\s\S]{0,300}beginSheetMoving\(drawer, 'fold'/);
+});
