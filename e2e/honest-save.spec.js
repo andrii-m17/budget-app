@@ -109,7 +109,9 @@ test('608 X1: повна невдача → без «Дані синхроніз
   test.setTimeout(120000);
   await boot(page);
   await breakTables(page, '/rest/v1/');
-  await page.evaluate(() => syncAllPilotManual());
+  // TEST-HEAL-2: кожен GET без мережі повторюється з паузами 1/2/4 с, а з 2.32.625 перед кожною таблицею є ще читання реєстру очищених (≈ 2 хв реального часу) — паузи проходимо тестовим годинником
+  await page.evaluate(() => { window.__syncDone = false; syncAllPilotManual().finally(() => { window.__syncDone = true; }); });
+  await expect.poll(async () => { await page.clock.runFor(5000); return page.evaluate(() => window.__syncDone); }, { timeout: 90000, intervals: [50] }).toBe(true);
   await page.waitForTimeout(1500);
   const t = await syncTexts(page);
   expect(t.title).not.toContain('Дані синхронізовано'); expect(t.title).toMatch(/Не вдалося/); expect(t.sub).toMatch(/Не вдалося синхронізувати/); expect(t.btn).toBe('Повторити');

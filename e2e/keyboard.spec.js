@@ -568,7 +568,7 @@ test('54. KB-16/C: закриття стартує в момент втрати 
   try{
     const s = await page.evaluate(() => new Promise(resolve => {
       const dr = document.getElementById('card-debt-drawer'), out = []; const t0 = performance.now();
-      const tick = () => { out.push([performance.now() - t0, dr.getBoundingClientRect().bottom]); if(!window.__closeDur && document.documentElement.classList.contains('kb-sheet-closing')) window.__closeDur = getComputedStyle(dr).transitionDuration.split(',')[0].trim(); if(performance.now() - t0 < 900) requestAnimationFrame(tick); else resolve(out); };
+      const tick = () => { out.push([performance.now() - t0, dr.getBoundingClientRect().bottom]); if(!window.__closeDur){ const a = dr.getAnimations().find(x => !x.transitionProperty && x.effect && x.effect.getKeyframes().some(k => k.transform || k.translate)); if(a && document.documentElement.classList.contains('kb-sheet-closing')){ const m = a.effect.getTiming(); window.__closeDur = m.duration + '+' + m.delay; } } if(performance.now() - t0 < 900) requestAnimationFrame(tick); else resolve(out); };
       requestAnimationFrame(tick);
       document.activeElement && document.activeElement.blur();
       setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 45); // iOS: vv приходить ~45 мс після focusout
@@ -578,8 +578,9 @@ test('54. KB-16/C: закриття стартує в момент втрати 
     const tStart = (s.find(r => Math.abs(r[1] - startY) > 1) || [9999])[0];
     const tEnd = (s.find((r, i) => Math.abs(r[1] - finalY) <= 1 && s.slice(i).every(q => Math.abs(q[1] - finalY) <= 1)) || [9999])[0];
     const info = JSON.stringify({ startY: Math.round(startY), finalY: Math.round(finalY), tStart: Math.round(tStart), tEnd: Math.round(tEnd), dur: Math.round(tEnd - tStart), closeDur });
-    expect(tStart, 'рух закриття стартує одразу після втрати фокуса (≤ 3 кадри, 55 мс): ' + info).toBeLessThanOrEqual(55);
-    expect(closeDur, 'тривалість переходу закриття 250 мс (було 280 через kb-pipe-ms): ' + info).toBe('0.25s');
+    // TEST-HEAL-2: з 2.32.495 (KB-CLOSE-PHASE3) старт свідомо затримано на KB_CLOSE_DELAY = 33 мс (клавіатура видима лише з 2–3-го кадру) — ті самі 3 кадри понад затримку
+    expect(tStart, 'рух закриття стартує після втрати фокуса: затримка 33 мс + ≤ 3 кадри (88 мс): ' + info).toBeLessThanOrEqual(88);
+    expect(closeDur, 'тривалість переходу закриття 250 мс (+ затримка 33 мс): ' + info).toBe('250+33'); // анімація закриття: 250 мс і затримка 33 мс (WAAPI з 2.32.493/495, а не CSS-перехід)
   } finally { await ctx.close(); }
 });
 
@@ -1823,11 +1824,14 @@ test('121. SHEET-FOOTER: installment-drawer при відкритій клаві
 });
 
 // Rev 2.32.314 (KB-SHOT, C): шторка після скріншота (window blur → vvH повна → window focus → vvH лишається повною).
+// TEST-HEAL-2: з FORM-COLLAPSE (2.32.473) «Договір» збереженої ОЧ згорнутий (inert) — дотик по координатах idd-pay влучав у «Видалити ОЧ»
+const kbShotUnfold = async (page) => { await page.evaluate(() => iddFoldSet('idd-contract-btn', true)); await page.waitForTimeout(500); await page.evaluate(() => document.getElementById('idd-pay').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200); };
 async function kbShotOpen(browser, fid){
   fid = fid || 'idd-pay'; // Rev 2.32.319 (FACEID-FIX): поля входу (autocomplete username/current-password) KB-SHOT не чіпає; сценарій скріншота — у полі ОЧ
   const { ctx, page } = await open(browser, devices['iPhone 14'], false, true);
   await page.evaluate((f) => { window.__vv.h = null; window.__vv.top = 0; if(f === 'idd-pay'){ switchTab('accounting'); openInstallmentEditor(0); } else showProfileLoginForm(); }, fid);
   await page.waitForTimeout(900);
+  if(fid === 'idd-pay') await kbShotUnfold(page);
   const bb = await page.locator('#' + fid).boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await page.waitForTimeout(120);
   await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
@@ -1877,6 +1881,7 @@ test('124. KB-SHOT/3 (контроль): клавіатури не було (з�
   try{
     await page.evaluate(() => { window.__vv.h = null; window.__vv.top = 0; switchTab('accounting'); openInstallmentEditor(0); });
     await page.waitForTimeout(900);
+    await kbShotUnfold(page);
     const bb = await page.locator('#idd-pay').boundingBox(); await page.touchscreen.tap(bb.x + bb.width / 2, bb.y + bb.height / 2);
     await page.waitForTimeout(600); // vvH так і лишається повною: клавіатура не з'являлась
     await page.evaluate(() => { window.dispatchEvent(new Event('blur')); });

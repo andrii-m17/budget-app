@@ -1,6 +1,6 @@
 // DS-PAYLIST Rev 1: екран «Платежі» (вигляд): плитки, «Чекає внесення», групи за днями, «Пізніше» (розгортання місяця), дотик рядка → наявна шторка дії → наявна форма витрати. Синтетичні дані; прогін E2E_DAY=1|15|31.
 const { test, expect } = require('@playwright/test');
-const { installClock } = require('./clock');
+const { installClock, fixedNow } = require('./clock');
 async function openScreen(page){
   await installClock(page);
   await page.goto('/index.html?fixture=typical');
@@ -192,7 +192,8 @@ test('PAYLIST 10. офлайн: внесення без мережі — вит�
 
 // ===== DS-PAYLIST Rev 3: «Чекає внесення» — одна картка з рядками =====
 async function seedWait(page, dueDays){
-  await installClock(page);
+  // TEST-HEAL-2: платежі з датами 2–11 «чекають внесення» лише після них — фіксуємо 15-те незалежно від E2E_DAY
+  const day15 = fixedNow(); day15.setDate(15); await page.clock.install({ time: day15 });
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForFunction(() => !document.querySelector('.avatar-status-dot.syncing'), null, { timeout: 15000 }).catch(() => {});

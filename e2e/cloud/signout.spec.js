@@ -124,6 +124,8 @@ test('офлайн: одне попередження про незбереже�
 });
 test('мережа є, змін немає, але сервер недосяжний для оновлення токена: попередження про відсутність зв’язку', async ({ browser }) => {
   const { page, context } = await openAndSignIn(browser);
+  // TEST-HEAL-2: передумова «змін немає» — стандартні довідники чистого пристрою досилаються кілька секунд (з 2.32.569 вони враховуються у попередженні)
+  await page.waitForFunction(() => !nameDomainsHaveDirty(), null, { timeout: 45000 });
   await page.evaluate(() => { const k = Object.keys(localStorage).find(x => /^sb-.*auth-token$/.test(x)); const s = JSON.parse(localStorage.getItem(k)); s.expires_at = Math.floor(Date.now() / 1000) - 3600; localStorage.setItem(k, JSON.stringify(s)); });
   await page.route('**/auth/v1/token*', r => r.abort('failed'));
   await openDialog(page);
