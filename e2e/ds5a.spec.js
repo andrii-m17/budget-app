@@ -26,7 +26,7 @@ const snap = page => page.evaluate(() => {
     segs: card.querySelectorAll('.bal-seg').length, filled: card.querySelectorAll('.bal-seg i').length, line: !!line, lineLeft: line ? line.style.left : null,
     state: card.querySelector('.bal-dstate').textContent.trim(), dsum: card.querySelector('.bal-dsum').textContent.replace(/\s+/g, ' ').trim(),
     expSavings: monthAggregates(selectedMonth).savings, text: card.innerText, open: card.classList.contains('open'),
-    freeHint: el('bal-f-hint').textContent, wrapHidden: el('analytics-bal-wrap').classList.contains('hidden')
+    wrapHidden: el('analytics-bal-wrap').classList.contains('hidden')
   };
 });
 const clean = (s, t) => { expect(s.text, t).not.toMatch(/NaN|Infinity|undefined|null/); };
@@ -55,9 +55,9 @@ test('DS-5a 2. розгортання на місці: графіки й дру�
   await page.click('#bal-toggle'); await page.waitForTimeout(700);
   expect(await page.getAttribute('#bal-toggle', 'aria-expanded')).toBe('true');
   expect(await h(), 'розкрито: графіки й друга пара').toBeGreaterThan(130);
-  const t = await page.evaluate(() => { const a = monthAggregates(selectedMonth); const ms = mandatoryPaymentsSummary(a.monthExp, a.totalIncome); const rb = balanceRest(a.totalIncome, a.totalExpense, ms.mandatory); const pd = freePerDay(rb.rest, balancePosition(selectedMonth, localDateISO()));
-    return { want: [fmt(a.totalIncome), fmt(a.totalExpense), fmt(ms.mandatory), fmt(ms.freeMoney), rb.rest < 0 ? 'Перевищено на ' + fmt(rb.over) : 'решта ' + fmt(rb.rest), pd === null ? '' : (pd > 0 ? '≈ ' + fmt(pd) + ' на день' : 'менше 1 ₴ на день')],
-      got: ['bal-c-inc-v', 'bal-c-exp-v', 'bal-v-man', 'bal-v-free', 'bal-f-pct', 'bal-f-hint'].map(id => document.getElementById(id).textContent) }; });
+  const t = await page.evaluate(() => { const a = monthAggregates(selectedMonth); const ms = mandatoryPaymentsSummary(a.monthExp, a.totalIncome); 
+    return { want: [fmt(a.totalIncome), fmt(a.totalExpense), fmt(ms.mandatory), fmt(ms.freeMoney), (100 - Math.round(ms.mandatory / a.totalIncome * 100)) + '% доходу'],
+      got: ['bal-c-inc-v', 'bal-c-exp-v', 'bal-v-man', 'bal-v-free', 'bal-f-pct'].map(id => document.getElementById(id).textContent) }; });
   expect(t.got).toEqual(t.want);
   await expect(page.locator('#bal-ch-inc svg')).toHaveCount(1); await expect(page.locator('#bal-ch-exp svg')).toHaveCount(1);
   // ведення пальцем (миша дає ті самі pointer-події): вибір місяця, підпис під графіком
@@ -81,12 +81,12 @@ test('DS-5a 3. минулий місяць: усі дні, без лінії «�
   let s = await snap(page);
   expect(s.sel).toBe(info.prev); expect(s.line).toBe(false); expect(s.sub).toContain('місяць завершено');
   expect(s.segs).toBe(await page.evaluate(m => daysInMonthKey(m), info.prev));
-  expect(s.dsum).toMatch(/усі \d+ (день|дні|днів)/); expect(s.freeHint, 'без «на день»').toBe('');
+  expect(s.dsum).toMatch(/усі \d+ (день|дні|днів)/);
   expect(s.final).toBe(s.expSavings); clean(s, 'минулий');
   await page.evaluate(m => onMonthChange(m), info.next); await page.waitForTimeout(1500);
   s = await snap(page);
   expect(s.sel).toBe(info.next); expect(s.line).toBe(false); expect(s.sub).toContain('місяць ще не почався'); expect(s.state).toBe('Місяць ще не почався');
-  expect(s.freeHint).toBe(''); expect(s.filled, 'смуга без заповнення').toBe(0); clean(s, 'наступний');
+  expect(s.filled, 'смуга без заповнення').toBe(0); clean(s, 'наступний');
   await page.evaluate(m => onMonthChange(m), info.today); await page.waitForTimeout(1200);
   expect((await snap(page)).line).toBe(true);
 });
@@ -97,7 +97,7 @@ test('DS-5a 4. дохід 0: смуга без заповнення й пояс�
   await page.evaluate(() => { const m = selectedMonth; incomes.forEach(i => { if(monthKey(i.date) === m) i.deletedAt = new Date().toISOString(); }); renderDashboard(); });
   await page.waitForTimeout(600);
   let s = await snap(page);
-  expect(s.filled).toBe(0); expect(s.freeHint).toBe(''); clean(s, 'дохід 0');
+  expect(s.filled).toBe(0); clean(s, 'дохід 0');
   await expect(page.locator('#bal-add-income')).toHaveText('Внести дохід');
   await expect(page.locator('#bal-f-pct')).toHaveText('після внесення доходу');
   expect(await page.locator('#bal-v-free').textContent()).toBe('—');
@@ -105,9 +105,9 @@ test('DS-5a 4. дохід 0: смуга без заповнення й пояс�
   await page.waitForTimeout(600);
   s = await snap(page);
   expect(s.state).toContain('Витрати перевищили дохід'); expect(s.filled, 'усі дні заповнені').toBe(s.segs); clean(s, 'перевитрата');
-  const r = await page.evaluate(() => { const a = monthAggregates(selectedMonth); const ms = mandatoryPaymentsSummary(a.monthExp, a.totalIncome); const rb = balanceRest(a.totalIncome, a.totalExpense, ms.mandatory);
-    return { pct: document.getElementById('bal-f-pct').textContent, over: fmt(rb.over), hint: document.getElementById('bal-f-hint').textContent, val: document.getElementById('bal-v-free').textContent, free: fmt(ms.freeMoney), rest: rb.rest }; });
-  expect(r.rest).toBeLessThan(0); expect(r.pct).toBe('Перевищено на ' + r.over); expect(r.hint, 'без «на день»').toBe(''); expect(r.val, 'вільні (F4 без змін)').toBe(r.free);
+  const r = await page.evaluate(() => { const a = monthAggregates(selectedMonth); const ms = mandatoryPaymentsSummary(a.monthExp, a.totalIncome);
+    return { pct: document.getElementById('bal-f-pct').textContent, want: (100 - Math.round(ms.mandatory / a.totalIncome * 100)) + '% доходу', red: document.querySelectorAll('#bal-more .bal-bad').length, tile: document.getElementById('bal-more').textContent, val: document.getElementById('bal-v-free').textContent, free: fmt(ms.freeMoney), over: a.totalExpense > a.totalIncome }; });
+  expect(r.over).toBe(true); expect(r.pct, 'нейтральна частка і при перевитраті').toBe(r.want); expect(r.red).toBe(0); expect(r.tile).not.toContain('Перевищено'); expect(r.val, 'вільні (F4 без змін)').toBe(r.free);
   expect(await page.locator('#kpi-savings').evaluate(e => e.classList.contains('neg'))).toBe(true);
 });
 

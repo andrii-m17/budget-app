@@ -1067,11 +1067,8 @@ function renderBalanceCard(ctx, replay){
   const hasInc = income > 0;
   setText('bal-v-man', fmt(ctx.mandatory)); setText('bal-v-free', hasInc ? fmt(ctx.freeMoney) : '—');
   setText('bal-m-pct', hasInc ? Math.round(ctx.mandatory / income * 100) + '% доходу' : 'ОЧ і картки за ' + UA_MONTHS[parseInt(ctx.month.slice(5, 7), 10) - 1].toLowerCase());
-  const rb = balanceRest(income, spent, ctx.mandatory);
-  setText('bal-f-pct', !hasInc ? 'після внесення доходу' : (rb.rest < 0 ? 'Перевищено на ' + fmt(rb.over) : 'решта ' + fmt(rb.rest)));
-  const fp = document.getElementById('bal-f-pct'); if(fp) fp.classList.toggle('bal-bad', hasInc && rb.rest < 0);
-  const pd = hasInc ? freePerDay(rb.rest, pos) : null;
-  setText('bal-f-hint', pd === null ? '' : (pd > 0 ? '≈ ' + fmt(pd) + ' на день' : 'менше 1 ₴ на день'));
+  // Rev 2.32.718 (BAL-CARD): під «Вільними грошима» — нейтральна частка доходу, дзеркально до «Обов'язкових» (100 − їхній відсоток); перевищення показує лише рядок угорі картки
+  setText('bal-f-pct', hasInc ? (100 - Math.round(ctx.mandatory / income * 100)) + '% доходу' : 'після внесення доходу');
   if(balOpen) drawBalCharts();
 }
 function drawBalCharts(){

@@ -2643,7 +2643,6 @@
 .bal-cols .bal-cap{ font-variant-numeric:tabular-nums; text-wrap:balance; }
 .bal-cols .bal-lab{ gap:var(--sp-1); }
 .bal-fin .bal-sel{ text-wrap:balance; }
-.bal-cols .bal-cap.bal-bad{ color:var(--expense); }
 .bal-pill{ display:inline-block; padding:0 var(--sp-2); border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-2); font-size:var(--fs-caption1); line-height:18px; font-weight:600; white-space:nowrap; text-transform:none; letter-spacing:0; }
 .bal-pill.good{ background:var(--accent-bg); color:var(--income-text); }
 .bal-pill.bad{ background:color-mix(in srgb, var(--expense) 16%, transparent); color:var(--expense); }
