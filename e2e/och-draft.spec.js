@@ -85,3 +85,15 @@ test('П3: категорію визначити не вдалося → пол�
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => activeExpenses().length)).toBe(0);
 });
+// Rev 2.32.742 (REG-740 П2, реєстр №10): поки відкрите вікно «Замінити?», внесок частково оплачують з іншого телефона — підставляється залишок, а не сума на момент відкриття.
+for (const via of ['картка ОЧ', 'Платежі']) {
+  test('742: «Замінити» бере суму внеску на момент підтвердження (' + via + ')', async ({ page }) => {
+    await boot(page); await typeForm(page, 'чернетка', '75');
+    if (via === 'картка ОЧ') { await page.evaluate(() => { switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(700); await page.evaluate(() => payInstallmentQuick()); }
+    else await page.evaluate(() => payInstallmentPrefill({ kind: 'installment', name: 'Проба ОЧ', accountId: installmentAccounts[0].cloudId, month: kyivTodayISO().slice(0, 7), date: kyivTodayISO().slice(0, 7) + '-28', amount: 1000 }));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { const t = kyivTodayISO(), at = new Date().toISOString(); expenses.push({ id: crypto.randomUUID(), date: t, amount: 600, name: 'Проба ОЧ', category: '', linkedInstallment: 'Проба ОЧ', linkedInstallmentId: installmentAccounts[0].cloudId, createdAt: at, updatedAt: at }); renderAll(); });
+    await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(600);
+    expect((await page.locator('#f-amount').inputValue()).replace(/\s/g, '')).toBe('400');
+  });
+}
