@@ -60,7 +60,7 @@ function makeEnv(opts) {
   return env;
 }
 const NAMES = ['CLOUD_ICON_D', 'SYNC_SLOT_CLOUD_D', 'SYNC_SLOT_BANG', 'CONFLICT_BTN_STYLE', 'showToast', 'toastKindOf', 'toastSignature', 'toastReducedMotion', 'toastMotionUnitMs', 'toastAnimate', 'toastCancelAnims', 'placeToastHost', 'pumpSuccessToast',
-  'armSuccessToastTimer', 'closeSuccessToast', 'fillToastContent', 'replaceSuccessToast', 'finishToastSwap', 'toastPulse', 'toastCancelLeave', 'toastDuration', 'toastFitText',
+  'armSuccessToastTimer', 'closeSuccessToast', 'fillToastContent', 'replaceSuccessToast', 'finishToastSwap', 'toastAlignPill', 'toastPulse', 'toastCancelLeave', 'toastDuration', 'toastFitText',
   'toastFitWidth', 'toastTopBelowHeader', 'TOAST_ICONS'];
 function setup(o) { const env = makeEnv(o); const c = buildSandbox(env.globals, NAMES); return { env: env, c: c, host: function () { return env.document.getElementById('success-toast-host'); } }; }
 const titleOf = function (el) { return el.children.filter(function (c) { return c.className === 'success-toast-text'; })[0].children[0].textContent; };

@@ -126,3 +126,34 @@ test('П3: знімки (KJ_SHOTS)', async ({ browser }) => {
     await ctx.close();
   }
 });
+
+test('П1: ОЧ із двома блоками — з’являється лише перемкнутий, «Договір» не блимає; подвійний дотик не лишає зайвої висоти', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
+  const r = await page.evaluate(() => { iddFoldSet('idd-cond-btn', false); document.getElementById('idd-cond-btn').click();
+    const n = (id) => document.getElementById(id).nextElementSibling.getAnimations().length; return [n('idd-contract-btn'), n('idd-cond-btn')]; });
+  expect(r[0], '«Договір» без анімацій').toBe(0);
+  expect(r[1], '«Умови» проявляються').toBeGreaterThan(0);
+  await page.waitForTimeout(900);
+  // згорнути й одразу (до кінця руху) розгорнути: висота шторки = висота вмісту
+  await page.evaluate(() => { document.getElementById('idd-cond-btn').click(); });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { document.getElementById('idd-cond-btn').click(); });
+  await page.waitForTimeout(100);
+  await page.evaluate(() => { document.getElementById('idd-cond-btn').click(); });
+  await page.waitForTimeout(900);
+  const h = await page.evaluate(() => { const d = document.getElementById('installment-drawer'), root = document.documentElement, fixed = d.offsetHeight, prev = d.style.height, pad = root.style.getPropertyValue('--kb-v2-pad'); d.style.height = ''; root.style.setProperty('--kb-v2-pad', '0px'); const natural = d.offsetHeight; d.style.height = prev; root.style.setProperty('--kb-v2-pad', pad); return [fixed, natural]; });
+  expect(Math.abs(h[0] - h[1]), 'висота = вміст: ' + h).toBeLessThanOrEqual(1);
+  await ctx.close();
+});
+
+test('П4: «Боргу немає» й одразу дотик до іншого поля — шторка не лишається зі старою висотою', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+  await page.evaluate(() => { document.activeElement.blur(); cddNoDebt(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(100);
+  await kbOpen(page, '#cdd-limit').catch(async () => { await page.evaluate(() => document.getElementById('cdd-cardrow').click()); await page.waitForTimeout(400); await kbOpen(page, '#cdd-limit'); });
+  const h = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), root = document.documentElement, fixed = d.offsetHeight, prev = d.style.height, pad = root.style.getPropertyValue('--kb-v2-pad'); d.style.height = ''; root.style.setProperty('--kb-v2-pad', '0px'); const natural = d.offsetHeight; d.style.height = prev; root.style.setProperty('--kb-v2-pad', pad); return [fixed, natural]; });
+  expect(Math.abs(h[0] - h[1]), 'висота = вміст: ' + h).toBeLessThanOrEqual(1);
+  await ctx.close();
+});

@@ -16,10 +16,10 @@ test('toastFitWidth: ширина блоку = найдовший рядок; б
   assert.equal(c.toastFitWidth(100, 300, []), 200);
   assert.equal(c.toastFitWidth(100, 100, [150]), 0);
 });
-test('CSS: пілюля fit-content, відступи 17 px + рамка 1 px = 18, проміжок 12 px, без min-width і зайвих резервів', function(){
+test('CSS: пілюля fit-content, відступи 17 px + рамка 1 px = 18, проміжок 12 px, без зайвих резервів (min-width — лише під перемикач місяця, Rev 2.32.723)', function(){
   const r = rule('.success-toast');
   assert.match(r, /width:fit-content/); assert.match(r, /gap:var\(--sp-3\)/); assert.match(r, /padding:var\(--sp-3\) var\(--sp-4\)/); assert.match(r, /border:1px solid/);
-  assert.ok(!/min-width|margin/.test(r));
+  assert.ok(!/margin/.test(r) && r.includes('min-width:min(var(--toast-min-w, 0px), 100%)'));
   assert.ok(!/margin|padding/.test(rule('.success-toast-text')));
 });
 test('іконка 22×22 без внутрішніх полів: viewBox "4 4 22 22" у всіх видів, жодного "0 0 30 30"', function(){
