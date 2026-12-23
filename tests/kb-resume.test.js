@@ -34,7 +34,7 @@ test('keep-lift: вхід лише з visibilitychange hidden, варіант ke
   assert.match(SRC, /document\.addEventListener\('focusout', function\(e\)\{\s*if\(!isKeyboardField\(e\.target\)\) return;[^\n]*\n\s*if\(kbBlurSnap && e\.target === kbBlurSnap\.field && document\.hasFocus\(\)\) kbBlurSnap = null;[^\n]*\n\s*if\(kbKeep\) return;/);
   assert.match(SRC, /function exitKbSheet\(removeKbOpen\)\{\s*kbBlurSnap = null; kbKeepShieldOff\(\);[^\n]*\n\s*kbKeepGrowClear\(\);[^\n]*\n\s*if\(!kbSheetActive\) return;\s*if\(kbKeep\) kbKeepRelease\('close', true\);/);
   assert.match(SRC, /function handleKeyboardFieldFocusIn\(target\)\{\s*globalThis\.__kbSt[^\n]*\n\s*if\(kbKeep\) kbKeepRelease\('tap-field', true\);/);
-  assert.match(SRC, /html\.kb-keep \.drawer\.open\{ box-shadow:var\(--shadow-lg\), 0 calc\(var\(--sheet-lift, 0\) \* \.25px\) 0 0 var\(--surface\), [^\n]*\* 1px\) 0 0 var\(--surface\); \}/);
+  assert.match(SRC, /html\.kb-keep \.drawer\.open\{ border-radius:var\(--r-xl\); \}/); // Rev 2.32.738: без заливки під шторкою
   ['kbResumeRoPrepare', 'kbResumeRoArm', 'data-kb-resume-ro', 'KB_RESUME_RO_MS', "'ro-click'", "'ro-focus'", "'ro-timeout'", 'kbResumeAwaitFocus', 'KB_RESUME_AWAIT_MS', "'await-ok'", "'await-miss'"].forEach(function(w){ assert.equal(SRC.indexOf(w), -1, w + ' прибрано'); });
 });
 test('обробники: гілки лише в блоці «клавіатура закрита» touchstart і в kbTapEnd; оригінальний вираз intercept без змін; нативні гілки без preventDefault', function(){

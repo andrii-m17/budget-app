@@ -427,3 +427,24 @@ for (const v of ['звичайний']) {
     } finally { await ctx.close(); }
   });
 }
+
+// Rev 2.32.738 (KB-RESUME-FINAL 2): піднята шторка після повернення — плаваюча картка: під нею затемнений список, а не заливка; дотик до поля нативний.
+for (const theme of ['dark', 'light']) {
+  test('738: keep-lift — кути 28, під шторкою backdrop, дотик нативний (' + theme + ')', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await open(browser, null, true);
+    try {
+      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
+      await openWithKeyboard(page);
+      await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
+      await setVisibility(page, 'visible'); await page.waitForTimeout(900);
+      const r = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), cs = getComputedStyle(d), b = d.getBoundingClientRect(), under = document.elementFromPoint(innerWidth / 2, (b.bottom + innerHeight) / 2);
+        return { keep: document.documentElement.classList.contains('kb-keep'), radius: [cs.borderBottomLeftRadius, cs.borderTopLeftRadius], layers: cs.boxShadow.split(/\),?\s*(?=rgb|$)/).filter(Boolean).length, gap: Math.round(innerHeight - b.bottom), under: under && under.className }; });
+      expect(r.keep).toBe(true); expect(r.radius).toEqual(['28px', '28px']); expect(r.layers).toBeLessThanOrEqual(1);
+      expect(r.gap).toBeGreaterThan(100); expect(String(r.under)).toContain('drawer-backdrop');
+      await page.screenshot({ path: 'docs/ui/keep-lift/' + theme + '-390.png' });
+      const s = await touch(page, 'touchstart', FIELD); const e = await touch(page, 'touchend', FIELD);
+      expect([s.prevented, e.prevented]).toEqual([false, false]);
+    } finally { await ctx.close(); }
+  });
+}
