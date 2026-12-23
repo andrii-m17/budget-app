@@ -64,6 +64,21 @@ test('П4: сервер мовчить → через 20 с помилка, ін
   await page.clock.runFor(5000);
   expect((await card()).title).toBe(want.title);
 });
+test('П4: запит завис назавжди → «Повторити» вдалий → картка спокійна', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    switchTab('service');
+    const orig = pullCategoriesCore; window.__orig = orig;
+    pullCategoriesCore = withSyncIndicator(() => new Promise(() => {}));
+    syncAllPilotManual();
+  });
+  await page.clock.runFor(21000);
+  await expect(page.locator('#sync-card-title')).toHaveText('Не вдалося синхронізувати');
+  await page.evaluate(() => { pullCategoriesCore = window.__orig; syncAllPilotManual(); });
+  await page.clock.runFor(15000);
+  await expect(page.locator('#sync-card-title')).toHaveText('Дані синхронізовано');
+  await expect(page.locator('#sync-card-icon')).not.toHaveClass(/syncing|error/);
+});
 test('П5: «Оплатити» під час збереження попередньої витрати не губить прив\'язку й категорію', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(async () => {

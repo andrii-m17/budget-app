@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.713">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.713"><link rel="stylesheet" href="./css/app.css?v=2.32.713"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.714">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.714"><link rel="stylesheet" href="./css/app.css?v=2.32.714"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.713</div>
+  <div class="version-footer">Money Tree · Rev 2.32.714</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.713"></script>
-<script src="./js/util-date.js?v=2.32.713"></script>
-<script src="./js/util-safe.js?v=2.32.713"></script>
-<script src="./js/util-misc.js?v=2.32.713"></script>
-<script src="./js/diag.js?v=2.32.713"></script>
-<script src="./js/shell.js?v=2.32.713"></script>
-<script src="./js/structure.js?v=2.32.713"></script>
-<script src="./js/analytics.js?v=2.32.713"></script>
-<script src="./js/payments.js?v=2.32.713"></script>
-<script src="./js/income.js?v=2.32.713"></script>
-<script src="./js/sheets.js?v=2.32.713"></script>
+<script src="./js/util-format.js?v=2.32.714"></script>
+<script src="./js/util-date.js?v=2.32.714"></script>
+<script src="./js/util-safe.js?v=2.32.714"></script>
+<script src="./js/util-misc.js?v=2.32.714"></script>
+<script src="./js/diag.js?v=2.32.714"></script>
+<script src="./js/shell.js?v=2.32.714"></script>
+<script src="./js/structure.js?v=2.32.714"></script>
+<script src="./js/analytics.js?v=2.32.714"></script>
+<script src="./js/payments.js?v=2.32.714"></script>
+<script src="./js/income.js?v=2.32.714"></script>
+<script src="./js/sheets.js?v=2.32.714"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.713';
+const APP_VERSION = '2.32.714';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -9923,7 +9923,6 @@ function syncOpBegin(){
     syncVisualState = 'syncing';
     syncVisualStartedAt = Date.now();
     syncHadError = false; // нова серія — скидаємо результат попередньої
-    manualSyncStalled = false; // Rev 2.32.712
     if(syncSettleTimer){ clearTimeout(syncSettleTimer); syncSettleTimer = null; }
     renderProfileUI();
   }
@@ -9991,17 +9990,18 @@ function withSyncIndicator(fn){
     if(!isCloudSessionReady() || !navigator.onLine){
       return fn.apply(this, args);
     }
+    const epoch = syncEpoch;
     syncOpBegin();
     return Promise.resolve(fn.apply(this, args)).then(
       function(result){
-        syncOpReportResult(isSyncResultFailure(result));
+        if(epoch === syncEpoch) syncOpReportResult(isSyncResultFailure(result));
         return result;
       },
       function(err){
-        syncOpReportResult(true);
+        if(epoch === syncEpoch) syncOpReportResult(true);
         throw err;
       }
-    ).finally(syncOpEnd);
+    ).finally(function(){ if(epoch === syncEpoch) syncOpEnd(); });
   };
 }
 // Rev #30 (6D.27) — installment_accounts: pushInstallmentAccountsPilot уже
@@ -10055,6 +10055,12 @@ let manualSyncAt = 0, manualSyncOutcome = null, manualSyncText = ''; // null | '
 // Rev 2.32.712 (UI-SMALL П4): сервер мовчить — ручна синхронізація показує помилку через 20 с, індикатор зупиняється; пізні відповіді картку не змінюють (дані з них застосовуються). Фонові повтори не чіпаємо. Ризик: справді довга синхронізація (>20 с) покаже помилку — «Повторити»
 const SYNC_MANUAL_LIMIT_MS = 20000;
 let manualSyncStalled = false, manualSyncRun = 0;
+// Rev 2.32.714: покоління операцій індикатора: після межі 20 с завислі операції більше не рахуються (інакше «Повторити» лишався б у «синхронізується»)
+let syncEpoch = 0;
+function syncAbandonHung(){
+  syncEpoch++; syncActiveOps = 0; syncHadError = true; syncVisualState = 'error';
+  if(syncSettleTimer){ clearTimeout(syncSettleTimer); syncSettleTimer = null; }
+}
 function manualSyncVerdict(manualOk, pushFailed){
   const failed = SYNC_TABLE_ORDER.filter(function(t){ return manualOk && manualOk[t] === false; });
   const any = SYNC_TABLE_ORDER.some(function(t){ return manualOk && manualOk[t] === true; });
@@ -10080,7 +10086,7 @@ async function syncAllPilotManual(){
   const run = ++manualSyncRun;
   const limitTimer = setTimeout(function(){
     if(run !== manualSyncRun) return;
-    manualSyncStalled = true;
+    manualSyncStalled = true; syncAbandonHung();
     statusEl.textContent = "Не вдалося синхронізувати — перевірте з'єднання.";
     manualSyncOutcome = 'fail'; manualSyncAt = Date.now(); manualSyncText = statusEl.textContent; renderProfileUI();
   }, SYNC_MANUAL_LIMIT_MS);
@@ -10096,6 +10102,7 @@ async function syncAllPilotManual(){
   const manualOk = {};
   for(let si = 0; si < steps.length; si++){
     const step = steps[si];
+    if(late()) return;
     const result = await step({ full: true }); // Rev 2.32.99/100 (PAGING-1 Rev B): «Синхронізувати все» = справжня повна звірка (F1); живі записи без рядка на сервері знімаються з syncedUpdatedAt і відправляються нижче цією ж кнопкою
     manualOk[SYNC_TABLE_ORDER[si]] = !!(result && !result.skipped); // порядок кроків = SYNC_TABLE_ORDER
     if(!result || result.skipped) continue;
@@ -10110,6 +10117,7 @@ async function syncAllPilotManual(){
     manualSyncOutcome = 'fail'; manualSyncAt = Date.now(); manualSyncText = statusEl.textContent; renderProfileUI(); // Rev 2.32.608
     return;
   }
+  if(late()){ clearTimeout(limitTimer); return; }
   await recordManualFullSync(manualHeads, manualOk); // Rev 2.32.74 (U): «Синхронізувати все» = повна звірка; запам'ятовуємо її в «головах»
   if(added || updated || linked){
     renderStructure();
@@ -10160,9 +10168,11 @@ async function syncAllPilotManual(){
   ];
   const pushByDomain = [];
   for(const domain of pushDomains){
+    if(late()) return;
     const unsynced = domain.list.filter(function(rec){ return rec.syncedUpdatedAt !== rec.updatedAt; });
     if(!unsynced.length) continue;
     const result = await domain.batchFn(unsynced);
+    if(late()) return;
     if(result.pushed) await domain.pull();
     pushed += result.pushed;
     pushFailed += result.failed;
@@ -10253,7 +10263,7 @@ function renderProfileUI(){
   // Rev #30 (6D.34) — 4-й фінальний стан "error" додано в той самий
   // ланцюжок (перевіряється ПІСЛЯ syncing/done, ПЕРЕД звичайним
   // online/offline — той самий пріоритет, що вже мали syncing/done).
-  const dotClass = !signedIn ? '' : (manualSyncStalled ? 'error' : syncVisualState === 'syncing' ? 'syncing' : syncVisualState === 'done' ? 'done' : syncVisualState === 'error' ? 'error' : (online ? 'online' : 'offline'));
+  const dotClass = !signedIn ? '' : (syncVisualState === 'syncing' ? 'syncing' : syncVisualState === 'done' ? 'done' : syncVisualState === 'error' ? 'error' : (online ? 'online' : 'offline'));
   const dotIconHtml = dotClass === 'syncing' ? SYNC_SPIN_ICON_SVG : dotClass === 'done' ? SYNC_DONE_ICON_SVG : dotClass === 'error' ? SYNC_ERROR_ICON_SVG : '';
   // Rev #30 (6D.10) — розширено з 1 до 2 місць: 'profile-avatar-side'
   // (desktop sidebar) раніше взагалі не мав крапки — той самий "холст"-
