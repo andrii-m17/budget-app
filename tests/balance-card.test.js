@@ -162,10 +162,11 @@ test('dayWord / monthsWord: відмінки', () => {
   [[1, 'місяць'], [2, 'місяці'], [4, 'місяці'], [5, 'місяців'], [6, 'місяців']].forEach(([n, w]) => assert.equal(j(`monthsWord(${n})`), w));
 });
 
-test('картка: підпис плитки «Після обов\'язкових» — «решта» чи «Перевищено на», смуга з balanceRest, кольором витрат при перевищенні', () => {
-  assert.ok(/setText\('bal-f-pct', rb\.rest < 0 \? 'Перевищено на ' \+ fmt\(rb\.over\) : 'решта ' \+ fmt\(rb\.rest\)\)/.test(SRC));
-  assert.ok(/setFill\('bal-f-fill', rb\.fill\)/.test(SRC) && /ff\.classList\.toggle\('over', rb\.rest < 0\)/.test(SRC));
-  assert.ok(/\.bal-fill\.income\.over\{ background:var\(--expense\)/.test(ex.readAppCss()));
+test('картка: «Вільні гроші» — «решта», «Перевищено на» чи «після внесення доходу» (Rev 2.32.717)', () => {
+  assert.ok(/setText\('bal-f-pct', !hasInc \? 'після внесення доходу' : \(rb\.rest < 0 \? 'Перевищено на ' \+ fmt\(rb\.over\) : 'решта ' \+ fmt\(rb\.rest\)\)\)/.test(SRC));
+  assert.ok(/setText\('bal-v-free', hasInc \? fmt\(ctx\.freeMoney\) : '—'\)/.test(SRC), 'без доходу не показуємо від\'ємну суму');
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.ok(html.includes('>Вільні гроші<') && !html.includes(">Після обов'язкових<"));
 });
 
 test('розмітка: картка першою на «Аналітиці», перед «Найближчими платежами»; велике число — одометр без textContent-залежності; старі KPI прибрано', () => {
@@ -182,7 +183,7 @@ test('охоронне: числа балансу рухає лише transform/
   const css = ex.readAppCss();
   const block = css.slice(css.indexOf('===== Rev 2.32.385 (DS-5a): картка'));
   assert.ok(/\.odc\{ display:block;[^}]*transition:transform/.test(block.replace(/\s+/g, ' ').replace(/\{ /g, '{ ')) || /\.odc\s*\{[^}]*transition:transform/.test(block));
-  assert.ok(!/transition:[^;}]*(?:\bwidth\b|\bheight\b|\btop\b|\bleft\b|margin)/.test(block.replace(/\/\*[^]*?\*\//g, '')), 'жодних layout-властивостей у transition картки (розкриття — grid-template-rows)');
+  assert.ok(!/transition:[^;}]*(?:\bwidth\b|\bheight\b|\btop\b|\bleft\b|margin)/.test(block.replace(/\/\*[^]*?\*\//g, '')), 'жодних layout-властивостей у transition картки (розкриття — toggleBalanceCard, clip-path і translate)');
   assert.ok(/@media \(prefers-reduced-motion: reduce\)\{[^]*\.bal-seg/.test(block), 'зменшення руху вимикає анімації картки');
   assert.ok(/const reduced = motionReduced\(\);/.test(SRC) && /if\(!reduced\)\{ col\.classList\.remove\('z'\)/.test(SRC));
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
