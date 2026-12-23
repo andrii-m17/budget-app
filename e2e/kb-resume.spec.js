@@ -453,3 +453,26 @@ for (const v2 of [true, false]) {
   });
 }
 
+
+// Rev 2.32.733 (KB-RESUME-TAP): звіт MT-1223-1961 — перший дотик після повернення по самих цифрах iOS фокусувала сама й зсувала сторінку на 187 pt; тепер фокус ставить застосунок із preventScroll (як дотик по рамці).
+test('733: перший дотик по цифрах після повернення — наш фокус із preventScroll, лише один раз', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await open(browser, null, true);
+  try {
+    await openWithKeyboard(page);
+    await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(900);
+    const tap = () => page.evaluate((f) => {
+      Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => false }); // iOS ще не віддала фокус вікна
+      const el = document.querySelector(f), r = el.getBoundingClientRect(), tt = [{ clientX: r.left + 20, clientY: r.top + r.height / 2, identifier: 7, target: el }];
+      const fire = (type, live) => { const ev = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'touches', { value: live ? tt : [] }); Object.defineProperty(ev, 'changedTouches', { value: tt }); el.dispatchEvent(ev); return ev.defaultPrevented; };
+      let opts = null; const orig = el.focus; el.focus = function (o) { opts = o || {}; return orig.call(this, o); };
+      const start = fire('touchstart', true), end = fire('touchend', false); el.focus = orig;
+      const res = { start, end, active: document.activeElement === el, preventScroll: !!(opts && opts.preventScroll) };
+      el.blur(); return res;
+    }, FIELD);
+    expect(await tap()).toEqual({ start: false, end: true, active: true, preventScroll: true });
+    await page.waitForTimeout(900);
+    expect((await tap()).end, 'другий дотик — звичайний шлях').toBe(false);
+  } finally { await ctx.close(); }
+});
