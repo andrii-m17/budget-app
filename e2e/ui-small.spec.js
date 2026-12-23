@@ -47,6 +47,23 @@ test('П2: відкритий Журнал після київської пів�
   await expect(page.locator('#journal-list')).toContainText('Вчора');
   await expect(page.locator('#journal-list')).not.toContainText('Сьогодні');
 });
+test('П4: сервер мовчить → через 20 с помилка, індикатор зупинено; пізня відповідь картку не змінює', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    switchTab('service');
+    pullCategoriesCore = () => { syncOpBegin(); return new Promise(res => { window.__release = () => { syncOpEnd(); res({ skipped: true }); }; }); };
+    syncAllPilotManual();
+  });
+  await page.clock.runFor(15000);
+  await expect(page.locator('#sync-card-icon')).toHaveClass(/syncing/);
+  await page.clock.runFor(6000);
+  const card = async () => page.evaluate(() => ({ icon: document.getElementById('sync-card-icon').className, title: document.getElementById('sync-card-title').textContent, btn: document.getElementById('sync-all-btn').textContent }));
+  const want = { icon: 'sync-card-icon error', title: 'Не вдалося синхронізувати', btn: 'Повторити' };
+  expect(await card()).toEqual(want);
+  await page.evaluate(() => window.__release());
+  await page.clock.runFor(5000);
+  expect((await card()).title).toBe(want.title);
+});
 test('П5: «Оплатити» під час збереження попередньої витрати не губить прив\'язку й категорію', async ({ page }) => {
   await boot(page);
   const r = await page.evaluate(async () => {

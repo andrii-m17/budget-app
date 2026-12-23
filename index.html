@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.711">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.711"><link rel="stylesheet" href="./css/app.css?v=2.32.711"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.712">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.712"><link rel="stylesheet" href="./css/app.css?v=2.32.712"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -647,7 +647,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.711</div>
+  <div class="version-footer">Money Tree · Rev 2.32.712</div>
 </div>
   </div>
 </div>
@@ -1475,17 +1475,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.711"></script>
-<script src="./js/util-date.js?v=2.32.711"></script>
-<script src="./js/util-safe.js?v=2.32.711"></script>
-<script src="./js/util-misc.js?v=2.32.711"></script>
-<script src="./js/diag.js?v=2.32.711"></script>
-<script src="./js/shell.js?v=2.32.711"></script>
-<script src="./js/structure.js?v=2.32.711"></script>
-<script src="./js/analytics.js?v=2.32.711"></script>
-<script src="./js/payments.js?v=2.32.711"></script>
-<script src="./js/income.js?v=2.32.711"></script>
-<script src="./js/sheets.js?v=2.32.711"></script>
+<script src="./js/util-format.js?v=2.32.712"></script>
+<script src="./js/util-date.js?v=2.32.712"></script>
+<script src="./js/util-safe.js?v=2.32.712"></script>
+<script src="./js/util-misc.js?v=2.32.712"></script>
+<script src="./js/diag.js?v=2.32.712"></script>
+<script src="./js/shell.js?v=2.32.712"></script>
+<script src="./js/structure.js?v=2.32.712"></script>
+<script src="./js/analytics.js?v=2.32.712"></script>
+<script src="./js/payments.js?v=2.32.712"></script>
+<script src="./js/income.js?v=2.32.712"></script>
+<script src="./js/sheets.js?v=2.32.712"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6122,7 +6122,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.711';
+const APP_VERSION = '2.32.712';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -9923,6 +9923,7 @@ function syncOpBegin(){
     syncVisualState = 'syncing';
     syncVisualStartedAt = Date.now();
     syncHadError = false; // нова серія — скидаємо результат попередньої
+    manualSyncStalled = false; // Rev 2.32.712
     if(syncSettleTimer){ clearTimeout(syncSettleTimer); syncSettleTimer = null; }
     renderProfileUI();
   }
@@ -10051,6 +10052,9 @@ function installSyncIndicatorHooks(){
 // Ризики: результат живе до наступної синхронізації/ручного запуску (скидається в renderProfileUI при 'syncing'); часткова невдача рахується за кроками pull (manualOk) і push (pushFailed).
 const SYNC_TABLE_LABELS = { categories: 'категорії', subcategories: 'підкатегорії', dictionary: 'словник', bank_accounts: 'картки', installment_accounts: 'ОЧ', hidden_entities: 'приховане', expenses: 'витрати', incomes: 'доходи', debts: 'борги' };
 let manualSyncAt = 0, manualSyncOutcome = null, manualSyncText = ''; // null | 'partial' | 'fail'
+// Rev 2.32.712 (UI-SMALL П4): сервер мовчить — ручна синхронізація показує помилку через 20 с, індикатор зупиняється; пізні відповіді картку не змінюють (дані з них застосовуються). Фонові повтори не чіпаємо. Ризик: справді довга синхронізація (>20 с) покаже помилку — «Повторити»
+const SYNC_MANUAL_LIMIT_MS = 20000;
+let manualSyncStalled = false, manualSyncRun = 0;
 function manualSyncVerdict(manualOk, pushFailed){
   const failed = SYNC_TABLE_ORDER.filter(function(t){ return manualOk && manualOk[t] === false; });
   const any = SYNC_TABLE_ORDER.some(function(t){ return manualOk && manualOk[t] === true; });
@@ -10072,7 +10076,15 @@ async function syncAllPilotManual(){
     return;
   }
   statusEl.textContent = 'Синхронізація…';
-  manualSyncOutcome = null;
+  manualSyncOutcome = null; manualSyncStalled = false;
+  const run = ++manualSyncRun;
+  const limitTimer = setTimeout(function(){
+    if(run !== manualSyncRun) return;
+    manualSyncStalled = true;
+    statusEl.textContent = "Не вдалося синхронізувати — перевірте з'єднання.";
+    manualSyncOutcome = 'fail'; manualSyncAt = Date.now(); manualSyncText = statusEl.textContent; renderProfileUI();
+  }, SYNC_MANUAL_LIMIT_MS);
+  const late = function(){ return run !== manualSyncRun || manualSyncStalled; };
   const steps = [
     pullCategoriesCore, pullSubcategoriesCore, pullDictionaryCore,
     pullBankAccountsCore, pullInstallmentAccountsCore, pullHiddenEntitiesCore,
@@ -10093,6 +10105,7 @@ async function syncAllPilotManual(){
     linked += result.linked || 0;
   }
   if(!anySucceeded){
+    clearTimeout(limitTimer); if(late()) return;
     statusEl.textContent = "Не вдалося синхронізувати — перевірте з'єднання.";
     manualSyncOutcome = 'fail'; manualSyncAt = Date.now(); manualSyncText = statusEl.textContent; renderProfileUI(); // Rev 2.32.608
     return;
@@ -10172,6 +10185,8 @@ async function syncAllPilotManual(){
       .join(', ');
     parts.push(pushFailed + ' НЕ вдалося відправити: ' + failDetails);
   }
+  clearTimeout(limitTimer);
+  if(late()){ drainOtherActorEvents(); return; }
   const verdict = manualSyncVerdict(manualOk, pushFailed); // Rev 2.32.608
   manualSyncOutcome = verdict.outcome; manualSyncAt = Date.now();
   const failedText = verdict.failed.length ? 'Не все отримано: не вдалося завантажити ' + verdict.failed.map(function(t){ return SYNC_TABLE_LABELS[t] || t; }).join(', ') + '.' : '';
@@ -10238,7 +10253,7 @@ function renderProfileUI(){
   // Rev #30 (6D.34) — 4-й фінальний стан "error" додано в той самий
   // ланцюжок (перевіряється ПІСЛЯ syncing/done, ПЕРЕД звичайним
   // online/offline — той самий пріоритет, що вже мали syncing/done).
-  const dotClass = !signedIn ? '' : (syncVisualState === 'syncing' ? 'syncing' : syncVisualState === 'done' ? 'done' : syncVisualState === 'error' ? 'error' : (online ? 'online' : 'offline'));
+  const dotClass = !signedIn ? '' : (manualSyncStalled ? 'error' : syncVisualState === 'syncing' ? 'syncing' : syncVisualState === 'done' ? 'done' : syncVisualState === 'error' ? 'error' : (online ? 'online' : 'offline'));
   const dotIconHtml = dotClass === 'syncing' ? SYNC_SPIN_ICON_SVG : dotClass === 'done' ? SYNC_DONE_ICON_SVG : dotClass === 'error' ? SYNC_ERROR_ICON_SVG : '';
   // Rev #30 (6D.10) — розширено з 1 до 2 місць: 'profile-avatar-side'
   // (desktop sidebar) раніше взагалі не мав крапки — той самий "холст"-
