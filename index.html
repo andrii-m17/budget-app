@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.722">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.722"><link rel="stylesheet" href="./css/app.css?v=2.32.722"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.723">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.723"><link rel="stylesheet" href="./css/app.css?v=2.32.723"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -635,7 +635,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.722</div>
+  <div class="version-footer">Money Tree · Rev 2.32.723</div>
 </div>
   </div>
 </div>
@@ -1463,17 +1463,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.722"></script>
-<script src="./js/util-date.js?v=2.32.722"></script>
-<script src="./js/util-safe.js?v=2.32.722"></script>
-<script src="./js/util-misc.js?v=2.32.722"></script>
-<script src="./js/diag.js?v=2.32.722"></script>
-<script src="./js/shell.js?v=2.32.722"></script>
-<script src="./js/structure.js?v=2.32.722"></script>
-<script src="./js/analytics.js?v=2.32.722"></script>
-<script src="./js/payments.js?v=2.32.722"></script>
-<script src="./js/income.js?v=2.32.722"></script>
-<script src="./js/sheets.js?v=2.32.722"></script>
+<script src="./js/util-format.js?v=2.32.723"></script>
+<script src="./js/util-date.js?v=2.32.723"></script>
+<script src="./js/util-safe.js?v=2.32.723"></script>
+<script src="./js/util-misc.js?v=2.32.723"></script>
+<script src="./js/diag.js?v=2.32.723"></script>
+<script src="./js/shell.js?v=2.32.723"></script>
+<script src="./js/structure.js?v=2.32.723"></script>
+<script src="./js/analytics.js?v=2.32.723"></script>
+<script src="./js/payments.js?v=2.32.723"></script>
+<script src="./js/income.js?v=2.32.723"></script>
+<script src="./js/sheets.js?v=2.32.723"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6110,7 +6110,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.722';
+const APP_VERSION = '2.32.723';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -19947,6 +19947,18 @@ function toastFitText(el){
   const fit = toastFitWidth(tb.left, tb.right, rights) / (scale || 1);
   if(fit > 0 && fit < text.offsetWidth - 0.5){ text.style.width = (Math.ceil(fit * 100) / 100) + 'px'; text.style.flex = '0 0 auto'; }
 }
+// Rev 2.32.723 (KB-JUMPS П3, B): капсула накривала перемикач місяця частково («кадр у кадрі»). Тепер не вужча за нього + 16 pt і не нижча; якщо на звичному місці по висоті не накриває — стає центром по його центру.
+function toastAlignPill(el){
+  const host = el.parentNode;
+  if(!host || !host.style) return;
+  const pill = Array.prototype.find.call(document.querySelectorAll('.month-pill'), function(p){ const r = p.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= 260; });
+  if(!pill){ host.style.removeProperty('--toast-min-w'); host.style.removeProperty('--toast-min-h'); return; }
+  const r = pill.getBoundingClientRect();
+  host.style.setProperty('--toast-min-w', (Math.ceil(r.width) + 16) + 'px');
+  host.style.setProperty('--toast-min-h', Math.ceil(r.height) + 'px');
+  const top = host.getBoundingClientRect().top, h = el.offsetHeight;
+  if(top > r.top + 0.5 || top + h < r.bottom - 0.5) host.style.setProperty('--toast-top', Math.round(r.top + r.height / 2 - h / 2) + 'px');
+}
 // opts: { kind: 'success'|'info'|'warning'|'error', icon?: 'journal', title, subtitle?, actionLabel?, onAction? }
 // Rev 2.32.297 (TOAST-1): черги немає. Є активна плашка → вона не перестворюється: старий вміст зникає (120 мс, зсув 6 px угору), новий з'являється
 // (160 мс, зсув 6 px униз), плашка плавно міняє розмір (200 мс); той самий вміст лише продовжує час і дає легку пульсацію.
@@ -20009,6 +20021,7 @@ function pumpSuccessToast(o){
   });
   host.appendChild(el);
   toastFitText(el); // Rev 2.32.180 (TOAST-GAPS)
+  toastAlignPill(el); // Rev 2.32.723
   successToastActive = el;
   armSuccessToastTimer(el);
 }
@@ -20101,6 +20114,7 @@ function finishToastSwap(el, st, reduce, unit){
   st.o = next; st.sig = toastSignature(next);
   fillToastContent(el, next);
   toastFitText(el); // Rev 2.32.180 (TOAST-GAPS): ширина текстового блоку під найдовший рядок — до виміру нового розміру
+  placeToastHost(); toastAlignPill(el); // Rev 2.32.723: інший вміст — інша висота
   const w1 = el.offsetWidth, h1 = el.offsetHeight;
   const kids = Array.prototype.slice.call(el.children);
   if(reduce){ // зменшений рух: лише перетікання прозорості (--motion-s), без зсуву, руху розміру й пульсації

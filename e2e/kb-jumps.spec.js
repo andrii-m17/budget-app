@@ -94,3 +94,35 @@ for (const dir of ['open', 'close']) {
     await ctx.close();
   });
 }
+
+// П3: плашка «Збережено» накриває перемикач місяця повністю (ширина +8 pt з кожного боку, по висоті — центр у центр, якщо інакше не накриває).
+const rects = (page) => page.evaluate(() => { const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width }; }; const p = Array.from(document.querySelectorAll('.month-pill')).find(e => e.getBoundingClientRect().height > 0); return { pill: p ? R(p) : null, toast: R(document.querySelector('.success-toast')), vw: window.innerWidth }; });
+const toast = async (page, o) => { await page.evaluate((o) => { document.querySelectorAll('.success-toast').forEach(e => e.remove()); successToastActive = null; showToast(o); }, o); await page.waitForTimeout(700); };
+const covers = (g) => { expect(g.toast.l).toBeLessThanOrEqual(g.pill.l - 7.5); expect(g.toast.r).toBeGreaterThanOrEqual(g.pill.r + 7.5); expect(g.toast.t).toBeLessThanOrEqual(g.pill.t + 0.5); expect(g.toast.b).toBeGreaterThanOrEqual(g.pill.b - 0.5); expect(g.toast.r).toBeLessThanOrEqual(g.vw); expect(g.toast.l).toBeGreaterThanOrEqual(0); };
+for (const width of [390, 320]) {
+  test('П3: плашка накриває перемикач місяця, ' + width + ' pt', async ({ browser }) => {
+    test.setTimeout(90000);
+    const { ctx, page } = await boot(browser, false); await page.setViewportSize({ width, height: 844 });
+    await page.evaluate(() => { switchTab('accounting'); }); await page.waitForTimeout(600);
+    await toast(page, { title: 'Збережено', subtitle: 'Банк' }); covers(await rects(page));
+    await toast(page, { title: 'Ок' }); covers(await rects(page));
+    // перемикач нижче звичного (як із safe-area на iPhone) — капсула стає по його центру
+    await page.evaluate(() => { document.querySelectorAll('.month-pill').forEach(p => { p.style.position = 'relative'; p.style.top = '40px'; }); });
+    await toast(page, { title: 'Ок' }); const g = await rects(page); covers(g);
+    expect(Math.abs((g.toast.t + g.toast.b) / 2 - (g.pill.t + g.pill.b) / 2)).toBeLessThanOrEqual(1);
+    // без перемикача на екрані — ширина за вмістом, як раніше
+    await page.evaluate(() => { document.querySelectorAll('.month-pill').forEach(p => p.classList.add('hidden')); });
+    await toast(page, { title: 'Ок' }); expect((await rects(page)).toast.w).toBeLessThan(120);
+    await ctx.close();
+  });
+}
+test('П3: знімки (KJ_SHOTS)', async ({ browser }) => {
+  test.skip(!process.env.KJ_SHOTS, 'лише для знімків');
+  for (const theme of ['dark', 'light']) {
+    const { ctx, page } = await boot(browser, false);
+    await page.evaluate((t) => { document.documentElement.setAttribute('data-theme', t); switchTab('accounting'); }, theme); await page.waitForTimeout(700);
+    await toast(page, { title: 'Збережено', subtitle: 'Банк' });
+    await page.screenshot({ path: process.env.KJ_SHOTS + '/' + theme + '-toast-390.png' });
+    await ctx.close();
+  }
+});
