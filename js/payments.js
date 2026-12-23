@@ -1063,7 +1063,13 @@ function payInstallmentPrefill(item){
   payConfirmReplace(function(){ const j = payAccountIdx(installmentAccounts, item.name, item.accountId); if(j < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; } payApplyPrefill(item, j); }); // Rev 2.32.708: позиція — на момент «Замінити» (синхронізація могла зсунути список)
 }
 // Rev 2.32.706 (OCH-DRAFT П2, C): одне вікно для «Облік → Оплатити» і «Платежі → Внести»; «Скасувати» лишає чернетку й екран без змін
+let payAfterSave = null; // Rev 2.32.713: остання дія «Оплатити», що чекає кінця збереження
 function payConfirmReplace(apply){
+  if(typeof ADD_EXPENSE_INFLIGHT !== 'undefined' && ADD_EXPENSE_INFLIGHT){
+    const first = !payAfterSave; payAfterSave = apply;
+    if(first) ADD_EXPENSE_INFLIGHT.then(function(){ const next = payAfterSave; payAfterSave = null; if(next) payConfirmReplace(next); });
+    return;
+  }
   const dirty = payFormDirty((document.getElementById('expfielda7') || {}).value, (document.getElementById('f-amount') || {}).value);
   if(!dirty){ apply(); return; }
   showConfirmModal('Замінити незбережену витрату?', apply, 'Замінити', 'primary');
