@@ -210,7 +210,8 @@ test('10. v2 (ОЧ): дотик до видимого поля без прокр
 // Rev 2.32.508 (KB-RESUME-V2, C): v2 — шторка на виході й поверненні не рухається; дотик по полю → клавіатура без зсуву сторінки.
 const rects508 = (page) => page.evaluate(() => { const r = (el) => { const b = el.getBoundingClientRect(); return [b.top, b.height, b.left, b.width].map(v => Math.round(v * 10) / 10); }; const d = document.getElementById('installment-drawer'), f = document.getElementById('idd-pay'), bar = d.querySelector('.och-actions'); return { d: r(d), f: r(f), bar: r(bar), lift: parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0, keep: document.documentElement.classList.contains('kb-keep') }; });
 const vis508 = (page, v) => page.evaluate((vis) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis }); document.dispatchEvent(new Event('visibilitychange')); }, v);
-test('14. KB-RESUME-V2/а: ОЧ v2, вихід (blur, vv повна, hidden) і повернення — прямокутники шторки, поля й ряду кнопок до = після (≤ 0,5 px), підйом без анімації (kb-resume-lift немає), керування лишається піднятим', async ({ browser }) => {
+// Rev 2.32.725 (KB-JUMPS П2): шторка після повернення більше не лишається піднятою; git revert повертає поведінку й тест.
+test.skip('14. KB-RESUME-V2/а: ОЧ v2, вихід (blur, vv повна, hidden) і повернення — прямокутники шторки, поля й ряду кнопок до = після (≤ 0,5 px), підйом без анімації (kb-resume-lift немає), керування лишається піднятим', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
   await page.evaluate(() => { recBuf.length = 0; });
@@ -326,7 +327,8 @@ test('20. TABBAR-FOCUS-CSS (ОЧ): фокус у полі ОЧ → opacity та�
   await ctx.close();
 });
 // Rev 2.32.518 (REVERT-513): шторка ОЧ знову лишається піднятою на виході (keep-lift 508): 513 робилася лише заради таббара, а його тепер не ховає kb-open (516) і CSS (517); без keep-lift iOS на першому відкритті після повернення зсував екран на 139 пт (jumpMax/panMax 139 у 4 з 7 повернень, звіт MT-1205-9961).
-test('21. REVERT-513/а: ОЧ v2, hidden і за 50 мс visible з повною vv — шторка лишається піднятою (прямокутник ±1), таббар видимий (opacity 1, поле без фокусу)', async ({ browser }) => {
+// Rev 2.32.725 (KB-JUMPS П2): шторка після повернення більше не лишається піднятою; git revert повертає поведінку й тест.
+test.skip('21. REVERT-513/а: ОЧ v2, hidden і за 50 мс visible з повною vv — шторка лишається піднятою (прямокутник ±1), таббар видимий (opacity 1, поле без фокусу)', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
   const before = await rects508(page);
