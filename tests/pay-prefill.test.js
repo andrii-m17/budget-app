@@ -57,7 +57,7 @@ test('чернетка: порожня форма — підстановка о�
 });
 test('підстановка: дата, ціла сума, прив\'язка, блок; витрата не створюється й не зберігається', function(){
   const mk = (today) => {
-    const els = { expfielda7: { value: '' }, 'f-amount': { value: '' }, 'f-date': { value: '' }, 'auto-hint': { classList: { toggle(){} } }, 'auto-hint-text': { textContent: '' } };
+    const els = { expfielda7: { value: '' }, 'f-amount': { value: '' }, 'f-date': { value: '' }, 'auto-hint': { classList: { toggle(){} } }, 'cat-fields-wrap': { classList: { toggle(){} } }, 'auto-hint-text': { textContent: '' } };
     const log = { expenses: 0, links: [] };
     const ctx = buildSandbox({ installmentAccounts: [{ name: 'Банк А Телефон' }], document: { getElementById: id => els[id] || null }, closePaymentsScreen(){}, switchTab(){}, resetExpenseForm(){}, saveExpenseDraft(){}, kyivTodayISO: () => today, localDateISO: () => today, rolloverState: { dateManual: false }, updateDateCaption(){},
       CATEGORIES: [{ active: true, name: '🏦 Оплати Частинами' }], SUBCATEGORIES: [], expenses: [], setCategorySelect(){}, markSubManual(){}, setSubcategorySelect(){}, confirmedInstallmentLinkIdx: -1, confirmedInstallmentLinkRef: null, installmentLinkLostName: '', pendingInstallmentMatchIndices: [1], renderInstallmentLinkHint(){}, activeExpenses: () => [], formatThousands: n => String(n), stripLeadingEmoji: x => x,

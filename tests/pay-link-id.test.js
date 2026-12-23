@@ -11,7 +11,7 @@ const HELPERS = ['OCH_DUP_OK', 'SAVE_KEEP_CLOUD_MS', 'ADD_EXPENSE_RETRY', 'recIn
 
 const ACC = function(){ return [{ name: 'Тест ОЧ Перша', cloudId: 'c-1' }, { name: 'Тест ОЧ Друга', cloudId: 'c-2' }, { name: 'Тест ОЧ Третя', cloudId: 'c-3' }]; };
 function sandbox(accounts){
-  const fields = { expfielda7: { value: 'Тест ОЧ Друга' }, 'f-amount': { value: '1000' }, 'f-date': { value: '2026-10-10' }, 'f-category': { value: '' }, 'f-subcategory': { value: '' } };
+  const fields = { expfielda7: { value: 'Тест ОЧ Друга' }, 'f-amount': { value: '1000' }, 'f-date': { value: '2026-10-10' }, 'f-category': { value: 'Тест Кат' }, 'f-subcategory': { value: '' } };
   const log = { resets: 0, toasts: [], pushes: [] };
   let n = 0;
   const ctx = buildSandbox({

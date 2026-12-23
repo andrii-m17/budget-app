@@ -384,6 +384,7 @@
   .ff.e label{ top:50%; transform:translateY(-50%); font-size:var(--fs-callout); color:var(--text-3); }
   .ff:focus-within{ box-shadow:inset 0 0 0 1.5px var(--accent); }
   .ff.err{ box-shadow:inset 0 0 0 1.5px var(--expense); }
+  #f-category.err{ box-shadow:inset 0 0 0 1.5px var(--expense); }
   #card-debt-drawer .cdd-pair{ display:flex; gap:var(--sp-2); margin-top:var(--sp-2); }
   #card-debt-drawer .cdd-day{ flex:0 0 152px; }
   #card-debt-drawer .cdd-cardfields{ padding-top:var(--sp-3); padding-bottom:2px; }

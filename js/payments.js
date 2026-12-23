@@ -1024,6 +1024,7 @@ function ochPayCategoryFor(acc, expensesList, categoriesList, subcategoriesList)
   return def ? { cat: def.name, sub: '', source: 'default' } : null;
 }
 function ochPayApplyCategory(res){
+  document.getElementById('cat-fields-wrap').classList.toggle('open', !res); // Rev 2.32.707 (OCH-DRAFT П3, C): категорію не визначено — поле видно
   if(res){ setCategorySelect(res.cat, true); markSubManual(false); setSubcategorySelect(res.sub || ''); }
   else{ setCategorySelect('', false); markSubManual(false); setSubcategorySelect(''); } // категорію з чернетки не лишаємо: порожнє поле, діє вимога заповнити
 }
