@@ -47,11 +47,20 @@ for(const [days, noMarker, want] of [[30, false, { local: true, server: 1 }], [8
     expect(await reconCase(page, days, noMarker)).toEqual(want);
   });
 }
-test('П1: серверна таблиця порожня + чистий локальний запис → повторна відправка (зокрема понад 85 днів)', async ({ page }) => {
+test('П1: серверна таблиця порожня, звірка ≤ 85 днів тому → чистий запис відправляється повторно', async ({ page }) => {
   test.setTimeout(90000);
   await boot(page);
-  for(const days of [30, 120]){ expect(await reconCase(page, days, false), String(days)).toEqual({ local: true, server: 1 }); await page.evaluate(async () => { await getSupabaseClient().from('expenses').delete().eq('family_id', cloudFamilyId); expenses.length = 0; await saveExpenses(); }); }
+  for(const days of [30, 85]){ expect(await reconCase(page, days, false), String(days)).toEqual({ local: true, server: 1 }); await page.evaluate(async () => { await getSupabaseClient().from('expenses').delete().eq('family_id', cloudFamilyId); expenses.length = 0; await saveExpenses(); }); }
 });
+for(const noMarker of [false, true]){
+  test('П1: серверна таблиця порожня понад 85 днів' + (noMarker ? ', без маркера' : '') + ' → ні відправки, ні видалення, звірка не виконана', async ({ page }) => {
+    test.setTimeout(90000);
+    await boot(page);
+    expect(await reconCase(page, 120, noMarker)).toEqual({ local: true, server: 0 });
+    const st = await page.evaluate(() => ({ synced: !!expenses.find(e => e.name === 'давній').syncedUpdatedAt, need: syncSeenState.needFull, old: Date.now() - syncSeenState.lastFullAt > 100 * 86400000 }));
+    expect(st).toEqual({ synced: true, need: 'error', old: true });
+  });
+}
 // П2
 test('П2: повний файл, потім «Історія» → 4100', async ({ page }) => {
   test.setTimeout(120000);

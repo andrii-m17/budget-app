@@ -54,7 +54,7 @@ function env(over){
     syncPurgedRegistryOncePerPass: async function(){ return null; }, reportSaveResult: function(){}, syncDiag: function(n, d){ g.diag.push([n, d]); },
   }, over || {});
   const c = buildSandbox(g, ['PULL_PAGE_SIZE', 'PULL_MAX_PAGES', 'SYNC_DELTA_OVERLAP_MS', 'syncDeltaFrom', 'sameInstantStr', 'diffServerIndex', 'fetchServerIndex', 'fetchRowsByIds', 'localSyncEntries',
-    'FULL_RECON_TOMB_TYPES', 'trashTombstonesForReconcile', 'reconcilePlan', 'applyFullReconcileEffects', 'syncOfflineTooLong', 'kyivTodayISO', 'recIsCleanSynced', 'syncPrevFullAt', 'SYNC_STALE_PURGE_DAYS', 'loadSyncSeen', 'normalizeSyncSeen', 'emptySyncSeen', 'fetchFullReconcileRows', 'fetchDeltaRows']);
+    'FULL_RECON_TOMB_TYPES', 'trashTombstonesForReconcile', 'reconcilePlan', 'applyFullReconcileEffects', 'syncOfflineTooLong', 'kyivTodayISO', 'skipEmptyRecon', 'recIsCleanSynced', 'syncPrevFullAt', 'SYNC_STALE_PURGE_DAYS', 'loadSyncSeen', 'normalizeSyncSeen', 'emptySyncSeen', 'fetchFullReconcileRows', 'fetchDeltaRows']);
   return { c, g };
 }
 
