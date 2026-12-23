@@ -172,3 +172,13 @@ test('ds5b-shots', async ({ page }) => {
     }
   }
 });
+
+// Rev 2.32.734 (OCH-TILE): залишки ОЧ не внесено, а самі ОЧ видні з умов — плитка не стверджує «усі ОЧ сплачено» і не малює повну смугу.
+test('DS-5b 4a. залишки ОЧ не внесено: «залишок не внесено» без «усі ОЧ сплачено», смуга порожня', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await page.evaluate(() => { debts.forEach(d => { d.deletedAt = new Date().toISOString(); }); renderDashboard(); }); await page.waitForTimeout(1200);
+  const t = await tiles(page);
+  expect(t.icap).toBe('залишок не внесено'); expect(t.icap2).toBe('');
+  expect(await page.evaluate(() => document.getElementById('bal-inst-fill').getBoundingClientRect().width)).toBeLessThan(1);
+});

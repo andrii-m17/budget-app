@@ -1234,8 +1234,10 @@ function renderDebtOchTiles(c, replay){
   if(ochEl){ if(hasInst) ochEl.dataset.final = String(Math.round(c.debtNow.totalMonthlyInstallment)); else delete ochEl.dataset.final; odoRender(ochEl, hasInst ? fmt(c.debtNow.totalMonthlyInstallment) : '—', replay); }
   const unit = document.getElementById('bal-inst-unit'); if(unit) unit.classList.toggle('hidden', !hasInst);
   setText('bal-inst-cap', hasInst ? (instList.length ? 'залишок ' + fmt(c.debtNow.totalInstallment) : 'залишок не внесено') : (c.hasDebtData ? 'активних ОЧ немає' : 'ОЧ немає'));
-  setFill('bal-inst-fill', !hasInst ? 0 : (fr.active === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction)));
-  setText('bal-inst-cap2', !hasInst ? '' : (fr.active === 0 ? 'усі ОЧ сплачено' : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
+  // Rev 2.32.734 (OCH-TILE): «усі сплачено» — лише коли залишки відомі для всіх видимих ОЧ; без залишків плитка писала «залишок не внесено» й «усі ОЧ сплачено» водночас
+  const allPaid = fr.active === 0 && instList.length > 0 && instList.length >= accVisible;
+  setFill('bal-inst-fill', !hasInst ? 0 : (fr.active === 0 ? (allPaid ? 1 : 0) : (fr.fraction === null ? 0 : fr.fraction)));
+  setText('bal-inst-cap2', !hasInst ? '' : (fr.active === 0 ? (allPaid ? 'усі ОЧ сплачено' : '') : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
   renderInstDot();
   refreshBalSheets();
 }
