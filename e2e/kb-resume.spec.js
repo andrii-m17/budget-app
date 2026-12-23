@@ -99,12 +99,16 @@ test('keep-lift: дотик по полю після повернення — н
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: дотик поза полем (заголовок шторки) — шторка опускається звичайною анімацією, released tap-other; нічого не лишається піднятим', async ({ browser }) => {
+test('keep-lift: дотик поза шторкою — шторка опускається звичайною анімацією, released tap-other; нічого не лишається піднятим', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(page);
     await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(400); await setVisibility(page, 'visible'); await page.waitForTimeout(200);
+    // Rev 2.32.739 (KEEP-LIFT-2): дотик усередині шторки (заголовок, кнопки, прокрутка) її не опускає
     await touch(page, 'touchstart', '#card-debt-drawer .drawer-head h2');
+    await page.waitForTimeout(300);
+    expect((await sheet(page)).kbKeep).toBe(true);
+    await touch(page, 'touchstart', '#card-debt-backdrop');
     await page.waitForTimeout(900);
     const s = await sheet(page);
     expect(s.kbKeep).toBe(false); expect(s.kbSheet).toBe(false); expect(s.lift).toBe(0);
@@ -448,3 +452,55 @@ for (const theme of ['dark', 'light']) {
     } finally { await ctx.close(); }
   });
 }
+
+// Rev 2.32.739 (KEEP-LIFT-2): у keep-lift ряд «Скасувати / Зберегти» видимий і клікабельний там само, де з клавіатурою; під ним нічого від шторки.
+for (const v2 of [false, true]) {
+  test('739: keep-lift — кнопки видимі, на місці й натискаються' + (v2 ? ' (v2)' : ''), async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await open(browser, null, true);
+    try {
+      if (v2) await page.evaluate(() => localStorage.setItem('budget-kb-motion-v2', '1'));
+      const m = () => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), row = d.querySelector('.cdd-actions'), bs = [...row.querySelectorAll('button')].filter(b => b.offsetParent);
+        return { tops: bs.map(b => b.getBoundingClientRect().top), hit: bs.map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b === h || b.contains(h); }), bottom: row.getBoundingClientRect().bottom }; });
+      await openWithKeyboard(page);
+      const kb = await m(), kbTop = await page.evaluate(() => window.__vv.h);
+      await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
+      await setVisibility(page, 'visible'); await page.waitForTimeout(900);
+      const keep = await m();
+      expect(keep.hit.length).toBe(2); expect(keep.hit).toEqual([true, true]);
+      keep.tops.forEach((t, i) => expect(Math.abs(t - kb.tops[i])).toBeLessThanOrEqual(1));
+      expect(await page.evaluate((y) => String((document.elementFromPoint(innerWidth / 2, y) || {}).className), kbTop + 20)).toContain('drawer-backdrop');
+      if (v2) await page.screenshot({ path: 'docs/ui/keep-lift/dark-390.png' });
+      if (v2) { await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light')); await page.waitForTimeout(300); await page.screenshot({ path: 'docs/ui/keep-lift/light-390.png' }); }
+      // дотик по «Скасувати» шторку не опускає, а спрацьовує
+      const stay = await page.evaluate(() => { const b = document.querySelector('#card-debt-drawer .cdd-actions button'), r = b.getBoundingClientRect(), ev = new Event('touchstart', { bubbles: true, cancelable: true }), tt = [{ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, identifier: 3, target: b }];
+        Object.defineProperty(ev, 'touches', { value: tt }); Object.defineProperty(ev, 'changedTouches', { value: tt }); b.dispatchEvent(ev); const k = document.documentElement.classList.contains('kb-keep'); b.click(); return k; });
+      expect(stay).toBe(true);
+      await page.waitForTimeout(900);
+      expect(await page.evaluate(() => [document.getElementById('card-debt-drawer').classList.contains('open'), document.documentElement.classList.contains('kb-keep-clip')])).toEqual([false, false]);
+    } finally { await ctx.close(); }
+  });
+}
+test('739: keep-lift ОЧ (v2) — кнопки видимі, на місці, під ними край шторки', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await open(browser, null, true);
+  try {
+    await page.evaluate(() => { localStorage.setItem('budget-kb-motion-v2', '1'); document.querySelector('#card-debt-drawer .cdd-actions button').click(); });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); });
+    await page.waitForTimeout(900);
+    await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
+    const f = '#idd-pay';
+    await touch(page, 'touchstart', f); await touch(page, 'touchend', f); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
+    const m = () => page.evaluate(() => { const row = document.querySelector('#installment-drawer .och-actions'), bs = [...row.querySelectorAll('button')].filter(b => b.offsetParent);
+      return { tops: bs.map(b => b.getBoundingClientRect().top), hit: bs.map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3); return b === h || b.contains(h); }) }; });
+    const kb = await m();
+    await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(900);
+    const keep = await m();
+    await page.screenshot({ path: 'docs/ui/keep-lift/och-dark-390.png' });
+    expect(await page.evaluate(() => document.documentElement.classList.contains('kb-keep-clip'))).toBe(true);
+    expect(keep.hit.every(Boolean) && keep.hit.length > 0).toBe(true);
+    keep.tops.forEach((t, i) => expect(Math.abs(t - kb.tops[i])).toBeLessThanOrEqual(1));
+  } finally { await ctx.close(); }
+});
