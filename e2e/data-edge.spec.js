@@ -91,6 +91,7 @@ async function staleCase(page, daysAgo, unsent){
     expenses.push(e); await saveExpenses();
     syncSeenState = loadSyncSeen(cloudFamilyId); syncSeenState.lastFullAt = Date.now() - daysAgo * 86400000;
     const srvRows = expenses.filter(x => x.id !== e.id).map(x => ({ id: x.id, updated_at: x.updatedAt, deleted_at: null }));
+    srvRows.push({ id: generateUUID(), updated_at: e.updatedAt, deleted_at: null }); // 2.32.699: з порожньою серверною таблицею нічого не прибирається
     const fx = await applyFullReconcileEffects('expenses', srvRows, Date.now() + 1000);
     return { stays: expenses.some(x => x.id === e.id), removed: fx.removed, dirty: fx.dirty, redo: !e.syncedUpdatedAt };
   }, { daysAgo, unsent });

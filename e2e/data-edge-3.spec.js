@@ -1,0 +1,88 @@
+// DATA-EDGE-3: дані. Лише мок, нічого в живу базу.
+const { test, expect } = require('@playwright/test');
+const { installClock } = require('./clock');
+async function boot(page, fixture){
+  await installClock(page);
+  await page.goto('/index.html?fixture=' + (fixture || 'empty'));
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'), null, { timeout: 30000 });
+  await page.waitForTimeout(800);
+}
+async function importBook(page, sheets){
+  return page.evaluate(async (sheets) => {
+    await loadExcelLibrary(); window.askImportNewAccounts = async () => 'add';
+    const wb = XLSX.utils.book_new();
+    for(const [name, rows] of Object.entries(sheets)) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+    const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+    const input = document.getElementById('import-file'); const dt = new DataTransfer(); dt.items.add(new File([buf], 'тест.xlsx', { type: 'application/octet-stream' })); input.files = dt.files;
+    const st = document.getElementById('import-status'); st.textContent = '';
+    handleImportFile({ target: input });
+    for(let i = 0; i < 100 && !/Готово|Імпорт не завершено|Помилка/.test(st.textContent); i++) await new Promise(r => setTimeout(r, 100));
+    return st.textContent;
+  }, sheets);
+}
+const HIST_HEAD = [['Історія'], ['Місяць']];
+const histRow = (month, cells) => { const r = [month]; for (const [i, v] of Object.entries(cells)) r[+i] = v; return r; };
+const FIN_OK = [[], [null, 'Сьогодні:', null, null, '2026-11-15'], [null, 'Банк'], [null, 'ОЧ-тест', null, null, null, 1000, 24000, null, 4100]];
+const liveSum = (page) => page.evaluate(() => debts.filter(d => d.kind === 'installment' && d.month === '2026-11' && !d.deletedAt).reduce((s, d) => s + d.balance, 0));
+const HIST_ONLY = { 'Історія': [...HIST_HEAD, histRow('листопад 2026', { 25: 4100 })] };
+
+// П1
+async function reconCase(page, days, noMarker){
+  return page.evaluate(async ({ days, noMarker }) => {
+    await syncCheck('manual', { force: true });
+    const e = { id: generateUUID(), name: 'давній', amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: '2026-01-01T08:00:00.000Z', updatedAt: '2026-01-01T08:00:00.000Z', syncedUpdatedAt: '2026-01-01T08:00:00.000Z' };
+    expenses.push(e); await saveExpenses();
+    syncSeenState = loadSyncSeen(cloudFamilyId); syncSeenState.lastFullAt = Date.now() - days * 86400000; saveSyncSeen(syncSeenState);
+    if(noMarker) clearSyncMarkers();
+    await syncCheck('start', { force: true });
+    await new Promise(r => setTimeout(r, 2000));
+    const srv = await getSupabaseClient().from('expenses').select('id').eq('id', e.id);
+    return { local: expenses.some(x => x.id === e.id), server: (srv.data || []).length };
+  }, { days, noMarker });
+}
+for(const [days, noMarker, want] of [[30, false, { local: true, server: 1 }], [84, false, { local: true, server: 1 }], [84, true, { local: true, server: 1 }], [85, false, { local: true, server: 1 }], [86, false, { local: false, server: 0 }]]){
+  test('П1: звірка ' + days + ' днів тому' + (noMarker ? ', без маркера' : ''), async ({ page }) => {
+    test.setTimeout(90000);
+    await boot(page, 'typical');
+    expect(await reconCase(page, days, noMarker)).toEqual(want);
+  });
+}
+test('П1: серверна таблиця порожня + чистий локальний запис → повторна відправка (зокрема понад 85 днів)', async ({ page }) => {
+  test.setTimeout(90000);
+  await boot(page);
+  for(const days of [30, 120]){ expect(await reconCase(page, days, false), String(days)).toEqual({ local: true, server: 1 }); await page.evaluate(async () => { await getSupabaseClient().from('expenses').delete().eq('family_id', cloudFamilyId); expenses.length = 0; await saveExpenses(); }); }
+});
+// П2
+test('П2: повний файл, потім «Історія» → 4100', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await importBook(page, { 'Фінанси': FIN_OK });
+  await importBook(page, HIST_ONLY);
+  expect(await liveSum(page)).toBe(4100);
+});
+// П3
+test('П3: видалення «Дім» не чіпає правило «Їжа → Інше»', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const t = new Date().toISOString();
+    ['Їжа', 'Дім'].forEach(c => { CATEGORIES.push({ name: c, active: true, createdAt: t, updatedAt: t, clientId: generateUUID() }); SUBCATEGORIES.push({ name: 'Інше', category: c, active: true, createdAt: t, updatedAt: t, clientId: generateUUID() }); DICTIONARY.push({ id: generateUUID(), kw: 'слово ' + c, cat: c, sub: 'Інше', createdAt: t, updatedAt: t, clientId: generateUUID() }); });
+    deleteCategory(CATEGORIES.findIndex(x => x.name === 'Дім'));
+  });
+  await page.locator('#app-modal-confirm-btn').click();
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => DICTIONARY.filter(d => !d.deletedAt && d.kw.indexOf('слово ') === 0).map(d => d.cat))).toEqual(['Їжа']);
+});
+// П4
+test('П4: відновлення одразу після попередньої дії Кошика виконується, а не чекає в черзі', async ({ page }) => {
+  await boot(page);
+  const state = await page.evaluate(async () => {
+    const t = new Date().toISOString(), ids = [generateUUID(), generateUUID()];
+    ids.forEach((id, i) => expenses.push({ id, name: 'кошик ' + i, amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: t, updatedAt: t, deletedAt: t }));
+    await saveExpenses();
+    await restoreTrashItem('expense:none');
+    await restoreTrashItem('expense:' + ids[1]);
+    await new Promise(r => setTimeout(r, 1000));
+    return { restored: !expenses.find(e => e.id === ids[1]).deletedAt, queued: TRASH_RESTORE_QUEUE.length };
+  });
+  expect(state).toEqual({ restored: true, queued: 0 });
+});
