@@ -115,17 +115,17 @@ test('5. місяць не внесено: підпис «не внесено»,
   expect(await txt(page, '#cdd-sub')).toBe('Ліміт 50 000 ₴ · платіж до 25 числа');
   expect(await page.inputValue('#cdd-balance')).toBe(''); expect(await page.inputValue('#cdd-minpay')).toBe('');
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === 'cdd-balance'); expect(await active(page)).toBe('cdd-balance');
-  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await vis(page, '#cdd-paid-row')).toBe(false); expect(await vis(page, '#cdd-usage')).toBe(false);
+  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await page.isDisabled('#cdd-paid')).toBe(true); expect(await vis(page, '#cdd-usage')).toBe(false);
   expect(await gated(page)).toBe(false); // відсутній запис за місяць = зміна (явний «0» можна зберегти)
   await page.evaluate(() => document.getElementById('cdd-nodebt').click()); await page.waitForTimeout(200); // клік без tap(): у емуляції tap знімає фокус з поля й зсуває клавіатурну шторку (на iPhone кнопка фокус не забирає)
   expect(await page.inputValue('#cdd-balance')).toBe('0'); expect(await page.inputValue('#cdd-minpay')).toBe('0');
-  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await page.getAttribute('#cdd-nodebt', 'aria-pressed')).toBe('true'); expect(await vis(page, '#cdd-paid-row')).toBe(false); // Rev 2.32.727
+  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await page.getAttribute('#cdd-nodebt', 'aria-pressed')).toBe('true'); expect(await page.isDisabled('#cdd-paid')).toBe(true); // Rev 2.32.727
   await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.waitForTimeout(500); // емуляція: tap по кнопці знімає фокус і зсуває клавіатурну шторку — знімаємо фокус заздалегідь
   await saveTap(page);
   expect((await card(page, 'Тест Три')).debt).toEqual({ balance: 0, min: 0, done: false });
   await rowOpen(page, 'Тест Три'); await page.waitForTimeout(500);
   expect(await txt(page, '#cdd-month-lbl')).not.toMatch(/не внесено/); expect(await txt(page, '#cdd-sub')).toBe('Кредитна картка · платіж до 25 числа');
-  expect(await vis(page, '#cdd-nodebt')).toBe(false); expect(await vis(page, '#cdd-paid-row')).toBe(false); expect(await vis(page, '#cdd-usage')).toBe(false);
+  expect(await vis(page, '#cdd-nodebt')).toBe(false); expect(await page.isDisabled('#cdd-paid')).toBe(true); expect(await vis(page, '#cdd-usage')).toBe(false);
   expect(await active(page)).not.toBe('cdd-balance');
 });
 test('6. місяць внесено: смуга «Використано», перемикач; без ліміту смуги нема; «Зберегти» неактивна без змін; повернення до початкового значення знову вимикає', async ({ page }) => {
@@ -148,7 +148,7 @@ test('6. місяць внесено: смуга «Використано», п�
   expect(await vis(page, '#cdd-usage')).toBe(false); expect(await vis(page, '#cdd-paid-row')).toBe(true);
   expect(await txt(page, '#cdd-sub')).toBe('Кредитна картка');
   await setVal(page, 'cdd-balance', '0'); await page.waitForTimeout(250);
-  expect(await vis(page, '#cdd-paid-row'), 'борг 0 — перемикача нема').toBe(false);
+  expect(await vis(page, '#cdd-paid-row')).toBe(true); expect(await page.isDisabled('#cdd-paid'), 'борг 0 — перемикач неактивний (Rev 2.32.729)').toBe(true);
 });
 test('7. редагування: лише ліміт (рядок «Картка: …» розгортає поля); лише назва — логотип змінюється; видалення — червоний текст і наявне підтвердження', async ({ page }) => {
   test.setTimeout(120000);
