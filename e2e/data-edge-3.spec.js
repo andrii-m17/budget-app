@@ -40,7 +40,7 @@ async function reconCase(page, days, noMarker){
     return { local: expenses.some(x => x.id === e.id), server: (srv.data || []).length };
   }, { days, noMarker });
 }
-for(const [days, noMarker, want] of [[30, false, { local: true, server: 1 }], [84, false, { local: true, server: 1 }], [84, true, { local: true, server: 1 }], [85, false, { local: true, server: 1 }], [86, false, { local: false, server: 0 }]]){
+for(const [days, noMarker, want] of [[30, false, { local: true, server: 1 }], [84, false, { local: true, server: 1 }], [84, true, { local: true, server: 1 }], [85, false, { local: true, server: 1 }], [86, false, { local: false, server: 0 }], [86, true, { local: false, server: 0 }]]){
   test('П1: звірка ' + days + ' днів тому' + (noMarker ? ', без маркера' : ''), async ({ page }) => {
     test.setTimeout(90000);
     await boot(page, 'typical');
@@ -68,6 +68,13 @@ test('П2: змішані місяці — детальний листопад +
   await importBook(page, { 'Історія': [...HIST_HEAD, histRow('жовтень 2026', { 25: 3000 }), histRow('листопад 2026', { 25: 4100 })] });
   expect(await liveSum(page)).toBe(4100);
   expect(await page.evaluate(() => debts.filter(d => d.kind === 'installment' && d.month === '2026-10' && !d.deletedAt).map(d => d.balance))).toEqual([3000]);
+});
+test('П2: ОЧ, внесена вручну, теж не дає додати сумарний запис', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await page.evaluate(async () => { const t = new Date().toISOString(); debts.push({ id: generateUUID(), name: 'ручна', kind: 'installment', month: '2026-11', balance: 4100, createdAt: t, updatedAt: t }); await saveDebts(); });
+  await importBook(page, HIST_ONLY);
+  expect(await liveSum(page)).toBe(4100);
 });
 // П3
 test('П3: видалення «Дім» не чіпає правило «Їжа → Інше»', async ({ page }) => {
@@ -97,4 +104,14 @@ test('П4: відновлення одразу після попередньої
   // після вдалої дії: інша — одразу, повтор того самого — ігнорується без тоста
   const s2 = await page.evaluate(async () => { const t = new Date().toISOString(), id = generateUUID(); expenses.push({ id, name: 'третій', amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: t, updatedAt: t, deletedAt: t }); await saveExpenses(); const a = await restoreTrashItem('expense:' + id), again = await restoreTrashItem('expense:' + id); return { a, again, queued: TRASH_RESTORE_QUEUE.length }; });
   expect(s2).toEqual({ a: true, again: false, queued: 0 });
+});
+test('П4: виняток під час відновлення не лишає чергу застряглою', async ({ page }) => {
+  await boot(page);
+  const s = await page.evaluate(async () => {
+    const t = new Date().toISOString(), id = generateUUID(); expenses.push({ id, name: 'кошик', amount: 10, date: localDateISO(), category: '', subcategory: '', createdAt: t, updatedAt: t, deletedAt: t }); await saveExpenses();
+    const orig = restoreTrashItemCore; let first = true; restoreTrashItemCore = async function(k){ if(first){ first = false; await new Promise(r => setTimeout(r, 200)); throw new Error('збій'); } return orig(k); };
+    const p = restoreTrashItem('expense:none').catch(() => 'err'); restoreTrashItem('expense:' + id); await p; await new Promise(r => setTimeout(r, 1500));
+    return { restored: !expenses.find(e => e.id === id).deletedAt, queued: TRASH_RESTORE_QUEUE.length };
+  });
+  expect(s).toEqual({ restored: true, queued: 0 });
 });
