@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.736">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.736"><link rel="stylesheet" href="./css/app.css?v=2.32.736"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.737">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.737"><link rel="stylesheet" href="./css/app.css?v=2.32.737"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.736</div>
+  <div class="version-footer">Money Tree · Rev 2.32.737</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.736"></script>
-<script src="./js/util-date.js?v=2.32.736"></script>
-<script src="./js/util-safe.js?v=2.32.736"></script>
-<script src="./js/util-misc.js?v=2.32.736"></script>
-<script src="./js/diag.js?v=2.32.736"></script>
-<script src="./js/shell.js?v=2.32.736"></script>
-<script src="./js/structure.js?v=2.32.736"></script>
-<script src="./js/analytics.js?v=2.32.736"></script>
-<script src="./js/payments.js?v=2.32.736"></script>
-<script src="./js/income.js?v=2.32.736"></script>
-<script src="./js/sheets.js?v=2.32.736"></script>
+<script src="./js/util-format.js?v=2.32.737"></script>
+<script src="./js/util-date.js?v=2.32.737"></script>
+<script src="./js/util-safe.js?v=2.32.737"></script>
+<script src="./js/util-misc.js?v=2.32.737"></script>
+<script src="./js/diag.js?v=2.32.737"></script>
+<script src="./js/shell.js?v=2.32.737"></script>
+<script src="./js/structure.js?v=2.32.737"></script>
+<script src="./js/analytics.js?v=2.32.737"></script>
+<script src="./js/payments.js?v=2.32.737"></script>
+<script src="./js/income.js?v=2.32.737"></script>
+<script src="./js/sheets.js?v=2.32.737"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6111,7 +6111,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.736';
+const APP_VERSION = '2.32.737';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -23951,29 +23951,11 @@ function kbKeepRelease(reason, viaExit){
   if(viaExit || reason === 'tap-field') return;
   document.body.classList.remove('kb-open');
   setDrawerKeyboardBackgroundLock(false);
-  const back = st.drawerEl;
   exitKbSheet(); // звичайна анімація опускання
-  if(reason === 'return'){ kbKeepSettleNow(back); kbReturnTapArmed = true; } // Rev 2.32.733
 }
-// Rev 2.32.730 (KB-QUICK): на поверненні iOS переходить від знімка застосунку до живого екрана — рух під переходом давав подвійне зображення. Те саме закриття, але одразу в кінцевому кадрі.
-function kbKeepSettleNow(drawerEl){
-  try{
-    document.getAnimations().forEach(function(a){
-      const t = a.effect && a.effect.target;
-      if(t && (drawerEl === t || drawerEl.contains(t) || (t.closest && t.closest('.drawer-backdrop, nav.tabbar')))){ try{ a.finish(); }catch(e){} }
-    });
-  }catch(e){}
-}
-// Rev 2.32.733 (KB-RESUME-TAP, C): звіт MT-1223-1961 — одразу після повернення вікно ще не має фокуса, дотик не перехоплюється (515), і по самих цифрах поле фокусує iOS:
-// сторінка зсувається на 187 pt (6 з 12). По рамці .ff фокус ставить наш код із preventScroll — без зсуву. Тому ПЕРШИЙ дотик після повернення по самому полю веде тим самим шляхом.
-// Ризик: клавіатура з'явиться лише з другого дотику (як було в ОЧ, 515) — перевіряється тільки на iPhone. Відкат: git revert цього коміту.
-let kbReturnTapArmed = false;
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState !== 'visible' || !kbKeep) return;
-  try{ const same = viewportOrientationKey(window.innerWidth, window.innerHeight) === kbKeep.orient && kbKeep.drawerEl.isConnected && kbKeep.drawerEl.classList.contains('open'); if(!same){ kbKeepRelease('reset'); return; } }catch(e){ kbKeepRelease('reset'); return; }
-  // Rev 2.32.725 (KB-JUMPS П2, C) / 2.32.730: піднята без клавіатури шторка закривала список (рішення власника) — на поверненні вона одразу в спокої, без анімації.
-  // Ризик: iOS може знову зсувати сторінку при фокусі (KB-RESUME, ≈ 320 pt). Відкат: git revert цих двох ревізій (повертається kbKeepOnVisible).
-  kbKeepRelease('return');
+  try{ const same = viewportOrientationKey(window.innerWidth, window.innerHeight) === kbKeep.orient && kbKeep.drawerEl.isConnected && kbKeep.drawerEl.classList.contains('open'); if(!same) kbKeepRelease('reset'); else kbKeepOnVisible(); }catch(e){ kbKeepRelease('reset'); }
 });
 window.addEventListener('orientationchange', function(){ kbBlurSnap = null; kbKeepShieldOff(); kbKeepRelease('reset'); kbKeepGrowClear(); }); // Rev 2.32.437 (KB-RESUME-6): висоту теж повертаємо
 // Rev 2.32.508 (KB-RESUME-V2): після дотику в v2 без клавіатури за 600 мс — звичайне закриття шторки (поза блоком keep-lift: охоронний тест рахує таймери блока)
@@ -25673,9 +25655,7 @@ document.addEventListener('touchstart', function(e){
           entry.field = field; entry.intercept = true; entry.first = true; entry.scroller = kbTouchScroller(field);
           if(e.cancelable) e.preventDefault();
         }
-        else if(kbReturnTapArmed && resumeTap && raw === field){ entry.returnTap = field; } // Rev 2.32.733: без preventDefault на touchstart — прокрутка лишається нативною
       }
-      kbReturnTapArmed = false; // Rev 2.32.733: лише перший дотик після повернення
     }catch(err){ entry.intercept = false; }
     kbTouches.set(t.identifier, entry);
   }
@@ -25730,13 +25710,6 @@ function kbTapEnd(e, t, start){ // Rev 2.32.307 (KB-SWITCH-FINAL): рішенн�
     x: Math.round(t.clientX), y: Math.round(t.clientY), endAt: Date.now(),
   };
   if(start.rec) kbResumeEnd(start.rec, !!start.intercept); // Rev 2.32.433 (KB-RESUME)
-  if(start.returnTap){ // Rev 2.32.733 (KB-RESUME-TAP): замість нативного фокуса (зсув сторінки) — наш, із preventScroll
-    const f = start.returnTap, host = kbSheetHostOf(f);
-    if(host && Math.sqrt((t.clientX - start.x) * (t.clientX - start.x) + (t.clientY - start.y) * (t.clientY - start.y)) < 10 && e.cancelable){
-      e.preventDefault(); kbPreHideCaret(); kbLastInterceptAt = Date.now(); focusWithoutScrollIfSupported(f, host.id);
-    }
-    return;
-  }
   if(start.keepNative){ kbKeepTouchEnd(start); return; } // Rev 2.32.435/436 (KB-RESUME-4/5): нативний дотик по полю піднятої шторки; рішення про опускання — тут
   if(start.done){ if(e.cancelable) e.preventDefault(); return; } // Rev 2.32.311 (KB-TAP): фокус уже поставлено на touchstart
   const dx = t.clientX - start.x;
