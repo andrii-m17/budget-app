@@ -1214,7 +1214,6 @@ function ochMonthPayState(month){
   const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, paid: m.paid, pay: m.pay, balance: m.balance }; }));
   return { paid: t.paidN, count: t.count };
 }
-function goToInstallmentsNow(){ onMonthChange(monthKey(localDateISO())); goToInstallmentsTab(); }
 // c: { month, prevMonth, hasDebtData, debtNow, debtStart, cardAsOf, cardDeltaKnown, cardDelta, status }
 function renderDebtOchTiles(c, replay){
   if(!c || !document.getElementById('bal-pair')) return;

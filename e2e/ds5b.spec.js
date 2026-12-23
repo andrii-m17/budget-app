@@ -193,4 +193,10 @@ test('DS-5b 4a. залишки ОЧ не внесено: стан платежі
   t = await tiles(page); expect(t.icap).toMatch(/^сплачено \d+ з \d+$|^Усі ОЧ сплачено ✓$/);
   await page.locator('#bal-inst-nobal').click();
   await expect(page.locator('#acct-tab-panel-installments')).toBeVisible();
+  // Rev 2.32.736 (OCH-TILE-3): минулий місяць — «Внести» відкриває саме його
+  const past = await page.evaluate(() => { switchTab('analytics'); const m = shiftMonth(selectedMonth, -1); onMonthChange(m); return m; });
+  await page.waitForTimeout(900);
+  await page.locator('#bal-inst-nobal').click();
+  await expect(page.locator('#acct-tab-panel-installments')).toBeVisible();
+  expect(await page.evaluate(() => selectedMonth)).toBe(past);
 });
