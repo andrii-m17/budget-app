@@ -56,6 +56,17 @@ test('П4–П5: без доходу «—» в обох станах, віль�
   await expect(page.locator('#acct-tab-btn-data.active')).toBeVisible();
 });
 
+test('BAL-CARD-2: під «Вільними грошима» — «на день» у поточному місяці із залишком, інакше частка доходу', async ({ page }) => {
+  await boot(page);
+  await toggle(page);
+  const hint = page.locator('#bal-f-pct');
+  await expect(hint, 'перевищено').toHaveText(/^\d+% доходу$/);
+  await page.evaluate(() => { incomes.push({ id: 'bal-inc', date: selectedMonth + '-02', amount: 500000, source: 'Тест', deletedAt: null }); renderAll(); });
+  await expect(hint, 'залишок > 0').toHaveText(/^≈ [\d\s]+₴ на день до кінця місяця$/);
+  await page.evaluate(() => { const p = shiftMonth(selectedMonth, -1); incomes.push({ id: 'bal-inc-p', date: p + '-02', amount: 500000, source: 'Тест', deletedAt: null }); onMonthChange(p); });
+  await expect(hint, 'минулий місяць').toHaveText(/^\d+% доходу$/);
+});
+
 test('П3: рух лише рамкою й вмістом; «зменшити рух» — без анімацій', async ({ page }) => {
   await boot(page);
   const anim = () => page.evaluate(() => { toggleBalanceCard(); return document.getAnimations().filter(a => a.effect && a.effect.getKeyframes && a.effect.target && !a.animationName && !a.transitionProperty).map(a => [a.effect.target.className, a.effect.getTiming().duration, [...new Set(a.effect.getKeyframes().flatMap(Object.keys))].filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).sort().join()]); });
