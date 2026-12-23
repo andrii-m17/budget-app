@@ -41,7 +41,7 @@ test('614 X4: місяць без доходу — без «перевищили
     // нова ОЧ без запису залишку
     installmentAccounts.push({ id: 'ia-1', name: 'Нова ОЧ', initialAmount: 4000, monthlyPayment: 400, startMonth: month, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     renderDashboard();
-    const cap = (document.getElementById('bal-inst-cap') || {}).textContent;
+    const cap = (document.getElementById('bal-inst-nobal') || {}).textContent; // Rev 2.32.735 (OCH-TILE-2): залишки — окремим рядком
     // старіший запис ОЧ не ховає прогрес карток
     const earlier = shiftMonth(month, -5);
     debts.push({ id: 'd-i', name: 'Нова ОЧ', kind: 'installment', balance: 3000, month: earlier, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
@@ -49,7 +49,7 @@ test('614 X4: місяць без доходу — без «перевищили
     return { txt, cap, start: earliestDebtMonth('card') === shiftMonth(month, -2), startAny: earliestDebtMonth() === earlier };
   });
   expect(r.txt).not.toMatch(/перевищили дохід/); expect(r.txt).toMatch(/не внесено/);
-  expect(r.cap).toBe('залишок не внесено');
+  expect(r.cap).toBe('Залишки за банком не внесено · Внести');
   expect(r.start).toBe(true); expect(r.startAny).toBe(true);
 });
 

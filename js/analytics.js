@@ -1208,6 +1208,13 @@ function goToInstallmentsTab(){
   performSwitchTab('accounting');
   switchAccountingTab('installments');
 }
+// Rev 2.32.735 (OCH-TILE-2): «сплачено N з M» за місяць — той самий підрахунок, що в «Облік → ОЧ».
+function ochVisibleAccounts(month){ return installmentAccounts.filter(function(a){ return a && !a.deletedAt && isInstallmentVisibleForMonth(a, month); }); }
+function ochMonthPayState(month){
+  const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, paid: m.paid, pay: m.pay, balance: m.balance }; }));
+  return { paid: t.paidN, count: t.count };
+}
+function goToInstallmentsNow(){ onMonthChange(monthKey(localDateISO())); goToInstallmentsTab(); }
 // c: { month, prevMonth, hasDebtData, debtNow, debtStart, cardAsOf, cardDeltaKnown, cardDelta, status }
 function renderDebtOchTiles(c, replay){
   if(!c || !document.getElementById('bal-pair')) return;
@@ -1233,11 +1240,16 @@ function renderDebtOchTiles(c, replay){
   const ochEl = document.getElementById('kpi-och');
   if(ochEl){ if(hasInst) ochEl.dataset.final = String(Math.round(c.debtNow.totalMonthlyInstallment)); else delete ochEl.dataset.final; odoRender(ochEl, hasInst ? fmt(c.debtNow.totalMonthlyInstallment) : '—', replay); }
   const unit = document.getElementById('bal-inst-unit'); if(unit) unit.classList.toggle('hidden', !hasInst);
+  const noBal = accVisible > 0 && instList.length === 0; // Rev 2.32.735: залишки за банком за місяць не внесено
   setText('bal-inst-cap', hasInst ? (instList.length ? 'залишок ' + fmt(c.debtNow.totalInstallment) : 'залишок не внесено') : (c.hasDebtData ? 'активних ОЧ немає' : 'ОЧ немає'));
-  // Rev 2.32.734 (OCH-TILE): «усі сплачено» — лише коли залишки відомі для всіх видимих ОЧ; без залишків плитка писала «залишок не внесено» й «усі ОЧ сплачено» водночас
-  const allPaid = fr.active === 0 && instList.length > 0 && instList.length >= accVisible;
-  setFill('bal-inst-fill', !hasInst ? 0 : (fr.active === 0 ? (allPaid ? 1 : 0) : (fr.fraction === null ? 0 : fr.fraction)));
-  setText('bal-inst-cap2', !hasInst ? '' : (fr.active === 0 ? (allPaid ? 'усі ОЧ сплачено' : '') : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
+  // Rev 2.32.735 (OCH-TILE-2, замінює 734): без залишків плитка показує стан ПЛАТЕЖІВ місяця (та сама ознака «сплачено», що в «Облік → ОЧ»), а залишки — окремим тихим рядком із дією.
+  // До 734 «усі ОЧ сплачено» бралось із порожнього списку залишків без жодної перевірки платежів.
+  const st = noBal ? ochMonthPayState(c.month) : null;
+  if(st) setText('bal-inst-cap', st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'сплачено ' + st.paid + ' з ' + st.count);
+  setFill('bal-inst-fill', !hasInst ? 0 : (st ? (st.count ? st.paid / st.count : 1) : (fr.active === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction))));
+  setText('bal-inst-cap2', !hasInst || st ? '' : (fr.active === 0 ? 'усі ОЧ сплачено' : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
+  const c2 = document.getElementById('bal-inst-cap2'); if(c2) c2.classList.toggle('hidden', !!st);
+  const nb = document.getElementById('bal-inst-nobal'); if(nb) nb.classList.toggle('hidden', !st);
   renderInstDot();
   refreshBalSheets();
 }
@@ -1271,6 +1283,15 @@ function debtSheetHtml(c){
 }
 function instSheetHtml(c){
   const all = c.debtNow.list.filter(function(d){ return d.kind === 'installment'; });
+  const noBal = !all.length ? ochVisibleAccounts(c.month) : []; // Rev 2.32.735: ОЧ є, залишків за місяць нема
+  if(noBal.length){
+    const st = ochMonthPayState(c.month);
+    return '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + (st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'Сплачено ' + st.paid + ' з ' + st.count) + '</span></div></div>' + noBal.map(function(acc){
+      const std = installmentStandardPayment(acc), ini = Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null;
+      return '<div class="bal-dr"><div class="bal-top2">' + balLogoHtml(acc.name, 'installment') + '<span class="bal-nm">' + escapeHtml(stripLeadingEmoji(acc.name)) + (installmentIncompleteReasons(acc).length ? balDotHtml('installment', acc) : '') + '<span class="bal-nsub">' + (ini !== null ? 'початкова сума ' + fmt(ini) : 'початкова сума не вказана') + '</span></span>' +
+        '<span class="bal-mono">' + (std != null ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + (instRowModel(acc, c.month).paid ? '✓ сплачено' : '') + '</span><span class="bal-scap3">залишок не внесено</span></div></div>';
+    }).join('');
+  }
   if(!c.hasDebtData || !all.length) return '<div class="empty-hint">' + (c.hasDebtData ? 'Немає активних ОЧ станом на цей місяць.' : 'Ще немає даних. Додай ОЧ на вкладці «Облік» або імпортуй з Excel у «Сервіс».') + '</div>';
   const act = all.filter(function(d){ return d.balance > 0; }).sort(function(a, b){ return b.balance - a.balance; });
   const fr = ochPaidFraction(all.map(function(d){ const acc = installmentAccFor(d); return { initial: acc ? acc.initialAmount : null, balance: d.balance }; }));

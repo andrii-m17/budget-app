@@ -2679,6 +2679,10 @@
 .bal-pair > .bal-tile{ position:relative; margin-top:0; padding:0; border-radius:var(--r-l); background:var(--surface); border:1px solid var(--line); box-shadow:none; min-width:0; }
 .bal-tile-btn{ display:flex; flex-direction:column; gap:var(--sp-2); width:100%; margin:0; padding:var(--sp-4); border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:var(--r-l); transition:transform var(--t-s) var(--ease-out); }
 .bal-tile-btn:active{ transform:scale(.975); }
+.bal-tnobal{ display:block; width:100%; min-height:44px; margin:0; padding:0 var(--sp-4) var(--sp-3); border:0; background:none; font:inherit; font-size:var(--fs-footnote); line-height:18px; color:var(--text-2); text-align:left; cursor:pointer; }
+.bal-tcap.hidden{ display:none; }
+.bal-tile-btn:has(+ .bal-tnobal:not(.hidden)){ padding-bottom:var(--sp-2); }
+.bal-tnobal b{ font-weight:600; color:var(--text); white-space:nowrap; }
 .bal-tlab{ display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-footnote); line-height:18px; font-weight:500; color:var(--text-2); }
 .bal-kic.c-debt{ --c:var(--debt); }
 .bal-tnum{ display:block; font-size:var(--fs-title2); line-height:28px; font-weight:700; letter-spacing:-.2px; color:var(--text); } /* без nowrap: на 320 пт «/ міс» переноситься під суму */
