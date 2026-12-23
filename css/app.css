@@ -398,6 +398,11 @@
   #card-debt-drawer .cdd-usage-bar.over i{ background:var(--expense); }
   #card-debt-drawer .cdd-month-lbl{ margin:var(--sp-4) 0 0 var(--sp-1); font-size:var(--fs-caption2); font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--text-2); }
   #card-debt-drawer .cdd-chip{ display:inline-flex; align-items:center; height:44px; margin-top:var(--sp-2); padding:0 var(--sp-4); border-radius:var(--r-pill); background:var(--surface-2); border:1px solid var(--line); color:var(--text); font:500 var(--fs-footnote) 'Inter', sans-serif; cursor:pointer; }
+  /* Rev 2.32.727 (KB-JUMPS-2): вибраний стан «Боргу немає» (як вибрана бічна вкладка: --accent-bg/--accent-line) */
+  #card-debt-drawer .cdd-chip-check{ display:none; margin-right:var(--sp-2); }
+  #card-debt-drawer .cdd-chip[aria-pressed="true"]{ background:var(--accent-bg); border-color:var(--accent-line); color:var(--accent-text); }
+  #card-debt-drawer .cdd-chip[aria-pressed="true"] .cdd-chip-check{ display:block; }
+  #card-debt-drawer .cdd-paid-row.off > *{ opacity:.45; } /* Rev 2.32.727: рядок тримає місце, поки вибрано «Боргу немає» */
   #card-debt-drawer .cdd-paid-row{ display:flex; align-items:center; justify-content:space-between; height:56px; margin-top:var(--sp-2); padding:0 var(--sp-3) 0 var(--sp-4); border-radius:var(--r-m); background:var(--surface-2); font-size:var(--fs-callout); }
   #card-debt-drawer .cdd-cardrow{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); width:100%; height:56px; margin-top:var(--sp-2); padding:0 var(--sp-3) 0 var(--sp-4); box-sizing:border-box; border:none; border-radius:var(--r-m); background:var(--surface-2); color:var(--text); font:var(--fs-subhead) 'Inter', sans-serif; text-align:left; cursor:pointer; }
   #card-debt-drawer .cdd-cardrow svg{ color:var(--text-3); flex-shrink:0; }

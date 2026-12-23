@@ -30,8 +30,8 @@ test('перемикач «Мін. платіж внесено» видно ли
 test('«Боргу немає»: лише коли місяць не внесено і обидва поля порожні', function(){
   assert.equal(c.cardSheetNoDebtVisible(false, '', ''), true);
   assert.equal(c.cardSheetNoDebtVisible(false, ' ', ''), true);
-  assert.equal(c.cardSheetNoDebtVisible(false, '0', '0'), false, 'після натискання кнопка зникає');
-  assert.equal(c.cardSheetNoDebtVisible(false, '100', ''), false);
+  assert.equal(c.cardSheetNoDebtVisible(false, '0', '0'), true, 'Rev 2.32.727: кнопка лишається (вибрана)');
+  assert.equal(c.cardSheetNoDebtVisible(false, '100', ''), true, 'Rev 2.32.727: висота форми не змінюється під час набору');
   assert.equal(c.cardSheetNoDebtVisible(true, '', ''), false, 'внесений місяць');
 });
 test('рядок «Картка: …» і підпис місяця', function(){
