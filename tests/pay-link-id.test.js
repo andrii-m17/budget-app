@@ -22,7 +22,7 @@ function sandbox(accounts){
     reportSaveResult: function(r){ return r; }, showStorageErrorBanner: function(){}, hideStorageErrorBanner: function(){},
     saveExpenses: function(){ return Promise.resolve({ success: true }); },
     pushExpenseRecordPilot: function(rec){ log.pushes.push(rec.linkedInstallment || ''); return Promise.resolve({ success: true }); },
-    resetExpenseForm: function(){ log.resets++; }, populateMonths: function(){}, renderAll: function(){}, flashField: function(){}, renderInstallmentLinkHint: function(){},
+    saveExpenseDraft: function(){}, resetExpenseForm: function(){ log.resets++; }, populateMonths: function(){}, renderAll: function(){}, flashField: function(){}, renderInstallmentLinkHint: function(){},
     draftUndoInvalidate: function(){}, installmentPaidOffNow: function(){ return true; }, offerPaidOffOnTransition: function(){},
     showToast: function(t){ log.toasts.push(t); }, recErr: function(){}, idbWithTimeout: function(p){ return p; },
   }, ['ACTION_GATE_HOLD_MS', 'actionGateEnter', 'actionGateLeave', 'addExpense', 'addExpenseCore', 'localAuthorId', 'debugAddResult'].concat(HELPERS));
