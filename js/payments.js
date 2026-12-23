@@ -1024,6 +1024,7 @@ function ochPayCategoryFor(acc, expensesList, categoriesList, subcategoriesList)
   return def ? { cat: def.name, sub: '', source: 'default' } : null;
 }
 function ochPayApplyCategory(res){
+  document.getElementById('cat-fields-wrap').classList.toggle('open', !res); // Rev 2.32.707 (OCH-DRAFT П3, C): категорію не визначено — поле видно
   if(res){ setCategorySelect(res.cat, true); markSubManual(false); setSubcategorySelect(res.sub || ''); }
   else{ setCategorySelect('', false); markSubManual(false); setSubcategorySelect(''); } // категорію з чернетки не лишаємо: порожнє поле, діє вимога заповнити
 }
@@ -1031,6 +1032,7 @@ function payApplyPrefill(item, i){
   const today = kyivTodayISO();
   closePaymentsScreen();
   switchTab('vytraty');
+  resetExpenseForm(); // Rev 2.32.706: від чернетки не лишається нічого (прив'язка, ID незавершеної спроби, категорія)
   document.getElementById('expfielda7').value = stripLeadingEmoji(item.name);
   const amt = payPrefillAmount(item.amount);
   document.getElementById('f-amount').value = amt != null ? formatThousands(amt) : '';
@@ -1044,16 +1046,20 @@ function payApplyPrefill(item, i){
   document.getElementById('auto-hint').classList.toggle('show', !!ochCat);
   if(ochCat) document.getElementById('auto-hint-text').textContent = ochCat.cat;
   paySetDateHint(item.date); // Rev 2.32.671 (OCH-POLISH П7)
+  saveExpenseDraft(); // Rev 2.32.706: підставлене програмно теж переживає перезапуск
   setTimeout(function(){ const el = document.getElementById('f-amount'); if(el){ el.focus(); el.select(); } }, 80);
 }
 function payInstallmentPrefill(item){
   const i = payAccountIdx(installmentAccounts, item.name, item.accountId); // Rev 2.32.587 (SHEET-ID): за id ОЧ, далі за єдиною назвою (раніше за назвою: після перейменування платіж міг прив'язатись до іншої ОЧ)
   if(i < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
+  payConfirmReplace(function(){ const j = payAccountIdx(installmentAccounts, item.name, item.accountId); if(j < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; } payApplyPrefill(item, j); }); // Rev 2.32.708: позиція — на момент «Замінити» (синхронізація могла зсунути список)
+}
+// Rev 2.32.706 (OCH-DRAFT П2, C): одне вікно для «Облік → Оплатити» і «Платежі → Внести»; «Скасувати» лишає чернетку й екран без змін
+function payConfirmReplace(apply){
   const dirty = payFormDirty((document.getElementById('expfielda7') || {}).value, (document.getElementById('f-amount') || {}).value);
-  if(!dirty){ payApplyPrefill(item, i); return; }
-  // незбережені дані у формі: наявне підтвердження застосунку (не нативний confirm); «Ні» лишає чернетку й екран без змін
-  showConfirmModal('Замінити чернетку?', function(){ payApplyPrefill(item, i); }, 'Так', 'primary');
-  const cancelBtn = document.getElementById('app-modal-cancel-btn'); if(cancelBtn) cancelBtn.textContent = 'Ні';
+  if(!dirty){ apply(); return; }
+  showConfirmModal('Замінити незбережену витрату?', apply, 'Замінити', 'primary');
+  const cancelBtn = document.getElementById('app-modal-cancel-btn'); if(cancelBtn) cancelBtn.textContent = 'Скасувати';
 }
 // «Позначити сплаченим» для картки: min_payment_done = true у записі місяця (витрата не створюється).
 // Rev 2.32.573 (PAY-MARK-ID, клас C): запис місяця шукаємо за його id (recId), далі за id картки (accountId); назва — лише для пунктів без жодного id. Баг: шторку платежу відкрито, на іншому пристрої картку перейменовано й додано нову зі старою назвою → пошук за назвою позначав сплаченою нову картку. Запис/картку з id не знайдено — нічого не позначаємо (іншу не підставляємо).

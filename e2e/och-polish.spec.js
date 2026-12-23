@@ -125,6 +125,7 @@ const SEED_P4 = () => {
 async function tryAdd(page, date) {
   return page.evaluate(async (d) => {
     rememberInstallmentLink(0);
+    setCategorySelect(CATEGORIES.find(c => c.active).name, true); // Rev 2.32.707: платіж ОЧ — лише з категорією
     document.getElementById('expfielda7').value = 'Проба ОЧ'; document.getElementById('f-amount').value = '1000'; document.getElementById('f-date').value = d;
     const before = expenses.length; await addExpense();
     const m = document.getElementById('app-modal');
@@ -196,6 +197,7 @@ test('П5: автоматична вчорашня дата → сьогодні
     const acc = { name: 'Проба ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 20, firstMonth: today.slice(0, 7), startDate: today.slice(0, 7) + '-01', firstPayment: 'same_day', createdAt: now, updatedAt: now };
     installmentAccounts.length = 0; installmentAccounts.push(acc); expenses.length = 0; renderAll();
     rememberInstallmentLink(0);
+    setCategorySelect(CATEGORIES.find(c => c.active).name, true); // Rev 2.32.707: платіж ОЧ — лише з категорією
     document.getElementById('expfielda7').value = 'Проба ОЧ'; document.getElementById('f-amount').value = '777';
     saveExpenseDraft();
     const raw = JSON.parse(readExpenseDraftRaw());

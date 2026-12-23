@@ -13,7 +13,7 @@ const B = ['openPayAction', 'openCardDebtEditor', 'openStructForm', 'restoreFocu
 // C: перехід між полями при вже відкритій сесії клавіатури: перехоплює focusin (handleKeyboardFieldFocusIn → kbPreHideCaret / beginSheetMoving 'switch'). НЕ ПЕРЕВІРЕНО окремо при закритій клавіатурі (відео власника)
 const C = ['ochEnterNext', 'loginEnterKey', 'iddInactiveTap', 'cddInactiveTap', 'ffSync'];
 // D: поза шторками (форма «Нова витрата», панель редагування запису в Журналі, пошук, «Перевірки»): курсор не рухається разом зі шторкою
-const D = ['payInstallmentQuick', 'payApplyPrefill', 'selectNameSuggestion', 'focusActiveEditField', 'editDraftRestore', 'returnToEditCard', 'onEditGuardFocusIn', 'pickEditNameSuggestion', 'appModalCancelAction', 'clearJournalSearchText', 'checksWireItem'];
+const D = ['payQuickApply', 'payInstallmentQuick', 'payApplyPrefill', 'selectNameSuggestion', 'focusActiveEditField', 'editDraftRestore', 'returnToEditCard', 'onEditGuardFocusIn', 'pickEditNameSuggestion', 'appModalCancelAction', 'clearJournalSearchText', 'checksWireItem'];
 const ALLOWED = new Set([].concat(A, B, C, D));
 function owners(){
   const out = [];

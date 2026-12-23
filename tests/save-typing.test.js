@@ -190,7 +190,7 @@ test('без введення другої подвійний збій — як 
 
 test('рев\'ю SAVE-RETRY п.1: прив\'язка ОЧ першої не переходить на другу витрату у формі', async function(){
   const s = slowSandbox(quota, offlinePush);
-  evalInSandbox(s.ctx, 'installmentAccounts.push({ name: "Тест ОЧ" }); confirmedInstallmentLinkIdx = 0; payLinkMonth = "2026-10"');
+  evalInSandbox(s.ctx, 'installmentAccounts.push({ name: "Тест ОЧ" }); confirmedInstallmentLinkIdx = 0; payLinkMonth = "2026-10"; document.getElementById("f-category").value = "Тест Кат"');
   const p = s.ctx.addExpense();
   await tick();
   s.type('f-amount', '120');

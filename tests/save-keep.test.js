@@ -10,7 +10,7 @@ const HELPERS = ['SAVE_KEEP_CLOUD_MS', 'ADD_EXPENSE_RETRY', 'recInCloud', 'saveR
 const quotaFail = function(){ const e = new Error('The quota has been exceeded.'); e.name = 'QuotaExceededError'; return { success: false, error: e.message }; };
 
 function addSandbox(o){
-  const fields = { expfielda7: { value: 'Кава' }, 'f-amount': { value: '50' }, 'f-date': { value: '2026-10-10' }, 'f-category': { value: '' }, 'f-subcategory': { value: '' } };
+  const fields = { expfielda7: { value: 'Кава' }, 'f-amount': { value: '50' }, 'f-date': { value: '2026-10-10' }, 'f-category': { value: 'Тест Кат' }, 'f-subcategory': { value: '' } };
   const log = { resets: 0, toasts: [], pushes: [], banner: [], saved: [] };
   let n = 0;
   const ctx = buildSandbox({
