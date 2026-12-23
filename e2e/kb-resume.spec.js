@@ -532,3 +532,62 @@ for (const kind of ['картка', 'ОЧ']) {
     } finally { await ctx.close(); }
   });
 }
+
+// Rev 2.32.741 (REG-740 П1): те, чого не видно, не натискається; дотик по затемненню в keep-lift лише опускає шторку (реєстр №22/23: 4/4 зберігало без підтвердження).
+async function keepOch(page){
+  await page.evaluate(() => { localStorage.setItem('budget-kb-motion-v2', '1'); document.querySelector('#card-debt-drawer .cdd-actions button').click(); });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900);
+  await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
+  await touch(page, 'touchstart', '#idd-pay'); await touch(page, 'touchend', '#idd-pay'); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
+  await page.evaluate(() => { const i = document.getElementById('idd-pay'); i.value = '681'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+  await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
+  await setVisibility(page, 'visible'); await page.waitForTimeout(900);
+}
+const ochRow = (page) => page.evaluate(() => [...document.querySelectorAll('#installment-drawer .och-actions button')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, h = document.elementFromPoint(x, y); return { x, y, visible: b === h || b.contains(h) }; }));
+// справжній дотик: touchstart по тому, що під пальцем, далі touchend і click по тому, що під пальцем УЖЕ після обробників (як робить браузер, якщо touchstart не скасовано)
+const tapAt = (page, x, y) => page.evaluate(async ({ x, y }) => {
+  const fire = (el, type, live) => { const ev = new Event(type, { bubbles: true, cancelable: true }), tt = [{ clientX: x, clientY: y, identifier: 9, target: el }]; Object.defineProperty(ev, 'touches', { value: live ? tt : [] }); Object.defineProperty(ev, 'changedTouches', { value: tt }); el.dispatchEvent(ev); return ev.defaultPrevented; };
+  const first = document.elementFromPoint(x, y), a = fire(first, 'touchstart', true); await new Promise(r => setTimeout(r, 60));
+  const b = fire(first, 'touchend', false), now = document.elementFromPoint(x, y);
+  if (!a && !b && now) (now.closest('button') || now).click();
+  return { prevented: a || b, first: first.id || first.className };
+}, { x, y });
+test('741: дотик по затемненню на місці прихованої «Зберегти» лише опускає шторку', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await open(browser, null, true);
+  try {
+    await keepOch(page);
+    await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(900);
+    const row = await ochRow(page);
+    expect(row.map(b => b.visible), 'кнопки видимі після згортання «Умов»').toEqual(row.map(() => true));
+    await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(900);
+    expect((await ochRow(page)).map(b => b.visible), 'і після розгортання').toEqual(row.map(() => true));
+    // затемнення там, де після зняття обрізання була б «Зберегти»
+    const save = row[row.length - 1], below = await page.evaluate(() => document.getElementById('installment-drawer').getBoundingClientRect().bottom - 30);
+    const before = await page.evaluate(() => JSON.stringify(debts));
+    await page.evaluate(() => { document.documentElement.style.setProperty('--kb-v2-bar', '420px'); }); // край вище за ряд: кнопка прихована, як у звіті
+    const hidden = (await ochRow(page)).pop(); expect(hidden.visible).toBe(false);
+    const t = await tapAt(page, hidden.x, hidden.y); await page.waitForTimeout(900);
+    expect(t.prevented, 'дотик поза шторкою скасовує click').toBe(true);
+    expect(await page.evaluate(() => JSON.stringify(debts))).toBe(before);
+    const s = await page.evaluate(() => [document.documentElement.classList.contains('kb-keep'), document.documentElement.classList.contains('kb-keep-clip'), document.getElementById('installment-drawer').classList.contains('open')]);
+    expect(s).toEqual([false, false, true]);
+    // другий дотик поза вже опущеною шторкою — звичайне закриття: є незбережені зміни → «Скасувати зміни?», нічого не збережено
+    await tapAt(page, 20, 40); await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => [document.getElementById('app-modal').classList.contains('open'), document.getElementById('app-modal-text').textContent.includes('Скасувати зміни?')])).toEqual([true, true]);
+    expect(await page.evaluate(() => JSON.stringify(debts))).toBe(before);
+  } finally { await ctx.close(); }
+});
+test('741: обрізання keep-lift не переходить у наступну шторку', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await open(browser, null, true);
+  try {
+    await keepOch(page);
+    // дотик по полю без клавіатури: обрізання чекає resize, якого не буде; шторку закривають
+    await touch(page, 'touchstart', '#idd-pay'); await touch(page, 'touchend', '#idd-pay');
+    await page.evaluate(() => document.getElementById('idd-pay').focus()); await page.waitForTimeout(100);
+    await page.evaluate(() => closeInstallmentEditor()); await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('kb-keep-clip'))).toBe(false);
+  } finally { await ctx.close(); }
+});
