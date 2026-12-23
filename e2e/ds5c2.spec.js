@@ -102,7 +102,7 @@ test('DS-5c-2 6. наступний місяць: неповний поточн�
     __add(i.next, __nm('Кава'), 1500, 'nx'); renderDashboard(); }, info);
   await page.evaluate(m => onMonthChange(m), info.next); await page.waitForTimeout(1300);
   const s = await card(page); expect(s.month).toBe(info.next); expect(s.empty).toBe(false);
-  expect(digits(s.year), 'типовий з 5 повних місяців (без найбільшого й найменшого): (4600+4900+5100)/3 = 4867 → 4900 → 58 800; 90 000 неповного місяця не входить').toBe('58800');
+  expect(digits(s.year), 'типовий з 5 повних місяців (без найбільшого й найменшого): (4600+4900+5100)/3 × 12 = 58 400 (Rev 2.32.615: без проміжного округлення до 100); 90 000 неповного місяця не входить').toBe('58400');
   expect(s.year).not.toContain('мало даних');
 });
 
