@@ -119,7 +119,7 @@ test('5. місяць не внесено: підпис «не внесено»,
   expect(await gated(page)).toBe(false); // відсутній запис за місяць = зміна (явний «0» можна зберегти)
   await page.evaluate(() => document.getElementById('cdd-nodebt').click()); await page.waitForTimeout(200); // клік без tap(): у емуляції tap знімає фокус з поля й зсуває клавіатурну шторку (на iPhone кнопка фокус не забирає)
   expect(await page.inputValue('#cdd-balance')).toBe('0'); expect(await page.inputValue('#cdd-minpay')).toBe('0');
-  expect(await vis(page, '#cdd-nodebt')).toBe(false); expect(await vis(page, '#cdd-paid-row')).toBe(false);
+  expect(await vis(page, '#cdd-nodebt')).toBe(true); expect(await page.getAttribute('#cdd-nodebt', 'aria-pressed')).toBe('true'); expect(await vis(page, '#cdd-paid-row')).toBe(false); // Rev 2.32.727
   await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.waitForTimeout(500); // емуляція: tap по кнопці знімає фокус і зсуває клавіатурну шторку — знімаємо фокус заздалегідь
   await saveTap(page);
   expect((await card(page, 'Тест Три')).debt).toEqual({ balance: 0, min: 0, done: false });

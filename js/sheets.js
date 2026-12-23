@@ -95,8 +95,8 @@ function showSheetDiscardConfirm(id, via){
   confirmBtn.onclick = function(){
     sheetDiscardRec(id, via, 'discard');
     modal.removeAttribute('aria-labelledby');
+    dropSheetFocusReturn(); // Rev 2.32.726: ДО closeAppModal() — він викликає restoreFocus()
     closeAppModal();
-    lastFocusedBeforeDialog = null;
     closeSheetById(id);
   };
   appModalPurgeStyled = true;

@@ -36,6 +36,7 @@ async function kbOpen(page, fieldSel) {
 const kbClose = (page) => page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.__vv.h = null; window.__vv.top = 0; window.visualViewport.dispatchEvent(new Event('resize')); });
 async function openCard(page) { await page.evaluate(() => { debts.forEach(d => { if (d.month === selectedMonth) d.deletedAt = new Date().toISOString(); }); debts = debts.filter(d => d.month !== selectedMonth); renderAll(); switchTab('accounting'); switchAccountingTab('debts'); openCardDebtEditor(0); }); await page.waitForTimeout(900); }
 const rec = (page, sel) => page.evaluate((sel) => { const el = document.querySelector(sel); window.__r = { rows: [], stop: false }; (function tick() { if (window.__r.stop) return; window.__r.rows.push({ top: el.getBoundingClientRect().top, sheet: document.documentElement.classList.contains('kb-sheet') }); requestAnimationFrame(tick); })(); }, sel);
+const rec2 = (page) => page.evaluate(() => { const el = document.getElementById('card-debt-drawer'); window.__r2 = { rows: [], stop: false }; (function tick() { if (window.__r2.stop) return; const r = el.getBoundingClientRect(); window.__r2.rows.push({ t: r.top, b: r.bottom }); requestAnimationFrame(tick); })(); });
 const recStop = (page) => page.evaluate(() => { window.__r.stop = true; return window.__r.rows; });
 
 test('П4: «Боргу немає» з клавіатурою — закриття без стрибка в кінці', async ({ browser }) => {
@@ -43,16 +44,17 @@ test('П4: «Боргу немає» з клавіатурою — закрит�
   const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
   await expect(page.locator('#cdd-nodebt')).toBeVisible();
   const h0 = await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
-  await rec(page, '#card-debt-drawer');
+  await rec2(page);
   // порядок iOS: focusout → click у тому самому завданні, закриття шторки — пізніше
   await page.evaluate(() => { document.activeElement.blur(); cddNoDebt(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
   await page.waitForTimeout(1200);
-  const rows = await recStop(page);
+  const rows = await page.evaluate(() => { window.__r2.stop = true; return window.__r2.rows; });
   const h1 = await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
-  expect(h0 - h1, 'вміст справді коротшає').toBeGreaterThan(20);
+  expect(Math.abs(h0 - h1), 'Rev 2.32.727: кнопка лишається, висота та сама').toBeLessThanOrEqual(0.5);
+  const end = rows[rows.length - 1];
   for (let i = 1; i < rows.length; i++) {
-    expect(rows[i].top, 'лише вниз, кадр ' + i).toBeGreaterThanOrEqual(rows[i - 1].top - 0.5);
-    if (!rows[i].sheet && rows[i - 1].sheet) expect(Math.abs(rows[i].top - rows[i - 1].top), 'зняття kb-sheet без стрибка').toBeLessThanOrEqual(1);
+    expect(rows[i].t, 'верх лише вниз, кадр ' + i).toBeGreaterThanOrEqual(rows[i - 1].t - 0.5);
+    expect(rows[i].b, 'низ не нижче спокою, кадр ' + i).toBeLessThanOrEqual(end.b + 0.5);
   }
   const lift = await page.evaluate(() => [document.documentElement.style.getPropertyValue('--sheet-lift'), getComputedStyle(document.getElementById('card-debt-drawer')).transform]);
   expect(parseFloat(lift[0]) || 0).toBe(0);
@@ -155,5 +157,82 @@ test('П4: «Боргу немає» й одразу дотик до іншог�
   await kbOpen(page, '#cdd-limit').catch(async () => { await page.evaluate(() => document.getElementById('cdd-cardrow').click()); await page.waitForTimeout(400); await kbOpen(page, '#cdd-limit'); });
   const h = await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), root = document.documentElement, fixed = d.offsetHeight, prev = d.style.height, pad = root.style.getPropertyValue('--kb-v2-pad'); d.style.height = ''; root.style.setProperty('--kb-v2-pad', '0px'); const natural = d.offsetHeight; d.style.height = prev; root.style.setProperty('--kb-v2-pad', pad); return [fixed, natural]; });
   expect(Math.abs(h[0] - h[1]), 'висота = вміст: ' + h).toBeLessThanOrEqual(1);
+  await ctx.close();
+});
+
+// Rev 2.32.726 (KB-JUMPS-2): звіт MT-1223-3850 — підтвердження в діалозі повертало фокус у поле шторки, яка тут же закривалась.
+for (const flow of ['discard', 'delete']) {
+  test('726: підтвердження (' + flow + ') не фокусує поле шторки й не відкриває її знову', async ({ browser }) => {
+    test.setTimeout(90000);
+    const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+    await page.locator('#cdd-balance').fill('5000');
+    if (flow === 'discard') { // клавіатура закривається, далі діалог
+      await page.evaluate(() => requestCloseSheet('card-debt-drawer', 'cancel'));
+      await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    } else await page.evaluate(() => deleteCardDebtFromDrawer()); // фокус ще в полі
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { window.__f = []; document.addEventListener('focusin', (e) => { if (e.target.closest && e.target.closest('#card-debt-drawer')) window.__f.push(e.target.id); }, true); });
+    await page.locator('#app-modal-confirm-btn').click();
+    await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => window.__f), 'фокус у шторку не повертається').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('kb-sheet'))).toBe(false);
+    await ctx.close();
+  });
+}
+test('726: «Продовжити редагування» як і раніше повертає фокус у поле', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+  await page.locator('#cdd-balance').fill('5000');
+  await page.evaluate(() => requestCloseSheet('card-debt-drawer', 'cancel'));
+  await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(1500);
+  await page.locator('#app-modal-cancel-btn').click(); await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
+  await ctx.close();
+});
+
+// Rev 2.32.727 (KB-JUMPS-2): кнопка «Боргу немає» не ховається, а вибирається — висота шторки не змінюється, рух закриття без стрибка.
+test('727: «Боргу немає» — вибирається, скасовується, шторка не змінює висоту, низ і верх без стрибка', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+  const chip = page.locator('#cdd-nodebt');
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  const h0 = await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
+  await rec2(page);
+  await page.evaluate(() => { document.activeElement.blur(); cddNoDebt(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(1800);
+  const rows = await page.evaluate(() => { window.__r2.stop = true; return window.__r2.rows; });
+  const last = rows[rows.length - 1];
+  for (let i = 1; i < rows.length; i++) {
+    expect(rows[i].t, 'верх лише вниз, кадр ' + i).toBeGreaterThanOrEqual(rows[i - 1].t - 0.5);
+    expect(rows[i].b, 'низ не нижче спокою, кадр ' + i).toBeLessThanOrEqual(last.b + 0.5);
+  }
+  expect(await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight)).toBe(h0);
+  await expect(chip).toBeVisible();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.inputValue('#cdd-balance')).toBe('0');
+  await page.evaluate(() => cddNoDebt());
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  expect([await page.inputValue('#cdd-balance'), await page.inputValue('#cdd-minpay')]).toEqual(['', '']);
+  await ctx.close();
+});
+test('727: набрана сума → «Боргу немає»: рядок «внесено» лишає своє місце, без стрибка', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+  await page.locator('#cdd-balance').fill('5000'); await page.waitForTimeout(300);
+  await kbClose(page); await page.waitForTimeout(1200);
+  await kbOpen(page, '#cdd-balance'); // нова клавіатурна сесія вже з видимим рядком
+  const h0 = await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight);
+  await rec2(page);
+  await page.evaluate(() => { document.activeElement.blur(); cddNoDebt(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(1800);
+  const rows = await page.evaluate(() => { window.__r2.stop = true; return window.__r2.rows; });
+  const end = rows[rows.length - 1];
+  for (let i = 1; i < rows.length; i++) expect(rows[i].b, 'низ не нижче спокою, кадр ' + i).toBeLessThanOrEqual(end.b + 0.5);
+  expect(Math.abs(await page.evaluate(() => document.getElementById('card-debt-drawer').offsetHeight) - h0)).toBeLessThanOrEqual(0.5);
+  await expect(page.locator('#cdd-paid')).toBeDisabled();
+  await page.evaluate(() => cddNoDebt()); // повернення: 5000 і активний перемикач
+  expect((await page.inputValue('#cdd-balance')).replace(/\D/g, '')).toBe('5000');
+  await expect(page.locator('#cdd-paid')).toBeEnabled();
   await ctx.close();
 });
