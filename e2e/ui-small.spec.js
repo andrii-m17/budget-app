@@ -27,13 +27,44 @@ for (const [label, first, day, shift] of [['next_month', 'next_month', '15', 1],
       const base = day === '31' ? monthKey(localDateISO()).slice(0, 4) + '-01' : shiftMonth(monthKey(localDateISO()), -3);
       const acc = { name: 'Проба ОЧ', initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 15, startDate: base + '-' + day, firstPayment: first };
       expenses.length = 0; debts.length = 0; installmentAccounts.length = 0; installmentAccounts.push(acc);
-      return { first: ochFirstMonth(acc), want: shiftMonth(base, shift), keys0: ochScheduleMonthKeys().sort()[0], local: ochFirstMonth(Object.assign({}, acc, { firstMonth: '2020-05' })) };
+      return { first: ochFirstMonth(acc), want: shiftMonth(base, shift), keys0: ochScheduleMonthKeys().sort()[0], local: ochFirstMonth(Object.assign({}, acc, { firstMonth: '2020-05' })), bare: ochFirstMonth({ firstMonth: '2020-05' }) };
     }, [first, day, shift]);
     expect(r.first).toBe(r.want);
     expect(r.keys0).toBe(r.want);
-    expect(r.local).toBe('2020-05');
+    expect(r.local).toBe(r.want);
+    expect(r.bare).toBe('2020-05');
   });
 }
+// П6: пристрій створення (локальний firstMonth) і пристрій, що отримав ОЧ синхронізацією, дають однаковий графік
+for (const [label, startShift, first, recShift] of [['next_month, старт цього місяця', 0, 'next_month', null], ['same_day, старт наступного місяця', 1, 'same_day', null], ['залишок на шостому місяці', -8, 'same_day', -3], ['залишок на шостому місяці, next_month', -8, 'next_month', -3]]) {
+  test('П6: однаковий графік на двох пристроях — ' + label, async ({ page }) => {
+    await boot(page);
+    const r = await page.evaluate(([startShift, first, recShift]) => {
+      const cur = monthKey(localDateISO()), start = shiftMonth(cur, startShift) + '-10';
+      const run = fm => {
+        installmentAccounts.length = 0; debts.length = 0; expenses.length = 0;
+        const acc = { name: 'Проба ОЧ', initialAmount: 12000, termMonths: 12, payment: 1000, dueDay: 15, startDate: start, firstPayment: first, payMode: 'manual' }; if (fm) acc.firstMonth = fm;
+        installmentAccounts.push(acc);
+        if (recShift !== null) debts.push({ id: crypto.randomUUID(), kind: 'installment', name: acc.name, month: shiftMonth(cur, recShift), balance: 5000, monthlyPayment: 1000 });
+        const al = ochAllocFor(acc);
+        return { rows: al.rows.map(x => x.month + '#' + x.k + ':' + x.due), keys: ochScheduleMonthKeys().sort(), bal: [-6, -3, 0, 2].map(i => installmentBalanceBefore(acc.name, shiftMonth(cur, i))) };
+      };
+      const formMonth = shiftMonth(cur, startShift) < cur ? shiftMonth(cur, startShift) : cur;
+      return { here: run(formMonth), other: run(null), rec: recShift === null ? null : shiftMonth(cur, recShift), graphFirst: ochFirstMonth({ startDate: start, firstPayment: first }) };
+    }, [startShift, first, recShift]);
+    expect(r.other).toEqual(r.here);
+    if (r.rec) { expect(r.here.rows[0]).toBe(r.rec + '#8:1000'); expect(r.here.rows.length).toBe(5); }
+    else expect(r.here.rows[0]).toBe(r.graphFirst + '#1:1000');
+  });
+}
+test('П6: платіж до залишку → графік із дати оформлення; без startDate — локальний firstMonth', async ({ page }) => {
+  await boot(page);
+  const r = await page.evaluate(() => {
+    const acc = { startDate: '2026-01-10', firstPayment: 'same_day' }, rec = [{ month: '2026-06', balance: 100 }];
+    return [ochGraphStart(acc, rec, []), ochGraphStart(acc, rec, ['2026-03']), ochGraphStart(acc, [{ month: '2026-06', balance: null }], []), ochGraphStart({ firstMonth: '2026-04' }, rec, [])];
+  });
+  expect(r).toEqual(['2026-06', '2026-01', '2026-01', '2026-04']);
+});
 test('П2: відкритий Журнал після київської півночі — вчорашнє в «Вчора»', async ({ page }) => {
   await boot(page);
   await page.evaluate(async () => {
