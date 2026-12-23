@@ -13,7 +13,7 @@ const c = ex.buildSandbox({ localStorage: ls }, ['TEST_VARIANTS_LS_KEY', 'TEST_V
 const j = v => JSON.parse(JSON.stringify(v));
 
 test('страховки: keep-lift (очікування focusin після touchend) 300 мс, межа тягнення 10 pt', function(){
-  assert.equal(ex.evalInSandbox(c, 'KB_KEEP_FOCUS_MS'), 300); assert.equal(ex.evalInSandbox(c, 'KB_KEEP_DRAG_PX'), 10);
+  assert.equal(ex.evalInSandbox(c, 'KB_KEEP_FOCUS_MS'), 300); assert.equal(ex.evalInSandbox(c, 'KB_KEEP_DRAG_PX'), 30);
   assert.match(SRC, /kbKeep\.waitTimer = setTimeout\(function\(\)\{[^\n]*\}, KB_KEEP_FOCUS_MS\);/);
 });
 test('самописець: тип kb-resume і ключі variant, branch, hasFocusStart, hasFocusEnd, intercept, transferMs, kbShownMs, panMax, jumpMax, keptLift, liftTarget, fieldTopAtTouch, released, by у білих списках; подія — лише числа, булеві й назви', function(){
@@ -24,7 +24,7 @@ test('самописець: тип kb-resume і ключі variant, branch, hasF
   assert.match(SRC, /pushDebugEvent\(Object\.assign\(rec\.variant \? \{ variant: rec\.variant \} : \{\}, \{ type: 'kb-resume', branch: rec\.branch, hasFocusStart: rec\.hasFocusStart, hasFocusEnd: rec\.hasFocusEnd, intercept: rec\.intercept, transferMs: rec\.transferMs, kbShownMs: rec\.kbShownMs, panMax: rec\.panMax, jumpMax: rec\.jumpMax, keptLift: rec\.keptLift, liftTarget: rec\.liftTarget, centerTarget: rec\.centerTarget, fieldCenterAtTouch: rec\.fieldCenterAtTouch, liftMore: rec\.liftMore, liftClamped: rec\.liftClamped, eligibleBy: rec\.eligibleBy, blurToHiddenMs: rec\.blurToHiddenMs, kbKind: rec\.kbKind, kbHSource: rec\.kbHSource, kbHUsed: rec\.kbHUsed, liftAnimMs: rec\.liftAnimMs, touchDuringLift: rec\.touchDuringLift, visibleToTouchMs: rec\.visibleToTouchMs, released: rec\.released, releaseAt: rec\.releaseAt, moveMax: rec\.moveMax, docScrollH: rec\.docScrollH, innerH: rec\.innerH, scrollY: rec\.scrollY, fieldTopAtTouch: rec\.fieldTopAtTouch \}\)/);
   ['keep-enter', 'keep-release'].forEach(function(b){ assert.ok(SRC.indexOf("'" + b + "'") !== -1, b); });
   ['tap-field', 'tap-other', 'drag', 'close', 'reset'].forEach(function(r){ assert.ok(SRC.indexOf("kbKeepRelease('" + r + "'") !== -1, r); });
-  assert.ok(SRC.indexOf('kbKeepOutcome(mv, false)') !== -1, 'tap-miss через kbKeepOutcome');
+  assert.ok(SRC.indexOf('kbKeepOutcome(0, false)') !== -1, 'tap-miss через kbKeepOutcome');
 });
 test('keep-lift: вхід лише з visibilitychange hidden, варіант keep-lift, .drawer з підйомом і відкритою клавіатурою; охоронці скидання (геометрія, focusout, vv resize, settle) вимкнені, поки kbKeep; ro-tap і await-focus прибрано з коду', function(){
   assert.match(SRC, /if\(why === 'hidden'\)\{[^\n]*\n\s*const info = kbKeepDecide\(\);\n\s*if\(info\.by !== 'none'\)\{ kbKeepEnter\(info\); return; \}/);
@@ -42,7 +42,7 @@ test('обробники: гілки лише в блоці «клавіатур
   assert.match(SRC, /if\(resumeTap && shouldInterceptFirstFocus\(\{ field: field, kbSheetOpen: false, moved: false, durationMs: 0 \}\)\)\{/);
   assert.match(SRC, /const intercept = \(start\.first && !!target\) \? true : shouldInterceptFirstFocus\(\{/);
   assert.match(SRC, /if\(start\.keepNative\)\{ kbKeepTouchEnd\(start\); return; \}/);
-  assert.match(SRC, /if\(en && en\.keepNative\)\{ const dk = [^\n]*en\.moveMax = dk; \}/, 'на touchmove лише міряємо рух (без опускання)');
+  assert.match(SRC, /if\(en && en\.keepNative\)\{ const dk = [^\n]*en\.moveMax = dk; const dy = [^\n]*en\.down = dy; \}/, 'на touchmove лише міряємо рух (без опускання)');
   assert.match(SRC, /if\(kbKeepAcceptUntil && performance\.now\(\) < kbKeepAcceptUntil\) return;/);
   assert.match(SRC, /if\(kbSheetActive && !kbProxyActive && !kbKeep\)\{/);
   const a2 = SRC.indexOf('let kbKeep = null'), b2 = SRC.indexOf("window.addEventListener('orientationchange'");
@@ -54,10 +54,11 @@ test('обробники: гілки лише в блоці «клавіатур
   assert.equal((rest.match(/\bsetTimeout\(/g) || []).length, 2, 'keep-lift: таймери — очікування focusin і завершення щита');
 });
 test('класифікація дотику по полю піднятої шторки: рух 0 / 6 / 10 / 12 pt; з focusin і без (KB-RESUME-5)', function(){
-  assert.equal(c.kbKeepTouchKind(0), 'tap'); assert.equal(c.kbKeepTouchKind(6), 'tap'); assert.equal(c.kbKeepTouchKind(10), 'tap', 'рівно 10 — ще дотик'); assert.equal(c.kbKeepTouchKind(12), 'drag'); assert.equal(c.kbKeepTouchKind(undefined), 'tap');
-  assert.equal(c.kbKeepOutcome(0, true), 'tap-field'); assert.equal(c.kbKeepOutcome(6, true), 'tap-field');
-  assert.equal(c.kbKeepOutcome(6, false), 'tap-miss', 'без focusin за 300 мс — звичайне опускання');
-  assert.equal(c.kbKeepOutcome(12, true), 'drag'); assert.equal(c.kbKeepOutcome(12, false), 'drag');
+  // Rev 2.32.740 (KEEP-LIFT-3): лише рух униз від 30 pt
+  assert.equal(c.kbKeepTouchKind(0), 'tap'); assert.equal(c.kbKeepTouchKind(16), 'tap', 'зсув пальця 16 pt (MT-1224-5967)'); assert.equal(c.kbKeepTouchKind(29), 'tap'); assert.equal(c.kbKeepTouchKind(30), 'drag'); assert.equal(c.kbKeepTouchKind(undefined), 'tap');
+  assert.equal(c.kbKeepOutcome(0, true), 'tap-field'); assert.equal(c.kbKeepOutcome(16, true), 'tap-field');
+  assert.equal(c.kbKeepOutcome(0, false), 'tap-miss', 'без focusin за 300 мс — звичайне опускання');
+  assert.equal(c.kbKeepOutcome(40, true), 'drag'); assert.equal(c.kbKeepOutcome(40, false), 'drag');
 });
 test('ціль підйому за законом центрування iOS (KB-RESUME-6): поле нижче центру, вище центру, обмеження зверху', function(){
   // innerH 894, kbH 389 -> vvH 505, ціль центру = 252.5 - 2 = 250.5

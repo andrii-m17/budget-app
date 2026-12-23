@@ -116,12 +116,14 @@ test('keep-lift: дотик поза шторкою — шторка опуск�
   } finally { await ctx.close(); }
 });
 
-test('keep-lift: тягнення з поля 30 pt опускає шторку при завершенні дотику (released drag, releaseAt touchend), не на touchmove; закриття шторки — released close', async ({ browser }) => {
+test('keep-lift: тягнення з поля вниз на 40 pt опускає шторку при завершенні дотику (released drag, releaseAt touchend), не на touchmove; закриття шторки — released close', async ({ browser }) => {
   let h = await open(browser, 'keep-lift', true);
   try {
     await openWithKeyboard(h.page);
     await setVisibility(h.page, 'hidden'); await hideKeyboard(h.page); await h.page.waitForTimeout(400); await setVisibility(h.page, 'visible'); await h.page.waitForTimeout(200);
-    await touch(h.page, 'touchstart', FIELD); await touch(h.page, 'touchmove', FIELD, -30);
+    // Rev 2.32.740: зсув пальця 16 pt і рух угору шторку не опускають
+    for (const dy of [16, -40]) { await touch(h.page, 'touchstart', FIELD); await touch(h.page, 'touchmove', FIELD, dy); await touch(h.page, 'touchend', FIELD); await h.page.waitForTimeout(600); expect((await sheet(h.page)).kbKeep, 'dy ' + dy).toBe(true); }
+    await touch(h.page, 'touchstart', FIELD); await touch(h.page, 'touchmove', FIELD, 40);
     await h.page.waitForTimeout(300);
     expect((await sheet(h.page)).kbKeep, 'на touchmove шторку ще не опущено').toBe(true);
     await touch(h.page, 'touchend', FIELD);
@@ -129,7 +131,7 @@ test('keep-lift: тягнення з поля 30 pt опускає шторку 
     expect((await sheet(h.page)).kbKeep).toBe(false);
     const ev = await events(h.page);
     expect(ev.some(e => e.branch === 'keep-release' && e.released === 'drag' && e.releaseAt === 'touchend')).toBe(true);
-    expect(ev.find(e => e.keptLift === true && e.branch === 'none').moveMax).toBe(30);
+    expect(ev.find(e => e.keptLift === true && e.branch === 'none' && e.released === 'drag').moveMax).toBe(40);
   } finally { await h.ctx.close(); }
   h = await open(browser, 'keep-lift', true);
   try {
@@ -504,3 +506,29 @@ test('739: keep-lift ОЧ (v2) — кнопки видимі, на місці, �
     keep.tops.forEach((t, i) => expect(Math.abs(t - kb.tops[i])).toBeLessThanOrEqual(1));
   } finally { await ctx.close(); }
 });
+
+// Rev 2.32.740 (KEEP-LIFT-3): «Видалити» в keep-lift стоїть і видно так само, як із клавіатурою: у кінці прокрутки, край шторки — лінія клавіатури.
+for (const kind of ['картка', 'ОЧ']) {
+  test('740: «Видалити» однаково з клавіатурою й у keep-lift (' + kind + ', v2)', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await open(browser, null, true);
+    try {
+      await page.evaluate(() => localStorage.setItem('budget-kb-motion-v2', '1'));
+      let f = FIELD, id = 'card-debt-drawer';
+      if (kind === 'ОЧ') { await page.evaluate(() => document.querySelector('#card-debt-drawer .cdd-actions button').click()); await page.waitForTimeout(700); await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900); await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700); f = '#idd-pay'; id = 'installment-drawer'; }
+      await touch(page, 'touchstart', f); await touch(page, 'touchend', f); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
+      const kbTop = await page.evaluate(() => window.__vv.h);
+      const m = () => page.evaluate(([id, y]) => { const d = document.getElementById(id), x = d.querySelector('.cdd-delete-link, #idd-delete'), sc = d.scrollTop;
+        const inContent = x.getBoundingClientRect().top + sc; d.scrollTop = 9999; const r = x.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), end = { top: r.top, hit: h === x }; d.scrollTop = sc;
+        const under = document.elementFromPoint(innerWidth / 2, y + 2); return { inContent, end, shown: x.offsetParent !== null, underIn: d.contains(under) }; }, [id, kbTop]);
+      const kb = await m();
+      await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
+      await setVisibility(page, 'visible'); await page.waitForTimeout(900);
+      const keep = await m();
+      expect([kb.shown, keep.shown, kb.end.hit, keep.end.hit]).toEqual([true, true, true, true]);
+      expect(Math.abs(keep.inContent - kb.inContent)).toBeLessThanOrEqual(1);
+      expect(Math.abs(keep.end.top - kb.end.top)).toBeLessThanOrEqual(1);
+      expect(keep.underIn, 'нижче лінії клавіатури шторки нема').toBe(false);
+    } finally { await ctx.close(); }
+  });
+}

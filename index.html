@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.739">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.739"><link rel="stylesheet" href="./css/app.css?v=2.32.739"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.740">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.740"><link rel="stylesheet" href="./css/app.css?v=2.32.740"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.739</div>
+  <div class="version-footer">Money Tree · Rev 2.32.740</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.739"></script>
-<script src="./js/util-date.js?v=2.32.739"></script>
-<script src="./js/util-safe.js?v=2.32.739"></script>
-<script src="./js/util-misc.js?v=2.32.739"></script>
-<script src="./js/diag.js?v=2.32.739"></script>
-<script src="./js/shell.js?v=2.32.739"></script>
-<script src="./js/structure.js?v=2.32.739"></script>
-<script src="./js/analytics.js?v=2.32.739"></script>
-<script src="./js/payments.js?v=2.32.739"></script>
-<script src="./js/income.js?v=2.32.739"></script>
-<script src="./js/sheets.js?v=2.32.739"></script>
+<script src="./js/util-format.js?v=2.32.740"></script>
+<script src="./js/util-date.js?v=2.32.740"></script>
+<script src="./js/util-safe.js?v=2.32.740"></script>
+<script src="./js/util-misc.js?v=2.32.740"></script>
+<script src="./js/diag.js?v=2.32.740"></script>
+<script src="./js/shell.js?v=2.32.740"></script>
+<script src="./js/structure.js?v=2.32.740"></script>
+<script src="./js/analytics.js?v=2.32.740"></script>
+<script src="./js/payments.js?v=2.32.740"></script>
+<script src="./js/income.js?v=2.32.740"></script>
+<script src="./js/sheets.js?v=2.32.740"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6111,7 +6111,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.739';
+const APP_VERSION = '2.32.740';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -17839,9 +17839,10 @@ function getVariantsSnapshot(){
 // </test-variants-module>
 pruneVariants();
 const KB_KEEP_FOCUS_MS = 300; // keep-lift: після touchend дотику по полю чекаємо focusin не довше за цей час, потім шторка опускається
-const KB_KEEP_DRAG_PX = 10; // рух пальця понад цю відстань — тягнення/прокрутка, не дотик
+const KB_KEEP_DRAG_PX = 30; // Rev 2.32.740 (KEEP-LIFT-3): опускає лише явний рух УНИЗ на стільки; звіт MT-1224-5967 — зсув пальця 16 pt під час дотику опускав шторку (було: будь-який рух > 10)
+const KB_KEEP_SLOP_PX = 10; // понад це iOS може не дати фокус: тоді шторку лишаємо піднятою, а не чекаємо «tap-miss»
 // KB-RESUME-5: чисті правила дотику по полю піднятої шторки (keep-lift). Рух ≤ KB_KEEP_DRAG_PX — це дотик, не тягнення; рішення «опустити шторку» ухвалюється при завершенні дотику, а не на touchmove: тягнення → 'drag'; дотик: був focusin → 'tap-field', не було за KB_KEEP_FOCUS_MS → 'tap-miss'.
-function kbKeepTouchKind(moveMax){ return Number(moveMax) > KB_KEEP_DRAG_PX ? 'drag' : 'tap'; }
+function kbKeepTouchKind(down){ return Number(down) >= KB_KEEP_DRAG_PX ? 'drag' : 'tap'; } // down — лише вертикальний рух униз
 // KB-RESUME-6: закон центрування iOS (перевірено на двох наборах даних, похибка <= 1 pt): при нативному фокусі iOS ставить центр поля на vvH/2 над клавіатурою, зсув = max(0, центр поля - vvH/2), vvH = innerH - kbH. Ціль піднятої шторки: центр поля в (innerH - kbH)/2 - 2; додатковий підйом extra = max(0, центр - ціль), обмежений вільним місцем над шторкою (drawerTop - minTop); не вмістилось -> clamped.
 // Rev 2.32.510 (KB-RESUME-V2-2, C): звіт MT-1205-6710 (ОЧ, v2): vvH 506, центр поля 263, ціль 251 → iOS досувала сторінку на 10 пт (pan 10, jump 10); підняти шторку вище не можна (liftClamped, liftMore 0), а в v2 висота не росте. Правило iOS: при нативному фокусі центр поля ставиться на vvH/2 над клавіатурою, зсув = max(0, центр − vvH/2), vvH = innerH − kbH (KB-RESUME-6, ±1 пт). Тому у v2 на виході (у фоні, непомітно) вміст шторки прокручується на потрібну різницю (до кінця прокрутки), щоб центр поля став ≤ (innerH − kbH)/2 − 2 і pan був 0.
 function kbKeepV2ScrollNeed(o){
@@ -23796,15 +23797,9 @@ function kbKeepShieldOn(){
   document.body.appendChild(el);
   kbKeepShield = { el: el, capTimer: setTimeout(kbKeepShieldOff, kbKeepShieldMs(1000)), endTimer: null };
 }
-function kbKeepClipOff(){ document.documentElement.classList.remove('kb-keep-clip'); document.documentElement.style.removeProperty('--kb-keep-cut'); }
-// Rev 2.32.739 (KEEP-LIFT-2): край піднятої шторки — 12 pt під рядом «Скасувати / Зберегти» (там, де з клавіатурою її накрила б клавіатура)
-function kbKeepClipSet(drawerEl){
-  try{
-    const row = kbV2BarOf(drawerEl); if(!row) return;
-    const cut = drawerEl.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom - 12;
-    document.documentElement.style.setProperty('--kb-keep-cut', Math.max(0, Math.round(cut)) + 'px');
-  }catch(e){}
-}
+function kbKeepClipOff(){ document.documentElement.classList.remove('kb-keep-clip'); }
+// Rev 2.32.740: прокрутка вмісту шторки — не тягнення
+function kbKeepPulled(en){ return !!kbKeep && kbKeepTouchKind(en.down || 0) === 'drag' && kbKeep.drawerEl.scrollTop === en.sc0; }
 function kbKeepEndRest(el){ try{ if(el) el.style.removeProperty('transition'); }catch(e){} }
 // Спокій без переходу: без transition:none CSS-перехід опускання відтворився б після повернення
 // Rev 2.32.508 (KB-RESUME-V2, C): звіт MT-1205-6151 (ОЧ, v2): на виході шторка миттєво опускалась у спокій, через ≈ 300 мс після повернення піднімалась (jumpMax 25 пт за кадр), а ціль keep-lift (закон центрування + збільшення висоти) не збігалась з підйомом v2, тож при дотику iOS зсувала сторінку на 74 пт (pan 74, jump 74). У v2 шторка на виході й поверненні не рухається: підйом, відступ вмісту й ряд кнопок лишаються як з клавіатурою (позиція v2 = L для поля у фокусі), висота не росте (kbKeepGrowApply пропускається), kb-resume-lift не запускається. Дотик → нативний фокус, клавіатура виїздить під поле, iOS нічого не зсуває. Нема клавіатури за 600 мс після дотику — звичайне закриття шторки (kbKeepNoKbCheck). Старий шлях (не v2) без змін. Ризик: у фоні шторка стоїть піднятою над порожнім місцем клавіатури (так задумано).
@@ -23924,7 +23919,6 @@ function kbKeepEnter(info){
     const ob = new MutationObserver(function(){ if(kbKeep && kbKeep.drawerEl && !kbKeep.drawerEl.classList.contains('open')) kbKeepRelease('close', kbSheetDrawerEl !== kbKeep.drawerEl); }); // якщо тим часом уже активна інша шторка, її не опускаємо
     ob.observe(kbSheetDrawerEl, { attributes: true, attributeFilter: ['class'] }); kbKeep.obs = ob;
   }catch(e){}
-  kbKeepClipSet(kbSheetDrawerEl); // Rev 2.32.739: міряємо, поки розкладка ще з клавіатурою (після прокрутки вмісту вище)
   document.documentElement.classList.add('kb-keep', 'kb-keep-clip');
   kbKeepEmit('keep-enter', Object.assign({ eligibleBy: info.by, blurToHiddenMs: info.blurToHiddenMs, kbKind: info.kind, kbHSource: info.kbHSource, kbHUsed: Math.round(info.kbH) }, kbKeep.plan || {}));
   try{ if(a && a !== document.body && typeof a.blur === 'function') a.blur(); }catch(e){}
@@ -23935,9 +23929,10 @@ function kbKeepTouchEnd(start){
   if(!kbKeep) return;
   const rec = start.rec, mv = Math.round(start.moveMax || 0);
   if(rec) rec.moveMax = mv;
-  if(kbKeepTouchKind(mv) === 'drag'){ if(rec) rec.releaseAt = 'touchend'; kbKeepRelease('drag'); return; }
+  if(kbKeepPulled(start)){ if(rec) rec.releaseAt = 'touchend'; kbKeepRelease('drag'); return; }
   if(kbKeep.waitTimer) clearTimeout(kbKeep.waitTimer);
-  kbKeep.waitTimer = setTimeout(function(){ if(!kbKeep) return; if(kbKeep.rec) kbKeep.rec.releaseAt = 'timeout'; kbKeepRelease(kbKeepOutcome(mv, false)); }, KB_KEEP_FOCUS_MS); // focusin не прийшов: звичайне опускання
+  if(mv > KB_KEEP_SLOP_PX) return; // Rev 2.32.740: зсунутий дотик — шторка лишається
+  kbKeep.waitTimer = setTimeout(function(){ if(!kbKeep) return; if(kbKeep.rec) kbKeep.rec.releaseAt = 'timeout'; kbKeepRelease(kbKeepOutcome(0, false)); }, KB_KEEP_FOCUS_MS); // focusin не прийшов: звичайне опускання
 }
 function kbKeepRelease(reason, viaExit){
   if(!kbKeep) return;
@@ -25652,7 +25647,7 @@ document.addEventListener('touchstart', function(e){
         // Rev 2.32.435 (KB-RESUME-4): шторку лишено піднятою після повернення: дотик по полю — нативний (без preventDefault, без перехоплення); будь-що інше опускає шторку
         const kf = resolveTapField(raw) || resolveTapFieldNear(raw, t.clientX, t.clientY);
         if(kf && kbSheetHostOf(kf) === kbKeep.drawerEl){
-          entry.keepNative = true; entry.field = kf; entry.moveMax = 0;
+          entry.keepNative = true; entry.field = kf; entry.moveMax = 0; entry.down = 0; entry.sc0 = kbKeep.drawerEl.scrollTop;
           entry.rec = kbResumeBegin(document.hasFocus(), kbKeep.drawerEl, kf); entry.rec.variant = 'keep-lift'; entry.rec.keptLift = true; entry.rec.liftTarget = Math.round(kbKeep.lift); if(kbKeep.plan){ entry.rec.centerTarget = kbKeep.plan.centerTarget; entry.rec.liftMore = kbKeep.plan.liftMore; entry.rec.liftClamped = kbKeep.plan.liftClamped; } kbKeep.rec = entry.rec; kbKeepFillRec(entry.rec);
         }else if(!(kbKeepShield && kbKeepShield.el === raw) && !kbKeep.drawerEl.contains(raw)) kbKeepRelease('tap-other'); // Rev 2.32.739: дотик усередині шторки (кнопки, прокрутка) її не опускає — інакше «Зберегти» тікає з-під пальця // Rev 2.32.438 (KB-RESUME-7): дотик по щиту під час підйому шторку не опускає
       }
@@ -25678,7 +25673,7 @@ document.addEventListener('touchmove', function(e){
   const list = e.changedTouches || [];
   for(let i = 0; i < list.length; i++){
     const t = list[i], en = kbTouches.get(t.identifier);
-    if(en && en.keepNative){ const dk = Math.sqrt((t.clientX - en.x) * (t.clientX - en.x) + (t.clientY - en.y) * (t.clientY - en.y)); if(dk > en.moveMax) en.moveMax = dk; } // Rev 2.32.436 (KB-RESUME-5): лише міряємо рух; рішення — при завершенні дотику (kbKeepTouchEnd)
+    if(en && en.keepNative){ const dk = Math.sqrt((t.clientX - en.x) * (t.clientX - en.x) + (t.clientY - en.y) * (t.clientY - en.y)); if(dk > en.moveMax) en.moveMax = dk; const dy = t.clientY - en.y; if(dy > Math.abs(t.clientX - en.x) && dy > en.down) en.down = dy; } // Rev 2.32.436 (KB-RESUME-5): лише міряємо рух; рішення — при завершенні дотику (kbKeepTouchEnd)
     if(!en || !en.intercept) continue;
     if(!en.scrolling && Math.sqrt((t.clientX - en.x) * (t.clientX - en.x) + (t.clientY - en.y) * (t.clientY - en.y)) >= 10) en.scrolling = true;
     if(en.scrolling && en.scroller) en.scroller.scrollTop += en.lastY - t.clientY;
@@ -25692,7 +25687,7 @@ document.addEventListener('touchcancel', function(e){
     const id = list[i].identifier, en = kbTouches.get(id);
     if(!en) continue;
     kbTouches.delete(id);
-    if(en.keepNative && kbKeep){ if(en.rec){ en.rec.moveMax = Math.round(en.moveMax || 0); en.rec.releaseAt = 'touchend'; } kbKeepRelease('drag'); } // Rev 2.32.436 (KB-RESUME-5): touchcancel — iOS забрала жест під прокрутку
+    if(en.keepNative && kbKeep){ if(en.rec){ en.rec.moveMax = Math.round(en.moveMax || 0); en.rec.releaseAt = 'touchend'; } if(kbKeepPulled(en)) kbKeepRelease('drag'); } // Rev 2.32.740: iOS забрала жест під прокрутку — не привід опускати // Rev 2.32.436 (KB-RESUME-5): touchcancel — iOS забрала жест під прокрутку
     if(en.intercept) captureDebugGeometry('touch-cancel', { to: en.field ? (en.field.id || null) : null, durationMs: Math.round(Date.now() - en.time), drawerId: kbSheetLabel(kbSheetHostOf(en.field)) });
   }
 }, { passive: true });
