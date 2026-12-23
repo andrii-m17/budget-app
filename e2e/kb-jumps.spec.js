@@ -157,3 +157,34 @@ test('П4: «Боргу немає» й одразу дотик до іншог�
   expect(Math.abs(h[0] - h[1]), 'висота = вміст: ' + h).toBeLessThanOrEqual(1);
   await ctx.close();
 });
+
+// Rev 2.32.726 (KB-JUMPS-2): звіт MT-1223-3850 — підтвердження в діалозі повертало фокус у поле шторки, яка тут же закривалась.
+for (const flow of ['discard', 'delete']) {
+  test('726: підтвердження (' + flow + ') не фокусує поле шторки й не відкриває її знову', async ({ browser }) => {
+    test.setTimeout(90000);
+    const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+    await page.locator('#cdd-balance').fill('5000');
+    if (flow === 'discard') { // клавіатура закривається, далі діалог
+      await page.evaluate(() => requestCloseSheet('card-debt-drawer', 'cancel'));
+      await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+    } else await page.evaluate(() => deleteCardDebtFromDrawer()); // фокус ще в полі
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { window.__f = []; document.addEventListener('focusin', (e) => { if (e.target.closest && e.target.closest('#card-debt-drawer')) window.__f.push(e.target.id); }, true); });
+    await page.locator('#app-modal-confirm-btn').click();
+    await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => window.__f), 'фокус у шторку не повертається').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.classList.contains('kb-sheet'))).toBe(false);
+    await ctx.close();
+  });
+}
+test('726: «Продовжити редагування» як і раніше повертає фокус у поле', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser, true); await openCard(page); await kbOpen(page, '#cdd-balance');
+  await page.locator('#cdd-balance').fill('5000');
+  await page.evaluate(() => requestCloseSheet('card-debt-drawer', 'cancel'));
+  await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(1500);
+  await page.locator('#app-modal-cancel-btn').click(); await page.waitForTimeout(600);
+  expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
+  await ctx.close();
+});
