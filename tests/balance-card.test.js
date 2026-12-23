@@ -162,8 +162,9 @@ test('dayWord / monthsWord: відмінки', () => {
   [[1, 'місяць'], [2, 'місяці'], [4, 'місяці'], [5, 'місяців'], [6, 'місяців']].forEach(([n, w]) => assert.equal(j(`monthsWord(${n})`), w));
 });
 
-test('картка: «Вільні гроші» — «N% доходу» чи «після внесення доходу» (Rev 2.32.718)', () => {
-  assert.ok(/setText\('bal-f-pct', hasInc \? \(100 - Math\.round\(ctx\.mandatory \/ income \* 100\)\) \+ '% доходу' : 'після внесення доходу'\)/.test(SRC), 'Rev 2.32.718: нейтральна частка');
+test('картка: «Вільні гроші» — «≈ на день», «N% доходу» чи «після внесення доходу» (Rev 2.32.719)', () => {
+  assert.ok(/pd = hasInc && pos\.phase === 'current' \? freePerDay\(rest, pos\) : null/.test(SRC), 'Rev 2.32.719: «на день» лише для поточного місяця');
+  assert.ok(/' на день до кінця місяця'/.test(SRC) && !/'Перевищено на '/.test(SRC));
   assert.ok(/setText\('bal-v-free', hasInc \? fmt\(ctx\.freeMoney\) : '—'\)/.test(SRC), 'без доходу не показуємо від\'ємну суму');
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
   assert.ok(html.includes('>Вільні гроші<') && !html.includes(">Після обов'язкових<"));

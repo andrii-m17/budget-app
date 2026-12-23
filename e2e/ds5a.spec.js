@@ -56,7 +56,7 @@ test('DS-5a 2. розгортання на місці: графіки й дру�
   expect(await page.getAttribute('#bal-toggle', 'aria-expanded')).toBe('true');
   expect(await h(), 'розкрито: графіки й друга пара').toBeGreaterThan(130);
   const t = await page.evaluate(() => { const a = monthAggregates(selectedMonth); const ms = mandatoryPaymentsSummary(a.monthExp, a.totalIncome); 
-    return { want: [fmt(a.totalIncome), fmt(a.totalExpense), fmt(ms.mandatory), fmt(ms.freeMoney), (100 - Math.round(ms.mandatory / a.totalIncome * 100)) + '% доходу'],
+    return { want: [fmt(a.totalIncome), fmt(a.totalExpense), fmt(ms.mandatory), fmt(ms.freeMoney), (function(){ const pd = freePerDay(balanceRest(a.totalIncome, a.totalExpense, ms.mandatory).rest, balancePosition(selectedMonth, localDateISO())); return pd === null ? (100 - Math.round(ms.mandatory / a.totalIncome * 100)) + '% доходу' : (pd > 0 ? '≈ ' + fmt(pd) : 'менше 1 ₴') + ' на день до кінця місяця'; })()],
       got: ['bal-c-inc-v', 'bal-c-exp-v', 'bal-v-man', 'bal-v-free', 'bal-f-pct'].map(id => document.getElementById(id).textContent) }; });
   expect(t.got).toEqual(t.want);
   await expect(page.locator('#bal-ch-inc svg')).toHaveCount(1); await expect(page.locator('#bal-ch-exp svg')).toHaveCount(1);
