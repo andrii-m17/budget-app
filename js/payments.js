@@ -262,7 +262,7 @@ function upcomingPayments(opts){
       if(firstDueM && month < firstDueM) return; // Rev 2.32.666 (OCH-POLISH П2а): «Наступного місяця» — у місяці оформлення внеску ще нема
       const hist = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month; }).sort(function(a, b){ return a.month.localeCompare(b.month); });
       // Завершеність — з обчисленого ланцюжка (залишок на початок місяця 0), а не з поля balance останнього запису (Rev 2.32.199).
-      const chainSpec = { initial: inst.initialAmount, firstMonth: ochStartMonth(inst), std: installmentStandardPayment(inst), termMonths: inst.termMonths, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), linked: expenses.reduce(function(a, e){ if(ochExpenseIsMine(e, { accountId: inst.cloudId || null, accountName: inst.name })){ const k = String(e.date).slice(0, 7); a[k] = (a[k] || 0) + (Number(e.amount) || 0); } return a; }, {}) };
+      const chainSpec = { initial: inst.initialAmount, firstMonth: ochChainStart(inst, debts.filter(function(d){ return d && d.kind === 'installment' && d.name === inst.name; }), expenses.filter(function(e){ return e && !e.deletedAt && e.date && ochExpenseIsMine(e, { accountId: inst.cloudId || null, accountName: inst.name }); }).map(function(e){ return String(e.date).slice(0, 7); })), std: installmentStandardPayment(inst), termMonths: inst.termMonths, startDate: inst.startDate, firstPayment: inst.firstPayment, payMode: inst.payMode, recs: debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), linked: expenses.reduce(function(a, e){ if(ochExpenseIsMine(e, { accountId: inst.cloudId || null, accountName: inst.name })){ const k = String(e.date).slice(0, 7); a[k] = (a[k] || 0) + (Number(e.amount) || 0); } return a; }, {}) };
       const chainBefore = installmentChainCalc(chainSpec, month).before;
       if(chainBefore === 0) return; // завершена: ні в «Потребує уваги», ні в «Найближчі», ні в «Пізніше»
       if(firstVisibleMonth === null && month >= m0) firstVisibleMonth = month; // Rev 2.32.419: вибраний минулий місяць не зсуває «перший видимий» (noDay лише за поточним); Rev 2.32.524: попередній теж
@@ -895,6 +895,11 @@ function ochGraphStart(acc, recs, payMonths){ // recs — записи борг�
   (recs || []).forEach(function(d){ if(d && !d.deletedAt && d.month && d.balance != null && d.balance !== ''){ const m = String(d.month).slice(0, 7); if(anchor === null || m < anchor) anchor = m; } });
   if(anchor === null || anchor <= first) return first;
   return (payMonths || []).some(function(m){ return m < anchor; }) ? first : anchor;
+}
+// Перший місяць ланцюжка ЗАЛИШКІВ: як до 2.32.715 (локальний firstMonth), крім графіка з якоря — тоді місяці до «Залишку за банком» лишаються «немає даних» (залишки без запису не вигадуємо).
+function ochChainStart(acc, recs, payMonths){
+  if(!acc) return null;
+  return ochGraphStart(acc, recs, payMonths) === ochFirstMonth(acc) ? (acc.firstMonth || null) : null;
 }
 function ochScheduleMonthKeys(){
   const out = new Set();

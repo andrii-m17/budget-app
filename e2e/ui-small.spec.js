@@ -47,13 +47,20 @@ for (const [label, startShift, first, recShift] of [['next_month, старт ц�
         installmentAccounts.push(acc);
         if (recShift !== null) debts.push({ id: crypto.randomUUID(), kind: 'installment', name: acc.name, month: shiftMonth(cur, recShift), balance: 5000, monthlyPayment: 1000 });
         const al = ochAllocFor(acc);
-        return { rows: al.rows.map(x => x.month + '#' + x.k + ':' + x.due), keys: ochScheduleMonthKeys().sort(), bal: [-6, -3, 0, 2].map(i => installmentBalanceBefore(acc.name, shiftMonth(cur, i))) };
+        const months = [-6, -5, -4, -3, 0, 2].map(i => shiftMonth(cur, i));
+        return { rows: al.rows.map(x => x.month + '#' + x.k + ':' + x.due), keys: ochScheduleMonthKeys().sort(), bal: recShift === null ? null : months.map(m => installmentBalanceBefore(acc.name, m)),
+          an: recShift === null ? null : months.map(m => { const e = debtTotalsForMonth(m).list.find(x => x.name === acc.name); return e ? e.balance : null; }) };
       };
       const formMonth = shiftMonth(cur, startShift) < cur ? shiftMonth(cur, startShift) : cur;
       return { here: run(formMonth), other: run(null), rec: recShift === null ? null : shiftMonth(cur, recShift), graphFirst: ochFirstMonth({ startDate: start, firstPayment: first }) };
     }, [startShift, first, recShift]);
     expect(r.other).toEqual(r.here);
-    if (r.rec) { expect(r.here.rows[0]).toBe(r.rec + '#8:1000'); expect(r.here.rows.length).toBe(5); }
+    if (r.rec) {
+      expect(r.here.rows[0]).toBe(r.rec + '#8:1000'); expect(r.here.rows.length).toBe(5);
+      // до якоря — «немає даних» в «Обліку» й «Аналітиці»
+      expect(r.here.bal.slice(0, 3)).toEqual([null, null, null]); expect(r.here.an.slice(0, 3)).toEqual([null, null, null]);
+      expect(r.here.bal[3]).toBe(5000); expect(r.here.an[3]).toBe(5000);
+    }
     else expect(r.here.rows[0]).toBe(r.graphFirst + '#1:1000');
   });
 }

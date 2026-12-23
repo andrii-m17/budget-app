@@ -256,4 +256,4 @@
 2. інакше → місяць `startDate` (за Києвом), +1 для `next_month`;
 3. без `startDate` → локальний `firstMonth`.
 
-Ланцюжок залишків починається з місяця `startDate` (без +1), без `startDate` — з локального `firstMonth`. Формули розподілу не змінено. Код: `ochStartMonth`, `ochFirstMonth`, `ochGraphStart` (`js/payments.js`).
+Залишки без запису не вигадуються: коли графік починається з якоря (п. 1), місяці до нього — «немає даних» на всіх пристроях. В інших випадках ланцюжок залишків починається, як і раніше (локальний `firstMonth` або перший запис). Формули розподілу не змінено. Код: `ochStartMonth`, `ochFirstMonth`, `ochGraphStart`, `ochChainStart` (`js/payments.js`).
