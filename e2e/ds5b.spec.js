@@ -200,3 +200,27 @@ test('DS-5b 4a. залишки ОЧ не внесено: стан платежі
   await expect(page.locator('#acct-tab-panel-installments')).toBeVisible();
   expect(await page.evaluate(() => selectedMonth)).toBe(past);
 });
+
+// Rev 2.32.744 (REG-740 П4, реєстр №17): залишки одних ОЧ відомі, інших ні — без «залишок 0 ₴», «Усі ОЧ сплачено» за неповними даними; шторка показує всі ОЧ.
+test('DS-5b 4b. змішані залишки ОЧ: позначка «частково», шторка з усіма ОЧ', async ({ page }) => {
+  test.setTimeout(120000);
+  await boot(page);
+  await page.evaluate(() => {
+    debts.forEach(d => { if (d.kind === 'installment') { d.balance = 0; } });
+    const t = kyivTodayISO(), at = new Date().toISOString();
+    installmentAccounts.push({ name: 'Без залишку', initialAmount: 2000, termMonths: 2, payment: 1000, dueDay: 28, startDate: t.slice(0, 7) + '-01', firstMonth: t.slice(0, 7), firstPayment: 'this_month', createdAt: at, updatedAt: at });
+    renderDashboard();
+  });
+  await page.waitForTimeout(1200);
+  const total = await page.evaluate(() => ochVisibleAccounts(selectedMonth).length), t = await tiles(page);
+  const tile = await page.evaluate(() => document.getElementById('bal-inst-btn').closest('.bal-tile').innerText.replace(/\u00a0/g, ' '));
+  expect(tile).not.toMatch(/залишок 0 ₴|усі ОЧ сплачено|активних ОЧ немає/i);
+  expect(t.icap).toMatch(/^сплачено \d+ з \d+$/);
+  await expect(page.locator('#bal-inst-nobal')).toBeVisible();
+  await page.evaluate(() => openInstSheet()); await page.waitForTimeout(700);
+  const body = (await page.locator('#bal-sheet-inst').innerText()).replace(/\u00a0/g, ' ');
+  expect(body).toContain('Без залишку'); expect(body).toContain('залишок не внесено');
+  expect(body).toMatch(/частково \(\d+ з \d+ відомі\)/);
+  expect(body).not.toMatch(/Немає активних ОЧ|Усі ОЧ сплачено/);
+  expect(await page.locator('#bal-sheet-inst .bal-dr').count()).toBeGreaterThanOrEqual(1);
+});
