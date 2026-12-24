@@ -599,22 +599,25 @@ const run771 = (page, hiddenAt, visibleAt) => page.evaluate(([h, v]) => {
   window.__tr = []; const d = document.getElementById('card-debt-drawer'), t0 = performance.now();
   (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1800) requestAnimationFrame(tick); })();
   const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); };
-  window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize'));
+  // Rev 2.32.779: таймери — від blur (підготовка шарів триває в самому blur, як на пристрої)
   if (h != null) setTimeout(() => vis('hidden'), h);
   if (v != null) setTimeout(() => vis('visible'), v);
+  window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize'));
 }, [hiddenAt, visibleAt]);
 const trace = (page) => page.evaluate(() => window.__tr);
 const at = (tr, ms) => tr.reduce((p, c) => (c[0] <= ms ? c : p), tr[0])[1];
 const down = (tr) => tr.every((p, i) => !i || p[1] >= tr[i - 1][1] - 0.6);
 
-test('771: без hidden — рух до 110-ї мс, на 450-й у спокої й далі не рухається; дотик відкриває', async ({ browser }) => {
+test('771: без hidden — перший крок ≤ 18 %, на 520-й у спокої й далі не рухається; дотик відкриває', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
     await run771(page, null, null); await page.waitForTimeout(2100);
     const tr = await trace(page);
-    expect(at(tr, 130) - before.rects[0][1], 'Rev 2.32.775: уже рухається ' + JSON.stringify(tr.slice(0, 20))).toBeGreaterThan(1);
-    expect(Math.abs(at(tr, 450) - tr[tr.length - 1][1])).toBeLessThanOrEqual(1);
+    expect(at(tr, 200) - before.rects[0][1], 'Rev 2.32.779: уже рухається ' + JSON.stringify(tr.slice(0, 20))).toBeGreaterThan(1);
+    expect(Math.abs(at(tr, 520) - tr[tr.length - 1][1])).toBeLessThanOrEqual(1);
+    const first = tr.find((p) => p[1] - before.rects[0][1] > 0.5);
+    expect((first[1] - before.rects[0][1]) / (tr[tr.length - 1][1] - before.rects[0][1]), 'перший видимий крок').toBeLessThanOrEqual(0.18);
     expect(tr[tr.length - 1][1]).toBeGreaterThan(before.rects[0][1] + 50);
     expect(down(tr)).toBe(true);
     expect(await allLow(page)).toEqual(['early']);
@@ -664,8 +667,9 @@ test('771: hidden на 600-й мс — у hidden шторка вже в спок
 const run772 = (page, steps) => page.evaluate((list) => {
   window.__tr = [];
   const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); };
-  window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize'));
   list.forEach(([ms, what]) => setTimeout(() => { if (what === 'focus') window.dispatchEvent(new Event('focus')); else vis(what); }, ms));
+  setTimeout(() => { window.__probe = recBuf.filter((e) => e.type === 'kb-resume' && e.variant === 'return-soft' && /lower/.test(String(e.branch))).length; }, 25);
+  window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize'));
 }, steps);
 const durs = (page) => page.evaluate(() => Array.from(new Set(document.getAnimations().filter((a) => a.effect.target && a.effect.target.id === 'card-debt-drawer' && !a.transitionProperty).map((a) => a.effect.getTiming().duration))));
 
@@ -687,9 +691,8 @@ test('772: focus на 10-й, hidden немає — опускання за та�
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
-    await run772(page, [[10, 'focus']]); await page.waitForTimeout(25);
-    expect(await allLow(page)).toEqual([]);
-    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    await run772(page, [[10, 'focus']]); await page.waitForTimeout(100);
+    expect(await page.evaluate(() => window.__probe), 'на 25-й мс опускання ще немає').toBe(0);
     await page.waitForTimeout(900);
     expect(await allLow(page)).toEqual(['early']);
     await tapOpens(page, before);
