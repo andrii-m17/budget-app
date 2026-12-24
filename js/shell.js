@@ -1736,6 +1736,20 @@ function forceThemeRepaint(){
 // Rev 2.32.632 (SETTINGS-TRUE): тема, змінена в іншій вкладці, застосовується й тут (подія storage; key null = clear())
 function themeOnStorage(ev){ if(ev && (ev.key === null || ev.key === LS_KEY_THEME)) applyTheme(); }
 try{ window.addEventListener('storage', themeOnStorage); }catch(e){}
+// Rev 2.32.750 (SNAP-CLEAN, C): iOS на мить вмикає світлу тему, щоб зняти другий знімок застосунку — миттєвий applyTheme() давав білий спалах.
+// Системну зміну застосовуємо лише коли вона стійка: сторінка видима й 500 мс без нових change. Ручний вибір і старт — миттєво, як раніше.
+let themeSystemTimer = 0;
+function themeSystemCancel(){ if(themeSystemTimer){ clearTimeout(themeSystemTimer); themeSystemTimer = 0; } }
+function themeSystemCheckLater(ms){
+  themeSystemCancel();
+  if(document.visibilityState === 'hidden') return;
+  themeSystemTimer = setTimeout(function(){
+    themeSystemTimer = 0;
+    if(document.visibilityState === 'hidden' || getThemeChoice() !== 'auto') return;
+    if(document.documentElement.getAttribute('data-theme') !== resolveTheme('auto')) applyTheme();
+  }, ms);
+}
+try{ document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') themeSystemCancel(); else if(document.visibilityState === 'visible') themeSystemCheckLater(250); }); }catch(e){}
 function setThemeChoice(choice){
   try{ localStorage.setItem(LS_KEY_THEME, choice); }catch(e){}
   applyTheme();
