@@ -18,14 +18,15 @@ test('750: коротка світла тема не застосовуєтьс�
     await page.evaluate(() => { setThemeChoice('auto'); window.__sets = []; new MutationObserver(() => window.__sets.push(document.documentElement.getAttribute('data-theme'))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); });
     const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     expect(await theme()).toBe('light');
-    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(100); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(800);
+    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(100); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(1200);
     expect(await page.evaluate(() => window.__sets)).toEqual([]);
-    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(900);
+    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(1200);
     expect(await page.evaluate(() => window.__sets)).toEqual(['dark']);
     await setVisibility(page, 'hidden'); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(800);
     expect(await theme()).toBe('dark');
-    await setVisibility(page, 'visible'); await page.waitForTimeout(600);
-    expect(await theme()).toBe('light');
+    await setVisibility(page, 'visible'); await page.waitForTimeout(500);
+    expect(await theme(), 'ще не минуло 800 мс').toBe('dark'); await page.waitForTimeout(600);
+    expect(await theme()).toBe('light'); expect(await page.evaluate(() => window.__sets)).toEqual(['dark', 'light']);
     await page.evaluate(() => setThemeChoice('dark')); expect(await theme(), 'ручний вибір — миттєво').toBe('dark');
   } finally { await ctx.close(); }
 });
@@ -46,13 +47,13 @@ async function sheetPage(browser, rest){
   await page.waitForTimeout(900);
   return { ctx, page };
 }
-const snap = (page) => page.evaluate(() => {
-  const d = document.getElementById('card-debt-drawer'), root = document.documentElement;
+const snap = (page, id) => page.evaluate((did) => {
+  const d = document.getElementById(did), root = document.documentElement;
   const r = (el) => { const x = el.getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; };
   return { rects: [r(d)].concat(Array.from(d.querySelectorAll('input:not([type=hidden]), button')).filter((e) => e.getClientRects().length).map(r)), scrollTop: d.scrollTop,
-    value: document.querySelector('#cdd-balance').value, kb: Array.from(root.classList).filter((c) => /^kb-/.test(c)), open: document.body.classList.contains('kb-open'),
+    value: (d.querySelector('#cdd-balance, #idd-pay') || {}).value, kb: Array.from(root.classList).filter((c) => /^kb-/.test(c)), open: document.body.classList.contains('kb-open'),
     tabbar: getComputedStyle(document.querySelector('nav.tabbar')).opacity, anims: document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && (d.contains(a.effect.target) || a.effect.target.closest('.drawer-backdrop, nav.tabbar'))).length };
-});
+}, id || 'card-debt-drawer');
 
 test('751: одразу після hidden шторка в спокої і така сама, як після повернення', async ({ browser }) => {
   test.setTimeout(60000);
@@ -178,5 +179,74 @@ test('754: два виходи поспіль — вигляд і введена
     const s = await snap(page); same(before, s); expect(s.value).toBe(before.value);
     await setVisibility(page, 'visible'); await page.waitForTimeout(1300);
     expect((await snap(page)).kb).toEqual(['kb-return-wait']);
+  } finally { await ctx.close(); }
+});
+
+for (const ms of [380, 500, 700]) {
+  test('755: світлий імпульс ' + ms + ' мс через visible не застосовується', async ({ browser }) => {
+    const { ctx, page } = await boot(browser);
+    try {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.evaluate(() => setThemeChoice('auto')); await page.waitForTimeout(1200);
+      await page.evaluate(() => { window.__sets = []; new MutationObserver(() => window.__sets.push(document.documentElement.getAttribute('data-theme'))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); });
+      await setVisibility(page, 'hidden'); await page.waitForTimeout(100);
+      await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(100);
+      await setVisibility(page, 'visible'); await page.waitForTimeout(ms - 100);
+      await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(1300);
+      expect(await page.evaluate(() => window.__sets)).toEqual([]);
+    } finally { await ctx.close(); }
+  });
+}
+
+// ---------- 756: вихід під час опускання шторки ----------
+async function ochPage(browser){
+  const { ctx, page } = await sheetPage(browser, true);
+  await page.evaluate(() => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => { document.querySelector('#card-debt-drawer .cdd-actions button').click(); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900);
+  await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
+  await page.evaluate(() => document.querySelector('#idd-pay').focus({ preventScroll: true })); await page.waitForTimeout(250);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(900);
+  return { ctx, page };
+}
+for (const kind of ['card', 'och']) {
+  for (const ms of [30, 100, 200]) {
+    test('756: hidden на ' + ms + ' мс закриття (' + kind + ') — уже спокій, після повернення те саме', async ({ browser }) => {
+      test.setTimeout(90000);
+      const { ctx, page } = kind === 'och' ? await ochPage(browser) : await sheetPage(browser, true);
+      const id = kind === 'och' ? 'installment-drawer' : 'card-debt-drawer';
+      try {
+        await page.evaluate(() => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+        await page.waitForTimeout(ms);
+        await setVisibility(page, 'hidden');
+        const away = await snap(page, id);
+        expect(away.anims).toBe(0); expect(away.kb.filter((c) => c !== 'kb-return-wait')).toEqual([]); expect(away.open).toBe(false);
+        await setVisibility(page, 'visible'); await page.waitForTimeout(600);
+        const back = await snap(page, id);
+        same(away, back);
+      } finally { await ctx.close(); }
+    });
+  }
+}
+
+// ---------- 757: вихід зі шторкою без клавіатури ----------
+test('757: шторка без клавіатури → вихід і повернення → дотик по цифрах: фокус у click з preventScroll, один раз', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await boot(browser);
+  try {
+    await page.evaluate(() => { window.__kbNoAuto = true; window.__vv = { h: null }; const vv = window.visualViewport, H0 = window.innerHeight; window.__H0 = H0;
+      Object.defineProperty(vv, 'height', { configurable: true, get(){ return window.__vv.h == null ? H0 : window.__vv.h; } }); switchTab('accounting'); openCardDebtEditor(0); });
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { document.hasFocus = () => false; if (document.activeElement) document.activeElement.blur(); });
+    const before = await snap(page);
+    await setVisibility(page, 'hidden'); await page.waitForTimeout(300); await setVisibility(page, 'visible'); await page.waitForTimeout(500);
+    same(before, await snap(page));
+    await page.evaluate(() => { recBuf.length = 0; window.__focus = []; const i = document.querySelector('#cdd-balance'), f = i.focus.bind(i); i.focus = (o) => { window.__focus.push({ ev: window.event && window.event.type, ps: !!(o && o.preventScroll) }); f(o); }; });
+    const p = await centre(page, '#cdd-balance'); await page.touchscreen.tap(p.x, p.y);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(1400);
+    expect(await page.evaluate(() => window.__focus)).toEqual([{ ev: 'click', ps: true }]);
+    expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume').map((e) => e.branch))).toContain('rest-click');
   } finally { await ctx.close(); }
 });
