@@ -688,3 +688,39 @@ test('771: hidden на 600-й мс — у hidden шторка вже в спок
     await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
+
+// ---------- 772: window focus не запускає ранній рух ----------
+const run772 = (page, steps) => page.evaluate((list) => {
+  window.__tr = [];
+  const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); };
+  window.dispatchEvent(new Event('blur')); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize'));
+  list.forEach(([ms, what]) => setTimeout(() => { if (what === 'focus') window.dispatchEvent(new Event('focus')); else vis(what); }, ms));
+}, steps);
+const durs = (page) => page.evaluate(() => Array.from(new Set(document.getAnimations().filter((a) => a.effect.target && a.effect.target.id === 'card-debt-drawer' && !a.transitionProperty).map((a) => a.effect.getTiming().duration))));
+
+for (const [name, steps, probe] of [['focus на 80-й, hidden на 160-й, visible на 180-й', [[80, 'focus'], [160, 'hidden'], [180, 'visible']], 420], ['hidden на 60-й, visible на 100-й, focus через 60 мс після visible', [[60, 'hidden'], [100, 'visible'], [160, 'focus']], 340]]) {
+  test('772: ' + name + ' — один рух 380 мс, раннього немає', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await stuck(browser);
+    try {
+      await run772(page, steps); await page.waitForTimeout(probe);
+      expect(await durs(page)).toEqual([380]);
+      await page.waitForTimeout(1600);
+      expect(await allLow(page)).toEqual(['soft-lower']);
+      await tapOpens(page, before);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('772: focus на 80-й, hidden немає — опускання з 200-ї мс', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await run772(page, [[80, 'focus']]); await page.waitForTimeout(160);
+    expect(await allLow(page)).toEqual([]);
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(900);
+    expect(await allLow(page)).toEqual(['early']);
+    await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
