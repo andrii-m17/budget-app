@@ -401,3 +401,79 @@ for (const kind of ['card', 'och']) {
     });
   }
 }
+
+// ---------- 764: застрягла шторка ----------
+async function stuck(browser){
+  const h = await sheetPage(browser, true);
+  await h.page.evaluate(() => { localStorage.setItem('budget-kb-return-soft', '1'); });
+  await h.page.keyboard.type('123'); await h.page.waitForTimeout(300);
+  h.before = await snap(h.page);
+  await h.page.evaluate(() => { recBuf.length = 0; });
+  return h;
+}
+const winEvent = (page, type) => page.evaluate((t) => window.dispatchEvent(new Event(t)), type);
+const vvSet = (page, short) => page.evaluate((k) => { window.__vv.h = k ? window.__H0 - 388 : null; window.visualViewport.dispatchEvent(new Event('resize')); }, short);
+const stuckLog = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && (e.branch === 'stuck-lower' || e.branch === 'kb-real')).map((e) => e.branch + (e.by ? ':' + e.by : '')));
+
+for (const by of ['stale', 'full']) {
+  test('764: ' + by + ' vv після focus — через 600 мс blur і м\'яке опускання, сума на місці, дотик відкриває поле', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await stuck(browser);
+    try {
+      await winEvent(page, 'blur'); await page.waitForTimeout(500);
+      if (by === 'full') await page.evaluate(() => { window.__vv.h = null; });
+      await winEvent(page, 'focus'); await page.waitForTimeout(400);
+      if (by === 'stale') expect(Math.abs((await top(page)) - before.rects[0][1]), 'до терміну стоїть').toBeLessThanOrEqual(1); // на повну vv реагує й наявна геометрія
+      await page.waitForTimeout(1100);
+      expect(await stuckLog(page)).toEqual(['stuck-lower:' + by]);
+      const down = await snap(page);
+      expect(down.kb).toEqual(['kb-return-wait']); expect(down.value).toBe(before.value); expect(down.open).toBe(false);
+      expect(await page.evaluate(() => document.activeElement.tagName)).toBe('BODY');
+      await page.evaluate(() => { window.__vv.h = null; window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); });
+      const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true);
+      await page.waitForTimeout(1500);
+      expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('764: vv коротшає після focus (клавіатура справжня) і blur 3 с (Центр сповіщень) — нічого не рухається', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await winEvent(page, 'blur'); await page.waitForTimeout(3000);
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    await winEvent(page, 'focus'); await page.waitForTimeout(100); await vvSet(page, true); await page.waitForTimeout(1200);
+    expect(await stuckLog(page)).toEqual(['kb-real']);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+  } finally { await ctx.close(); }
+});
+
+test('764: дотик на 300-й мс скасовує; blur коротший за 300 мс — не стежимо', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await winEvent(page, 'blur'); await page.waitForTimeout(400); await winEvent(page, 'focus'); await page.waitForTimeout(300);
+    const p = await centre(page, '#card-debt-drawer .drawer-head h2'); await page.touchscreen.tap(p.x, p.y);
+    await page.waitForTimeout(900);
+    expect(await stuckLog(page)).toEqual([]);
+    await page.evaluate(() => document.getElementById('cdd-balance').focus({ preventScroll: true }));
+    await winEvent(page, 'blur'); await page.waitForTimeout(100); await winEvent(page, 'focus'); await page.waitForTimeout(900);
+    expect(await stuckLog(page)).toEqual([]);
+  } finally { await ctx.close(); }
+});
+
+test('764: три виходи поспіль — введена незбережена сума на місці', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    for (let i = 0; i < 3; i++) {
+      await setVisibility(page, 'hidden'); await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+      await setVisibility(page, 'visible'); await page.waitForTimeout(1300);
+      expect((await snap(page)).value).toBe(before.value);
+      const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true); await page.waitForTimeout(900);
+      expect((await snap(page)).value).toBe(before.value);
+    }
+  } finally { await ctx.close(); }
+});
