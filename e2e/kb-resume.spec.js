@@ -614,3 +614,77 @@ for (const v2 of [true, false]) test('747: keep-lift без частково в�
     if (end.full) expect(end.shown, 'у кінці прокрутки кнопка видима').toBe(true);
   } finally { await ctx.close(); }
 });
+
+// Rev 2.32.748 (KB-RETURN-REST): після повернення шторка в спокої, фокус ставить click по рамці .ff
+const BOX = '.ff:has(#cdd-balance)';
+async function returnRest(browser, hasFocus, on){
+  const h = await open(browser, null, hasFocus === false ? null : true);
+  await h.page.evaluate((flag) => { localStorage.removeItem('budget-kb-motion-v2-off'); if (flag) localStorage.setItem('budget-kb-return-rest', '1'); }, on !== false);
+  await openWithKeyboard(h.page);
+  if (hasFocus === false) await h.page.evaluate(() => { document.hasFocus = () => false; });
+  await setVisibility(h.page, 'hidden'); await hideKeyboard(h.page); await h.page.waitForTimeout(400);
+  await setVisibility(h.page, 'visible'); await h.page.waitForTimeout(800);
+  await h.page.evaluate((sel) => {
+    window.__focus = []; const i = document.querySelector('#cdd-balance'), f = i.focus.bind(i);
+    i.focus = function(o){ window.__focus.push({ ev: window.event && window.event.type, ps: !!(o && o.preventScroll) }); if (!window.__noFocusin) return f(o); window.addEventListener('focusin', stop, true); f(o); window.removeEventListener('focusin', stop, true); function stop(e){ e.stopImmediatePropagation(); } };
+    window.__lifts = 0; let was = document.documentElement.classList.contains('kb-sheet'); new MutationObserver(() => { const is = document.documentElement.classList.contains('kb-sheet'); if (is && !was) window.__lifts++; was = is; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }, BOX);
+  return h;
+}
+const waiting = (page) => page.evaluate(() => document.documentElement.classList.contains('kb-return-wait'));
+
+test('748: увімкнено — шторка в спокої, дотик по цифрах влучає в .ff, focus один раз у click з preventScroll, touchend не скасовано', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await returnRest(browser, false);
+  try {
+    const s0 = await sheet(page);
+    expect(s0.kbKeep).toBe(false); expect(s0.kbSheet).toBe(false); expect(s0.lift).toBe(0); expect(await waiting(page)).toBe(true);
+    const hit = await page.evaluate(() => { const i = document.querySelector('#cdd-balance'), r = i.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { isInput: t === i, inBox: t.closest('.ff') === i.closest('.ff'), cursor: getComputedStyle(i.closest('.ff')).cursor }; });
+    expect(hit).toEqual({ isInput: false, inBox: true, cursor: 'pointer' });
+    const s = await touch(page, 'touchstart', BOX); const e = await touch(page, 'touchend', BOX);
+    expect(s.prevented).toBe(false); expect(e.prevented).toBe(false);
+    expect(await page.evaluate(() => window.__focus.length), 'до click фокуса нема').toBe(0);
+    await page.evaluate((sel) => document.querySelector(sel).click(), BOX);
+    expect(await page.evaluate(() => window.__focus)).toEqual([{ ev: 'click', ps: true }]);
+    await showKeyboard(page); await page.waitForTimeout(1200);
+    expect(await waiting(page)).toBe(false); expect(await active(page)).toBe('cdd-balance'); expect((await sheet(page)).lift).toBeGreaterThan(50);
+    expect(await page.evaluate(() => window.__lifts)).toBe(1);
+    expect((await events(page)).some(x => x.variant === 'return-rest' && x.branch === 'rest-click')).toBe(true);
+  } finally { await ctx.close(); }
+});
+
+test('748: 4а — focus() без focusin дає один підйом; focusin із запізненням не дає другого', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await returnRest(browser, false);
+  try {
+    await touch(page, 'touchstart', BOX); await touch(page, 'touchend', BOX);
+    await page.evaluate((sel) => { window.__noFocusin = true; document.querySelector(sel).click(); }, BOX);
+    expect(await page.evaluate(() => window.__lifts)).toBe(1);
+    await page.evaluate(() => document.querySelector('#cdd-balance').dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    await showKeyboard(page); await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => window.__lifts)).toBe(1); expect(await waiting(page)).toBe(false); expect((await sheet(page)).lift).toBeGreaterThan(50);
+    expect((await events(page)).some(x => x.variant === 'return-rest' && x.by === 'no-focusin')).toBe(true);
+  } finally { await ctx.close(); }
+});
+
+test('748: без клавіатури за 700 мс стан знято; «Зберегти», дата й прокрутка не ставлять фокус; підпис — один фокус', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await returnRest(browser, false);
+  try {
+    await page.evaluate(() => { document.querySelector('#card-debt-drawer').scrollTop = 40; document.querySelector('#card-debt-drawer .drawer-head h2').click(); });
+    expect(await waiting(page)).toBe(true); expect(await page.evaluate(() => window.__focus.length)).toBe(0);
+    const res = await page.evaluate((sel) => { const l = document.querySelector(sel + ' label') || document.querySelector(sel); const ev = new MouseEvent('click', { bubbles: true, cancelable: true }); l.dispatchEvent(ev); return { prevented: ev.defaultPrevented, n: window.__focus.length }; }, BOX);
+    expect(res).toEqual({ prevented: true, n: 1 });
+    await page.waitForTimeout(1000); expect(await waiting(page)).toBe(false);
+  } finally { await ctx.close(); }
+});
+
+test('748: вимкнено (типово), v2 — keep-lift без змін: шторка лишається піднятою, класу очікування нема, дотик нативний', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await returnRest(browser, true, false);
+  try {
+    const s0 = await sheet(page); expect(s0.kbKeep).toBe(true); expect(await waiting(page)).toBe(false);
+    const s = await touch(page, 'touchstart', FIELD); const e = await touch(page, 'touchend', FIELD);
+    expect(s.prevented).toBe(false); expect(e.prevented).toBe(false);
+  } finally { await ctx.close(); }
+});

@@ -37,7 +37,6 @@ test('шторка «Для розробника»: групи Самописе�
   const drawer = SRC.slice(a, b);
   const labels = Array.from(drawer.matchAll(/<div class="chk-label[^"]*"[^>]*>([^<]+)<\/div>/g)).map(function(m){ return m[1]; });
   assert.deepEqual(labels, ['Самописець', 'Діагностика', 'Дані', 'Експерименти', 'Середовище']);
-  assert.match(drawer, /id="testing-variants-label"/); assert.match(drawer, /class="chk-label hidden" id="testing-variants-label"/);
+  assert.match(drawer, /class="chk-label" id="testing-variants-label"/); assert.match(drawer, /id="kbret-btn" role="switch" aria-checked="false"/); // Rev 2.32.748: у групі постійний перемикач
   assert.match(drawer, /id="rec-report-row" onclick="openRecReport\(\)"[\s\S]*?Повідомити про проблему/);
-  assert.match(SRC, /lab\.classList\.toggle\('hidden', !TEST_VARIANTS\.length\)/);
 });
