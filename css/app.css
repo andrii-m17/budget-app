@@ -1685,6 +1685,7 @@
   html.kb-keep .drawer.open{ border-radius:var(--r-xl); }
   /* Rev 2.32.739 (KEEP-LIFT-2): піднята шторка = як із клавіатурою. v2: висота шторки не змінюється, ряд кнопок стоїть на --kb-v2-bar, а все під ним (там, де була б клавіатура) відсікається статично (без анімації); клас живе до появи клавіатури. */
   html.kb-v2.kb-keep-clip :is(#card-debt-drawer, #installment-drawer).open{ clip-path:inset(0 0 var(--kb-v2-bar, 0px) 0 round var(--r-xl)); } /* Rev 2.32.740: край — точно лінія клавіатури: вище (739) ховав «Видалити», яке з клавіатурою видно */
+  html.kb-keep-clip .drawer.open .kb-cut{ visibility:hidden; } /* Rev 2.32.747: жодного частково видимого елемента за краєм піднятої шторки */
   /* Без v2 ряд кнопок ОЧ уже липкий; ряд картки — ні, і на низькому екрані його не було видно ні з клавіатурою, ні без. */
   html.kb-sheet:not(.kb-v2) #card-debt-drawer.open .cdd-actions{ position:sticky; bottom:0; z-index:5; background:var(--surface); box-shadow:0 -8px 0 0 var(--surface), 0 var(--sp-5) 0 0 var(--surface); }
   .drawer{ position:fixed; z-index:91; background:var(--surface); box-shadow:var(--shadow-lg);
