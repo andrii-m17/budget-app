@@ -178,7 +178,9 @@ test('PAYLIST 10. офлайн: внесення без мережі — вит�
   await context.setOffline(true);
   await tapPick(page, s.pick);
   await page.waitForTimeout(400);
-  await page.evaluate(() => { const a = document.getElementById('f-amount'); a.value = '99 999'; });
+  // TEST-OFFLINE: в емуляторі нема клавіатури: поле у фокусі ховає панель вкладок, а натискання знімає фокус і повертає її поверх кнопки, тож click іде мимо. Спершу «закриваємо клавіатуру».
+  await page.evaluate(() => { const a = document.getElementById('f-amount'); a.value = '99 999'; a.blur(); });
+  await page.waitForTimeout(500);
   await page.locator('button.submit-btn.expense').click();
   await page.waitForTimeout(800);
   const st = await page.evaluate(n => ({ linked: activeExpenses().filter(e => e.linkedInstallment === n && Number(e.amount) === 99999).length }), s.pick.name);
