@@ -47,13 +47,13 @@ async function sheetPage(browser, rest){
   await page.waitForTimeout(900);
   return { ctx, page };
 }
-const snap = (page) => page.evaluate(() => {
-  const d = document.getElementById('card-debt-drawer'), root = document.documentElement;
+const snap = (page, id) => page.evaluate((did) => {
+  const d = document.getElementById(did), root = document.documentElement;
   const r = (el) => { const x = el.getBoundingClientRect(); return [x.left, x.top, x.width, x.height]; };
   return { rects: [r(d)].concat(Array.from(d.querySelectorAll('input:not([type=hidden]), button')).filter((e) => e.getClientRects().length).map(r)), scrollTop: d.scrollTop,
-    value: document.querySelector('#cdd-balance').value, kb: Array.from(root.classList).filter((c) => /^kb-/.test(c)), open: document.body.classList.contains('kb-open'),
+    value: (d.querySelector('#cdd-balance, #idd-pay') || {}).value, kb: Array.from(root.classList).filter((c) => /^kb-/.test(c)), open: document.body.classList.contains('kb-open'),
     tabbar: getComputedStyle(document.querySelector('nav.tabbar')).opacity, anims: document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && (d.contains(a.effect.target) || a.effect.target.closest('.drawer-backdrop, nav.tabbar'))).length };
-});
+}, id || 'card-debt-drawer');
 
 test('751: одразу після hidden шторка в спокої і така сама, як після повернення', async ({ browser }) => {
   test.setTimeout(60000);
@@ -196,4 +196,36 @@ for (const ms of [380, 500, 700]) {
       expect(await page.evaluate(() => window.__sets)).toEqual([]);
     } finally { await ctx.close(); }
   });
+}
+
+// ---------- 756: вихід під час опускання шторки ----------
+async function ochPage(browser){
+  const { ctx, page } = await sheetPage(browser, true);
+  await page.evaluate(() => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(700);
+  await page.evaluate(() => { document.querySelector('#card-debt-drawer .cdd-actions button').click(); }); await page.waitForTimeout(700);
+  await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900);
+  await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
+  await page.evaluate(() => document.querySelector('#idd-pay').focus({ preventScroll: true })); await page.waitForTimeout(250);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(900);
+  return { ctx, page };
+}
+for (const kind of ['card', 'och']) {
+  for (const ms of [30, 100, 200]) {
+    test('756: hidden на ' + ms + ' мс закриття (' + kind + ') — уже спокій, після повернення те саме', async ({ browser }) => {
+      test.setTimeout(90000);
+      const { ctx, page } = kind === 'och' ? await ochPage(browser) : await sheetPage(browser, true);
+      const id = kind === 'och' ? 'installment-drawer' : 'card-debt-drawer';
+      try {
+        await page.evaluate(() => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+        await page.waitForTimeout(ms);
+        await setVisibility(page, 'hidden');
+        const away = await snap(page, id);
+        expect(away.anims).toBe(0); expect(away.kb.filter((c) => c !== 'kb-return-wait')).toEqual([]); expect(away.open).toBe(false);
+        await setVisibility(page, 'visible'); await page.waitForTimeout(600);
+        const back = await snap(page, id);
+        same(away, back);
+      } finally { await ctx.close(); }
+    });
+  }
 }
