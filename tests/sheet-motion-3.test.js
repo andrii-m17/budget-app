@@ -8,12 +8,12 @@ const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebK
 const IPAD = 'Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
 function mk(opts){
   opts = opts || {};
-  const store = { 'budget-kb-motion-v2': opts.flag === false ? null : '1' };
+  const store = { 'budget-kb-motion-v2-off': opts.flag === false ? '1' : null };
   const ctx = buildSandbox({
     localStorage: { getItem: k => store[k] == null ? null : store[k], setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
     navigator: { userAgent: opts.ua || IPHONE, platform: 'iPhone', maxTouchPoints: 5 },
     window: { innerWidth: opts.w || 390, innerHeight: opts.h || 844 },
-  }, ['kbMotionV2On', 'KB_V2_KEY', 'kbgDeviceClass', 'kbV2Eligible', 'KB_V2_IDS', 'kbV2Plan']);
+  }, ['kbMotionV2On', 'KB_V2_OFF_KEY', 'kbgDeviceClass', 'kbV2Eligible', 'KB_V2_IDS', 'kbV2Plan']);
   return ctx;
 }
 const drawer = id => ({ id, classList: { contains: c => c === 'drawer' } });
@@ -83,9 +83,9 @@ test('v2: хуки в конвеєрі — підйом обмежено, ряд
   assert.match(body('exitKbSheet'), /kbV2Leave\(\)/);
   assert.match(body('enterKbSheet'), /kbV2Enter\(drawerEl, restBottom, naturalHeight\)/);
 });
-test('v2: прапор вимкнено за замовчуванням, перемикач у «Для розробника»', () => {
-  assert.match(SRC, /id="kbv2-btn"[^>]*aria-checked="false"[^>]*onclick="toggleKbV2\(\)"/);
-  assert.match(SRC, /function kbMotionV2On\(\)\{ try\{ return localStorage\.getItem\(KB_V2_KEY\) === '1'/);
+test('v2: увімкнено за замовчуванням, аварійне вимкнення — перемикач у «Для розробника»', () => {
+  assert.match(SRC, /id="kbv2-btn"[^>]*aria-checked="true"[^>]*onclick="toggleKbV2\(\)"/);
+  assert.match(SRC, /function kbMotionV2On\(\)\{ try\{ return localStorage\.getItem\(KB_V2_OFF_KEY\) !== '1'/);
 });
 
 test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жодних записів змінних, читань розкладки й класів; лише WAAPI transform', () => {

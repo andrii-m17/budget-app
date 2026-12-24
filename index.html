@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.746">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.746"><link rel="stylesheet" href="./css/app.css?v=2.32.746"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.747">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.747"><link rel="stylesheet" href="./css/app.css?v=2.32.747"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.746</div>
+  <div class="version-footer">Money Tree · Rev 2.32.747</div>
 </div>
   </div>
 </div>
@@ -968,7 +968,7 @@
     <div id="push-diag-box" class="chk-box"></div>
     <div class="chk-row">
       <span id="kbv2-label">Рух шторки v2 (kbMotionV2): ОЧ і картка, iPhone</span>
-      <button type="button" class="mono-switch" id="kbv2-btn" role="switch" aria-checked="false" aria-labelledby="kbv2-label" onclick="toggleKbV2()"><span></span></button>
+      <button type="button" class="mono-switch" id="kbv2-btn" role="switch" aria-checked="true" aria-labelledby="kbv2-label" onclick="toggleKbV2()"><span></span></button>
     </div>
   </div>
   <div class="chk-label">Дані</div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.746"></script>
-<script src="./js/util-date.js?v=2.32.746"></script>
-<script src="./js/util-safe.js?v=2.32.746"></script>
-<script src="./js/util-misc.js?v=2.32.746"></script>
-<script src="./js/diag.js?v=2.32.746"></script>
-<script src="./js/shell.js?v=2.32.746"></script>
-<script src="./js/structure.js?v=2.32.746"></script>
-<script src="./js/analytics.js?v=2.32.746"></script>
-<script src="./js/payments.js?v=2.32.746"></script>
-<script src="./js/income.js?v=2.32.746"></script>
-<script src="./js/sheets.js?v=2.32.746"></script>
+<script src="./js/util-format.js?v=2.32.747"></script>
+<script src="./js/util-date.js?v=2.32.747"></script>
+<script src="./js/util-safe.js?v=2.32.747"></script>
+<script src="./js/util-misc.js?v=2.32.747"></script>
+<script src="./js/diag.js?v=2.32.747"></script>
+<script src="./js/shell.js?v=2.32.747"></script>
+<script src="./js/structure.js?v=2.32.747"></script>
+<script src="./js/analytics.js?v=2.32.747"></script>
+<script src="./js/payments.js?v=2.32.747"></script>
+<script src="./js/income.js?v=2.32.747"></script>
+<script src="./js/sheets.js?v=2.32.747"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6111,7 +6111,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.746';
+const APP_VERSION = '2.32.747';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -21948,10 +21948,11 @@ const WHATS_NEW = [
   { rev: '2.32.530', text: 'Для перевірок зʼявилась окрема тестова версія з тестовою сімʼєю; робочих даних вона не бачить.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
-const KB_V2_KEY = 'budget-kb-motion-v2';
-function kbMotionV2On(){ try{ return localStorage.getItem(KB_V2_KEY) === '1'; }catch(e){ return false; } }
+// Rev 2.32.747 (V2-DEFAULT, C): v2 увімкнено за замовчуванням; ключ нижче — лише аварійне вимкнення. Старий 'budget-kb-motion-v2' не читається: «вимкнено» там могло бути просто типовим станом.
+const KB_V2_OFF_KEY = 'budget-kb-motion-v2-off';
+function kbMotionV2On(){ try{ return localStorage.getItem(KB_V2_OFF_KEY) !== '1'; }catch(e){ return false; } }
 function renderKbV2Switch(){ const b = document.getElementById('kbv2-btn'); if(b) b.setAttribute('aria-checked', kbMotionV2On() ? 'true' : 'false'); }
-function toggleKbV2(){ try{ if(kbMotionV2On()) localStorage.removeItem(KB_V2_KEY); else localStorage.setItem(KB_V2_KEY, '1'); }catch(e){} renderKbV2Switch(); }
+function toggleKbV2(){ try{ if(kbMotionV2On()) localStorage.setItem(KB_V2_OFF_KEY, '1'); else localStorage.removeItem(KB_V2_OFF_KEY); }catch(e){} renderKbV2Switch(); }
 const DEV_TOOLS_KEY = 'budget-dev-tools-v1';
 function devToolsOn(){ try{ return localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){ return false; } }
 // Показує або ховає рядки «Перевірки» й «Для розробника» в Налаштуваннях; стан — у localStorage (на пристрої), за замовчуванням вимкнено
@@ -23807,7 +23808,29 @@ function kbKeepShieldOn(){
   document.body.appendChild(el);
   kbKeepShield = { el: el, capTimer: setTimeout(kbKeepShieldOff, kbKeepShieldMs(1000)), endTimer: null };
 }
-function kbKeepClipOff(){ document.documentElement.classList.remove('kb-keep-clip'); }
+function kbKeepClipOff(){ document.documentElement.classList.remove('kb-keep-clip'); kbKeepCutStop(); }
+// Rev 2.32.747: «Видалити …» під рядом кнопок піднятої шторки — або повністю видима (кінець прокрутки), або схована; половиною з-під краю не визирає. Клас діє лише разом із kb-keep-clip.
+let kbKeepCutOff = null;
+function kbKeepCutStop(){ if(kbKeepCutOff){ kbKeepCutOff(); kbKeepCutOff = null; } }
+function kbKeepCut(drawerEl){
+  try{
+    const del = drawerEl.querySelector('#idd-delete, .cdd-delete-link'), row = drawerEl.querySelector('.och-actions, .cdd-actions'); if(!del || !row) return;
+    const root = document.documentElement, r = del.getBoundingClientRect();
+    const bar = root.classList.contains('kb-v2') ? parseFloat(getComputedStyle(root).getPropertyValue('--kb-v2-bar')) || 0 : 0;
+    del.classList.toggle('kb-cut', r.height > 0 && (r.top < row.getBoundingClientRect().bottom - 0.5 || r.bottom > drawerEl.getBoundingClientRect().bottom - bar + 0.5));
+  }catch(e){}
+}
+function kbKeepCutWatch(drawerEl){
+  kbKeepCutStop();
+  if(!drawerEl || !drawerEl.addEventListener) return;
+  let timer = null, ob = null;
+  const run = function(){ kbKeepCut(drawerEl); };
+  const later = function(){ run(); clearTimeout(timer); timer = setTimeout(run, 350); }; // після розгортання блоків і підйому — ще раз
+  drawerEl.addEventListener('scroll', run, { passive: true });
+  try{ ob = new MutationObserver(later); ob.observe(drawerEl, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] }); }catch(e){}
+  kbKeepCutOff = function(){ clearTimeout(timer); if(ob) ob.disconnect(); drawerEl.removeEventListener('scroll', run); };
+  later();
+}
 // Rev 2.32.741: чекаємо клавіатуру; якщо її нема, а шторку закрили — обрізання не переходить далі
 function kbKeepClipWait(drawerEl){
   const vv = window.visualViewport; let ob = null;
@@ -23937,6 +23960,7 @@ function kbKeepEnter(info){
     ob.observe(kbSheetDrawerEl, { attributes: true, attributeFilter: ['class'] }); kbKeep.obs = ob;
   }catch(e){}
   document.documentElement.classList.add('kb-keep', 'kb-keep-clip');
+  if(typeof kbKeepCutWatch === 'function') kbKeepCutWatch(kbSheetDrawerEl);
   kbKeepEmit('keep-enter', Object.assign({ eligibleBy: info.by, blurToHiddenMs: info.blurToHiddenMs, kbKind: info.kind, kbHSource: info.kbHSource, kbHUsed: Math.round(info.kbH) }, kbKeep.plan || {}));
   try{ if(a && a !== document.body && typeof a.blur === 'function') a.blur(); }catch(e){}
   kbKeepRest(kbKeep); // KB-RESUME-7: шторка в спокої без переходу; піднімемо плавно після повернення

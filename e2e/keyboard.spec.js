@@ -13,7 +13,7 @@ async function open(browser, dev, android, flag){
   const page = await ctx.newPage();
   await installClock(page);
   if(flag) await page.addInitScript(() => { try{ localStorage.setItem('budget-kb-new-formula-iphone', '1'); }catch(e){} }); // перемикач «Нова формула клавіатури (iPhone)»
-  await page.addInitScript(a => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; if(a) Object.defineProperty(navigator, 'standalone', { get: () => undefined, configurable: true }); }, android); // Chrome не має navigator.standalone
+  await page.addInitScript(a => { try{ localStorage.setItem('budget-kb-motion-v2-off', '1'); }catch(e){} window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; if(a) Object.defineProperty(navigator, 'standalone', { get: () => undefined, configurable: true }); }, android); // Chrome не має navigator.standalone
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(1500);

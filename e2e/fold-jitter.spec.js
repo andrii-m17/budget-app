@@ -7,7 +7,7 @@ const PORT = process.env.E2E_PORT || '8935';
 async function boot(browser, w, h) {
   const ctx = await browser.newContext({ viewport: { width: w || 440, height: h || 956 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
   const page = await ctx.newPage(); await installClock(page);
-  await page.addInitScript(() => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; });
+  await page.addInitScript(() => { try{ localStorage.setItem('budget-kb-motion-v2-off', '1'); }catch(e){} window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; });
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(1500);

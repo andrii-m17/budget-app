@@ -8,7 +8,7 @@ const UA = devices['iPhone 14'].userAgent;
 async function boot(browser, flag) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
   const page = await ctx.newPage(); await installClock(page);
-  await page.addInitScript((f) => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; if (f) { try { localStorage.setItem('budget-kb-motion-v2', '1'); } catch (e) {} } }, flag);
+  await page.addInitScript((f) => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; try { localStorage.setItem('budget-kb-motion-v2-off', f ? '0' : '1'); } catch (e) {} }, flag);
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(1500);
