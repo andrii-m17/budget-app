@@ -1682,7 +1682,7 @@ const IS_IOS_RUNTIME = isIosRuntime(navigator.userAgent, typeof navigator.standa
 // ЄДИНУ поведінку (режим A, перший фокус H2, стрілки P, курсор hide) —
 // застарілі діагностичні ключі localStorage (перемикачі варіантів 6D.178-
 // 6D.189) видаляються при старті (removeItem — НЕ читання; idempotent).
-const LEGACY_KEYBOARD_LS_KEYS = ['budget_kb_mode_v1', 'budget_kb_focus_mode_v1', 'budget_kb_arrows_v1', 'budget_exp_kb_caret_v1', 'budget-kb-direct-focus-v1']; // Rev 2.32.277 (KB-23): + ключ перемикача «Прямий фокус», прибраного (фокус прямий завжди)
+const LEGACY_KEYBOARD_LS_KEYS = ['budget_kb_mode_v1', 'budget_kb_focus_mode_v1', 'budget_kb_arrows_v1', 'budget_exp_kb_caret_v1', 'budget-kb-direct-focus-v1', 'budget-kb-return-rest']; // Rev 2.32.277 (KB-23): + ключ перемикача «Прямий фокус», прибраного (фокус прямий завжди)
 function purgeLegacyKeyboardKeys(){
   LEGACY_KEYBOARD_LS_KEYS.forEach(function(k){
     try{ localStorage.removeItem(k); }catch(e){}
@@ -1736,6 +1736,20 @@ function forceThemeRepaint(){
 // Rev 2.32.632 (SETTINGS-TRUE): тема, змінена в іншій вкладці, застосовується й тут (подія storage; key null = clear())
 function themeOnStorage(ev){ if(ev && (ev.key === null || ev.key === LS_KEY_THEME)) applyTheme(); }
 try{ window.addEventListener('storage', themeOnStorage); }catch(e){}
+// Rev 2.32.750 (SNAP-CLEAN, C): iOS на мить вмикає світлу тему, щоб зняти другий знімок застосунку — миттєвий applyTheme() давав білий спалах.
+// Системну зміну застосовуємо лише коли вона стійка: сторінка видима й 500 мс без нових change. Ручний вибір і старт — миттєво, як раніше.
+let themeSystemTimer = 0;
+function themeSystemCancel(){ if(themeSystemTimer){ clearTimeout(themeSystemTimer); themeSystemTimer = 0; } }
+function themeSystemCheckLater(ms){
+  themeSystemCancel();
+  if(document.visibilityState === 'hidden') return;
+  themeSystemTimer = setTimeout(function(){
+    themeSystemTimer = 0;
+    if(document.visibilityState === 'hidden' || getThemeChoice() !== 'auto') return;
+    if(document.documentElement.getAttribute('data-theme') !== resolveTheme('auto')) applyTheme();
+  }, ms);
+}
+try{ document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') themeSystemCancel(); else if(document.visibilityState === 'visible') themeSystemCheckLater(250); }); }catch(e){}
 function setThemeChoice(choice){
   try{ localStorage.setItem(LS_KEY_THEME, choice); }catch(e){}
   applyTheme();

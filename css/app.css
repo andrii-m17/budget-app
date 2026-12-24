@@ -1687,6 +1687,8 @@
   html.kb-v2.kb-keep-clip :is(#card-debt-drawer, #installment-drawer).open{ clip-path:inset(0 0 var(--kb-v2-bar, 0px) 0 round var(--r-xl)); } /* Rev 2.32.740: край — точно лінія клавіатури: вище (739) ховав «Видалити», яке з клавіатурою видно */
   html.kb-keep-clip .drawer.open .kb-cut{ visibility:hidden; } /* Rev 2.32.747: жодного частково видимого елемента за краєм піднятої шторки */
   /* Rev 2.32.748 (KB-RETURN-REST): після повернення дотик має впасти в рамку поля, а не в сам input (нативний фокус iOS зсуває сторінку) */
+  /* Rev 2.32.751 (SNAP-CLEAN): у фоні без переходів — знімок iOS не повинен застати проміжний кадр */
+  html.app-away.app-away.app-away .drawer, html.app-away.app-away.app-away .drawer *, html.app-away.app-away.app-away .drawer-backdrop, html.app-away.app-away.app-away nav.tabbar, html.app-away.app-away.app-away nav.tabbar *{ transition:none; }
   html.kb-return-wait .drawer.open .ff input:is(:not([type]), [type="text"], [type="number"], [type="tel"], [type="search"]){ pointer-events:none; }
   html.kb-return-wait .drawer.open .ff:has(input:is(:not([type]), [type="text"], [type="number"], [type="tel"], [type="search"])){ cursor:pointer; }
   /* Без v2 ряд кнопок ОЧ уже липкий; ряд картки — ні, і на низькому екрані його не було видно ні з клавіатурою, ні без. */
