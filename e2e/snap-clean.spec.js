@@ -607,14 +607,14 @@ const trace = (page) => page.evaluate(() => window.__tr);
 const at = (tr, ms) => tr.reduce((p, c) => (c[0] <= ms ? c : p), tr[0])[1];
 const down = (tr) => tr.every((p, i) => !i || p[1] >= tr[i - 1][1] - 0.6);
 
-test('771: без hidden — на 190-й мс нерухома, на 650-й у спокої й далі не рухається; дотик відкриває', async ({ browser }) => {
+test('771: без hidden — рух до 110-ї мс, на 450-й у спокої й далі не рухається; дотик відкриває', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
     await run771(page, null, null); await page.waitForTimeout(2100);
     const tr = await trace(page);
-    expect(Math.abs(at(tr, 190) - before.rects[0][1]), JSON.stringify(tr.slice(0, 20))).toBeLessThanOrEqual(1);
-    expect(Math.abs(at(tr, 650) - tr[tr.length - 1][1])).toBeLessThanOrEqual(1);
+    expect(at(tr, 130) - before.rects[0][1], 'Rev 2.32.775: уже рухається ' + JSON.stringify(tr.slice(0, 20))).toBeGreaterThan(1);
+    expect(Math.abs(at(tr, 450) - tr[tr.length - 1][1])).toBeLessThanOrEqual(1);
     expect(tr[tr.length - 1][1]).toBeGreaterThan(before.rects[0][1] + 50);
     expect(down(tr)).toBe(true);
     expect(await allLow(page)).toEqual(['early']);
@@ -622,7 +622,7 @@ test('771: без hidden — на 190-й мс нерухома, на 650-й у �
   } finally { await ctx.close(); }
 });
 
-for (const h of [60, 160]) {
+for (const h of [3, 30]) { // Rev 2.32.775: чинний шлях — лише якщо hidden до 50 мс
   test('771: hidden на ' + h + '-й мс, visible через 60 — одне опускання чинним рухом, без раннього', async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page, before } = await stuck(browser);
@@ -635,15 +635,15 @@ for (const h of [60, 160]) {
   });
 }
 
-test('771: hidden на 300-й мс, visible на 360-й — рух один, без стрибка назад і без другого опускання', async ({ browser }) => {
+test('771: hidden на 150-й мс, visible на 210-й — рух один, без стрибка назад і без другого опускання', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
-    await run771(page, 300, 360); await page.waitForTimeout(2100);
+    await run771(page, 150, 210); await page.waitForTimeout(2100);
     const tr = await trace(page);
     expect(await allLow(page)).toEqual(['early']);
     expect(down(tr), JSON.stringify(tr)).toBe(true);
-    expect(tr[tr.length - 1][1] - at(tr, 310), 'не стрибнула в кінець у hidden').toBeGreaterThan(-1);
+    expect(tr[tr.length - 1][1] - at(tr, 160), 'не стрибнула в кінець у hidden').toBeGreaterThan(-1);
     await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
@@ -669,7 +669,7 @@ const run772 = (page, steps) => page.evaluate((list) => {
 }, steps);
 const durs = (page) => page.evaluate(() => Array.from(new Set(document.getAnimations().filter((a) => a.effect.target && a.effect.target.id === 'card-debt-drawer' && !a.transitionProperty).map((a) => a.effect.getTiming().duration))));
 
-for (const [name, steps, probe] of [['focus на 80-й, hidden на 160-й, visible на 180-й', [[80, 'focus'], [160, 'hidden'], [180, 'visible']], 420], ['hidden на 60-й, visible на 100-й, focus через 60 мс після visible', [[60, 'hidden'], [100, 'visible'], [160, 'focus']], 340]]) {
+for (const [name, steps, probe] of [['focus на 10-й, hidden на 30-й, visible на 50-й', [[10, 'focus'], [30, 'hidden'], [50, 'visible']], 320], ['hidden на 30-й, visible на 60-й, focus через 60 мс після visible', [[30, 'hidden'], [60, 'visible'], [120, 'focus']], 320]]) {
   test('772: ' + name + ' — один рух 380 мс, раннього немає', async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page, before } = await stuck(browser);
@@ -683,11 +683,11 @@ for (const [name, steps, probe] of [['focus на 80-й, hidden на 160-й, visi
   });
 }
 
-test('772: focus на 80-й, hidden немає — опускання з 200-ї мс', async ({ browser }) => {
+test('772: focus на 10-й, hidden немає — опускання за таймером, не раніше', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
-    await run772(page, [[80, 'focus']]); await page.waitForTimeout(160);
+    await run772(page, [[10, 'focus']]); await page.waitForTimeout(25);
     expect(await allLow(page)).toEqual([]);
     expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
     await page.waitForTimeout(900);
