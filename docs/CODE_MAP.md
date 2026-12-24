@@ -303,3 +303,4 @@ RETURN-SIGNS (2.32.766–769): kbSignLower (спільний вихід), kbAway
 RETURN-EARLY (2.32.770–771): kbEarlyArm/kbEarlyTry/kbEarlyGo, KB_EARLY_MS; параметри руху kbSoftLower(branch, by, motion).
 RETURN-SYNC (2.32.773–777): kbBaseSync/kbVvHeld (замість kbFlip*), KB_SOFT_FULL_WAIT_MS, kbRefocus.
 RETURN-KEEP (2.32.778–779): kbHealNote/kbRefocus(field, by), kbSoftPrewarm, KB_EARLY_DELAY_MS.
+RETURN-KEEP-2 (2.32.780): модуль kbStay* (режим «клавіатура лишається»), kbStayOn/kbSoftKeyOn.
