@@ -60,7 +60,7 @@ for (const [name, id, v2, open, field] of [
     test.setTimeout(90000);
     const { ctx, page } = await boot(browser);
     try {
-      if (v2) await page.evaluate(() => localStorage.setItem('budget-kb-motion-v2', '1'));
+      await page.evaluate((on) => localStorage.setItem('budget-kb-motion-v2-off', on ? '0' : '1'), v2);
       await page.evaluate((fn) => { window.__vv.h = null; new Function('return (' + fn + ')')()(); }, open.toString());
       await page.waitForTimeout(1200);
       if (id === 'installment-drawer') { await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700); } // поля — у блоці «Договір»

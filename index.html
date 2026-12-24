@@ -968,7 +968,7 @@
     <div id="push-diag-box" class="chk-box"></div>
     <div class="chk-row">
       <span id="kbv2-label">Рух шторки v2 (kbMotionV2): ОЧ і картка, iPhone</span>
-      <button type="button" class="mono-switch" id="kbv2-btn" role="switch" aria-checked="false" aria-labelledby="kbv2-label" onclick="toggleKbV2()"><span></span></button>
+      <button type="button" class="mono-switch" id="kbv2-btn" role="switch" aria-checked="true" aria-labelledby="kbv2-label" onclick="toggleKbV2()"><span></span></button>
     </div>
   </div>
   <div class="chk-label">Дані</div>
@@ -21948,10 +21948,11 @@ const WHATS_NEW = [
   { rev: '2.32.530', text: 'Для перевірок зʼявилась окрема тестова версія з тестовою сімʼєю; робочих даних вона не бачить.' },
 ];
 // Rev 2.32.491 (SHEET-MOTION-3, C): перемикач розробника kbMotionV2 — новий рух шторки з клавіатурою лише зсувами (transform), без обрізання й зміни висоти; за замовчуванням вимкнено, діє лише для шторок ОЧ і картки на iPhone у портреті (kbV2Eligible); решта й вимкнений прапор — старий шлях без змін
-const KB_V2_KEY = 'budget-kb-motion-v2';
-function kbMotionV2On(){ try{ return localStorage.getItem(KB_V2_KEY) === '1'; }catch(e){ return false; } }
+// Rev 2.32.747 (V2-DEFAULT, C): v2 увімкнено за замовчуванням; ключ нижче — лише аварійне вимкнення. Старий 'budget-kb-motion-v2' не читається: «вимкнено» там могло бути просто типовим станом.
+const KB_V2_OFF_KEY = 'budget-kb-motion-v2-off';
+function kbMotionV2On(){ try{ return localStorage.getItem(KB_V2_OFF_KEY) !== '1'; }catch(e){ return false; } }
 function renderKbV2Switch(){ const b = document.getElementById('kbv2-btn'); if(b) b.setAttribute('aria-checked', kbMotionV2On() ? 'true' : 'false'); }
-function toggleKbV2(){ try{ if(kbMotionV2On()) localStorage.removeItem(KB_V2_KEY); else localStorage.setItem(KB_V2_KEY, '1'); }catch(e){} renderKbV2Switch(); }
+function toggleKbV2(){ try{ if(kbMotionV2On()) localStorage.setItem(KB_V2_OFF_KEY, '1'); else localStorage.removeItem(KB_V2_OFF_KEY); }catch(e){} renderKbV2Switch(); }
 const DEV_TOOLS_KEY = 'budget-dev-tools-v1';
 function devToolsOn(){ try{ return localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){ return false; } }
 // Показує або ховає рядки «Перевірки» й «Для розробника» в Налаштуваннях; стан — у localStorage (на пристрої), за замовчуванням вимкнено

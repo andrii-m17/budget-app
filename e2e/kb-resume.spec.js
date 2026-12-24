@@ -461,7 +461,7 @@ for (const v2 of [false, true]) {
     test.setTimeout(60000);
     const { ctx, page } = await open(browser, null, true);
     try {
-      if (v2) await page.evaluate(() => localStorage.setItem('budget-kb-motion-v2', '1'));
+      await page.evaluate((on) => localStorage.setItem('budget-kb-motion-v2-off', on ? '0' : '1'), v2);
       const m = () => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), row = d.querySelector('.cdd-actions'), bs = [...row.querySelectorAll('button')].filter(b => b.offsetParent);
         return { tops: bs.map(b => b.getBoundingClientRect().top), hit: bs.map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return b === h || b.contains(h); }), bottom: row.getBoundingClientRect().bottom }; });
       await openWithKeyboard(page);
@@ -487,7 +487,7 @@ test('739: keep-lift ОЧ (v2) — кнопки видимі, на місці, �
   test.setTimeout(60000);
   const { ctx, page } = await open(browser, null, true);
   try {
-    await page.evaluate(() => { localStorage.setItem('budget-kb-motion-v2', '1'); document.querySelector('#card-debt-drawer .cdd-actions button').click(); });
+    await page.evaluate(() => { localStorage.removeItem('budget-kb-motion-v2-off'); document.querySelector('#card-debt-drawer .cdd-actions button').click(); });
     await page.waitForTimeout(700);
     await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); });
     await page.waitForTimeout(900);
@@ -513,7 +513,7 @@ for (const kind of ['картка', 'ОЧ']) {
     test.setTimeout(60000);
     const { ctx, page } = await open(browser, null, true);
     try {
-      await page.evaluate(() => localStorage.setItem('budget-kb-motion-v2', '1'));
+      await page.evaluate(() => localStorage.removeItem('budget-kb-motion-v2-off'));
       let f = FIELD, id = 'card-debt-drawer';
       if (kind === 'ОЧ') { await page.evaluate(() => document.querySelector('#card-debt-drawer .cdd-actions button').click()); await page.waitForTimeout(700); await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900); await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700); f = '#idd-pay'; id = 'installment-drawer'; }
       await touch(page, 'touchstart', f); await touch(page, 'touchend', f); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
@@ -535,7 +535,7 @@ for (const kind of ['картка', 'ОЧ']) {
 
 // Rev 2.32.741 (REG-740 П1): те, чого не видно, не натискається; дотик по затемненню в keep-lift лише опускає шторку (реєстр №22/23: 4/4 зберігало без підтвердження).
 async function keepOch(page){
-  await page.evaluate(() => { localStorage.setItem('budget-kb-motion-v2', '1'); document.querySelector('#card-debt-drawer .cdd-actions button').click(); });
+  await page.evaluate(() => document.querySelector('#card-debt-drawer .cdd-actions button').click());
   await page.waitForTimeout(700);
   await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900);
   await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
@@ -589,5 +589,28 @@ test('741: обрізання keep-lift не переходить у насту�
     await page.evaluate(() => document.getElementById('idd-pay').focus()); await page.waitForTimeout(100);
     await page.evaluate(() => closeInstallmentEditor()); await page.waitForTimeout(1200);
     expect(await page.evaluate(() => document.documentElement.classList.contains('kb-keep-clip'))).toBe(false);
+  } finally { await ctx.close(); }
+});
+
+// Rev 2.32.747 (V2-DEFAULT): під піднятою шторкою «Видалити …» не визирає половиною — або повністю видима, або схована; в кінці прокрутки доступна.
+for (const v2 of [true, false]) test('747: keep-lift без частково видимих елементів за краєм (v2=' + v2 + ')', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await open(browser, null, true);
+  try {
+    await page.evaluate((on) => localStorage.setItem('budget-kb-motion-v2-off', on ? '0' : '1'), v2);
+    await keepOch(page);
+    const look = () => page.evaluate(() => {
+      const d = document.getElementById('installment-drawer'), del = document.getElementById('idd-delete'), r = del.getBoundingClientRect(), row = d.querySelector('.och-actions').getBoundingClientRect();
+      const bar = document.documentElement.classList.contains('kb-v2') ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb-v2-bar')) || 0 : 0;
+      const edge = d.getBoundingClientRect().bottom - bar, shown = getComputedStyle(del).visibility !== 'hidden';
+      return { keep: document.documentElement.classList.contains('kb-keep'), v2: document.documentElement.classList.contains('kb-v2'), shown, inView: r.top < edge, full: r.bottom <= edge + 0.5 && r.top >= row.bottom - 0.5 };
+    });
+    const rest = await look();
+    expect(rest.keep).toBe(true); expect(rest.v2).toBe(v2);
+    expect(rest.shown && rest.inView && !rest.full, 'половини «Видалити ОЧ» не видно').toBe(false);
+    await page.evaluate(() => { const d = document.getElementById('installment-drawer'); d.scrollTop = d.scrollHeight; }); await page.waitForTimeout(500);
+    const end = await look();
+    expect(end.shown && end.inView && !end.full).toBe(false);
+    if (end.full) expect(end.shown, 'у кінці прокрутки кнопка видима').toBe(true);
   } finally { await ctx.close(); }
 });
