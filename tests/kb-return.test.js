@@ -61,3 +61,6 @@ test('kb-restore-miss: kbRestoreActed повертає причину (touch/key
   assert.match(DIAG, /REC_ALLOWED_TYPES = \[[^\]]*'kb-restore-miss'/);
   assert.match(DIAG, /REC_ALLOWED_KEYS = \[[^\]]*'waitMs', 'actedBy'/);
 });
+test('RETURN-STABLE (2.32.763): чергування способів прибирання панелі прибрано', () => {
+  ['KB_CLEAN_ORDER', 'kbCleanStart', 'kbCleanWin', 'winForced', 'kbOwnFocusUntil', '__kbCleanFrom', "method === 'late'", "method === 'win'"].forEach(n => assert.equal(SRC.indexOf(n), -1, n));
+});
