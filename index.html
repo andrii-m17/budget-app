@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.779">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.779"><link rel="stylesheet" href="./css/app.css?v=2.32.779"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.780">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.780"><link rel="stylesheet" href="./css/app.css?v=2.32.780"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.779</div>
+  <div class="version-footer">Money Tree · Rev 2.32.780</div>
 </div>
   </div>
 </div>
@@ -988,6 +988,10 @@
     <div class="chk-row">
       <span id="kbsoft-label">Після повернення: м’яке опускання</span>
       <button type="button" class="mono-switch" id="kbsoft-btn" role="switch" aria-checked="false" aria-labelledby="kbsoft-label" onclick="toggleKbReturnSoft()"><span></span></button>
+    </div>
+    <div class="chk-row">
+      <span id="kbstay-label">Після повернення: клавіатура лишається</span>
+      <button type="button" class="mono-switch" id="kbstay-btn" role="switch" aria-checked="false" aria-labelledby="kbstay-label" onclick="toggleKbStay()"><span></span></button>
     </div>
   </div>
   <div id="testing-variants-list"></div>
@@ -1474,17 +1478,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.779"></script>
-<script src="./js/util-date.js?v=2.32.779"></script>
-<script src="./js/util-safe.js?v=2.32.779"></script>
-<script src="./js/util-misc.js?v=2.32.779"></script>
-<script src="./js/diag.js?v=2.32.779"></script>
-<script src="./js/shell.js?v=2.32.779"></script>
-<script src="./js/structure.js?v=2.32.779"></script>
-<script src="./js/analytics.js?v=2.32.779"></script>
-<script src="./js/payments.js?v=2.32.779"></script>
-<script src="./js/income.js?v=2.32.779"></script>
-<script src="./js/sheets.js?v=2.32.779"></script>
+<script src="./js/util-format.js?v=2.32.780"></script>
+<script src="./js/util-date.js?v=2.32.780"></script>
+<script src="./js/util-safe.js?v=2.32.780"></script>
+<script src="./js/util-misc.js?v=2.32.780"></script>
+<script src="./js/diag.js?v=2.32.780"></script>
+<script src="./js/shell.js?v=2.32.780"></script>
+<script src="./js/structure.js?v=2.32.780"></script>
+<script src="./js/analytics.js?v=2.32.780"></script>
+<script src="./js/payments.js?v=2.32.780"></script>
+<script src="./js/income.js?v=2.32.780"></script>
+<script src="./js/sheets.js?v=2.32.780"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6121,7 +6125,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.779';
+const APP_VERSION = '2.32.780';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -21972,9 +21976,14 @@ function renderKbReturnSwitch(){ const b = document.getElementById('kbret-btn');
 function toggleKbReturnRest(){ try{ if(kbReturnRestOn()) localStorage.setItem(KB_RETURN_OFF_KEY, '1'); else localStorage.removeItem(KB_RETURN_OFF_KEY); }catch(e){} renderKbReturnSwitch(); }
 // Rev 2.32.754 (RETURN-SOFT, C): експеримент, типово вимкнено — після повернення спершу вигляд знімка iOS, за 400 мс плавне опускання
 const KB_SOFT_KEY = 'budget-kb-return-soft';
-function kbReturnSoftOn(){ try{ return localStorage.getItem(KB_SOFT_KEY) === '1'; }catch(e){ return false; } }
-function renderKbSoftSwitch(){ const b = document.getElementById('kbsoft-btn'); if(b) b.setAttribute('aria-checked', kbReturnSoftOn() ? 'true' : 'false'); }
-function toggleKbReturnSoft(){ try{ if(kbReturnSoftOn()) localStorage.removeItem(KB_SOFT_KEY); else localStorage.setItem(KB_SOFT_KEY, '1'); }catch(e){} renderKbSoftSwitch(); }
+// Rev 2.32.780 (RETURN-KEEP-2, C): експеримент, типово вимкнено — «клавіатура лишається»: фокус на виході не знімається, iOS повертає клавіатуру сама. Має перевагу над «м’яким опусканням».
+const KB_STAY_KEY = 'budget-kb-return-keep';
+function kbStayOn(){ try{ return localStorage.getItem(KB_STAY_KEY) === '1'; }catch(e){ return false; } }
+function kbSoftKeyOn(){ try{ return localStorage.getItem(KB_SOFT_KEY) === '1'; }catch(e){ return false; } }
+function kbReturnSoftOn(){ return kbSoftKeyOn() || kbStayOn(); } // спільні частини (573, смужка, запасне опускання) діють в обох режимах
+function renderKbSoftSwitch(){ const b = document.getElementById('kbsoft-btn'); if(b) b.setAttribute('aria-checked', kbSoftKeyOn() ? 'true' : 'false'); const k = document.getElementById('kbstay-btn'); if(k) k.setAttribute('aria-checked', kbStayOn() ? 'true' : 'false'); }
+function toggleKbStay(){ try{ if(kbStayOn()) localStorage.removeItem(KB_STAY_KEY); else localStorage.setItem(KB_STAY_KEY, '1'); }catch(e){} renderKbSoftSwitch(); }
+function toggleKbReturnSoft(){ try{ if(kbSoftKeyOn()) localStorage.removeItem(KB_SOFT_KEY); else localStorage.setItem(KB_SOFT_KEY, '1'); }catch(e){} renderKbSoftSwitch(); }
 const DEV_TOOLS_KEY = 'budget-dev-tools-v1';
 function devToolsOn(){ try{ return localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){ return false; } }
 // Показує або ховає рядки «Перевірки» й «Для розробника» в Налаштуваннях; стан — у localStorage (на пристрої), за замовчуванням вимкнено
@@ -24302,6 +24311,7 @@ let kbStuck = null, kbWinBlurAt = 0; // { drawerEl, field, timer, real }
 function kbStuckCancel(){ const s = kbStuck; kbStuck = null; if(s) clearTimeout(s.timer); }
 function kbStuckFull(){ return isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height); }
 function kbStuckArm(){
+  if(kbStayOn()) return; // Rev 2.32.780: у режимі «клавіатура лишається» сторожі 600/900 мс і раннє зняття фокуса не діють
   const away = kbWinBlurAt ? performance.now() - kbWinBlurAt : 0;
   const a = document.activeElement;
   if(document.visibilityState === 'hidden' || away < KB_STUCK_AWAY_MS) return;
@@ -24339,6 +24349,7 @@ function kbSignLower(by){
 }
 function kbAwayArm(){
   kbAwayCancel();
+  if(kbStayOn()) return; // Rev 2.32.780
   const field = kbSignField(); if(!field || document.visibilityState === 'hidden') return;
   const w = kbAwayWatch = { field: field, due: false, timer: null };
   w.timer = setTimeout(function(){ w.due = true; kbAwayTry(w); }, KB_AWAY_MS);
@@ -24358,6 +24369,7 @@ if(window.visualViewport) window.visualViewport.addEventListener('resize', funct
 var kbEarly = null; // { field, at } — blur був, vv ще не повна
 function kbEarlyArm(){
   kbEarly = null;
+  if(kbStayOn()) return; // Rev 2.32.780
   const field = kbSignField(); if(!field || document.visibilityState === 'hidden') return;
   kbEarly = { field: field, at: performance.now() };
   kbSoftPrewarm(kbSheetDrawerEl); // Rev 2.32.779 (RETURN-KEEP 2): важке — одразу на blur, щоб перший видимий крок раннього опускання не був ривком (було 40 % шляху)
@@ -24391,6 +24403,7 @@ function kbBaseSync(){
   else kbBase.min = Math.min(kbBase.min, h);
 }
 function kbVvHeld(){
+  if(kbStay) return true; // Rev 2.32.780: до вироку геометрію шторки заморожено
   const b = kbBase; if(!b || !window.visualViewport || document.activeElement !== b.field || !kbReturnSoftOn() || !kbFlipNumeric(b.field)) return false;
   const d = window.visualViewport.height - b.min;
   return d >= 40 && d <= 120;
@@ -24400,9 +24413,9 @@ function kbVvHeld(){
 const KB_REFOCUS_IDLE_MS = 1500;
 let kbSwapping = false, kbIdleBefore = 0;
 ['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ const n = performance.now(); kbIdleBefore = n - kbActLast; kbActLast = n; }, true); });
-['focus', 'blur', 'focusin', 'focusout'].forEach(function(t){ window.addEventListener(t, function(e){ if(kbSwapping && e.target !== window) e.stopPropagation(); }, true); });
+['focus', 'blur', 'focusin', 'focusout'].forEach(function(t){ window.addEventListener(t, function(e){ if((kbSwapping || kbStay) && e.target !== window) e.stopPropagation(); }, true); });
 function kbRefocus(field, by){
-  if(!kbSvcEl) kbSvcClean();
+  if(!kbSvcEl){ kbSwapping = true; kbSvcClean(); kbSwapping = false; }
   if(!kbSvcEl) return;
   const mode = field.getAttribute('inputmode');
   if(mode) kbSvcEl.setAttribute('inputmode', mode); else kbSvcEl.removeAttribute('inputmode'); // клавіатура не змінюється
@@ -24412,7 +24425,7 @@ function kbRefocus(field, by){
     kbSvcEl.focus({ preventScroll: true });
     field.focus({ preventScroll: true });
     const len = field.value.length; // дотик — курсор у кінець; авто — як було
-    if(typeof field.setSelectionRange === 'function') field.setSelectionRange(by === 'auto' && a0 !== null ? a0 : len, by === 'auto' && a1 !== null ? a1 : len);
+    if(typeof field.setSelectionRange === 'function') field.setSelectionRange((by === 'auto' || by === 'keep') && a0 !== null ? a0 : len, (by === 'auto' || by === 'keep') && a1 !== null ? a1 : len);
   }catch(e){}
   kbSwapping = false;
   try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-soft', branch: 'refocus', by: by || 'tap' }); }catch(e){}
@@ -24433,6 +24446,7 @@ function kbHealCancel(){ clearTimeout(kbHeal.timer); kbHeal.timer = null; kbHeal
 function kbHealNote(){
   const h = window.visualViewport.height, prev = kbHeal.h, r = kbHeal.rise, now = performance.now();
   kbHeal.h = h;
+  if(kbStay){ kbHealCancel(); return; }
   if(r){
     if(Math.abs(h - r.base) > 3){ if(now - r.t > KB_HEAL_BACK_MS) kbHeal.rise = null; return; }
     kbHeal.rise = null;
@@ -24459,6 +24473,97 @@ window.addEventListener('focus', function(e){ if(e.target === window) kbStuckArm
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbStuckCancel(); else kbStuckArm(); });
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if(kbStuck && !kbStuckFull()) kbStuck.real = true; });
 ['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ kbWinBlurAt = 0; kbStuckCancel(); }, true); });
+// Rev 2.32.780 (RETURN-KEEP-2, C): режим «клавіатура лишається». Крок 0 (симулятор): без зняття фокуса iOS повертала клавіатуру сама 8 з 10. Від виходу до вироку шторка, таббар, рамка й сума нерухомі
+// (геометрію заморожує kbVvHeld, події фокуса далі не йдуть). Повернення: 400 мс чекаємо iOS; vv повна → один обмін фокуса й ще 400 мс; не з’явилась → м’яке опускання. Вікно без focus → раннє опускання.
+// Ризик: на iPhone iOS може не повернути клавіатуру частіше, ніж у симуляторі — тоді пауза ≈ 0,8 с перед опусканням. Відкат: перемикач або git revert.
+const KB_STAY_WAIT_MS = 400, KB_STAY_LOST_MS = 50, KB_STAY_FOCUS_MS = 250, KB_STAY_AWAY_MAX_MS = 60000;
+var kbStay = null; // { drawerEl, field, orient, leftAt, hidden, focused, phase, swapped, timer, t0, shownMs, panMax }
+function kbStayPan(s){ const vv = window.visualViewport; s.panMax = Math.max(s.panMax, Math.round(Math.abs(window.scrollY)), vv ? Math.round(Math.abs(vv.offsetTop)) : 0); }
+function kbStayClear(s){ clearTimeout(s.timer); s.timer = null; }
+function kbStayEnd(branch){
+  const s = kbStay; if(!s) return null;
+  kbStay = null; kbStayClear(s); kbStayPan(s);
+  try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-keep', branch: branch, kbShownMs: s.shownMs, panMax: s.panMax, hasFocusEnd: document.hasFocus() }); }catch(e){}
+  return s;
+}
+function kbStayStart(){
+  if(kbStay) return kbStay;
+  const field = kbStayOn() ? kbSignField() : null; if(!field) return null;
+  kbSignsCancel(); kbHealCancel();
+  kbStay = { drawerEl: kbSheetDrawerEl, field: field, orient: viewportOrientationKey(window.innerWidth, window.innerHeight), leftAt: performance.now(), hidden: false, focused: false, phase: 'away', swapped: false, timer: null, t0: 0, shownMs: null, panMax: 0 };
+  kbSnapOn(field); kbSoftPrewarm(kbSheetDrawerEl);
+  return kbStay;
+}
+function kbStayValid(s){ return kbStay === s && kbSheetActive && kbSheetDrawerEl === s.drawerEl && s.drawerEl.classList.contains('open') && s.orient === viewportOrientationKey(window.innerWidth, window.innerHeight); }
+function kbStayLower(branch){
+  const s = kbStayEnd(branch); if(!s) return;
+  if(!kbSheetActive || kbSheetDrawerEl !== s.drawerEl){ kbSnapOff(false); return; }
+  kbSoftHold(s.drawerEl);
+  if(kbSoft && !kbSoft.field) kbSoft.field = s.field; // iOS уже зняла фокус сама
+  kbSnapOff(true); kbReturnBegin(s.drawerEl);
+  if(branch === 'keep-lost'){
+    const mo = kbSoftCloseMotion(); mo.delay = KB_EARLY_DELAY_MS;
+    kbEarlyUntil = performance.now() + KB_EARLY_DELAY_MS + KB_MOTION_DUR + 90;
+    kbSoftLower('stuck-lower', 'keep-lost', mo);
+  }else kbSoftLower('soft-lower', branch);
+  kbSoftLabel(s.field);
+}
+function kbStayLostArm(s){
+  kbStayClear(s);
+  s.timer = setTimeout(function(){ s.timer = null; if(kbStay === s && !s.hidden && document.visibilityState !== 'hidden') kbStayLower('keep-lost'); }, KB_STAY_LOST_MS);
+}
+function kbStayWait(s){
+  kbStayClear(s);
+  if(performance.now() - s.leftAt > KB_STAY_AWAY_MAX_MS){ kbStayLower('keep-long'); return; }
+  s.phase = 'wait'; s.t0 = performance.now();
+  s.timer = setTimeout(function(){ kbStayJudge(s); }, KB_STAY_WAIT_MS);
+}
+function kbStayJudge(s){
+  if(kbStay !== s || document.visibilityState === 'hidden') return;
+  if(!kbStayValid(s)){ kbStayEnd('keep-gone'); kbSnapOff(false); return; }
+  if(!kbStuckFull()){ kbStayEnd(s.swapped ? 'keep-ok' : 'keep-native'); kbSnapOff(false); kbBaseSync(); return; }
+  if(s.swapped){ kbStayLower('keep-miss'); return; }
+  s.swapped = true; s.t0 = performance.now();
+  kbRefocus(s.field, 'keep');
+  s.timer = setTimeout(function(){ kbStayJudge(s); }, KB_STAY_WAIT_MS);
+}
+window.addEventListener('blur', function(e){
+  if(e.target !== window || !kbStayOn() || document.visibilityState === 'hidden') return;
+  const had = kbStay, s = had || kbStayStart(); if(!s) return;
+  const waited = !!had && had.phase === 'wait';
+  s.phase = 'away'; s.focused = false; kbStayClear(s);
+  if(waited || kbStuckFull()) kbStayLostArm(s); // вікно без focus: hidden немає 50 мс → раннє опускання
+});
+window.addEventListener('focus', function(e){
+  const s = kbStay; if(e.target !== window || !s) return;
+  s.focused = true;
+  if(!s.hidden && document.visibilityState !== 'hidden') kbStayWait(s);
+});
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'hidden'){
+    const s = kbStayStart(); if(!s) return;
+    s.hidden = true; s.focused = false; s.phase = 'away'; kbStayClear(s);
+    return;
+  }
+  const s = kbStay; if(!s || !s.hidden) return;
+  s.hidden = false;
+  if(s.focused){ kbStayWait(s); return; }
+  s.timer = setTimeout(function(){ s.timer = null; if(kbStay === s && !s.focused) kbStayLower('keep-lost'); }, KB_STAY_FOCUS_MS);
+});
+if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){
+  const s = kbStay; if(!s) return;
+  kbStayPan(s);
+  if(s.phase === 'wait'){ if(s.shownMs === null && !kbStuckFull()) s.shownMs = Math.round(performance.now() - s.t0); return; }
+  if(s.hidden || document.visibilityState === 'hidden') return;
+  if(!kbStuckFull()) kbStayClear(s); else if(!s.timer) kbStayLostArm(s);
+});
+window.addEventListener('touchstart', function(e){
+  const s = kbStay; if(!s) return;
+  if(kbStuckFull() && !s.drawerEl.contains(e.target)){ if(e.cancelable) e.preventDefault(); kbStayLower('keep-touch'); return; } // під піднятою шторкою без клавіатури дотик поза нею не діє (REG-740)
+  kbStayEnd('keep-touch'); kbSnapOff(false);
+}, { capture: true, passive: false });
+window.addEventListener('keydown', function(){ if(kbStay){ kbStayEnd('keep-touch'); kbSnapOff(false); } }, true);
+window.addEventListener('orientationchange', function(){ if(kbStay){ kbStayEnd('keep-gone'); kbSnapOff(false); } });
 function kbSoftPrewarm(drawerEl){ // шари готові заздалегідь, план закриття порахований
   try{
     [drawerEl, kbV2BarOf(drawerEl), document.querySelector('.drawer-backdrop.open')].forEach(function(el){ if(el) el.style.willChange = el === drawerEl ? 'transform' : 'transform, opacity'; });
@@ -26541,6 +26646,7 @@ function kbOpenReleaseIfIdle(why){
 // Rev 2.32.258 (KB-5a): згортання застосунку (свайп додому, інший застосунок) лишало поле «у фокусі» без клавіатури — після повернення дотик у те саме поле клавіатуру не відкривав (фокус уже там), лише другий перехід. Тепер при visibilitychange:hidden і pagehide фокус знімається з поля і конвеєр клавіатури скидається тим самим шляхом, що звичайне закриття (blur → handleKeyboardFieldFocusSettle: лок фону, exitKbSheet, kb-open). Спільна зміна для всіх форм. Ризик: якщо iOS позначає сторінку прихованою під час Face ID/панелі паролів, фокус там теж знімуть — діагностика kb-visibility покаже (KB-3). Альтернатива (лишати фокус) відтворює збій.
 // Стани, що обробляються до keep-lift: м'яке опускання, закриття, що триває, і «шторка внизу». true — далі нічого не робити
 function kbHiddenHandled(why){
+  if(typeof kbStay !== 'undefined' && kbStay) return true; // Rev 2.32.780: фокус на виході не знімати
   if(typeof kbSoft !== 'undefined' && kbSoft){ if(why === 'hidden') kbSoftPause(); return true; } // Rev 2.32.754: повторний вихід — вигляд не чіпаємо
   if(why === 'win-focus' && typeof kbStuck !== 'undefined' && kbStuck && kbStuck.drawerEl === kbSheetDrawerEl) return true; // Rev 2.32.764: повна vv після focus — опустить сторож, м’яко
   if(why === 'hidden' && typeof kbEarlyUntil === 'number' && !kbSheetActive && performance.now() < kbEarlyUntil){ // Rev 2.32.771: ранній рух не обривати; лише якщо сторінка так і лишилась прихованою — довести до спокою
@@ -26700,7 +26806,7 @@ function kbPulseStart(){
       if(gap > 1000){
         const acted = (n - kbUserTouchAt < 800) || (n - kbUserKeyAt < 800), vvf = window.visualViewport, had = kbFocusInTextField();
         let cleaned = false;
-        if(!acted){
+        if(!acted && !(typeof kbStay !== 'undefined' && kbStay)){
           kbPulseArmUntil = 0;
           try{ const a = document.activeElement; if(!kbKeep && !(typeof kbSoft !== 'undefined' && kbSoft) && a && a !== kbSvcEl && isKeyboardField(a)) a.blur(); }catch(e){}
           cleaned = kbSvcClean(); // Rev 2.32.759: службове поле не чіпає шторку, тож прибирання діє й у стані «м’яке опускання»
