@@ -296,6 +296,10 @@ test('15. розгортання: верх листа росте плавно (�
   await addCard(page, 'Тест Плавно', 50000, 25);
   await rowOpen(page, 'Тест Плавно'); await page.waitForTimeout(600);
   expect(await page.evaluate(() => document.getElementById('cdd-cardrow').getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await page.waitForTimeout(1500); // застосунок спершу переводить фокус із проміжного поля в «Залишок»
+  await page.evaluate(() => document.activeElement && document.activeElement.blur()); // Rev 2.32.747: перевіряється спокій БЕЗ клавіатури, а автофокус у моку вмикає режим клавіатури
+  await page.waitForFunction(() => !document.documentElement.classList.contains('kb-sheet') && !document.documentElement.classList.contains('kb-v2'), null, { timeout: 5000 });
+  await page.waitForTimeout(400);
   await page.evaluate(() => { document.getElementById('card-debt-drawer').style.maxHeight = 'none'; }); // лист не впирається в max-height: росте повністю
   await page.waitForTimeout(100);
   if (false) console.log('PRE', JSON.stringify(await page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); const cs = getComputedStyle(d); return { h: d.getBoundingClientRect().height, minH: cs.minHeight, height: cs.height, maxH: cs.maxHeight, cls: d.className.slice(0, 120) }; })));

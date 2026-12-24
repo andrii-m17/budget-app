@@ -211,6 +211,9 @@ test('9. «Видалити ОЧ» під кнопками, відступ 16 п
 test('10. клавіатура: нова ОЧ на 390×844 — шторка вміщується над клавіатурою, без порожнечі під вмістом, «Додати ОЧ» досяжна', async ({ page }) => {
   test.setTimeout(120000);
   await boot(page, 390); await openNew(page);
+  await page.evaluate(() => document.activeElement && document.activeElement.blur()); // Rev 2.32.747: перевіряється спокій БЕЗ клавіатури, а автофокус у моку вмикає режим клавіатури
+  await page.waitForFunction(() => !document.documentElement.classList.contains('kb-sheet') && !document.documentElement.classList.contains('kb-v2'), null, { timeout: 5000 });
+  await page.waitForTimeout(400);
   const r = await page.evaluate(() => { const d = document.getElementById('installment-drawer').getBoundingClientRect(), s = document.getElementById('idd-save').getBoundingClientRect(), del = document.getElementById('idd-delete'); return { top: Math.round(d.top), bottom: Math.round(d.bottom), vh: innerHeight, saveBottom: Math.round(s.bottom), delShown: del.getBoundingClientRect().height > 0, overflow: document.querySelector('#installment-drawer').scrollHeight - document.querySelector('#installment-drawer').clientHeight }; });
   expect(r.top).toBeGreaterThanOrEqual(0); expect(r.bottom).toBeLessThanOrEqual(r.vh + 1);
   expect(r.saveBottom).toBeLessThanOrEqual(r.bottom); expect(r.delShown).toBe(false);
