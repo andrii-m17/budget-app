@@ -98,3 +98,25 @@ test('знімки й кадри (BAL_SHOTS)', async ({ page }) => {
     await page.evaluate(() => document.getAnimations().forEach(a => a.play())); await page.waitForTimeout(600);
   }
 });
+
+// Rev 2.32.745 (REG-740 П5, реєстр №22): на 320 px бейджі порівняння не накладаються й не виходять за картку.
+test('745: бейджі «Сімейного балансу» на 320 px', async ({ page }) => {
+  await boot(page);
+  await page.setViewportSize({ width: 320, height: 700 }); await page.waitForTimeout(600);
+  const r = await page.evaluate(() => {
+    ['bal-c-inc-pill', 'bal-c-exp-pill'].forEach(id => { const el = document.getElementById(id); el.textContent = '▲ 128%'; el.classList.remove('hidden'); });
+    const box = id => document.getElementById(id).getBoundingClientRect(), card = document.getElementById('bal-c-inc-pill').closest('.bal-card').getBoundingClientRect();
+    const a = box('bal-c-inc-pill'), b = box('bal-c-exp-pill'), cols = document.getElementById('bal-c-inc-pill').closest('.bal-cols').children;
+    const c0 = cols[0].getBoundingClientRect(), c1 = cols[1].getBoundingClientRect();
+    return { in0: a.left >= c0.left && a.right <= c0.right + 0.5, in1: b.left >= c1.left && b.right <= c1.right + 0.5, inCard: b.right <= card.right, row: Math.abs(box('bal-c-inc-v').top - box('bal-c-exp-v').top) };
+  });
+  expect(r.in0, 'бейдж доходів у своїй колонці').toBe(true);
+  expect(r.in1, 'бейдж витрат у своїй колонці').toBe(true);
+  expect(r.inCard).toBe(true);
+  expect(r.row, 'числа лишаються на одній лінії').toBeLessThan(1);
+});
+// Rev 2.32.746 (REG-740 П6, реєстр №25): підрядок «Обов'язкових платежів» без доходу — лише місяць.
+test('746: підрядок обов\'язкових платежів без доходу', async ({ page }) => {
+  await boot(page, true);
+  await expect(page.locator('#bal-m-pct')).toHaveText(/^за [а-яіїєґ]+$/);
+});

@@ -1066,7 +1066,7 @@ function renderBalanceCard(ctx, replay){
   // друга пара: дохід не внесено — «—» замість від'ємної суми (Rev 2.32.717, П4)
   const hasInc = income > 0;
   setText('bal-v-man', fmt(ctx.mandatory)); setText('bal-v-free', hasInc ? fmt(ctx.freeMoney) : '—');
-  setText('bal-m-pct', hasInc ? Math.round(ctx.mandatory / income * 100) + '% доходу' : 'ОЧ і картки за ' + UA_MONTHS[parseInt(ctx.month.slice(5, 7), 10) - 1].toLowerCase());
+  setText('bal-m-pct', hasInc ? Math.round(ctx.mandatory / income * 100) + '% доходу' : 'за ' + UA_MONTHS[parseInt(ctx.month.slice(5, 7), 10) - 1].toLowerCase());
   // Rev 2.32.719 (BAL-CARD-2): поточний місяць і залишок > 0 — «≈ N ₴ на день до кінця місяця» (формула freePerDay не змінена); інакше частка доходу
   const rest = balanceRest(income, spent, ctx.mandatory).rest, pd = hasInc && pos.phase === 'current' ? freePerDay(rest, pos) : null;
   setText('bal-f-pct', !hasInc ? 'після внесення доходу' : (pd === null ? (100 - Math.round(ctx.mandatory / income * 100)) + '% доходу' : (pd > 0 ? '≈ ' + fmt(pd) : 'менше 1 ₴') + ' на день до кінця місяця'));
@@ -1210,6 +1210,16 @@ function goToInstallmentsTab(){
 }
 // Rev 2.32.735 (OCH-TILE-2): «сплачено N з M» за місяць — той самий підрахунок, що в «Облік → ОЧ».
 function ochVisibleAccounts(month){ return installmentAccounts.filter(function(a){ return a && !a.deletedAt && isInstallmentVisibleForMonth(a, month); }); }
+// Rev 2.32.744 (REG-740 П4): видимі в місяці ОЧ, для яких залишок за банком не внесено (повністю погашені без запису не рахуються)
+function ochMissingAccounts(c){
+  const known = c.debtNow.list.filter(function(d){ return d.kind === 'installment'; }).map(function(d){ return d.name; });
+  return ochVisibleAccounts(c.month).filter(function(acc){ if(known.indexOf(acc.name) !== -1) return false; const m = instRowModel(acc, c.month); return !m.paidOff && m.balance !== 0; });
+}
+function ochMissingRow(acc, month){
+  const std = installmentStandardPayment(acc), ini = Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null;
+  return '<div class="bal-dr"><div class="bal-top2">' + balLogoHtml(acc.name, 'installment') + '<span class="bal-nm">' + escapeHtml(stripLeadingEmoji(acc.name)) + (installmentIncompleteReasons(acc).length ? balDotHtml('installment', acc) : '') + '<span class="bal-nsub">' + (ini !== null ? 'початкова сума ' + fmt(ini) : 'початкова сума не вказана') + '</span></span>' +
+    '<span class="bal-mono">' + (std != null ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + (instRowModel(acc, month).paid ? '✓ сплачено' : '') + '</span><span class="bal-scap3">залишок не внесено</span></div></div>';
+}
 function ochMonthPayState(month){
   const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, paid: m.paid, pay: m.pay, balance: m.balance }; }));
   return { paid: t.paidN, count: t.count };
@@ -1243,11 +1253,13 @@ function renderDebtOchTiles(c, replay){
   setText('bal-inst-cap', hasInst ? (instList.length ? 'залишок ' + fmt(c.debtNow.totalInstallment) : 'залишок не внесено') : (c.hasDebtData ? 'активних ОЧ немає' : 'ОЧ немає'));
   // Rev 2.32.735 (OCH-TILE-2, замінює 734): без залишків плитка показує стан ПЛАТЕЖІВ місяця (та сама ознака «сплачено», що в «Облік → ОЧ»), а залишки — окремим тихим рядком із дією.
   // До 734 «усі ОЧ сплачено» бралось із порожнього списку залишків без жодної перевірки платежів.
-  const st = noBal ? ochMonthPayState(c.month) : null;
+  const missing = ochMissingAccounts(c).length, partial = !noBal && missing > 0; // Rev 2.32.744: частину залишків не внесено
+  const st = (noBal || partial) ? ochMonthPayState(c.month) : null;
   if(st) setText('bal-inst-cap', st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'сплачено ' + st.paid + ' з ' + st.count);
   setFill('bal-inst-fill', !hasInst ? 0 : (st ? (st.count ? st.paid / st.count : 1) : (fr.active === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction))));
   setText('bal-inst-cap2', !hasInst || st ? '' : (fr.active === 0 ? 'усі ОЧ сплачено' : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
-  const c2 = document.getElementById('bal-inst-cap2'); if(c2) c2.classList.toggle('hidden', !!st);
+  if(partial) setText('bal-inst-cap2', (c.debtNow.totalInstallment > 0 ? 'залишок ' + fmt(c.debtNow.totalInstallment) + ' · ' : '') + instList.length + ' з ' + (instList.length + missing) + ' відомі');
+  const c2 = document.getElementById('bal-inst-cap2'); if(c2) c2.classList.toggle('hidden', !!st && !partial);
   const nb = document.getElementById('bal-inst-nobal'); if(nb) nb.classList.toggle('hidden', !st);
   renderInstDot();
   refreshBalSheets();
@@ -1285,15 +1297,18 @@ function instSheetHtml(c){
   const noBal = !all.length ? ochVisibleAccounts(c.month) : []; // Rev 2.32.735: ОЧ є, залишків за місяць нема
   if(noBal.length){
     const st = ochMonthPayState(c.month);
-    return '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + (st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'Сплачено ' + st.paid + ' з ' + st.count) + '</span></div></div>' + noBal.map(function(acc){
-      const std = installmentStandardPayment(acc), ini = Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null;
-      return '<div class="bal-dr"><div class="bal-top2">' + balLogoHtml(acc.name, 'installment') + '<span class="bal-nm">' + escapeHtml(stripLeadingEmoji(acc.name)) + (installmentIncompleteReasons(acc).length ? balDotHtml('installment', acc) : '') + '<span class="bal-nsub">' + (ini !== null ? 'початкова сума ' + fmt(ini) : 'початкова сума не вказана') + '</span></span>' +
-        '<span class="bal-mono">' + (std != null ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + (instRowModel(acc, c.month).paid ? '✓ сплачено' : '') + '</span><span class="bal-scap3">залишок не внесено</span></div></div>';
-    }).join('');
+    return '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + (st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'Сплачено ' + st.paid + ' з ' + st.count) + '</span></div></div>' + noBal.map(function(acc){ return ochMissingRow(acc, c.month); }).join('');
   }
   if(!c.hasDebtData || !all.length) return '<div class="empty-hint">' + (c.hasDebtData ? 'Немає активних ОЧ станом на цей місяць.' : 'Ще немає даних. Додай ОЧ на вкладці «Облік» або імпортуй з Excel у «Сервіс».') + '</div>';
   const act = all.filter(function(d){ return d.balance > 0; }).sort(function(a, b){ return b.balance - a.balance; });
   const fr = ochPaidFraction(all.map(function(d){ const acc = installmentAccFor(d); return { initial: acc ? acc.initialAmount : null, balance: d.balance }; }));
+  const missing = ochMissingAccounts(c); // Rev 2.32.744 (REG-740 П4)
+  if(missing.length){
+    const st = ochMonthPayState(c.month), tot = all.length + missing.length;
+    let p = '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + (st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'Сплачено ' + st.paid + ' з ' + st.count) + '</span></div><div class="bal-srow"><span class="bal-scap">' + (c.debtNow.totalInstallment > 0 ? 'залишок ' + fmt(c.debtNow.totalInstallment) + ' · ' : 'залишок ') + 'частково (' + all.length + ' з ' + tot + ' відомі)</span></div></div>';
+    all.forEach(function(d){ p += '<div class="bal-dr"><div class="bal-top2">' + balLogoHtml(d.name, 'installment') + '<span class="bal-nm">' + escapeHtml(stripLeadingEmoji(d.name)) + '</span><span class="bal-mono">' + (d.monthlyPayment != null ? fmt(d.monthlyPayment) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3"></span><span class="bal-scap3">залишок ' + fmt(d.balance) + '</span></div></div>'; });
+    return p + missing.map(function(acc){ return ochMissingRow(acc, c.month); }).join('');
+  }
   let h = '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-stotal">' + fmt(c.debtNow.totalMonthlyInstallment) + ' <small class="bal-ssmall">/ міс</small></span><span class="bal-scap">залишок ' + fmt(c.debtNow.totalInstallment) + '</span></div>' +
     '<div class="bal-strack"><div class="bal-fill income" ' + balStyleV(act.length === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction)) + '></div></div>' +
     '<div class="bal-srow"><span class="bal-scap">' + (act.length === 0 ? 'Усі ОЧ сплачено' : (fr.fraction === null ? 'Початкові суми не вказано' : 'Сплачено ' + Math.round(fr.fraction * 100) + '% · ' + act.length + ' ' + activeWord(act.length))) + '</span><span class="bal-scap3">' + (fr.base > 0 ? 'початкова ' + fmt(fr.base) : '') + '</span></div></div><div class="bal-slist">';

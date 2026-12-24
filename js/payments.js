@@ -1064,7 +1064,10 @@ function payApplyPrefill(item, i){
   switchTab('vytraty');
   resetExpenseForm(); // Rev 2.32.706: від чернетки не лишається нічого (прив'язка, ID незавершеної спроби, категорія)
   document.getElementById('expfielda7').value = stripLeadingEmoji(item.name);
-  const amt = payPrefillAmount(item.amount);
+  // Rev 2.32.742 (REG-740 П2): сума — за розподілом на цю мить (внесок міг частково чи повністю оплатити інший телефон)
+  const al = typeof ochAllocFor === 'function' ? ochAllocFor(installmentAccounts[i]) : null, row = al && item.month ? al.byMonth[item.month] : null;
+  const due = row && row.state !== 'paid' ? ochRowDue(row) : (row ? ochNextDueOf(al, installmentAccounts[i]) : null);
+  const amt = payPrefillAmount(due ? due.amount : item.amount);
   document.getElementById('f-amount').value = amt != null ? formatThousands(amt) : '';
   const date = today; // Rev 2.32.598 (OCH-ALLOC): «Внести» ставить сьогодні (дату можна змінити вручну); внесок, який закриє оплата, визначає розподіл
   document.getElementById('f-date').value = date; rolloverState.dateManual = false; rolloverState.dateSource = null; updateDateCaption(); // Rev 2.32.598 (OCH-ALLOC): сьогодні, не «з календаря»; раніше Rev 2.32.591 (DATE-KEEP): дата з «Платежів» — не ручна, після збереження повертається на сьогодні
