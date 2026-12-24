@@ -520,39 +520,6 @@ test('765: дотик по полю під час руху — згасання 
 const lowers = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.branch === 'stuck-lower').map((e) => e.by));
 const blurFull = (page, gap) => page.evaluate((g) => new Promise((res) => { window.dispatchEvent(new Event('blur')); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); res(); }, g); }), gap);
 
-test('766: blur + повна vv — на 800-й мс нерухома, після 900 опускається; далі дотик: один фокус, один підйом', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page, before } = await stuck(browser);
-  try {
-    await blurFull(page, 20); await page.waitForTimeout(700);
-    expect(await lowers(page)).toEqual([]);
-    expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
-    await page.waitForTimeout(1300);
-    expect(await lowers(page)).toEqual(['blur']);
-    const down = await snap(page);
-    expect(down.kb).toEqual(['kb-return-wait']); expect(down.value).toBe(before.value); expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
-    await page.evaluate(() => { window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); });
-    const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true); await page.waitForTimeout(1500);
-    expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
-    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
-  } finally { await ctx.close(); }
-});
-
-for (const [name, at] of [['hidden на 773-й', 773], ['focus на 500-й', 500], ['дотик на 400-й', 400]]) {
-  test('766: ' + name + ' мс скасовує сторожа А', async ({ browser }) => {
-    test.setTimeout(60000);
-    const { ctx, page } = await stuck(browser);
-    try {
-      await blurFull(page, 20); await page.waitForTimeout(at - 40);
-      if (at === 773) await setVisibility(page, 'hidden');
-      else if (at === 500) await winEvent(page, 'focus');
-      else { const p = await centre(page, '#card-debt-drawer .drawer-head h2'); await page.touchscreen.tap(p.x, p.y); }
-      await page.waitForTimeout(1200);
-      expect(await lowers(page)).not.toContain('blur');
-    } finally { await ctx.close(); }
-  });
-}
-
 // ---------- 767: сторож Б (сплеск vv) — числа з MT-1224-0782: 505 → 573 → 505 за 13–46 мс ----------
 const spike = (page, ms) => page.evaluate((w) => new Promise((res) => { const set = (d) => { window.__vv.h = window.__H0 - 388 + d; window.visualViewport.dispatchEvent(new Event('resize')); }; set(68); if (w == null) return res(); setTimeout(() => { set(0); res(); }, w); }), ms);
 
@@ -620,5 +587,36 @@ test('769: знімок із :focus — opacity 1 не пізніше 250 мс �
     const a = await page.evaluate(() => window.__op);
     expect(monotonic(a.map((p) => p[1]), 1), JSON.stringify(a)).toBe(true);
     expect(a.find((p) => p[1] >= 0.999)[0]).toBeLessThanOrEqual(260);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 770: раннє зняття фокуса ----------
+const focused = (page) => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+const tapOpens = async (page, before) => {
+  await page.evaluate(() => { window.__vv.h = null; window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); });
+  const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true); await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+  expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+  expect((await snap(page)).value).toBe(before.value);
+};
+
+test('770: blur + повна vv без hidden — фокус знято одразу, вигляд той самий; потім дотик', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await blurFull(page, 0);
+    expect(await focused(page)).toBe('BODY');
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    expect((await snap(page)).kb).toContain('kb-return-wait');
+    await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+
+test('770: blur з короткою vv — фокус не знято', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await winEvent(page, 'blur'); await page.waitForTimeout(500);
+    expect(await focused(page)).toBe('cdd-balance');
   } finally { await ctx.close(); }
 });
