@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.747">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.747"><link rel="stylesheet" href="./css/app.css?v=2.32.747"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.748">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.748"><link rel="stylesheet" href="./css/app.css?v=2.32.748"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.747</div>
+  <div class="version-footer">Money Tree · Rev 2.32.748</div>
 </div>
   </div>
 </div>
@@ -979,7 +979,13 @@
     </button>
   </div>
   <!-- Rev 2.32.432 (TEST-CLEAN): група «Експерименти» показується лише тоді, коли в TEST_VARIANTS є хоча б один активний експеримент (renderTestingDrawer); зараз реєстр порожній, тож групи немає -->
-  <div class="chk-label hidden" id="testing-variants-label">Експерименти</div>
+  <div class="chk-label" id="testing-variants-label">Експерименти</div>
+  <div class="chk-card">
+    <div class="chk-row">
+      <span id="kbret-label">Після повернення: шторка внизу</span>
+      <button type="button" class="mono-switch" id="kbret-btn" role="switch" aria-checked="false" aria-labelledby="kbret-label" onclick="toggleKbReturnRest()"><span></span></button>
+    </div>
+  </div>
   <div id="testing-variants-list"></div>
   <!-- Rev 2.32.75 (K3): середовище (лише поза робочим origin): «Мок» ↔ «Реальна база · лише читання» -->
   <div class="chk-label" id="cloud-env-label">Середовище</div>
@@ -1464,17 +1470,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.747"></script>
-<script src="./js/util-date.js?v=2.32.747"></script>
-<script src="./js/util-safe.js?v=2.32.747"></script>
-<script src="./js/util-misc.js?v=2.32.747"></script>
-<script src="./js/diag.js?v=2.32.747"></script>
-<script src="./js/shell.js?v=2.32.747"></script>
-<script src="./js/structure.js?v=2.32.747"></script>
-<script src="./js/analytics.js?v=2.32.747"></script>
-<script src="./js/payments.js?v=2.32.747"></script>
-<script src="./js/income.js?v=2.32.747"></script>
-<script src="./js/sheets.js?v=2.32.747"></script>
+<script src="./js/util-format.js?v=2.32.748"></script>
+<script src="./js/util-date.js?v=2.32.748"></script>
+<script src="./js/util-safe.js?v=2.32.748"></script>
+<script src="./js/util-misc.js?v=2.32.748"></script>
+<script src="./js/diag.js?v=2.32.748"></script>
+<script src="./js/shell.js?v=2.32.748"></script>
+<script src="./js/structure.js?v=2.32.748"></script>
+<script src="./js/analytics.js?v=2.32.748"></script>
+<script src="./js/payments.js?v=2.32.748"></script>
+<script src="./js/income.js?v=2.32.748"></script>
+<script src="./js/sheets.js?v=2.32.748"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6111,7 +6117,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.747';
+const APP_VERSION = '2.32.748';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -13251,6 +13257,7 @@ function ffSync(ff){ const i = ff && ff.querySelector('input'); if(i) ff.classLi
 // Rev 2.32.467 (FOLD-JITTER, B): тап по рамці поля з підписом усередині (.ff) — не лише по рядку значення — ставить фокус у поле (звіт MT-1202-1333: 8 тапів по рамці «Дати оформлення» не дали фокуса). Поле дати відкриває вибір дати (showPicker, де є); тап по самому полю чи кнопці не чіпаємо
 document.addEventListener('click', function(e){
   const t = e.target, f = t && t.closest ? t.closest('.ff') : null;
+  if(e.kbReturnDone) return; // Rev 2.32.748: фокус уже поставив шлях «після повернення»
   if(!f || (t.closest && t.closest('input, select, textarea, button'))) return;
   const i = f.querySelector('input:not([type="hidden"]), textarea');
   if(!i || i.disabled || i.readOnly) return;
@@ -17910,7 +17917,7 @@ function kbResumeBegin(hasFocus, drawerEl, field){
           }
         }
         if(el < emitMs){ requestAnimationFrame(tick); return; }
-        if(typeof pushDebugEvent === 'function') pushDebugEvent(Object.assign(rec.variant ? { variant: rec.variant } : {}, { type: 'kb-resume', branch: rec.branch, hasFocusStart: rec.hasFocusStart, hasFocusEnd: rec.hasFocusEnd, intercept: rec.intercept, transferMs: rec.transferMs, kbShownMs: rec.kbShownMs, panMax: rec.panMax, jumpMax: rec.jumpMax, keptLift: rec.keptLift, liftTarget: rec.liftTarget, centerTarget: rec.centerTarget, fieldCenterAtTouch: rec.fieldCenterAtTouch, liftMore: rec.liftMore, liftClamped: rec.liftClamped, eligibleBy: rec.eligibleBy, blurToHiddenMs: rec.blurToHiddenMs, kbKind: rec.kbKind, kbHSource: rec.kbHSource, kbHUsed: rec.kbHUsed, liftAnimMs: rec.liftAnimMs, touchDuringLift: rec.touchDuringLift, visibleToTouchMs: rec.visibleToTouchMs, released: rec.released, releaseAt: rec.releaseAt, moveMax: rec.moveMax, docScrollH: rec.docScrollH, innerH: rec.innerH, scrollY: rec.scrollY, fieldTopAtTouch: rec.fieldTopAtTouch }));
+        if(typeof pushDebugEvent === 'function') pushDebugEvent(Object.assign(rec.variant ? { variant: rec.variant } : {}, { type: 'kb-resume', branch: rec.branch, hasFocusStart: rec.hasFocusStart, hasFocusEnd: rec.hasFocusEnd, intercept: rec.intercept, transferMs: rec.transferMs, kbShownMs: rec.kbShownMs, panMax: rec.panMax, jumpMax: rec.jumpMax, keptLift: rec.keptLift, liftTarget: rec.liftTarget, centerTarget: rec.centerTarget, fieldCenterAtTouch: rec.fieldCenterAtTouch, liftMore: rec.liftMore, liftClamped: rec.liftClamped, eligibleBy: rec.eligibleBy, blurToHiddenMs: rec.blurToHiddenMs, kbKind: rec.kbKind, kbHSource: rec.kbHSource, kbHUsed: rec.kbHUsed, liftAnimMs: rec.liftAnimMs, touchDuringLift: rec.touchDuringLift, visibleToTouchMs: rec.visibleToTouchMs, released: rec.released, releaseAt: rec.releaseAt, by: rec.by, moveMax: rec.moveMax, docScrollH: rec.docScrollH, innerH: rec.innerH, scrollY: rec.scrollY, fieldTopAtTouch: rec.fieldTopAtTouch }));
       }catch(e){}
     })();
   }catch(e){}
@@ -17939,7 +17946,7 @@ function renderTestingDrawer(){
   if(!list) return;
   list.textContent = '';
   const lab = document.getElementById('testing-variants-label');
-  if(lab) lab.classList.toggle('hidden', !TEST_VARIANTS.length); // Rev 2.32.432 (TEST-CLEAN): «Експерименти» — лише коли є хоча б один активний
+  if(lab) lab.classList.remove('hidden'); // Rev 2.32.748: група «Експерименти» видима завжди, поки в ній є постійний перемикач (KB-RETURN-REST)
   if(!TEST_VARIANTS.length) return;
   TEST_VARIANTS.forEach(function(t){
     const cur = getVariant(t.id);
@@ -18036,7 +18043,7 @@ function openTestingDrawer(){
   updateNetStatsRow();
   updateRecSentCount(); // Rev 2.32.260 (REC-1)
   renderPushDiag(); // Rev 2.32.103 (NOTIF-3 Rev 2)
-  renderKbV2Switch(); // Rev 2.32.491 (SHEET-MOTION-3)
+  renderKbV2Switch(); renderKbReturnSwitch(); // Rev 2.32.491 (SHEET-MOTION-3)
   renderCloudEnvUI();
   renderTestingDrawer();
   const backdrop = document.getElementById('testing-backdrop');
@@ -21953,6 +21960,11 @@ const KB_V2_OFF_KEY = 'budget-kb-motion-v2-off';
 function kbMotionV2On(){ try{ return localStorage.getItem(KB_V2_OFF_KEY) !== '1'; }catch(e){ return false; } }
 function renderKbV2Switch(){ const b = document.getElementById('kbv2-btn'); if(b) b.setAttribute('aria-checked', kbMotionV2On() ? 'true' : 'false'); }
 function toggleKbV2(){ try{ if(kbMotionV2On()) localStorage.setItem(KB_V2_OFF_KEY, '1'); else localStorage.removeItem(KB_V2_OFF_KEY); }catch(e){} renderKbV2Switch(); }
+// Rev 2.32.748 (KB-RETURN-REST, C): експеримент, типово вимкнено — після повернення з фону шторка ОЧ/картки стоїть у спокої, поле фокусується в click (не в touchend)
+const KB_RETURN_KEY = 'budget-kb-return-rest';
+function kbReturnRestOn(){ try{ return localStorage.getItem(KB_RETURN_KEY) === '1'; }catch(e){ return false; } }
+function renderKbReturnSwitch(){ const b = document.getElementById('kbret-btn'); if(b) b.setAttribute('aria-checked', kbReturnRestOn() ? 'true' : 'false'); }
+function toggleKbReturnRest(){ try{ if(kbReturnRestOn()) localStorage.removeItem(KB_RETURN_KEY); else localStorage.setItem(KB_RETURN_KEY, '1'); }catch(e){} renderKbReturnSwitch(); }
 const DEV_TOOLS_KEY = 'budget-dev-tools-v1';
 function devToolsOn(){ try{ return localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){ return false; } }
 // Показує або ховає рядки «Перевірки» й «Для розробника» в Налаштуваннях; стан — у localStorage (на пристрої), за замовчуванням вимкнено
@@ -21977,7 +21989,7 @@ function renderSettingsAbout(){
 }
 function renderSettingsExtra(){
   const n = document.getElementById('settings-notif-state'); if(n) n.textContent = settingsNotifState();
-  renderSettingsAbout(); applyDevToolsUI(); renderKbV2Switch();
+  renderSettingsAbout(); applyDevToolsUI(); renderKbV2Switch(); renderKbReturnSwitch();
 }
 // Рядок Налаштувань відкриває інший екран: спершу закриває Налаштування (так само, як «Сповіщення»)
 function settingsGo(fn){ closeSettings(); fn(); }
@@ -24004,9 +24016,59 @@ function kbKeepRelease(reason, viaExit){
 }
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState !== 'visible' || !kbKeep) return;
-  try{ const same = viewportOrientationKey(window.innerWidth, window.innerHeight) === kbKeep.orient && kbKeep.drawerEl.isConnected && kbKeep.drawerEl.classList.contains('open'); if(!same) kbKeepRelease('reset'); else kbKeepOnVisible(); }catch(e){ kbKeepRelease('reset'); }
+  try{ const same = viewportOrientationKey(window.innerWidth, window.innerHeight) === kbKeep.orient && kbKeep.drawerEl.isConnected && kbKeep.drawerEl.classList.contains('open'); if(!same) kbKeepRelease('reset'); else if(kbReturnRestOn() && kbKeepV2(kbKeep)){ const back = kbKeep.drawerEl; kbKeepRelease('return'); kbReturnBegin(back); } else kbKeepOnVisible(); }catch(e){ kbKeepRelease('reset'); }
 });
 window.addEventListener('orientationchange', function(){ kbBlurSnap = null; kbKeepShieldOff(); kbKeepRelease('reset'); kbKeepGrowClear(); }); // Rev 2.32.437 (KB-RESUME-6): висоту теж повертаємо
+// Rev 2.32.748 (KB-RETURN-REST, C): стан очікування першого дотику після повернення (лише з перемикачем). Факти: preventDefault на touchend ламає клавіатуру (733); фокус у click після нативного дотику з preventScroll — відкриває без зсуву.
+let kbReturn = null; // { drawerEl, obs, rec }
+let kbReturnSynth = null; // поле, для якого підйом уже запущено без focusin (4а): пізніший focusin ігнорується
+function kbReturnEnd(){
+  if(!kbReturn) return;
+  try{ if(kbReturn.obs) kbReturn.obs.disconnect(); }catch(e){}
+  kbReturn = null;
+  document.documentElement.classList.remove('kb-return-wait');
+}
+function kbReturnBegin(drawerEl){
+  kbReturnEnd();
+  try{ // шторка одразу в спокої: під системним переходом iOS рух не видно (підхід 2.32.730)
+    document.getAnimations().forEach(function(a){ const t = a.effect && a.effect.target; if(t && (drawerEl === t || drawerEl.contains(t) || (t.closest && t.closest('.drawer-backdrop, nav.tabbar')))){ try{ a.finish(); }catch(e){} } });
+  }catch(e){}
+  kbReturn = { drawerEl: drawerEl, obs: null, rec: null };
+  try{ const ob = new MutationObserver(function(){ if(kbReturn && !kbReturn.drawerEl.classList.contains('open')) kbReturnEnd(); }); ob.observe(drawerEl, { attributes: true, attributeFilter: ['class'] }); kbReturn.obs = ob; }catch(e){}
+  document.documentElement.classList.add('kb-return-wait');
+}
+// текстове чи числове поле рамки .ff у шторці, що чекає (дата, кнопки, перемикачі — не чіпаються)
+function kbReturnField(el){
+  if(!kbReturn || !el || !el.closest) return null;
+  const f = el.closest('.ff'); if(!f || !kbReturn.drawerEl.contains(f)) return null;
+  const i = f.querySelector('input:not([type]), input[type="text"], input[type="number"], input[type="tel"], input[type="search"]');
+  return i && !i.disabled && !i.readOnly ? i : null;
+}
+function kbReturnClick(i){
+  const drawerEl = kbReturn.drawerEl, rec = kbReturn.rec;
+  if(rec) rec.branch = 'rest-click';
+  kbPreHideCaret();
+  let got = false; const mark = function(){ got = true; };
+  i.addEventListener('focusin', mark);
+  try{ i.focus({ preventScroll: true }); }catch(e){ i.focus(); }
+  i.removeEventListener('focusin', mark);
+  if(!got && document.activeElement === i){ kbReturnSynth = i; if(rec) rec.by = 'no-focusin'; kbReturnEnd(); handleKeyboardFieldFocusIn(i); } // 4а: вікно ще неактивне (WebKit 329895) — той самий шлях один раз
+  setTimeout(function(){
+    const vv = window.visualViewport;
+    if(vv && isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)){ if(rec) rec.branch = 'rest-miss'; kbReturnEnd(); kbKeepNoKbCheck(drawerEl); }
+  }, 700);
+}
+document.addEventListener('click', function(e){
+  if(!kbReturn) return;
+  const i = kbReturnField(e.target); if(!i) return;
+  e.preventDefault(); // по label: без другого, нативного фокуса
+  e.kbReturnDone = true;
+  kbReturnClick(i);
+}, true);
+document.addEventListener('focusin', function(e){ if(kbReturn && kbReturn.drawerEl.contains(e.target)) kbReturnEnd(); });
+document.addEventListener('focusout', function(e){ if(kbReturnSynth === e.target) kbReturnSynth = null; });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbReturnEnd(); });
+window.addEventListener('orientationchange', kbReturnEnd);
 // Rev 2.32.508 (KB-RESUME-V2): після дотику в v2 без клавіатури за 600 мс — звичайне закриття шторки (поза блоком keep-lift: охоронний тест рахує таймери блока)
 function kbKeepNoKbCheck(drawerEl){
   setTimeout(function(){
@@ -25603,6 +25665,7 @@ let kbHideTimeout = null;
 document.addEventListener('focusin', function(e){
   if(!isKeyboardField(e.target)) return;
   if(kbMode().mode !== 'always') return; // Rev 2.32.9 (B): десктоп — без підйому; гібрид — лише за реальним стисненням visualViewport (слухач нижче)
+  if(kbReturnSynth === e.target){ kbReturnSynth = null; return; } // Rev 2.32.748 (4а): підйом уже запущено
   if(kbHideTimeout){ clearTimeout(kbHideTimeout); kbHideTimeout = null; }
   handleKeyboardFieldFocusIn(e.target);
 });
@@ -25696,11 +25759,15 @@ document.addEventListener('touchstart', function(e){
       }
       else if(!kbSheetActive && !kbProxyActive){
         // Rev 2.32.310 (KB-FINAL, C): клавіатура закрита: дотик у межах 12 пт від текстового поля шторки (input, підпис, заголовок поряд) — preventDefault одразу, фокус на touchend цього ж дотику (шлях першого фокуса: прямий або через допоміжне поле)
-        const field = resolveTapField(raw) || resolveTapFieldNear(raw, t.clientX, t.clientY) || resolveTapFieldInSheet(raw, t.clientX, t.clientY);
+        const field = kbReturnField(raw) || resolveTapField(raw) || resolveTapFieldNear(raw, t.clientX, t.clientY) || resolveTapFieldInSheet(raw, t.clientX, t.clientY);
         // Rev 2.32.327 (LOGIN-FORM-2): виняток платформи для прямого дотику (2.32.322) прибрано: звіт MT-1117-3640: власний фокус iOS давав intercept-miss і pan-corrected 361; поля входу знову йдуть шляхом першого дотику (перехоплення / focus-proxy)
         // Rev 2.32.433 (KB-RESUME, C), Rev 2.32.434, Rev 2.32.435 (KB-RESUME-4): перший дотик по полю шторки: запис у самописець (усі варіанти); гілка proxy-tap лише при document.hasFocus() === false (дотик нативний, без preventDefault); інакше (і в control, await-focus) шлях без змін
         const resumeTap = !!(field && field !== active && isFieldInsideDrawer(field));
         if(resumeTap) entry.rec = kbResumeBegin(document.hasFocus(), kbSheetHostOf(field), field); // Rev 2.32.440 (KB-RESUME-8): гілку proxy-tap прибрано; запис і перехоплення першого дотику без змін
+        if(kbReturn && kbReturnField(raw)){ // Rev 2.32.748: вікно неактивне — жодного preventDefault ні тут, ні на touchend: фокус поставить click
+          if(entry.rec){ entry.rec.variant = 'return-rest'; kbReturn.rec = entry.rec; if(document.hasFocus()) entry.rec.branch = 'rest-intercept'; }
+          if(!document.hasFocus()) entry.restNative = true;
+        }
         // Rev 2.32.515 (KB-OCH-FIRST-TAP, C): звіт MT-1205-6874 (2.32.514): в ОЧ після повернення перший дотик давав focusin на 35–70 мс РАНІШЕ за window focus (4 з 4), клавіатура з'являлась лише з другого дотику (switch-miss same, taps 2, firstTapKbMs ≈ 1000); на «Витратах» порядок навпаки (window focus на 5–7 мс раніше), taps 1. Причина: перший дотик у шторці перехоплюється (preventDefault на touchstart, програмний фокус на touchend), а поки вікно неактивне (hasFocus false), iOS не показує клавіатуру для програмного фокусу, і нативний дотик потім влучає в уже сфокусоване поле. Тепер при hasFocus false перехоплення нема (shouldInterceptFirstFocus повертає false для закритої клавіатури, одне місце для touchstart і kbTapEnd): дотик нативний, фокус ставить iOS (як на «Витратах»); приховування каретки (501) на цьому шляху не застосовується, бо його викликає лише перехоплення. Запис rec лишається. Ризик: нативний фокус у шторці без нашого підйому на touchstart — шлях direct/native-focus уже обробляє (keep-lift 508 так працював); альтернатива — чекати window focus і ставити фокус самим (відхилено: затримка).
         if(resumeTap && shouldInterceptFirstFocus({ field: field, kbSheetOpen: false, moved: false, durationMs: 0 })){
           entry.field = field; entry.intercept = true; entry.first = true; entry.scroller = kbTouchScroller(field);
@@ -25761,6 +25828,7 @@ function kbTapEnd(e, t, start){ // Rev 2.32.307 (KB-SWITCH-FINAL): рішенн�
     x: Math.round(t.clientX), y: Math.round(t.clientY), endAt: Date.now(),
   };
   if(start.rec) kbResumeEnd(start.rec, !!start.intercept); // Rev 2.32.433 (KB-RESUME)
+  if(start.restNative) return; // Rev 2.32.748 (KB-RETURN-REST): дотик лишається нативним
   if(start.keepNative){ kbKeepTouchEnd(start); return; } // Rev 2.32.435/436 (KB-RESUME-4/5): нативний дотик по полю піднятої шторки; рішення про опускання — тут
   if(start.done){ if(e.cancelable) e.preventDefault(); return; } // Rev 2.32.311 (KB-TAP): фокус уже поставлено на touchstart
   const dx = t.clientX - start.x;
