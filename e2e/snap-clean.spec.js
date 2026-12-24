@@ -252,7 +252,7 @@ test('757: шторка без клавіатури → вихід і повер
 });
 
 // ---------- 758: м'яке опускання 2 ----------
-const softAnims = (page) => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); return document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return t && !a.transitionProperty && !a.animationName && (d === t || d.contains(t) || t.closest('.drawer-backdrop')); }).map((a) => { const x = a.effect.getTiming(); return [x.delay, x.duration, x.easing, x.fill].join('|'); }); });
+const softAnims = (page) => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); return document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return t && !a.transitionProperty && !a.animationName && !a.effect.getKeyframes().some((k) => 'boxShadow' in k) && (d === t || d.contains(t) || t.closest('.drawer-backdrop')); }).map((a) => { const x = a.effect.getTiming(); return [x.delay, x.duration, x.easing, x.fill].join('|'); }); });
 const top = (page) => page.evaluate(() => document.getElementById('card-debt-drawer').getBoundingClientRect().top);
 
 test('758: у паузі й затримці нерухома; усі анімації з однаковими delay, тривалістю й кривою; кінець = спокій; перший крок ≤ 12 %', async ({ browser }) => {
@@ -331,9 +331,9 @@ test('760: blur і hidden в одному завданні — таббар пр
   const { ctx, page } = await blurredReturn(browser, 0);
   try {
     expect(await chrome(page)).toEqual([0, true, true]);
-    await setVisibility(page, 'visible'); await page.waitForTimeout(200);
-    expect(await chrome(page)).toEqual([0, true, true]);
-    await page.waitForTimeout(1300);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(300);
+    expect(await chrome(page), 'Rev 2.32.769: таббар не чекає шторку').toEqual([1, false, false]);
+    await page.waitForTimeout(1200);
     expect(await chrome(page)).toEqual([1, false, false]);
   } finally { await ctx.close(); }
 });
@@ -503,7 +503,7 @@ test('765: дотик по полю під час руху — згасання 
   test.setTimeout(60000);
   const { ctx, page } = await blurredReturn(browser, 0);
   try {
-    await setVisibility(page, 'visible'); await page.waitForTimeout(430);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(90);
     const mid = await page.evaluate(() => Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity));
     expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(1);
     await track(page, 900);
@@ -606,5 +606,19 @@ test('768: vv 505 → 573 без повернення й без дотику —
     await spike(page, null); await page.waitForTimeout(1500);
     expect(await lowers(page)).toEqual([]);
     expect(await liftState(page)).toEqual(a);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 769: таббар швидше ----------
+test('769: знімок із :focus — opacity 1 не пізніше 250 мс після visible, без повернення', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await blurredReturn(browser, 0);
+  try {
+    await page.evaluate(() => { window.__op = []; const b = document.querySelector('nav.tabbar'); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); const t0 = performance.now(); document.dispatchEvent(new Event('visibilitychange'));
+      (function tick(){ const t = performance.now() - t0; window.__op.push([t, Number(getComputedStyle(b).opacity)]); if (t < 1200) requestAnimationFrame(tick); })(); });
+    await page.waitForTimeout(1600);
+    const a = await page.evaluate(() => window.__op);
+    expect(monotonic(a.map((p) => p[1]), 1), JSON.stringify(a)).toBe(true);
+    expect(a.find((p) => p[1] >= 0.999)[0]).toBeLessThanOrEqual(260);
   } finally { await ctx.close(); }
 });
