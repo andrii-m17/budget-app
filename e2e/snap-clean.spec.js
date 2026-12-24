@@ -595,3 +595,16 @@ test('767: А і Б одночасно — одне опускання', async (
     expect((await lowers(page)).length).toBe(1);
   } finally { await ctx.close(); }
 });
+
+// ---------- 768: числове поле, висота 573 лишилась ----------
+const liftState = (page) => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), r = document.documentElement.style; return { vars: ['--sheet-lift', '--sheet-max-h', '--kb-v2-pad', '--kb-v2-bar', '--kb-inset'].map((v) => v + '=' + (r.getPropertyValue(v) || d.style.getPropertyValue(v))).join(' '), acts: Math.round(d.querySelector('.cdd-actions').getBoundingClientRect().top), top: Math.round(d.getBoundingClientRect().top) }; });
+test('768: vv 505 → 573 без повернення й без дотику — шторка, кнопки й підйом на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await page.waitForTimeout(600); const a = await liftState(page);
+    await spike(page, null); await page.waitForTimeout(1500);
+    expect(await lowers(page)).toEqual([]);
+    expect(await liftState(page)).toEqual(a);
+  } finally { await ctx.close(); }
+});
