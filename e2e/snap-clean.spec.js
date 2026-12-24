@@ -252,7 +252,7 @@ test('757: шторка без клавіатури → вихід і повер
 });
 
 // ---------- 758: м'яке опускання 2 ----------
-const softAnims = (page) => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); return document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return t && !a.transitionProperty && !a.animationName && (d === t || d.contains(t) || t.closest('.drawer-backdrop')); }).map((a) => { const x = a.effect.getTiming(); return [x.delay, x.duration, x.easing, x.fill].join('|'); }); });
+const softAnims = (page) => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); return document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return t && !a.transitionProperty && !a.animationName && !a.effect.getKeyframes().some((k) => 'boxShadow' in k) && (d === t || d.contains(t) || t.closest('.drawer-backdrop')); }).map((a) => { const x = a.effect.getTiming(); return [x.delay, x.duration, x.easing, x.fill].join('|'); }); });
 const top = (page) => page.evaluate(() => document.getElementById('card-debt-drawer').getBoundingClientRect().top);
 
 test('758: у паузі й затримці нерухома; усі анімації з однаковими delay, тривалістю й кривою; кінець = спокій; перший крок ≤ 12 %', async ({ browser }) => {
@@ -331,9 +331,9 @@ test('760: blur і hidden в одному завданні — таббар пр
   const { ctx, page } = await blurredReturn(browser, 0);
   try {
     expect(await chrome(page)).toEqual([0, true, true]);
-    await setVisibility(page, 'visible'); await page.waitForTimeout(200);
-    expect(await chrome(page)).toEqual([0, true, true]);
-    await page.waitForTimeout(1300);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(300);
+    expect(await chrome(page), 'Rev 2.32.769: таббар не чекає шторку').toEqual([1, false, false]);
+    await page.waitForTimeout(1200);
     expect(await chrome(page)).toEqual([1, false, false]);
   } finally { await ctx.close(); }
 });
@@ -503,7 +503,7 @@ test('765: дотик по полю під час руху — згасання 
   test.setTimeout(60000);
   const { ctx, page } = await blurredReturn(browser, 0);
   try {
-    await setVisibility(page, 'visible'); await page.waitForTimeout(430);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(90);
     const mid = await page.evaluate(() => Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity));
     expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(1);
     await track(page, 900);
@@ -513,5 +513,112 @@ test('765: дотик по полю під час руху — згасання 
     expect(monotonic(a.slice(peak), -1), JSON.stringify(a)).toBe(true);
     for (let i = 1; i < a.length; i++) expect(Math.abs(a[i] - a[i - 1]), JSON.stringify(a)).toBeLessThan(0.3);
     expect(a[a.length - 1]).toBe(0);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 766: сторож А (blur без hidden і focus, повна vv) — числа з MT-1224-0782 ----------
+const lowers = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.branch === 'stuck-lower').map((e) => e.by));
+const blurFull = (page, gap) => page.evaluate((g) => new Promise((res) => { window.dispatchEvent(new Event('blur')); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); res(); }, g); }), gap);
+
+test('766: blur + повна vv — на 800-й мс нерухома, після 900 опускається; далі дотик: один фокус, один підйом', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await blurFull(page, 20); await page.waitForTimeout(700);
+    expect(await lowers(page)).toEqual([]);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
+    await page.waitForTimeout(1300);
+    expect(await lowers(page)).toEqual(['blur']);
+    const down = await snap(page);
+    expect(down.kb).toEqual(['kb-return-wait']); expect(down.value).toBe(before.value); expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
+    await page.evaluate(() => { window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); });
+    const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true); await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+  } finally { await ctx.close(); }
+});
+
+for (const [name, at] of [['hidden на 773-й', 773], ['focus на 500-й', 500], ['дотик на 400-й', 400]]) {
+  test('766: ' + name + ' мс скасовує сторожа А', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await stuck(browser);
+    try {
+      await blurFull(page, 20); await page.waitForTimeout(at - 40);
+      if (at === 773) await setVisibility(page, 'hidden');
+      else if (at === 500) await winEvent(page, 'focus');
+      else { const p = await centre(page, '#card-debt-drawer .drawer-head h2'); await page.touchscreen.tap(p.x, p.y); }
+      await page.waitForTimeout(1200);
+      expect(await lowers(page)).not.toContain('blur');
+    } finally { await ctx.close(); }
+  });
+}
+
+// ---------- 767: сторож Б (сплеск vv) — числа з MT-1224-0782: 505 → 573 → 505 за 13–46 мс ----------
+const spike = (page, ms) => page.evaluate((w) => new Promise((res) => { const set = (d) => { window.__vv.h = window.__H0 - 388 + d; window.visualViewport.dispatchEvent(new Event('resize')); }; set(68); if (w == null) return res(); setTimeout(() => { set(0); res(); }, w); }), ms);
+
+test('767: сплеск за 30 мс — опускання flip, сума на місці, дотик відкриває поле', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await page.waitForTimeout(600); await spike(page, 30); await page.waitForTimeout(1400);
+    expect(await lowers(page)).toEqual(['flip']);
+    const down = await snap(page);
+    expect(down.kb).toEqual(['kb-return-wait']); expect(down.value).toBe(before.value); expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
+    await page.evaluate(() => { window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); window.__vv.h = null; });
+    const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true); await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+  } finally { await ctx.close(); }
+});
+
+for (const [name, ms, touch] of [['повернення за 400 мс', 400, false], ['дотик за 200 мс до сплеску', 30, true], ['без повернення', null, false]]) {
+  test('767: ' + name + ' — шторка на місці', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await stuck(browser);
+    try {
+      await page.waitForTimeout(600);
+      if (touch) { await page.evaluate(() => document.getElementById('card-debt-drawer').dispatchEvent(new Event('touchstart', { bubbles: true }))); await page.waitForTimeout(200); }
+      await spike(page, ms); await page.waitForTimeout(1200);
+      expect(await lowers(page)).toEqual([]);
+      expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('767: А і Б одночасно — одне опускання', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await spike(page, 30); await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await blurFull(page, 0); await page.waitForTimeout(2000);
+    expect((await lowers(page)).length).toBe(1);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 768: числове поле, висота 573 лишилась ----------
+const liftState = (page) => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'), r = document.documentElement.style; return { vars: ['--sheet-lift', '--sheet-max-h', '--kb-v2-pad', '--kb-v2-bar', '--kb-inset'].map((v) => v + '=' + (r.getPropertyValue(v) || d.style.getPropertyValue(v))).join(' '), acts: Math.round(d.querySelector('.cdd-actions').getBoundingClientRect().top), top: Math.round(d.getBoundingClientRect().top) }; });
+test('768: vv 505 → 573 без повернення й без дотику — шторка, кнопки й підйом на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await page.waitForTimeout(600); const a = await liftState(page);
+    await spike(page, null); await page.waitForTimeout(1500);
+    expect(await lowers(page)).toEqual([]);
+    expect(await liftState(page)).toEqual(a);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 769: таббар швидше ----------
+test('769: знімок із :focus — opacity 1 не пізніше 250 мс після visible, без повернення', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await blurredReturn(browser, 0);
+  try {
+    await page.evaluate(() => { window.__op = []; const b = document.querySelector('nav.tabbar'); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); const t0 = performance.now(); document.dispatchEvent(new Event('visibilitychange'));
+      (function tick(){ const t = performance.now() - t0; window.__op.push([t, Number(getComputedStyle(b).opacity)]); if (t < 1200) requestAnimationFrame(tick); })(); });
+    await page.waitForTimeout(1600);
+    const a = await page.evaluate(() => window.__op);
+    expect(monotonic(a.map((p) => p[1]), 1), JSON.stringify(a)).toBe(true);
+    expect(a.find((p) => p[1] >= 0.999)[0]).toBeLessThanOrEqual(260);
   } finally { await ctx.close(); }
 });
