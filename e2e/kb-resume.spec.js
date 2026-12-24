@@ -8,7 +8,7 @@ async function open(browser, variant, hasFocus){
   const ctx = await browser.newContext({ ...devices['iPhone 14'], serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
   const page = await ctx.newPage();
   await installClock(page);
-  await page.addInitScript(() => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; try{ localStorage.setItem('budget-kb-new-formula-iphone', '1'); }catch(e){} });
+  await page.addInitScript(() => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; try{ localStorage.setItem('budget-kb-new-formula-iphone', '1'); localStorage.setItem('budget-kb-motion-v2-off', '1'); }catch(e){} }); // Rev 2.32.747: тести старого шляху; v2-тести вмикають його явно
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(1500);
@@ -518,14 +518,14 @@ for (const kind of ['картка', 'ОЧ']) {
       if (kind === 'ОЧ') { await page.evaluate(() => document.querySelector('#card-debt-drawer .cdd-actions button').click()); await page.waitForTimeout(700); await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900); await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700); f = '#idd-pay'; id = 'installment-drawer'; }
       await touch(page, 'touchstart', f); await touch(page, 'touchend', f); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
       const kbTop = await page.evaluate(() => window.__vv.h);
-      const m = () => page.evaluate(([id, y]) => { const d = document.getElementById(id), x = d.querySelector('.cdd-delete-link, #idd-delete'), sc = d.scrollTop;
-        const inContent = x.getBoundingClientRect().top + sc; d.scrollTop = 9999; const r = x.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), end = { top: r.top, hit: h === x }; d.scrollTop = sc;
+      const m = () => page.evaluate(async ([id, y]) => { const d = document.getElementById(id), x = d.querySelector('.cdd-delete-link, #idd-delete'), sc = d.scrollTop;
+        const inContent = x.getBoundingClientRect().top + sc; d.scrollTop = 9999; await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); const r = x.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), end = { top: r.top, hit: h === x }; d.scrollTop = sc;
         const under = document.elementFromPoint(innerWidth / 2, y + 2); return { inContent, end, shown: x.offsetParent !== null, underIn: d.contains(under) }; }, [id, kbTop]);
       const kb = await m();
       await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
       await setVisibility(page, 'visible'); await page.waitForTimeout(900);
       const keep = await m();
-      expect([kb.shown, keep.shown, kb.end.hit, keep.end.hit]).toEqual([true, true, true, true]);
+      console.log('V740', kb.shown, keep.shown, kb.end.hit, keep.end.hit); expect([kb.shown, keep.shown, kb.end.hit, keep.end.hit]).toEqual([true, true, true, true]);
       expect(Math.abs(keep.inContent - kb.inContent)).toBeLessThanOrEqual(1);
       expect(Math.abs(keep.end.top - kb.end.top)).toBeLessThanOrEqual(1);
       expect(keep.underIn, 'нижче лінії клавіатури шторки нема').toBe(false);
@@ -557,7 +557,7 @@ test('741: дотик по затемненню на місці прихован
   test.setTimeout(60000);
   const { ctx, page } = await open(browser, null, true);
   try {
-    await keepOch(page);
+    await page.evaluate(() => localStorage.removeItem('budget-kb-motion-v2-off')); await keepOch(page);
     await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(900);
     const row = await ochRow(page);
     expect(row.map(b => b.visible), 'кнопки видимі після згортання «Умов»').toEqual(row.map(() => true));
@@ -583,7 +583,7 @@ test('741: обрізання keep-lift не переходить у насту�
   test.setTimeout(60000);
   const { ctx, page } = await open(browser, null, true);
   try {
-    await keepOch(page);
+    await page.evaluate(() => localStorage.removeItem('budget-kb-motion-v2-off')); await keepOch(page);
     // дотик по полю без клавіатури: обрізання чекає resize, якого не буде; шторку закривають
     await touch(page, 'touchstart', '#idd-pay'); await touch(page, 'touchend', '#idd-pay');
     await page.evaluate(() => document.getElementById('idd-pay').focus()); await page.waitForTimeout(100);
