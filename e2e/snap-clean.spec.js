@@ -419,3 +419,45 @@ test('760: дотик у затримці — клас не лишається, 
     expect(await chrome(page)).toEqual([1, false, false]);
   } finally { await ctx.close(); }
 });
+
+// ---------- 761: підпис порожнього поля після повернення ----------
+async function ochOnly(browser){
+  const { ctx, page } = await boot(browser);
+  await page.evaluate(() => {
+    window.__kbNoAuto = true; window.__vv = { h: null }; const H0 = window.innerHeight; window.__H0 = H0;
+    Object.defineProperty(window.visualViewport, 'height', { configurable: true, get(){ return window.__vv.h == null ? H0 : window.__vv.h; } });
+    switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0);
+  });
+  await page.waitForTimeout(900);
+  await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
+  await page.evaluate(() => document.querySelector('#idd-term').focus({ preventScroll: true })); await page.waitForTimeout(250);
+  await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(900);
+  return { ctx, page };
+}
+for (const kind of ['card', 'och']) {
+  for (const [when, ms] of [['у паузі', 0], ['у затримці', 200]]) {
+    test('761: ' + kind + ', дотик по сусідньому полю ' + when + ' — підпис попереднього порожнього по центру; той самий — угорі', async ({ browser }) => {
+      test.setTimeout(90000);
+      const h = kind === 'card' ? await sheetPage(browser, true) : await ochOnly(browser);
+      const { ctx, page } = h;
+      try {
+        const ids = await page.evaluate(() => {
+          localStorage.setItem('budget-kb-return-soft', '1');
+          const a = document.activeElement; a.value = ''; a.dispatchEvent(new Event('input', { bubbles: true }));
+          const d = a.closest('.drawer');
+          const b = Array.from(d.querySelectorAll('.ff input[id]')).find((x) => { const r = x.getBoundingClientRect(); return x !== a && x.type === 'text' && !x.readOnly && x.id !== 'idd-balance' && r.height > 0 && r.top > 60 && r.bottom < 500; });
+          return [a.id, b && b.id];
+        });
+        expect(ids[1], 'сусіднє поле').toBeTruthy();
+        const small = (id) => page.evaluate((i) => !document.getElementById(i).closest('.ff').classList.contains('e'), id);
+        await setVisibility(page, 'hidden');
+        await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+        await setVisibility(page, 'visible'); await page.waitForTimeout(ms || 40);
+        let p = await centre(page, '#' + ids[1]); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(700);
+        expect(await page.evaluate(() => document.activeElement.id)).toBe(ids[1]);
+        expect(await small(ids[0]), 'попереднє порожнє — по центру').toBe(false);
+        expect(await small(ids[1])).toBe(true);
+      } finally { await ctx.close(); }
+    });
+  }
+}
