@@ -8,7 +8,7 @@ async function open(browser, variant, hasFocus){
   const ctx = await browser.newContext({ ...devices['iPhone 14'], serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
   const page = await ctx.newPage();
   await installClock(page);
-  await page.addInitScript(() => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; try{ localStorage.setItem('budget-kb-new-formula-iphone', '1'); localStorage.setItem('budget-kb-motion-v2-off', '1'); }catch(e){} }); // Rev 2.32.747: тести старого шляху; v2-тести вмикають його явно
+  await page.addInitScript(() => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; try{ localStorage.setItem('budget-kb-new-formula-iphone', '1'); localStorage.setItem('budget-kb-motion-v2-off', '1'); localStorage.setItem('budget-kb-return-rest-off', '1'); }catch(e){} }); // Rev 2.32.747: тести старого шляху; v2-тести вмикають його явно
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(1500);
@@ -619,7 +619,7 @@ for (const v2 of [true, false]) test('747: keep-lift без частково в�
 const BOX = '.ff:has(#cdd-balance)';
 async function returnRest(browser, hasFocus, on){
   const h = await open(browser, null, hasFocus === false ? null : true);
-  await h.page.evaluate((flag) => { localStorage.removeItem('budget-kb-motion-v2-off'); if (flag) localStorage.setItem('budget-kb-return-rest', '1'); }, on !== false);
+  await h.page.evaluate((flag) => { localStorage.removeItem('budget-kb-motion-v2-off'); if (flag) localStorage.removeItem('budget-kb-return-rest-off'); }, on !== false);
   await openWithKeyboard(h.page);
   if (hasFocus === false) await h.page.evaluate(() => { document.hasFocus = () => false; });
   await setVisibility(h.page, 'hidden'); await hideKeyboard(h.page); await h.page.waitForTimeout(400);
@@ -679,7 +679,7 @@ test('748: без клавіатури за 700 мс стан знято; «Зб
   } finally { await ctx.close(); }
 });
 
-test('748: вимкнено (типово), v2 — keep-lift без змін: шторка лишається піднятою, класу очікування нема, дотик нативний', async ({ browser }) => {
+test('748: вимкнено перемикачем, v2 — keep-lift без змін: шторка лишається піднятою, класу очікування нема, дотик нативний', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page } = await returnRest(browser, true, false);
   try {
@@ -692,7 +692,7 @@ test('748: вимкнено (типово), v2 — keep-lift без змін: ш
 // Rev 2.32.749 (KB-RETURN-FOCUS): на iPhone дотик спершу фокусує саму шторку; очікування знімає лише focusin поля
 async function returnTap(browser, kind, noFocusin){
   const { ctx, page } = await open(browser, null, true);
-  await page.evaluate((k) => { localStorage.removeItem('budget-kb-motion-v2-off'); localStorage.setItem('budget-kb-return-rest', '1'); if (k === 'och') { document.querySelector('#card-debt-drawer .cdd-actions button').click(); } }, kind);
+  await page.evaluate((k) => { localStorage.removeItem('budget-kb-motion-v2-off'); localStorage.removeItem('budget-kb-return-rest-off'); if (k === 'och') { document.querySelector('#card-debt-drawer .cdd-actions button').click(); } }, kind);
   if (kind === 'och') {
     await page.waitForTimeout(700); await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900);
     await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);

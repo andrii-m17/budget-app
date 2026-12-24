@@ -212,7 +212,8 @@ const rects508 = (page) => page.evaluate(() => { const r = (el) => { const b = e
 const vis508 = (page, v) => page.evaluate((vis) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis }); document.dispatchEvent(new Event('visibilitychange')); }, v);
 test('14. KB-RESUME-V2/а: ОЧ v2, вихід (blur, vv повна, hidden) і повернення — прямокутники шторки, поля й ряду кнопок до = після (≤ 0,5 px), підйом без анімації (kb-resume-lift немає), керування лишається піднятим', async ({ browser }) => {
   test.setTimeout(90000);
-  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
+  const { ctx, page } = await boot(browser, true); await page.evaluate(() => localStorage.setItem('budget-kb-return-rest-off', '1')); // Rev 2.32.752: перевіряє шлях keep-lift
+   await openInst(page); await kbOpen(page, '#idd-pay');
   await page.evaluate(() => { recBuf.length = 0; });
   const before = await rects508(page);
   expect(before.lift).toBeGreaterThan(50);
@@ -328,7 +329,8 @@ test('20. TABBAR-FOCUS-CSS (ОЧ): фокус у полі ОЧ → opacity та�
 // Rev 2.32.518 (REVERT-513): шторка ОЧ знову лишається піднятою на виході (keep-lift 508): 513 робилася лише заради таббара, а його тепер не ховає kb-open (516) і CSS (517); без keep-lift iOS на першому відкритті після повернення зсував екран на 139 пт (jumpMax/panMax 139 у 4 з 7 повернень, звіт MT-1205-9961).
 test('21. REVERT-513/а: ОЧ v2, hidden і за 50 мс visible з повною vv — шторка лишається піднятою (прямокутник ±1), таббар видимий (opacity 1, поле без фокусу)', async ({ browser }) => {
   test.setTimeout(90000);
-  const { ctx, page } = await boot(browser, true); await openInst(page); await kbOpen(page, '#idd-pay');
+  const { ctx, page } = await boot(browser, true); await page.evaluate(() => localStorage.setItem('budget-kb-return-rest-off', '1')); // Rev 2.32.752: перевіряє шлях keep-lift
+   await openInst(page); await kbOpen(page, '#idd-pay');
   const before = await rects508(page);
   await leave513(page, true); await page.waitForTimeout(600);
   const after = await rects508(page);

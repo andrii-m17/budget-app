@@ -34,7 +34,7 @@ test('750: коротка світла тема не застосовуєтьс�
 async function sheetPage(browser, rest){
   const { ctx, page } = await boot(browser);
   await page.evaluate((flag) => {
-    window.__kbNoAuto = true; if (flag) localStorage.setItem('budget-kb-return-rest', '1');
+    window.__kbNoAuto = true; if (!flag) localStorage.setItem('budget-kb-return-rest-off', '1');
     window.__vv = { h: null }; const vv = window.visualViewport, H0 = window.innerHeight; window.__H0 = H0;
     Object.defineProperty(vv, 'height', { configurable: true, get(){ return window.__vv.h == null ? H0 : window.__vv.h; } });
     switchTab('accounting'); openCardDebtEditor(0);
@@ -73,5 +73,22 @@ test('751: одразу після hidden шторка в спокої і так
     expect(await page.evaluate(() => document.documentElement.classList.contains('app-away'))).toBe(false);
     await setVisibility(page, 'hidden'); await setVisibility(page, 'visible'); await page.waitForTimeout(300);
     expect((await snap(page)).kb, 'повторний вихід без дотику').toEqual(['kb-return-wait']);
+  } finally { await ctx.close(); }
+});
+
+test('752: типово увімкнено; focusin самої шторки не знімає очікування, focusin поля знімає; перемикач вимикає', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await sheetPage(browser, true);
+  try {
+    expect(await page.evaluate(() => document.getElementById('kbret-btn').getAttribute('aria-checked'))).toBe('true');
+    await setVisibility(page, 'hidden'); await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); await setVisibility(page, 'visible'); await page.waitForTimeout(400);
+    const waiting = () => page.evaluate(() => document.documentElement.classList.contains('kb-return-wait'));
+    expect(await waiting()).toBe(true);
+    await page.evaluate(() => document.getElementById('card-debt-drawer').dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    expect(await waiting()).toBe(true);
+    await page.evaluate(() => document.getElementById('cdd-balance').dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    expect(await waiting()).toBe(false);
+    await page.evaluate(() => document.getElementById('kbret-btn').click());
+    expect(await page.evaluate(() => [localStorage.getItem('budget-kb-return-rest-off'), document.getElementById('kbret-btn').getAttribute('aria-checked')])).toEqual(['1', 'false']);
   } finally { await ctx.close(); }
 });

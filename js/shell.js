@@ -1682,7 +1682,7 @@ const IS_IOS_RUNTIME = isIosRuntime(navigator.userAgent, typeof navigator.standa
 // ЄДИНУ поведінку (режим A, перший фокус H2, стрілки P, курсор hide) —
 // застарілі діагностичні ключі localStorage (перемикачі варіантів 6D.178-
 // 6D.189) видаляються при старті (removeItem — НЕ читання; idempotent).
-const LEGACY_KEYBOARD_LS_KEYS = ['budget_kb_mode_v1', 'budget_kb_focus_mode_v1', 'budget_kb_arrows_v1', 'budget_exp_kb_caret_v1', 'budget-kb-direct-focus-v1']; // Rev 2.32.277 (KB-23): + ключ перемикача «Прямий фокус», прибраного (фокус прямий завжди)
+const LEGACY_KEYBOARD_LS_KEYS = ['budget_kb_mode_v1', 'budget_kb_focus_mode_v1', 'budget_kb_arrows_v1', 'budget_exp_kb_caret_v1', 'budget-kb-direct-focus-v1', 'budget-kb-return-rest']; // Rev 2.32.277 (KB-23): + ключ перемикача «Прямий фокус», прибраного (фокус прямий завжди)
 function purgeLegacyKeyboardKeys(){
   LEGACY_KEYBOARD_LS_KEYS.forEach(function(k){
     try{ localStorage.removeItem(k); }catch(e){}
