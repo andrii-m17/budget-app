@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.752">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.752"><link rel="stylesheet" href="./css/app.css?v=2.32.752"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.754">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.754"><link rel="stylesheet" href="./css/app.css?v=2.32.754"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.752</div>
+  <div class="version-footer">Money Tree · Rev 2.32.754</div>
 </div>
   </div>
 </div>
@@ -984,6 +984,10 @@
     <div class="chk-row">
       <span id="kbret-label">Після повернення: шторка внизу</span>
       <button type="button" class="mono-switch" id="kbret-btn" role="switch" aria-checked="true" aria-labelledby="kbret-label" onclick="toggleKbReturnRest()"><span></span></button>
+    </div>
+    <div class="chk-row">
+      <span id="kbsoft-label">Після повернення: м’яке опускання</span>
+      <button type="button" class="mono-switch" id="kbsoft-btn" role="switch" aria-checked="false" aria-labelledby="kbsoft-label" onclick="toggleKbReturnSoft()"><span></span></button>
     </div>
   </div>
   <div id="testing-variants-list"></div>
@@ -1470,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.752"></script>
-<script src="./js/util-date.js?v=2.32.752"></script>
-<script src="./js/util-safe.js?v=2.32.752"></script>
-<script src="./js/util-misc.js?v=2.32.752"></script>
-<script src="./js/diag.js?v=2.32.752"></script>
-<script src="./js/shell.js?v=2.32.752"></script>
-<script src="./js/structure.js?v=2.32.752"></script>
-<script src="./js/analytics.js?v=2.32.752"></script>
-<script src="./js/payments.js?v=2.32.752"></script>
-<script src="./js/income.js?v=2.32.752"></script>
-<script src="./js/sheets.js?v=2.32.752"></script>
+<script src="./js/util-format.js?v=2.32.754"></script>
+<script src="./js/util-date.js?v=2.32.754"></script>
+<script src="./js/util-safe.js?v=2.32.754"></script>
+<script src="./js/util-misc.js?v=2.32.754"></script>
+<script src="./js/diag.js?v=2.32.754"></script>
+<script src="./js/shell.js?v=2.32.754"></script>
+<script src="./js/structure.js?v=2.32.754"></script>
+<script src="./js/analytics.js?v=2.32.754"></script>
+<script src="./js/payments.js?v=2.32.754"></script>
+<script src="./js/income.js?v=2.32.754"></script>
+<script src="./js/sheets.js?v=2.32.754"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6117,7 +6121,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.752';
+const APP_VERSION = '2.32.754';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -13253,7 +13257,7 @@ function cardSheetSummary(limit, day){
 function cardSheetMonthLabel(entered, month){ const t = monthLabel(month); return t.charAt(0).toUpperCase() + t.slice(1) + (entered ? '' : ' · не внесено'); }
 function cardSheetSaveEnabled(mode, name){ return mode !== 'new' || !!String(name || '').trim(); }
 function ffSync(ff){ const i = ff && ff.querySelector('input'); if(i) ff.classList.toggle('e', !i.value && document.activeElement !== i); }
-['focusin', 'focusout', 'input'].forEach(function(t){ document.addEventListener(t, function(e){ const f = e.target && e.target.closest && e.target.closest('.ff'); if(f) setTimeout(function(){ ffSync(f); }, 0); }, true); });
+['focusin', 'focusout', 'input'].forEach(function(t){ document.addEventListener(t, function(e){ if(t === 'focusout' && document.documentElement.classList.contains('kb-soft')) return; const f = e.target && e.target.closest && e.target.closest('.ff'); if(f) setTimeout(function(){ ffSync(f); }, 0); }, true); });
 // Rev 2.32.467 (FOLD-JITTER, B): тап по рамці поля з підписом усередині (.ff) — не лише по рядку значення — ставить фокус у поле (звіт MT-1202-1333: 8 тапів по рамці «Дати оформлення» не дали фокуса). Поле дати відкриває вибір дати (showPicker, де є); тап по самому полю чи кнопці не чіпаємо
 document.addEventListener('click', function(e){
   const t = e.target, f = t && t.closest ? t.closest('.ff') : null;
@@ -18043,7 +18047,7 @@ function openTestingDrawer(){
   updateNetStatsRow();
   updateRecSentCount(); // Rev 2.32.260 (REC-1)
   renderPushDiag(); // Rev 2.32.103 (NOTIF-3 Rev 2)
-  renderKbV2Switch(); renderKbReturnSwitch(); // Rev 2.32.491 (SHEET-MOTION-3)
+  renderKbV2Switch(); renderKbReturnSwitch(); renderKbSoftSwitch(); // Rev 2.32.491 (SHEET-MOTION-3)
   renderCloudEnvUI();
   renderTestingDrawer();
   const backdrop = document.getElementById('testing-backdrop');
@@ -21966,6 +21970,11 @@ const KB_RETURN_OFF_KEY = 'budget-kb-return-rest-off';
 function kbReturnRestOn(){ try{ return localStorage.getItem(KB_RETURN_OFF_KEY) !== '1'; }catch(e){ return true; } }
 function renderKbReturnSwitch(){ const b = document.getElementById('kbret-btn'); if(b) b.setAttribute('aria-checked', kbReturnRestOn() ? 'true' : 'false'); }
 function toggleKbReturnRest(){ try{ if(kbReturnRestOn()) localStorage.setItem(KB_RETURN_OFF_KEY, '1'); else localStorage.removeItem(KB_RETURN_OFF_KEY); }catch(e){} renderKbReturnSwitch(); }
+// Rev 2.32.754 (RETURN-SOFT, C): експеримент, типово вимкнено — після повернення спершу вигляд знімка iOS, за 400 мс плавне опускання
+const KB_SOFT_KEY = 'budget-kb-return-soft';
+function kbReturnSoftOn(){ try{ return localStorage.getItem(KB_SOFT_KEY) === '1'; }catch(e){ return false; } }
+function renderKbSoftSwitch(){ const b = document.getElementById('kbsoft-btn'); if(b) b.setAttribute('aria-checked', kbReturnSoftOn() ? 'true' : 'false'); }
+function toggleKbReturnSoft(){ try{ if(kbReturnSoftOn()) localStorage.removeItem(KB_SOFT_KEY); else localStorage.setItem(KB_SOFT_KEY, '1'); }catch(e){} renderKbSoftSwitch(); }
 const DEV_TOOLS_KEY = 'budget-dev-tools-v1';
 function devToolsOn(){ try{ return localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){ return false; } }
 // Показує або ховає рядки «Перевірки» й «Для розробника» в Налаштуваннях; стан — у localStorage (на пристрої), за замовчуванням вимкнено
@@ -21990,7 +21999,7 @@ function renderSettingsAbout(){
 }
 function renderSettingsExtra(){
   const n = document.getElementById('settings-notif-state'); if(n) n.textContent = settingsNotifState();
-  renderSettingsAbout(); applyDevToolsUI(); renderKbV2Switch(); renderKbReturnSwitch();
+  renderSettingsAbout(); applyDevToolsUI(); renderKbV2Switch(); renderKbReturnSwitch(); renderKbSoftSwitch();
 }
 // Рядок Налаштувань відкриває інший екран: спершу закриває Налаштування (так само, як «Сповіщення»)
 function settingsGo(fn){ closeSettings(); fn(); }
@@ -23784,6 +23793,7 @@ let kbKeep = null; // { drawerEl, fieldId, kind, lift, orient, rec, obs, waitTim
 // KB-RESUME-7: знімок стану клавіатури для виходу через перемикач застосунків (blur -> vvH 894 -> hidden через 0,3-1,5 с): оновлюється у vv resize, поки клавіатура відкрита (лише збережені значення), blurAt ставиться на window blur
 let kbBlurSnap = null; // { drawerEl, field, lift, orient, kbH, blurAt }
 let kbKeepShield = null; // { el, capTimer, endTimer }
+let kbSoft = null; // Rev 2.32.754 (RETURN-SOFT): шторка «тримає» вигляд знімка iOS після виходу; доки не опущена, геометрію заморожено
 let kbKeepTouchDuring = 0;
 function kbBlurSnapNote(){
   try{
@@ -24025,8 +24035,9 @@ let kbReturn = null; // { drawerEl, obs, rec }
 // Rev 2.32.751 (SNAP-CLEAN, C): iOS знімає застосунок одразу після переходу у фон і бере лише СИНХРОННІ зміни. Тому увесь перехід у спокій — тут же в hidden,
 // а на visible вигляд не змінюється (інакше знімок і екран різні → наплив двох шторок ≈ 0,3 с). Ризик: розбіжність із keep-lift; відкат — git revert.
 let kbAway = null; // { drawerEl, orient } — шторка вже в спокої, чекаємо повернення
-function kbRestNowApplies(){
-  return kbReturnRestOn() && kbSheetActive && !!kbSheetDrawerEl && !!kbV2 && kbV2.el === kbSheetDrawerEl && kbSheetDrawerEl.classList.contains('open');
+function kbRestNowApplies(){ return kbReturnRestOn() && kbHoldSheet(); }
+function kbHoldSheet(){
+  return kbSheetActive && !!kbSheetDrawerEl && !!kbV2 && kbV2.el === kbSheetDrawerEl && kbSheetDrawerEl.classList.contains('open');
 }
 function kbRestNow(drawerEl){
   const root = document.documentElement;
@@ -24076,9 +24087,14 @@ function kbReturnField(el){
   const i = f.querySelector('input:not([type]), input[type="text"], input[type="number"], input[type="tel"], input[type="search"]');
   return i && !i.disabled && !i.readOnly ? i : null;
 }
+// Rev 2.32.753 (KB-RETURN-MISS): коли людина вийшла знову до кінця 700 мс, «клавіатури немає» — не промах
+let kbLeftAt = -1e9;
+window.addEventListener('blur', function(e){ if(e.target === window) kbLeftAt = performance.now(); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbLeftAt = performance.now(); });
 function kbReturnClick(i){
-  const drawerEl = kbReturn.drawerEl, rec = kbReturn.rec;
+  const drawerEl = kbReturn.drawerEl, rec = kbReturn.rec, clickAt = performance.now();
   if(rec) rec.branch = 'rest-click';
+  if(typeof kbSoft !== 'undefined' && kbSoft){ if(rec) rec.branch = 'soft-tap'; kbSoftDrop(); } // Rev 2.32.754: шторка лишається вгорі, другого підйому немає
   kbPreHideCaret();
   let got = false; const mark = function(){ got = true; };
   i.addEventListener('focusin', mark);
@@ -24086,6 +24102,7 @@ function kbReturnClick(i){
   i.removeEventListener('focusin', mark);
   if(!got && document.activeElement === i){ kbReturnSynth = i; if(rec) rec.by = 'no-focusin'; kbReturnEnd(); handleKeyboardFieldFocusIn(i); } // 4а: вікно ще неактивне (WebKit 329895) — той самий шлях один раз
   setTimeout(function(){
+    if(kbLeftAt > clickAt) return;
     const vv = window.visualViewport;
     if(vv && isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height)){ if(rec) rec.branch = 'rest-miss'; kbReturnEnd(); kbKeepNoKbCheck(drawerEl); }
   }, 700);
@@ -24101,10 +24118,68 @@ document.addEventListener('click', function(e){
 document.addEventListener('focusin', function(e){ const t = e.target; if(kbReturn && t && t.matches && t.matches('input, textarea, select') && kbReturn.drawerEl.contains(t)) kbReturnEnd(); });
 document.addEventListener('focusout', function(e){ if(kbReturnSynth === e.target) kbReturnSynth = null; });
 document.addEventListener('visibilitychange', function(){
-  if(document.visibilityState === 'hidden'){ if(kbReturn) kbAway = { drawerEl: kbReturn.drawerEl, orient: viewportOrientationKey(window.innerWidth, window.innerHeight) }; kbReturnEnd(); } // Rev 2.32.751: вихід без дотику — на поверненні знову чекаємо
+  if(document.visibilityState === 'visible' && kbSoft){ kbSoftOnVisible(); return; }
+  if(document.visibilityState === 'hidden'){ if(kbReturn && !kbSoft) kbAway = { drawerEl: kbReturn.drawerEl, orient: viewportOrientationKey(window.innerWidth, window.innerHeight) }; kbReturnEnd(); } // Rev 2.32.751: вихід без дотику — на поверненні знову чекаємо
   else if(document.visibilityState === 'visible' && (kbAway || document.documentElement.classList.contains('app-away'))) kbBackFromAway();
 });
 window.addEventListener('orientationchange', kbReturnEnd);
+// Rev 2.32.754 (RETURN-SOFT, C): знімок iOS при швидкому перемиканні зроблено ДО hidden — шторка на ньому вгорі. Тому у фоні вигляд не змінюємо (лише blur, інакше
+// перший дотик не дасть клавіатури), а на поверненні показуємо те саме й за KB_RETURN_HOLD_MS опускаємо звичайним закриттям. Ризик: помітний рух; відкат — перемикач.
+const KB_RETURN_HOLD_MS = 400, KB_SOFT_ACTION_MS = 250;
+function kbSoftCancelTimers(){ if(!kbSoft) return; kbSoft.gen++; if(kbSoft.timer){ clearTimeout(kbSoft.timer); kbSoft.timer = null; } }
+function kbSoftDrop(){ // стан знімається без руху шторки
+  const s = kbSoft; if(!s) return null;
+  kbSoftCancelTimers(); kbSoft = null;
+  try{ if(s.obs) s.obs.disconnect(); }catch(e){}
+  document.documentElement.classList.remove('kb-soft');
+  return s;
+}
+function kbSoftLower(branch){
+  const s = kbSoftDrop(); if(!s) return;
+  if(s.field) ffSync(s.field.closest('.ff'));
+  if(!kbSheetActive || kbSheetDrawerEl !== s.drawerEl) return;
+  try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-soft', branch: branch }); }catch(e){}
+  setDrawerKeyboardBackgroundLock(false);
+  kbExitFinish = null;
+  exitKbSheet(true);
+  let still = false; try{ still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  if(still){ // «Зменшення руху»: без анімації
+    if(kbExitFinish) kbExitFinish();
+    try{ document.getAnimations().forEach(function(an){ const t = an.effect && an.effect.target; if(t && (s.drawerEl === t || s.drawerEl.contains(t) || (t.closest && t.closest('.drawer-backdrop, nav.tabbar')))){ try{ an.finish(); }catch(e){} } }); }catch(e){}
+    kbLiftStop(); document.body.classList.remove('kb-open');
+  }
+}
+function kbSoftHold(drawerEl){
+  const a = document.activeElement, field = a && a !== document.body && isKeyboardField(a) ? a : null;
+  kbSoft = { drawerEl: drawerEl, field: field, orient: viewportOrientationKey(window.innerWidth, window.innerHeight), gen: 0, timer: null, obs: null };
+  document.documentElement.classList.add('kb-soft'); // ffSync на focusout відкладено
+  kbBlurSnap = null;
+  try{ const ob = new MutationObserver(function(){ if(kbSoft && !kbSoft.drawerEl.classList.contains('open')) kbSoftLower('soft-action'); }); ob.observe(drawerEl, { attributes: true, attributeFilter: ['class'] }); kbSoft.obs = ob; }catch(e){}
+  if(field) field.blur();
+  if(kbHideTimeout){ clearTimeout(kbHideTimeout); kbHideTimeout = null; }
+}
+function kbSoftPause(){ kbSoftCancelTimers(); }
+function kbSoftOnVisible(){
+  const s = kbSoft;
+  if(!(viewportOrientationKey(window.innerWidth, window.innerHeight) === s.orient && s.drawerEl.isConnected && s.drawerEl.classList.contains('open'))){ kbSoftLower('soft-lower'); return; }
+  kbReturnBegin(s.drawerEl);
+  kbSoftCancelTimers();
+  const gen = s.gen;
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(kbSoft === s && s.gen === gen) s.timer = setTimeout(function(){ kbSoftLower('soft-lower'); }, KB_RETURN_HOLD_MS); }); });
+}
+// Дотик до опускання: під пальцем не рухаємо. Поле — фокус поставить click; кнопка, перемикач, прокрутка — опускання після дії; поза шторкою — лише опустити
+document.addEventListener('touchstart', function(e){
+  if(!kbSoft || !kbReturn) return;
+  kbSoftCancelTimers();
+  if(!kbSoft.drawerEl.contains(e.target)){ if(e.cancelable) e.preventDefault(); kbSoftLower('soft-action'); return; }
+  if(kbReturnField(e.target)){ const i = kbReturnField(e.target); kbReturn.rec = kbResumeBegin(document.hasFocus(), kbSoft.drawerEl, i); kbReturn.rec.variant = 'return-soft'; kbReturn.rec.branch = 'soft-action'; kbResumeEnd(kbReturn.rec, false); }
+}, { passive: false, capture: true });
+['touchend', 'touchcancel'].forEach(function(t){ document.addEventListener(t, function(){
+  if(!kbSoft || !kbReturn) return;
+  kbSoftCancelTimers();
+  kbSoft.timer = setTimeout(function(){ kbSoftLower('soft-action'); }, KB_SOFT_ACTION_MS);
+}, { passive: true, capture: true }); });
+window.addEventListener('orientationchange', function(){ kbSoftLower('soft-lower'); });
 // Rev 2.32.508 (KB-RESUME-V2): після дотику в v2 без клавіатури за 600 мс — звичайне закриття шторки (поза блоком keep-lift: охоронний тест рахує таймери блока)
 function kbKeepNoKbCheck(drawerEl){
   setTimeout(function(){
@@ -24502,6 +24577,7 @@ function kbPlanInvalidate(){ kbPlan = null; if(kbV2){ kbV2.m = null; kbV2.tgt = 
 function kbPlanBuild(){
   kbPlanTimer = 0;
   const d = kbSheetDrawerEl;
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   if(!kbSheetActive || !d || !d.classList || !d.classList.contains('drawer') || kbKeep || !window.visualViewport) return;
   let busy = false;
   try{ busy = kbLiftActive || kbScrollAnimActive || kbExitAnims.some(function(a){ return a.playState === 'running'; }) || !!d.querySelector('.fold-hold') || d.getAnimations().some(function(a){ return a.playState === 'running'; }); }catch(e){ busy = true; }
@@ -24995,6 +25071,7 @@ function kbRestMaxHeight(){
   }catch(e){ return 0; }
 }
 function kbSheetNaturalRefresh(el, apply){
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return null;
   if(!kbSheetActive || !el || kbSheetDrawerEl !== el || !kbSheetSplit || kbKeep || !window.visualViewport) return null;
   const N = kbMeasureNatural(el); if(!(N > 0)) return null;
   const maxH = computeSheetMaxHeight(window.visualViewport.height, kbSheetTopGap(), N);
@@ -25134,6 +25211,7 @@ function kbRestBottomLayout(el){
 let kbHSeen = [], kbHTimer = null, kbOpenVia = 'direct';
 function kbNoteKbH(kbH){
   if(kbKeep) return; // Rev 2.32.438 (KB-RESUME-7): у стані keep-lift і під час підйому kbH не змінюємо
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   if(!kbSheetActive || typeof kbH !== 'number') return;
   const v = Math.round(kbH);
   if(v > 0 && kbHSeen.indexOf(v) < 0) kbHSeen.push(v);
@@ -25144,6 +25222,7 @@ function kbLoginLockOn(){ return !!(loginLock && kbSheetDrawerEl && kbSheetDrawe
 function updateKbSheetGeometry(){
   if(!kbSheetActive || !window.visualViewport) return;
   if(kbKeep) return; // Rev 2.32.435 (KB-RESUME-4): геометрію піднятої шторки заморожено, поки немає клавіатури
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   if(kbLoginLockOn()) return; // Rev 2.32.329 (LOGIN-FORM-4): стан «входимо»: зміни висоти клавіатури положення й висоту форми не міняють
   const baseVh = getBaseViewportHeight();
   const vvH = window.visualViewport.height;
@@ -25188,6 +25267,7 @@ const KB_PAN_SAME_MS = 150; // Rev 2.32.294 (KB-39, D)
 function applyLiveSheetLift(){
   KB_LIVE.raf = 0;
   if(kbKeep) return; // Rev 2.32.438 (KB-RESUME-7): положення піднятої шторки не змінюємо
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   if(!kbSheetActive || !window.visualViewport) return;
   const vv = window.visualViewport, baseVh = getBaseViewportHeight();
   if(!isKeyboardOpen(baseVh, vv.height)) return;
@@ -25211,6 +25291,7 @@ function applyLiveSheetLift(){
 }
 function scheduleLiveSheetLift(){
   if(kbKeep) return; // Rev 2.32.438 (KB-RESUME-7)
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   const vv = window.visualViewport; if(!vv) return;
   const top = Math.round(vv.offsetTop), unstable = KB_LIVE.lastTop !== null && top !== KB_LIVE.lastTop;
   KB_LIVE.lastTop = top;
@@ -25259,6 +25340,7 @@ function correctPanIfNeeded(){
 const KB_CLOSE_FOLLOW = { raf: 0, frames: 0 };
 function kbVvTopCloseFollow(gen){
   if(kbKeep) return; // Rev 2.32.438 (KB-RESUME-7)
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   KB_CLOSE_FOLLOW.frames = 0;
   if(KB_CLOSE_FOLLOW.raf) return;
   const step = function(){
@@ -25572,6 +25654,7 @@ kbHintsWatchForms();
 function handleKeyboardFieldFocusIn(target){
   globalThis.__kbSt = { t0: performance.now() }; // Rev 2.32.308 (KB-OCH, A)
   if(kbKeep) kbKeepRelease('tap-field', true); // Rev 2.32.435 (KB-RESUME-4): нативний фокус у піднятій шторці — звичайний шлях, шторка нерухома
+  if(typeof kbSoft !== 'undefined' && kbSoft) kbSoftDrop(); // Rev 2.32.754
   if(kbKeepGrow && target && (target.id || '') !== kbKeepGrow.fieldId && !kbKeep) kbKeepGrowClear(); // Rev 2.32.437 (KB-RESUME-6): перемикання на інше поле — звичайна висота й звичайний шлях
   // Rev 2.23.16 (6D.185): classList.add НАВІТЬ для вже наявного класу
   // перезаписує атрибут → MutationObserver рекордера пише
@@ -25679,6 +25762,7 @@ function handleKeyboardFieldFocusIn(target){
 // перевірку фокуса.
 function handleKeyboardFieldFocusSettle(){
   if(kbKeep) return; // Rev 2.32.435 (KB-RESUME-4)
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   // Rev 2.23.11 (6D.180) — перехід проксі→справжнє поле в процесі (до
   // 450-600мс) — НЕ знімати kb-open/лок/kb-sheet, проксі вважається
   // частиною шторки весь цей час (beginKbFocusProxy сам викличе
@@ -25718,6 +25802,7 @@ document.addEventListener('focusout', function(e){
   if(!isKeyboardField(e.target)) return;
   if(kbBlurSnap && e.target === kbBlurSnap.field && document.hasFocus()) kbBlurSnap = null; // Rev 2.32.438 (KB-RESUME-7): поле втратило фокус не через вікно — знімок недійсний
   if(kbKeep) return; // Rev 2.32.435 (KB-RESUME-4): blur при виході з застосунку не опускає шторку
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
   { const km = kbMode().mode; if(km === 'never' || (km === 'resize' && !kbSheetActive)) return; } // Rev 2.32.9 (B)
   // Невелика затримка: якщо фокус одразу перескочив на ІНШЕ поле вводу
   // (Tab/Enter між полями форми), таббар не повинен блимнути назад і одразу
@@ -25774,7 +25859,7 @@ document.addEventListener('touchstart', function(e){
     const entry = { x: t.clientX, y: t.clientY, lastX: t.clientX, lastY: t.clientY, time: now, target: raw, activeId: active ? (active.id || active.tagName) : null, field: null, intercept: false, scrolling: false, scroller: null };
     try{
       if(kbSheetActive && !kbProxyActive && !kbKeep){
-        const field = resolveTapField(raw) || resolveTapFieldNear(raw, t.clientX, t.clientY);
+        const field = (typeof kbSoft !== 'undefined' && kbSoft) ? null : resolveTapField(raw) || resolveTapFieldNear(raw, t.clientX, t.clientY); // Rev 2.32.754: у стані «м'яке опускання» дотик нативний
         if(field && field !== active && kbSheetHostOf(field) === kbSheetDrawerEl && shouldInterceptSwitchTap({ target: field, active: active, kbSheetOpen: kbSheetActive, moved: false, durationMs: 0 })){
           entry.field = field; entry.intercept = true; entry.scroller = kbTouchScroller(field);
           if(e.cancelable) e.preventDefault();
@@ -25866,7 +25951,7 @@ function kbTapEnd(e, t, start){ // Rev 2.32.307 (KB-SWITCH-FINAL): рішенн�
     x: Math.round(t.clientX), y: Math.round(t.clientY), endAt: Date.now(),
   };
   if(start.rec) kbResumeEnd(start.rec, !!start.intercept); // Rev 2.32.433 (KB-RESUME)
-  if(start.restNative) return; // Rev 2.32.748 (KB-RETURN-REST): дотик лишається нативним
+  if(start.restNative || (typeof kbSoft !== 'undefined' && kbSoft)) return; // Rev 2.32.748 (KB-RETURN-REST): дотик лишається нативним
   if(start.keepNative){ kbKeepTouchEnd(start); return; } // Rev 2.32.435/436 (KB-RESUME-4/5): нативний дотик по полю піднятої шторки; рішення про опускання — тут
   if(start.done){ if(e.cancelable) e.preventDefault(); return; } // Rev 2.32.311 (KB-TAP): фокус уже поставлено на touchstart
   const dx = t.clientX - start.x;
@@ -26131,6 +26216,8 @@ function kbResetOnBackground(why){
     kbKeepShieldOff();
     if(kbCloseConfirmTimer){ clearTimeout(kbCloseConfirmTimer); kbCloseConfirmTimer = null; }
     kbHiddenSince = 0;
+    if(typeof kbSoft !== 'undefined' && kbSoft){ if(why === 'hidden') kbSoftPause(); return; } // Rev 2.32.754: повторний вихід — вигляд не чіпаємо
+    if(why === 'hidden' && typeof kbReturnSoftOn === 'function' && kbReturnSoftOn() && kbHoldSheet()){ kbSoftHold(kbSheetDrawerEl); return; }
     if(why === 'hidden' && kbRestNowApplies()){ kbRestNow(kbSheetDrawerEl); return; } // Rev 2.32.751 (SNAP-CLEAN)
     if(why === 'hidden'){ // Rev 2.32.435 (KB-RESUME-4), Rev 2.32.438 (KB-RESUME-7): вхід зараз або за знімком на blur
       const info = kbKeepDecide();
@@ -26268,9 +26355,9 @@ function kbPulseStart(){
         let cleaned = false;
         if(!acted){
           kbPulseArmUntil = 0;
-          try{ const a = document.activeElement; if(!kbKeep && a && a !== kbSvcEl && isKeyboardField(a)) a.blur(); }catch(e){}
-          cleaned = kbSvcClean();
-          if(!kbKeep){ try{ window.scrollBy(0, 1); window.scrollBy(0, -1); }catch(e){} kbResetOnBackground('suspend-gap'); kbOpenReleaseIfIdle('bg-reset'); }
+          try{ const a = document.activeElement; if(!kbKeep && !(typeof kbSoft !== 'undefined' && kbSoft) && a && a !== kbSvcEl && isKeyboardField(a)) a.blur(); }catch(e){}
+          cleaned = (typeof kbSoft !== 'undefined' && kbSoft) ? false : kbSvcClean(); // Rev 2.32.754: фокус службового поля опустив би шторку
+          if(!kbKeep && !(typeof kbSoft !== 'undefined' && kbSoft)){ try{ window.scrollBy(0, 1); window.scrollBy(0, -1); }catch(e){} kbResetOnBackground('suspend-gap'); kbOpenReleaseIfIdle('bg-reset'); }
         }
         try{ captureDebugGeometry('kb-suspend-gap', { gapMs: Math.round(gap), acted: acted, vvH: vvf ? Math.round(vvf.height) : 0, armed: had, cleaned: cleaned }); }catch(e){}
         if(!kbFocusInTextField()) kbPulseStop();
@@ -26290,6 +26377,7 @@ if(window.visualViewport) window.visualViewport.addEventListener('resize', funct
 if(window.visualViewport){
   window.visualViewport.addEventListener('resize', function(){
     if(kbKeep) return; // Rev 2.32.435 (KB-RESUME-4)
+  if((typeof kbSoft !== 'undefined' && kbSoft)) return;
     kbReleaseIfFull('vv-full'); // Rev 2.32.510 (KB-GHOST-2)
     if(!document.body.classList.contains('kb-open')){ kbHiddenSince = 0; return; }
     if(!isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height) && (kbFocusInTextField() || kbProxyActive || performance.now() - kbLastFocusoutPerf < 800)){ // Rev 2.32.506 (KB-STALE): без поля у фокусі (і не в 800 мс після focusout, поки клавіатура закривається) коротка vv не тримає kb-open

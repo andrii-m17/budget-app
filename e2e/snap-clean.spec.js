@@ -92,3 +92,91 @@ test('752: типово увімкнено; focusin самої шторки не
     expect(await page.evaluate(() => [localStorage.getItem('budget-kb-return-rest-off'), document.getElementById('kbret-btn').getAttribute('aria-checked')])).toEqual(['1', 'false']);
   } finally { await ctx.close(); }
 });
+
+test('753: click, а за 300 мс вихід — rest-miss не записано', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await sheetPage(browser, true);
+  try {
+    await setVisibility(page, 'hidden'); await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); await setVisibility(page, 'visible'); await page.waitForTimeout(400);
+    await page.evaluate(() => { recBuf.length = 0; });
+    const p = await page.evaluate(() => { const r = document.querySelector('#cdd-balance').closest('.ff').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(300);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.branch === 'rest-miss').length)).toBe(0);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 754: м'яке опускання (RETURN-SOFT) ----------
+async function softReturn(browser){
+  const h = await sheetPage(browser, true);
+  await h.page.evaluate(() => localStorage.setItem('budget-kb-return-soft', '1'));
+  await h.page.keyboard.type('123');
+  await h.page.waitForTimeout(300);
+  h.before = await snap(h.page);
+  await setVisibility(h.page, 'hidden');
+  h.away = await snap(h.page);
+  await h.page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); recBuf.length = 0; window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); });
+  return h;
+}
+const same = (a, b) => { expect(b.rects.length).toBe(a.rects.length); b.rects.forEach((q, i) => q.forEach((v, j) => expect(Math.abs(v - a.rects[i][j]), 'прямокутник ' + i).toBeLessThanOrEqual(0.5))); expect(b.scrollTop).toBe(a.scrollTop); };
+const centre = (page, sel) => page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+const BOX2 = '.ff:has(#cdd-balance)';
+
+test('754: вигляд не змінюється у hidden і 300 мс після visible; далі шторка опускається', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before, away } = await softReturn(browser);
+  try {
+    same(before, away);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(300);
+    same(before, await snap(page));
+    await page.waitForTimeout(900);
+    const down = await snap(page);
+    expect(down.kb).toEqual(['kb-return-wait']); expect(down.open).toBe(false); expect(down.value).toBe(before.value);
+    expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
+    expect(await page.evaluate(() => recBuf.some((e) => e.type === 'kb-resume' && e.branch === 'soft-lower'))).toBe(true);
+  } finally { await ctx.close(); }
+});
+
+test('754: дотик по полю на 200-й мс — один фокус, шторка не рухається', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await softReturn(browser);
+  try {
+    await setVisibility(page, 'visible'); await page.waitForTimeout(200);
+    const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(1400);
+    const s = await snap(page);
+    expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+    expect(s.kb).toContain('kb-sheet'); expect(Math.abs(s.rects[0][1] - before.rects[0][1])).toBeLessThanOrEqual(1);
+  } finally { await ctx.close(); }
+});
+
+test('754: дотик поза шторкою лише опускає; «Зберегти» на 200-й мс спрацьовує з першого дотику', async ({ browser }) => {
+  test.setTimeout(90000);
+  let h = await softReturn(browser);
+  try {
+    await h.page.evaluate(() => { window.__saves = 0; const o = window.saveCardDebtEditor; document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#card-debt-drawer button')) window.__saves++; }, true); });
+    await setVisibility(h.page, 'visible'); await h.page.waitForTimeout(200);
+    await h.page.touchscreen.tap(20, 20); await h.page.waitForTimeout(900);
+    expect(await h.page.evaluate(() => [window.__saves, document.getElementById('card-debt-drawer').classList.contains('open'), document.documentElement.classList.contains('kb-sheet')])).toEqual([0, true, false]);
+  } finally { await h.ctx.close(); }
+  h = await softReturn(browser);
+  try {
+    await setVisibility(h.page, 'visible'); await h.page.waitForTimeout(200);
+    const btn = await h.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#card-debt-drawer button')).find((x) => x.textContent.trim() === 'Зберегти'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await h.page.touchscreen.tap(btn.x, btn.y); await h.page.waitForTimeout(1200);
+    expect(await h.page.evaluate(() => [document.getElementById('card-debt-drawer').classList.contains('open'), Array.from(document.documentElement.classList).filter((c) => /^kb-/.test(c))])).toEqual([false, []]);
+  } finally { await h.ctx.close(); }
+});
+
+test('754: два виходи поспіль — вигляд і введена сума на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await softReturn(browser);
+  try {
+    await setVisibility(page, 'visible'); await page.waitForTimeout(150);
+    await setVisibility(page, 'hidden'); await page.waitForTimeout(900);
+    const s = await snap(page); same(before, s); expect(s.value).toBe(before.value);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(1300);
+    expect((await snap(page)).kb).toEqual(['kb-return-wait']);
+  } finally { await ctx.close(); }
+});
