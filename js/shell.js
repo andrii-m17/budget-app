@@ -1738,18 +1738,21 @@ function themeOnStorage(ev){ if(ev && (ev.key === null || ev.key === LS_KEY_THEM
 try{ window.addEventListener('storage', themeOnStorage); }catch(e){}
 // Rev 2.32.750 (SNAP-CLEAN, C): iOS на мить вмикає світлу тему, щоб зняти другий знімок застосунку — миттєвий applyTheme() давав білий спалах.
 // Системну зміну застосовуємо лише коли вона стійка: сторінка видима й 500 мс без нових change. Ручний вибір і старт — миттєво, як раніше.
+// Rev 2.32.755 (RETURN-EDGE, C): світлий імпульс iOS (377–495 мс) може перетинати visible, тому перевірка через 250 мс його застосовувала. Одне правило для change і visible:
+// нова тема мусить протриматися THEME_STABLE_MS
+const THEME_STABLE_MS = 800;
 let themeSystemTimer = 0;
 function themeSystemCancel(){ if(themeSystemTimer){ clearTimeout(themeSystemTimer); themeSystemTimer = 0; } }
-function themeSystemCheckLater(ms){
+function themeSystemCheckLater(){
   themeSystemCancel();
   if(document.visibilityState === 'hidden') return;
   themeSystemTimer = setTimeout(function(){
     themeSystemTimer = 0;
     if(document.visibilityState === 'hidden' || getThemeChoice() !== 'auto') return;
     if(document.documentElement.getAttribute('data-theme') !== resolveTheme('auto')) applyTheme();
-  }, ms);
+  }, THEME_STABLE_MS);
 }
-try{ document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') themeSystemCancel(); else if(document.visibilityState === 'visible') themeSystemCheckLater(250); }); }catch(e){}
+try{ document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') themeSystemCancel(); else if(document.visibilityState === 'visible') themeSystemCheckLater(); }); }catch(e){}
 function setThemeChoice(choice){
   try{ localStorage.setItem(LS_KEY_THEME, choice); }catch(e){}
   applyTheme();

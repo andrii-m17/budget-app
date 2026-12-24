@@ -18,14 +18,15 @@ test('750: коротка світла тема не застосовуєтьс�
     await page.evaluate(() => { setThemeChoice('auto'); window.__sets = []; new MutationObserver(() => window.__sets.push(document.documentElement.getAttribute('data-theme'))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); });
     const theme = () => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
     expect(await theme()).toBe('light');
-    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(100); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(800);
+    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(100); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(1200);
     expect(await page.evaluate(() => window.__sets)).toEqual([]);
-    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(900);
+    await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(1200);
     expect(await page.evaluate(() => window.__sets)).toEqual(['dark']);
     await setVisibility(page, 'hidden'); await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(800);
     expect(await theme()).toBe('dark');
-    await setVisibility(page, 'visible'); await page.waitForTimeout(600);
-    expect(await theme()).toBe('light');
+    await setVisibility(page, 'visible'); await page.waitForTimeout(500);
+    expect(await theme(), 'ще не минуло 800 мс').toBe('dark'); await page.waitForTimeout(600);
+    expect(await theme()).toBe('light'); expect(await page.evaluate(() => window.__sets)).toEqual(['dark', 'light']);
     await page.evaluate(() => setThemeChoice('dark')); expect(await theme(), 'ручний вибір — миттєво').toBe('dark');
   } finally { await ctx.close(); }
 });
@@ -180,3 +181,19 @@ test('754: два виходи поспіль — вигляд і введена
     expect((await snap(page)).kb).toEqual(['kb-return-wait']);
   } finally { await ctx.close(); }
 });
+
+for (const ms of [380, 500, 700]) {
+  test('755: світлий імпульс ' + ms + ' мс через visible не застосовується', async ({ browser }) => {
+    const { ctx, page } = await boot(browser);
+    try {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.evaluate(() => setThemeChoice('auto')); await page.waitForTimeout(1200);
+      await page.evaluate(() => { window.__sets = []; new MutationObserver(() => window.__sets.push(document.documentElement.getAttribute('data-theme'))).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); });
+      await setVisibility(page, 'hidden'); await page.waitForTimeout(100);
+      await page.emulateMedia({ colorScheme: 'light' }); await page.waitForTimeout(100);
+      await setVisibility(page, 'visible'); await page.waitForTimeout(ms - 100);
+      await page.emulateMedia({ colorScheme: 'dark' }); await page.waitForTimeout(1300);
+      expect(await page.evaluate(() => window.__sets)).toEqual([]);
+    } finally { await ctx.close(); }
+  });
+}
