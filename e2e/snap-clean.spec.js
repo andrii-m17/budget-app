@@ -229,3 +229,24 @@ for (const kind of ['card', 'och']) {
     });
   }
 }
+
+// ---------- 757: вихід зі шторкою без клавіатури ----------
+test('757: шторка без клавіатури → вихід і повернення → дотик по цифрах: фокус у click з preventScroll, один раз', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await boot(browser);
+  try {
+    await page.evaluate(() => { window.__kbNoAuto = true; window.__vv = { h: null }; const vv = window.visualViewport, H0 = window.innerHeight; window.__H0 = H0;
+      Object.defineProperty(vv, 'height', { configurable: true, get(){ return window.__vv.h == null ? H0 : window.__vv.h; } }); switchTab('accounting'); openCardDebtEditor(0); });
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { document.hasFocus = () => false; if (document.activeElement) document.activeElement.blur(); });
+    const before = await snap(page);
+    await setVisibility(page, 'hidden'); await page.waitForTimeout(300); await setVisibility(page, 'visible'); await page.waitForTimeout(500);
+    same(before, await snap(page));
+    await page.evaluate(() => { recBuf.length = 0; window.__focus = []; const i = document.querySelector('#cdd-balance'), f = i.focus.bind(i); i.focus = (o) => { window.__focus.push({ ev: window.event && window.event.type, ps: !!(o && o.preventScroll) }); f(o); }; });
+    const p = await centre(page, '#cdd-balance'); await page.touchscreen.tap(p.x, p.y);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(1400);
+    expect(await page.evaluate(() => window.__focus)).toEqual([{ ev: 'click', ps: true }]);
+    expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume').map((e) => e.branch))).toContain('rest-click');
+  } finally { await ctx.close(); }
+});
