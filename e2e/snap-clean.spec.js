@@ -461,3 +461,62 @@ for (const kind of ['card', 'och']) {
     });
   }
 }
+
+// ---------- 762: сторож «застрягла шторка» ----------
+async function stuck(browser){
+  const h = await sheetPage(browser, true);
+  await h.page.evaluate(() => localStorage.setItem('budget-kb-return-soft', '1'));
+  await h.page.waitForTimeout(300);
+  h.before = await snap(h.page);
+  await h.page.evaluate(() => { recBuf.length = 0; });
+  return h;
+}
+const blurWin = (page, full) => page.evaluate((f) => { if (f) { window.__vv.h = null; } window.dispatchEvent(new Event('blur')); }, full);
+const branches = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && String(e.branch).startsWith('stuck')).map((e) => e.branch));
+
+test('762: blur без hidden і повна vv — через 1200 мс опускання; фокуса немає; дотик відкриває поле', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await blurWin(page, true); await page.waitForTimeout(900);
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    await page.waitForTimeout(1500);
+    expect(await branches(page)).toEqual(['stuck-lower']);
+    expect((await snap(page)).kb).toEqual(['kb-return-wait']);
+    expect(await top(page)).toBeGreaterThan(before.rects[0][1] + 50);
+    await page.evaluate(() => { window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); });
+    const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+  } finally { await ctx.close(); }
+});
+
+test('762: дотик на 600-й мс скасовує; vv коротка весь час — не опускає', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await blurWin(page, false); await page.waitForTimeout(1900);
+    expect(await branches(page)).toEqual(['stuck-kept']);
+    await page.evaluate(() => { recBuf.length = 0; });
+    await blurWin(page, true); await page.waitForTimeout(600);
+    const p = await centre(page, '#card-debt-drawer .drawer-head h2'); await page.touchscreen.tap(p.x, p.y);
+    await page.waitForTimeout(1500);
+    expect(await branches(page)).toEqual([]);
+  } finally { await ctx.close(); }
+});
+
+test('762: vv коротшає до терміну — опускання немає; перемикач вимкнено — теж', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await blurWin(page, true); await page.waitForTimeout(400);
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+    await page.waitForTimeout(1500);
+    expect(await branches(page)).not.toContain('stuck-lower');
+    await page.evaluate(() => { recBuf.length = 0; localStorage.removeItem('budget-kb-return-soft'); });
+    await blurWin(page, true); await page.waitForTimeout(1900);
+    expect(await branches(page)).toEqual([]);
+  } finally { await ctx.close(); }
+});

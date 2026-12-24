@@ -298,3 +298,4 @@ SNAP-CLEAN (2.32.749–752): kbRestNow/kbBackFromAway/kbExitFinish, html.app-awa
 RETURN-SOFT (2.32.754): kbSoftHold/kbSoftOnVisible/kbSoftLower/kbSoftDrop, `budget-kb-return-soft`, KB_RETURN_HOLD_MS.
 RETURN-EDGE (2.32.755–757): kbHiddenHandled, kbSettleClose, THEME_STABLE_MS.
 RETURN-SOFT-2 (2.32.758): kbSoftSchedule/kbSoftRunHold/kbSoftRunRelease, KB_SOFT_* (замість KB_RETURN_HOLD_MS).
+RETURN-CLEAN (2.32.759–762): kbCleanStart/KB_CLEAN_ORDER, kbSnapOn/kbSnapOff, kbSoftLabel, kbStuckArm/kbStuckCheck.
