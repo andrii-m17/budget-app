@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.770">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.770"><link rel="stylesheet" href="./css/app.css?v=2.32.770"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.771">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.771"><link rel="stylesheet" href="./css/app.css?v=2.32.771"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.770</div>
+  <div class="version-footer">Money Tree · Rev 2.32.771</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.770"></script>
-<script src="./js/util-date.js?v=2.32.770"></script>
-<script src="./js/util-safe.js?v=2.32.770"></script>
-<script src="./js/util-misc.js?v=2.32.770"></script>
-<script src="./js/diag.js?v=2.32.770"></script>
-<script src="./js/shell.js?v=2.32.770"></script>
-<script src="./js/structure.js?v=2.32.770"></script>
-<script src="./js/analytics.js?v=2.32.770"></script>
-<script src="./js/payments.js?v=2.32.770"></script>
-<script src="./js/income.js?v=2.32.770"></script>
-<script src="./js/sheets.js?v=2.32.770"></script>
+<script src="./js/util-format.js?v=2.32.771"></script>
+<script src="./js/util-date.js?v=2.32.771"></script>
+<script src="./js/util-safe.js?v=2.32.771"></script>
+<script src="./js/util-misc.js?v=2.32.771"></script>
+<script src="./js/diag.js?v=2.32.771"></script>
+<script src="./js/shell.js?v=2.32.771"></script>
+<script src="./js/structure.js?v=2.32.771"></script>
+<script src="./js/analytics.js?v=2.32.771"></script>
+<script src="./js/payments.js?v=2.32.771"></script>
+<script src="./js/income.js?v=2.32.771"></script>
+<script src="./js/sheets.js?v=2.32.771"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6121,7 +6121,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.770';
+const APP_VERSION = '2.32.771';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24163,22 +24163,24 @@ function kbSoftRunEnd(){
 function kbSoftSchedule(ms){
   const r = kbSoftRun; if(!r) return;
   clearTimeout(r.motion); clearTimeout(r.finish);
-  r.anims.forEach(function(an){ try{ an.effect.updateTiming({ delay: (an.currentTime || 0) + ms, duration: KB_SOFT_DUR_MS, easing: KB_SOFT_CURVE, fill: 'both' }); }catch(e){} });
-  if(kbLiftAnim){ kbLiftAnim.t0 = performance.now() + ms; kbLiftAnim.dur = KB_SOFT_DUR_MS; kbLiftAnim.c = [0.4, 0, 0.2, 1]; }
+  const mo = r.mo;
+  r.anims.forEach(function(an){ try{ an.effect.updateTiming({ delay: (an.currentTime || 0) + ms, duration: mo.dur, easing: mo.easing, fill: 'both' }); }catch(e){} });
+  if(kbLiftAnim){ kbLiftAnim.t0 = performance.now() + ms; kbLiftAnim.dur = mo.dur; kbLiftAnim.c = mo.curve; }
   r.motion = setTimeout(function(){
     const x = kbSoftRunEnd(); if(!x) return;
     kbSnapOff(true);
     if(x.field && !kbSheetActive) ffSync(x.field.closest('.ff'));
   }, ms);
 }
-function kbSoftLower(branch, by){
+function kbSoftLower(branch, by, motion){
+  const mo = motion || { delay: KB_SOFT_DELAY_MS, dur: KB_SOFT_DUR_MS, easing: KB_SOFT_CURVE, curve: [0.4, 0, 0.2, 1] };
   const s = kbSoftDrop(); if(!s) return;
   if(!kbSheetActive || kbSheetDrawerEl !== s.drawerEl){ kbSnapOff(false); if(s.field) ffSync(s.field.closest('.ff')); return; }
   try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-soft', branch: branch, by: by }); }catch(e){}
   let still = false; try{ still = window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
   setDrawerKeyboardBackgroundLock(false);
   kbExitFinish = null;
-  kbCloseFallbackMs = still ? 320 : KB_SOFT_DELAY_MS + KB_SOFT_DUR_MS + 90;
+  kbCloseFallbackMs = still ? 320 : mo.delay + mo.dur + 90;
   exitKbSheet(true);
   kbCloseFallbackMs = 320;
   if(still){ // «Зменшення руху»: без анімації
@@ -24190,12 +24192,20 @@ function kbSoftLower(branch, by){
     return;
   }
   kbSoftRunEnd();
-  kbSoftRun = { drawerEl: s.drawerEl, field: s.field, anims: kbSoftAnims(s.drawerEl), obs: null, motion: null, finish: null, action: null };
+  kbSoftRun = { drawerEl: s.drawerEl, field: s.field, anims: kbSoftAnims(s.drawerEl), obs: null, motion: null, finish: null, action: null, mo: mo };
   try{ // дія в паузі закрила шторку — довести опускання одразу, інакше анімація тримала б її на екрані
     const ob = new MutationObserver(function(){ const r = kbSoftRun; if(r && !r.drawerEl.classList.contains('open')){ const x = kbSoftRunEnd(); kbSnapOff(false); kbSettleClose(x.drawerEl); kbAway = null; document.documentElement.classList.remove('app-away'); } });
     ob.observe(s.drawerEl, { attributes: true, attributeFilter: ['class'] }); kbSoftRun.obs = ob;
   }catch(e){}
-  kbSoftSchedule(KB_SOFT_DELAY_MS);
+  kbSoftSchedule(mo.delay);
+}
+// Rev 2.32.771 (RETURN-EARLY 2, C): через 200 мс після blur без hidden (звичайний вихід дає hidden за 26–830 мс) — опускання без паузи, рухом закриття
+const KB_EARLY_MS = 200;
+var kbEarlyUntil = 0; // доки триває ранній рух, hidden не обриває його
+function kbEarlyGo(s){
+  if(kbSoft !== s || document.visibilityState === 'hidden') return;
+  kbEarlyUntil = performance.now() + KB_CLOSE_DELAY + KB_MOTION_DUR + 90;
+  kbSoftLower('stuck-lower', 'early', { delay: KB_CLOSE_DELAY, dur: KB_MOTION_DUR, easing: KB_CLOSE_EASING, curve: KB_CLOSE_CURVE });
 }
 // дотик, поки рух не почався: шторка стоїть; поле розверне чинний шлях, інше — дія, потім опускання
 function kbSoftRunHold(){
@@ -24354,9 +24364,16 @@ function kbEarlyTry(){
   const drawerEl = kbSheetDrawerEl;
   kbSignsCancel();
   kbSnapOn(w.field); kbSoftHold(drawerEl); kbReturnBegin(drawerEl);
+  const s = kbSoft;
+  s.early = true;
+  s.timer = setTimeout(function(){ kbEarlyGo(s); }, Math.max(0, w.at + KB_EARLY_MS - performance.now()));
 }
 window.addEventListener('blur', function(e){ if(e.target === window) kbEarlyArm(); });
-window.addEventListener('focus', function(e){ if(e.target === window) kbEarly = null; });
+window.addEventListener('focus', function(e){
+  if(e.target !== window) return;
+  kbEarly = null;
+  const s = kbSoft; if(s && s.early && s.timer){ clearTimeout(s.timer); s.timer = null; kbEarlyGo(s); } // повернення без hidden — опустити одразу
+});
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbEarly = null; });
 ['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ kbEarly = null; }, true); });
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if(kbEarly) kbEarlyTry(); });
@@ -26490,6 +26507,11 @@ function kbOpenReleaseIfIdle(why){
 function kbHiddenHandled(why){
   if(typeof kbSoft !== 'undefined' && kbSoft){ if(why === 'hidden') kbSoftPause(); return true; } // Rev 2.32.754: повторний вихід — вигляд не чіпаємо
   if(why === 'win-focus' && typeof kbStuck !== 'undefined' && kbStuck && kbStuck.drawerEl === kbSheetDrawerEl) return true; // Rev 2.32.764: повна vv після focus — опустить сторож, м’яко
+  if(why === 'hidden' && typeof kbEarlyUntil === 'number' && !kbSheetActive && performance.now() < kbEarlyUntil){ // Rev 2.32.771: ранній рух не обривати; лише якщо сторінка так і лишилась прихованою — довести до спокою
+    const el = kbClosingEl;
+    setTimeout(function(){ if(document.visibilityState === 'hidden' && !kbSheetActive && el && el.classList.contains('open') && document.documentElement.classList.contains('kb-sheet')) kbSettleClose(el); }, 300);
+    return true;
+  }
   // Rev 2.32.756 (RETURN-EDGE): hidden посеред опускання (kbSheetActive уже false) — довести до кінця; шторка, що закривається сама (немає open), — без змін
   if(why === 'hidden' && !kbSheetActive && typeof kbSettleClose === 'function' && kbClosingEl && kbClosingEl.classList.contains('open') && document.documentElement.classList.contains('kb-sheet')){ kbSettleClose(kbClosingEl); return true; }
   if(why === 'hidden' && typeof kbReturnSoftOn === 'function' && kbReturnSoftOn() && kbHoldSheet()){ kbSoftHold(kbSheetDrawerEl); return true; }
