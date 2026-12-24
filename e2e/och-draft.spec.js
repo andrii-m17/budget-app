@@ -97,3 +97,17 @@ for (const via of ['картка ОЧ', 'Платежі']) {
     expect((await page.locator('#f-amount').inputValue()).replace(/\s/g, '')).toBe('400');
   });
 }
+// Rev 2.32.743 (REG-740 П3, реєстр №03/07): чернетка з видаленою ОЧ пояснює втрату зв'язку при КОЖНОМУ відкритті, доки її не збережуть.
+test('743: попередження про видалену ОЧ не зникає після другого відкриття чернетки', async ({ page }) => {
+  await boot(page); await typeForm(page, 'Проба ОЧ', '440');
+  await page.evaluate(() => { confirmInstallmentLink(0); saveExpenseDraft(); installmentAccounts.length = 0; });
+  for (let n = 1; n <= 3; n++) {
+    await page.evaluate(() => document.querySelectorAll('.toast, .t-toast').forEach(t => t.remove()));
+    await restart(page); await page.waitForTimeout(300);
+    await expect(page.locator('body'), 'відкриття ' + n).toContainText('ОЧ «Проба ОЧ» видалено');
+  }
+  await page.evaluate(() => addExpense()); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => activeExpenses().length), 'перший «Зберегти» лише пояснює').toBe(0);
+  await page.evaluate(() => addExpense()); await page.waitForTimeout(800);
+  expect(await page.evaluate(() => activeExpenses().map(e => e.linkedInstallment || null))).toEqual([null]);
+});

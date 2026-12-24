@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.742">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.742"><link rel="stylesheet" href="./css/app.css?v=2.32.742"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.743">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.743"><link rel="stylesheet" href="./css/app.css?v=2.32.743"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.742</div>
+  <div class="version-footer">Money Tree · Rev 2.32.743</div>
 </div>
   </div>
 </div>
@@ -1464,17 +1464,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.742"></script>
-<script src="./js/util-date.js?v=2.32.742"></script>
-<script src="./js/util-safe.js?v=2.32.742"></script>
-<script src="./js/util-misc.js?v=2.32.742"></script>
-<script src="./js/diag.js?v=2.32.742"></script>
-<script src="./js/shell.js?v=2.32.742"></script>
-<script src="./js/structure.js?v=2.32.742"></script>
-<script src="./js/analytics.js?v=2.32.742"></script>
-<script src="./js/payments.js?v=2.32.742"></script>
-<script src="./js/income.js?v=2.32.742"></script>
-<script src="./js/sheets.js?v=2.32.742"></script>
+<script src="./js/util-format.js?v=2.32.743"></script>
+<script src="./js/util-date.js?v=2.32.743"></script>
+<script src="./js/util-safe.js?v=2.32.743"></script>
+<script src="./js/util-misc.js?v=2.32.743"></script>
+<script src="./js/diag.js?v=2.32.743"></script>
+<script src="./js/shell.js?v=2.32.743"></script>
+<script src="./js/structure.js?v=2.32.743"></script>
+<script src="./js/analytics.js?v=2.32.743"></script>
+<script src="./js/payments.js?v=2.32.743"></script>
+<script src="./js/income.js?v=2.32.743"></script>
+<script src="./js/sheets.js?v=2.32.743"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6111,7 +6111,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.742';
+const APP_VERSION = '2.32.743';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10805,6 +10805,7 @@ let confirmedInstallmentLinkIdx = -1;
 // Rev 2.32.564 (PAY-LINK-ID, клас C): прив'язку тримаємо за самою ОЧ (об'єкт, cloudId, назва), а позицію в списку лише перераховуємо. Баг (звіт власника, 2.32.560–561): «Оплатити» для 2-ї ОЧ з трьох, на іншому пристрої видалено 1-шу, синхронізація прибрала її зі списку → позиція 1 стала 3-ю ОЧ, і платіж (linkedInstallment, а з ним і хмара) ішов на неї. Тепер перед кожним читанням resolveInstallmentLink знаходить ту саму ОЧ (ochLinkFindIdx); якщо її саму видалено, іншу не підставляємо: прив'язку знято, перше «Зберегти» зупиняється з поясненням, друге зберігає без прив'язки. Альтернатива (замінити індекс на id у всіх місцях, зокрема в onclick підказок) більша; ризик: ОЧ без cloudId (ще не в хмарі) знаходиться лише як той самий об'єкт, стара чернетка без id — за назвою, якщо така одна.
 let confirmedInstallmentLinkRef = null; // { acc, cloudId, name } — та ОЧ, яку вибрав користувач
 let installmentLinkLostName = ''; // назва видаленої прив'язаної ОЧ, доки користувач не побачив пояснення
+let installmentLinkLostDraft = ''; // Rev 2.32.743 (REG-740 П3): те саме для чернетки — живе, доки форму не збережено чи не скинуто
 // Rev 2.32.705 (OCH-DRAFT П1, C): явне «відв'язано» — назва витрати в мить відв'язки (null — стан не задано). Поки назва та сама, підказка «Прив'язати» не повертається (зокрема після перезапуску)
 let installmentLinkDetachedName = null;
 function formNameNow(){ const el = document.getElementById('expfielda7'); return el ? String(el.value || '').trim() : ''; }
@@ -10827,7 +10828,7 @@ function rememberInstallmentLink(idx){
   const acc = (idx != null && idx !== -1) ? installmentAccounts[idx] : null;
   confirmedInstallmentLinkIdx = acc ? idx : -1;
   confirmedInstallmentLinkRef = acc ? { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name } : null;
-  installmentLinkLostName = '';
+  installmentLinkLostName = ''; installmentLinkLostDraft = '';
   installmentLinkDetachedName = null;
 }
 // 'none' — прив'язки нема; 'ok' — є, confirmedInstallmentLinkIdx актуальний; 'gone' — прив'язану ОЧ видалено, прив'язку знято (installmentLinkLostName)
@@ -10837,7 +10838,7 @@ function resolveInstallmentLink(){
   const ref = confirmedInstallmentLinkRef;
   const i = ochLinkFindIdx(installmentAccounts, ref);
   if(i === -1){
-    installmentLinkLostName = ref.name || '';
+    installmentLinkLostName = installmentLinkLostDraft = ref.name || '';
     confirmedInstallmentLinkIdx = -1; confirmedInstallmentLinkRef = null; payLinkMonth = null;
     return 'gone';
   }
@@ -11758,6 +11759,7 @@ function collectExpenseDraft(){
   if(ref){ d.linkedInstallmentId = ref.cloudId || ''; d.linkedInstallmentName = ref.name || ''; }
   // Rev 2.32.705: стан прив'язки явний: 'linked' | 'detached' | ключа нема (не задано; старі чернетки — як раніше)
   if(ref) d.linkState = 'linked'; else if(typeof installmentLinkDetachedName === 'string') d.linkState = 'detached';
+  if(!ref && typeof installmentLinkLostDraft === 'string' && installmentLinkLostDraft) d.lostInstallment = installmentLinkLostDraft; // Rev 2.32.743
   if(ADD_ATTEMPT.id) d.attemptId = ADD_ATTEMPT.id; // Rev 2.32.624 (STABLE-ID)
   return d;
 }
@@ -11882,6 +11884,9 @@ function applyExpenseDraft(draft, hintText, keepAt){
   const draftLinkIdx = (draft.linkedInstallmentId || draft.linkedInstallmentName) ? ochLinkFindIdx(installmentAccounts, { cloudId: draft.linkedInstallmentId || '', name: draft.linkedInstallmentName || '' }) : -1;
   if(draftOldIdx) showToast({ kind: 'info', title: 'Виберіть ОЧ заново', subtitle: 'Чернетку збережено попередньою версією: прив\'язку до ОЧ не відновлено, щоб не прив\'язати платіж до іншої ОЧ.' });
   if(draftLinkIdx === -1 && (draft.linkedInstallmentId || draft.linkedInstallmentName)) installmentLinkLostName = draft.linkedInstallmentName || ''; // Rev 2.32.564: ОЧ чернетки видалено — «Зберегти» пояснить, а не збереже мовчки без прив'язки
+  // Rev 2.32.743 (REG-740 П3): пояснення переживає повторні відкриття чернетки
+  const lostOch = draft.lostInstallment || (draftLinkIdx === -1 ? (draft.linkedInstallmentName || '') : '');
+  if(lostOch){ installmentLinkLostName = installmentLinkLostDraft = lostOch; if(typeof showToast === 'function') showToast({ kind: 'warning', title: 'ОЧ «' + stripLeadingEmoji(lostOch) + '» видалено', subtitle: 'Зв\'язок втрачено: чернетку відновлено без прив\'язки.' }); }
   if(draftLinkIdx != null && draftLinkIdx !== -1 && installmentAccounts[draftLinkIdx]){
     rememberInstallmentLink(draftLinkIdx); payLinkMonth = null; // Rev 2.32.449 (рев'ю): відновлена чернетка — місяць за датою
     pendingInstallmentMatchIndices = [];
