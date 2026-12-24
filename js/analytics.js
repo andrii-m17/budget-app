@@ -1066,7 +1066,7 @@ function renderBalanceCard(ctx, replay){
   // друга пара: дохід не внесено — «—» замість від'ємної суми (Rev 2.32.717, П4)
   const hasInc = income > 0;
   setText('bal-v-man', fmt(ctx.mandatory)); setText('bal-v-free', hasInc ? fmt(ctx.freeMoney) : '—');
-  setText('bal-m-pct', hasInc ? Math.round(ctx.mandatory / income * 100) + '% доходу' : 'ОЧ і картки за ' + UA_MONTHS[parseInt(ctx.month.slice(5, 7), 10) - 1].toLowerCase());
+  setText('bal-m-pct', hasInc ? Math.round(ctx.mandatory / income * 100) + '% доходу' : 'за ' + UA_MONTHS[parseInt(ctx.month.slice(5, 7), 10) - 1].toLowerCase());
   // Rev 2.32.719 (BAL-CARD-2): поточний місяць і залишок > 0 — «≈ N ₴ на день до кінця місяця» (формула freePerDay не змінена); інакше частка доходу
   const rest = balanceRest(income, spent, ctx.mandatory).rest, pd = hasInc && pos.phase === 'current' ? freePerDay(rest, pos) : null;
   setText('bal-f-pct', !hasInc ? 'після внесення доходу' : (pd === null ? (100 - Math.round(ctx.mandatory / income * 100)) + '% доходу' : (pd > 0 ? '≈ ' + fmt(pd) : 'менше 1 ₴') + ' на день до кінця місяця'));

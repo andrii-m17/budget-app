@@ -115,3 +115,8 @@ test('745: бейджі «Сімейного балансу» на 320 px', asyn
   expect(r.inCard).toBe(true);
   expect(r.row, 'числа лишаються на одній лінії').toBeLessThan(1);
 });
+// Rev 2.32.746 (REG-740 П6, реєстр №25): підрядок «Обов'язкових платежів» без доходу — лише місяць.
+test('746: підрядок обов\'язкових платежів без доходу', async ({ page }) => {
+  await boot(page, true);
+  await expect(page.locator('#bal-m-pct')).toHaveText(/^за [а-яіїєґ]+$/);
+});
