@@ -300,3 +300,4 @@ RETURN-EDGE (2.32.755–757): kbHiddenHandled, kbSettleClose, THEME_STABLE_MS.
 RETURN-SOFT-2 (2.32.758): kbSoftSchedule/kbSoftRunHold/kbSoftRunRelease, KB_SOFT_* (замість KB_RETURN_HOLD_MS).
 RETURN-CLEAN/STABLE (2.32.759–765): kbSnapOn/kbSnapOff/kbBarRun, kbSoftLabel, kbStuckArm/kbStuckCheck.
 RETURN-SIGNS (2.32.766–769): kbSignLower (спільний вихід), kbAwayArm (А), kbFlipNote/kbFlipArm/kbVvHeld (Б, 573), KB_TAB_DUR_MS.
+RETURN-EARLY (2.32.770–771): kbEarlyArm/kbEarlyTry/kbEarlyGo, KB_EARLY_MS; параметри руху kbSoftLower(branch, by, motion).
