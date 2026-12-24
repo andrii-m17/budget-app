@@ -688,3 +688,48 @@ test('748: вимкнено (типово), v2 — keep-lift без змін: ш
     expect(s.prevented).toBe(false); expect(e.prevented).toBe(false);
   } finally { await ctx.close(); }
 });
+
+// Rev 2.32.749 (KB-RETURN-FOCUS): на iPhone дотик спершу фокусує саму шторку; очікування знімає лише focusin поля
+async function returnTap(browser, kind, noFocusin){
+  const { ctx, page } = await open(browser, null, true);
+  await page.evaluate((k) => { localStorage.removeItem('budget-kb-motion-v2-off'); localStorage.setItem('budget-kb-return-rest', '1'); if (k === 'och') { document.querySelector('#card-debt-drawer .cdd-actions button').click(); } }, kind);
+  if (kind === 'och') {
+    await page.waitForTimeout(700); await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900);
+    await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
+  }
+  const field = kind === 'och' ? '#idd-pay' : FIELD, drawer = kind === 'och' ? '#installment-drawer' : '#card-debt-drawer';
+  await touch(page, 'touchstart', field); await touch(page, 'touchend', field); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
+  await page.evaluate(() => { document.hasFocus = () => false; });
+  await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(500);
+  await setVisibility(page, 'visible'); await page.waitForTimeout(900);
+  await page.evaluate(([f, d, stopIt]) => {
+    const i = document.querySelector(f), dr = document.querySelector(d);
+    window.__log = []; window.__lifts = 0;
+    if (stopIt) window.addEventListener('focusin', (e) => { if (e.target === i) e.stopImmediatePropagation(); }, true);
+    window.addEventListener('focusin', (e) => { if (e.target === dr) window.__log.push('sheet'); }, true);
+    window.addEventListener('click', () => window.__log.push('click:' + document.documentElement.classList.contains('kb-return-wait')), true);
+    let was = document.documentElement.classList.contains('kb-sheet');
+    new MutationObserver(() => { const is = document.documentElement.classList.contains('kb-sheet'); if (is && !was) window.__lifts++; was = is; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  }, [field, drawer, !!noFocusin]);
+  const p = await page.evaluate((f) => { const r = document.querySelector(f).closest('.ff').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, field);
+  await page.touchscreen.tap(p.x, p.y);
+  await page.waitForTimeout(100); await showKeyboard(page); await page.waitForTimeout(1500);
+  const state = await page.evaluate(([f, d]) => { const i = document.querySelector(f), r = i.getBoundingClientRect();
+    return { log: window.__log, lifts: window.__lifts, active: document.activeElement === i, sheet: document.documentElement.classList.contains('kb-sheet'), visible: r.bottom <= window.__H0 - 388 }; }, [field, drawer]);
+  return { ctx, page, state, field };
+}
+for (const kind of ['card', 'och']) {
+  for (const noFocusin of [false, true]) {
+    test('749: справжній дотик після повернення (' + kind + (noFocusin ? ', 4а без focusin поля' : '') + ') — шторка фокусується раніше, поле піднято один раз', async ({ browser }) => {
+      test.setTimeout(60000);
+      const { ctx, page, state, field } = await returnTap(browser, kind, noFocusin);
+      try {
+        expect(state.log.slice(0, 2), 'фокус шторки перед click, очікування ще активне: ' + state.log.join(',')).toEqual(['sheet', 'click:true']);
+        expect(state.active).toBe(true); expect(state.sheet).toBe(true); expect(state.visible).toBe(true); expect(state.lifts).toBe(1);
+        if (noFocusin) { await page.evaluate((f) => document.querySelector(f).dispatchEvent(new FocusEvent('focusin', { bubbles: true })), field); await page.waitForTimeout(600); expect(await page.evaluate(() => window.__lifts)).toBe(1); }
+        const ev = await events(page);
+        expect(ev.some(e => e.variant === 'return-rest' && e.branch === 'rest-click' && (!noFocusin || e.by === 'no-focusin')), JSON.stringify(ev)).toBe(true);
+      } finally { await ctx.close(); }
+    });
+  }
+}

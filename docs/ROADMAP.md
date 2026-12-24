@@ -16863,3 +16863,6 @@ MT-1224-1957 і реєстр №22/23: дотик по затемненню оп
 
 ## 32.817. Rev 2.32.748 — KB-RETURN-REST: після повернення шторка внизу, фокус у click (за перемикачем, C)
 KB-RETURN-REST (C): перемикач «Після повернення: шторка внизу» (`budget-kb-return-rest`, типово вимкнено; вимкнено = keep-lift без змін). Увімкнено (ОЧ і картка, v2): на `visible` шторка в спокої, `html.kb-return-wait` (input у `.ff` без pointer-events), фокус у `click` з `preventScroll`; 4а: без `focusin` той самий шлях один раз; без клавіатури за 700 мс стан знімається. Самописець: `variant: 'return-rest'`, `branch: rest-click | rest-intercept | rest-miss`, `by: 'no-focusin'` (новий ключ у `REC_ALLOWED_KEYS`). Група «Експерименти» тепер видима завжди. Тести: kb-resume «748» (4). Відкат: вимкнути перемикач або `git revert`.
+
+## 32.818. Rev 2.32.749 — KB-RETURN-FOCUS: фокус шторки не знімає очікування дотику
+KB-RETURN-FOCUS (C): kb-return-wait знімає focusin лише на input, textarea чи select шторки; раніше фокус самої шторки знімав його ще до click, і страховка 4а не спрацьовувала. Тести «749» (картка й ОЧ, справжній дотик, з 4а) падали на 2.32.748. Відкат: git revert.
