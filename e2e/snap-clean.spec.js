@@ -375,3 +375,47 @@ test('759: late, а iOS сама повернула клавіатуру — о�
     expect((await snap(page)).kb).toContain('kb-sheet');
   } finally { await ctx.close(); }
 });
+
+// ---------- 760: таббар і рамка на знімку ----------
+const chrome = (page) => page.evaluate(() => [Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity), document.getElementById('cdd-balance').closest('.ff').classList.contains('kb-snap-ff'), document.documentElement.classList.contains('kb-snap-focus')]);
+async function blurredReturn(browser, gap){
+  const h = await sheetPage(browser, true);
+  await h.page.evaluate(() => localStorage.setItem('budget-kb-return-soft', '1'));
+  await h.page.waitForTimeout(300);
+  await h.page.evaluate((ms) => new Promise((res) => { window.dispatchEvent(new Event('blur')); const go = () => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); res(); }; if (ms) setTimeout(go, ms); else go(); }), gap);
+  return h;
+}
+
+test('760: blur і hidden в одному завданні — таббар прозорий і рамка зелена до руху, після руху таббар видно', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await blurredReturn(browser, 0);
+  try {
+    expect(await chrome(page)).toEqual([0, true, true]);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(200);
+    expect(await chrome(page)).toEqual([0, true, true]);
+    await page.waitForTimeout(1300);
+    expect(await chrome(page)).toEqual([1, false, false]);
+  } finally { await ctx.close(); }
+});
+
+test('760: blur, 100 мс, hidden — таббар видно весь час', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await blurredReturn(browser, 100);
+  try {
+    await page.waitForTimeout(200);
+    expect(await chrome(page)).toEqual([1, false, false]);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(1500);
+    expect(await chrome(page)).toEqual([1, false, false]);
+  } finally { await ctx.close(); }
+});
+
+test('760: дотик у затримці — клас не лишається, через 1200 мс таббар видно', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await blurredReturn(browser, 0);
+  try {
+    await setVisibility(page, 'visible'); await page.waitForTimeout(200);
+    const p = await centre(page, '#card-debt-drawer .drawer-head h2'); await page.touchscreen.tap(p.x, p.y);
+    await page.waitForTimeout(1500);
+    expect(await chrome(page)).toEqual([1, false, false]);
+  } finally { await ctx.close(); }
+});
