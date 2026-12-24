@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.773">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.773"><link rel="stylesheet" href="./css/app.css?v=2.32.773"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.774">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.774"><link rel="stylesheet" href="./css/app.css?v=2.32.774"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.773</div>
+  <div class="version-footer">Money Tree · Rev 2.32.774</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.773"></script>
-<script src="./js/util-date.js?v=2.32.773"></script>
-<script src="./js/util-safe.js?v=2.32.773"></script>
-<script src="./js/util-misc.js?v=2.32.773"></script>
-<script src="./js/diag.js?v=2.32.773"></script>
-<script src="./js/shell.js?v=2.32.773"></script>
-<script src="./js/structure.js?v=2.32.773"></script>
-<script src="./js/analytics.js?v=2.32.773"></script>
-<script src="./js/payments.js?v=2.32.773"></script>
-<script src="./js/income.js?v=2.32.773"></script>
-<script src="./js/sheets.js?v=2.32.773"></script>
+<script src="./js/util-format.js?v=2.32.774"></script>
+<script src="./js/util-date.js?v=2.32.774"></script>
+<script src="./js/util-safe.js?v=2.32.774"></script>
+<script src="./js/util-misc.js?v=2.32.774"></script>
+<script src="./js/diag.js?v=2.32.774"></script>
+<script src="./js/shell.js?v=2.32.774"></script>
+<script src="./js/structure.js?v=2.32.774"></script>
+<script src="./js/analytics.js?v=2.32.774"></script>
+<script src="./js/payments.js?v=2.32.774"></script>
+<script src="./js/income.js?v=2.32.774"></script>
+<script src="./js/sheets.js?v=2.32.774"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6121,7 +6121,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.773';
+const APP_VERSION = '2.32.774';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24324,7 +24324,7 @@ function kbSignField(){
   return (kbReturnSoftOn() && !kbSoft && !kbSoftRun && window.visualViewport && kbHoldSheet() && a && isKeyboardField(a) && kbSheetDrawerEl.contains(a)) ? a : null;
 }
 function kbAwayCancel(){ const w = kbAwayWatch; kbAwayWatch = null; if(w) clearTimeout(w.timer); }
-function kbSignsCancel(){ kbEarly = null; kbStuckCancel(); kbAwayCancel(); kbFlipCancel(); if(kbFlip) kbFlip.rise = null; }
+function kbSignsCancel(){ kbEarly = null; kbStuckCancel(); kbAwayCancel(); }
 function kbSignLower(by){
   const field = kbSignField(); if(!field || document.visibilityState === 'hidden') return false;
   const drawerEl = kbSheetDrawerEl;
@@ -24374,45 +24374,25 @@ window.addEventListener('focus', function(e){ if(e.target === window) kbEarly = 
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbEarly = null; });
 ['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ kbEarly = null; }, true); });
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){ if(kbEarly) kbEarlyTry(); });
-// Rev 2.32.767 (RETURN-SIGNS 2, C). Слід Б: «смужка посеред екрана» — клавіатури вже немає, а iOS каже, що є; видає сплеск vv 505 → 573 → 505 за 13–46 мс (5 із 5 у звітах з 20.12).
-// Умови: поле у фокусі, шторка піднята, vv коротка й стабільна ≥ 300 мс, зросла на 40–120 і за ≤ 300 мс повернулась (±3), без дотику й клавіші 500 мс. 250 мс тиші → blur і м'яке опускання.
-const KB_FLIP_STABLE_MS = 300, KB_FLIP_BACK_MS = 300, KB_FLIP_WAIT_MS = 250, KB_FLIP_ACT_MS = 500;
-var kbFlip = null, kbActLast = -1e9; // { h: стабільна висота, at, rise: { t } | null, timer }
-function kbFlipCancel(){ if(kbFlip && kbFlip.timer){ clearTimeout(kbFlip.timer); kbFlip.timer = null; } }
-function kbFlipDrop(){ kbFlipCancel(); kbFlip = null; }
-function kbFlipNote(){
-  const field = kbSignField(), now = performance.now();
-  const h = window.visualViewport.height;
-  if(!field){ kbFlipDrop(); kbFlip = { h: h, at: now, rise: null, timer: null }; return; } // стабільну висоту знаємо й тоді, коли сторожити ще нічого
-  if(!kbFlip){ kbFlip = { h: h, at: now, rise: null, timer: null }; return; }
-  const f = kbFlip, d = h - f.h;
-  if(f.rise){
-    if(Math.abs(d) <= 3){
-      const rise = f.rise; f.rise = null; f.at = now;
-      void rise; // Rev 2.32.773 (RETURN-SYNC 1): сплеск 505→573→505 буває зі справжньою клавіатурою — сторож 'flip' прибрано
-      return;
-    }
-    kbFlipCancel();
-    if(d >= 40 && d <= 120 && (kbFlipNumeric(field) || now - f.rise.t <= KB_FLIP_BACK_MS)) return; // ще піднята
-    f.rise = null; f.h = h; f.at = now; return;
-  }
-  if(Math.abs(d) <= 3) return; // повтор тієї самої висоти нічого не скасовує
-  kbFlipCancel();
-  if(d >= 40 && d <= 120 && now - f.at >= KB_FLIP_STABLE_MS && kbActLast < now - KB_FLIP_ACT_MS){ f.rise = { t: now }; return; }
-  f.h = h; f.at = now;
-}
+// Rev 2.32.774 (RETURN-SYNC 2, C): числове поле, шторка піднята: ріст vv на 40–120 від НАЙМЕНШОЇ висоти цього підйому шторку не рухає (без умов часу й дотику: 505→573→505→573
+// і 493→505→573 садили шторку під панель). База скидається при новому підйомі, зміні поля, повороті.
+var kbBase = null, kbActLast = -1e9; // { field, orient, min }
 function kbFlipNumeric(el){ return !!el && (el.inputMode === 'numeric' || el.inputMode === 'decimal' || el.type === 'number' || el.type === 'tel'); }
-// Rev 2.32.768 (RETURN-SIGNS 3): числове поле, vv зросла на 40–120 і лишилась без дотику (573 після Центру сповіщень) — шторка тримає попередню висоту клавіатури, інакше сідала на 68 pt під панель
-function kbVvHeld(){
-  const f = kbFlip; if(!f || !f.rise || !window.visualViewport) return false;
-  const d = window.visualViewport.height - f.h;
-  return d >= 40 && d <= 120 && kbActLast < f.rise.t - KB_FLIP_ACT_MS && kbFlipNumeric(document.activeElement);
+function kbBaseSync(){
+  const a = document.activeElement;
+  if(!window.visualViewport || !kbHoldSheet() || !a || !isKeyboardField(a) || !kbSheetDrawerEl.contains(a)){ kbBase = null; return; }
+  const h = window.visualViewport.height, o = viewportOrientationKey(window.innerWidth, window.innerHeight);
+  if(!kbBase || kbBase.field !== a || kbBase.orient !== o) kbBase = { field: a, orient: o, min: h };
+  else kbBase.min = Math.min(kbBase.min, h);
 }
-['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ kbActLast = performance.now(); kbFlipCancel(); }, true); });
-window.addEventListener('blur', function(e){ if(e.target === window) kbFlipCancel(); });
-document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbFlipDrop(); });
-window.addEventListener('focusin', function(){ kbFlipCancel(); if(kbFlip) kbFlip.rise = null; }, true);
-if(window.visualViewport) window.visualViewport.addEventListener('resize', kbFlipNote);
+function kbVvHeld(){
+  const b = kbBase; if(!b || !window.visualViewport || document.activeElement !== b.field || !kbReturnSoftOn() || !kbFlipNumeric(b.field)) return false;
+  const d = window.visualViewport.height - b.min;
+  return d >= 40 && d <= 120;
+}
+['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ kbActLast = performance.now(); }, true); });
+window.addEventListener('focusin', kbBaseSync, true);
+if(window.visualViewport) window.visualViewport.addEventListener('resize', kbBaseSync);
 window.addEventListener('blur', function(e){ if(e.target === window){ kbWinBlurAt = performance.now(); kbStuckCancel(); } });
 window.addEventListener('focus', function(e){ if(e.target === window) kbStuckArm(); });
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbStuckCancel(); else kbStuckArm(); });
