@@ -2652,6 +2652,8 @@
 .bal-cols > div{ min-width:0; }
 .bal-cols .bal-cap{ font-variant-numeric:tabular-nums; text-wrap:balance; }
 .bal-cols .bal-lab{ gap:var(--sp-1); }
+/* Rev 2.32.745 (REG-740 П5): на вузькому екрані бейдж переноситься під підпис; обидві колонки мають однакову висоту підпису, щоб числа стояли в ряд */
+@media (max-width:360px){ .bal-cols:has(.bal-pill) .bal-lab{ flex-wrap:wrap; align-content:flex-start; row-gap:0; min-height:36px; } }
 .bal-fin .bal-sel{ text-wrap:balance; }
 .bal-pill{ display:inline-block; padding:0 var(--sp-2); border-radius:var(--r-pill); background:var(--surface-2); color:var(--text-2); font-size:var(--fs-caption1); line-height:18px; font-weight:600; white-space:nowrap; text-transform:none; letter-spacing:0; }
 .bal-pill.good{ background:var(--accent-bg); color:var(--income-text); }
