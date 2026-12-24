@@ -477,3 +477,41 @@ test('764: три виходи поспіль — введена незбере�
     }
   } finally { await ctx.close(); }
 });
+
+// ---------- 765: таббар змінює прозорість не більше одного разу ----------
+const track = (page, ms) => page.evaluate((dur) => { window.__op = []; const b = document.querySelector('nav.tabbar'), t0 = performance.now(); (function tick(){ window.__op.push(Number(getComputedStyle(b).opacity)); if (performance.now() - t0 < dur) requestAnimationFrame(tick); })(); }, ms);
+const ops = (page) => page.evaluate(() => window.__op);
+const monotonic = (a, dir) => a.every((v, i) => !i || (dir > 0 ? v >= a[i - 1] - 0.001 : v <= a[i - 1] + 0.001));
+const barClean = (page) => page.evaluate(() => { const b = document.querySelector('nav.tabbar'); return [b.getAttribute('style'), b.getAnimations().length]; });
+
+for (const [name, gap] of [['із :focus', 0], ['без :focus', 100]]) {
+  test('765: знімок ' + name + ' — opacity таббара 1,2 с після visible монотонна', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await blurredReturn(browser, gap);
+    try {
+      await setVisibility(page, 'visible'); await track(page, 1200); await page.waitForTimeout(1600);
+      const a = await ops(page);
+      expect(monotonic(a, 1), JSON.stringify(a)).toBe(true);
+      expect(a[0]).toBe(gap ? 1 : 0); expect(a[a.length - 1]).toBe(1);
+      if (gap) expect(Math.min(...a)).toBe(1);
+      expect((await barClean(page))[1]).toBe(0); expect((await barClean(page))[0] || '').not.toContain('transition');
+    } finally { await ctx.close(); }
+  });
+}
+
+test('765: дотик по полю під час руху — згасання з поточної прозорості без стрибка', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await blurredReturn(browser, 0);
+  try {
+    await setVisibility(page, 'visible'); await page.waitForTimeout(430);
+    const mid = await page.evaluate(() => Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity));
+    expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(1);
+    await track(page, 900);
+    await page.evaluate(() => document.getElementById('cdd-balance').focus({ preventScroll: true }));
+    await page.waitForTimeout(1200);
+    const a = await ops(page), peak = a.indexOf(Math.max(...a));
+    expect(monotonic(a.slice(peak), -1), JSON.stringify(a)).toBe(true);
+    for (let i = 1; i < a.length; i++) expect(Math.abs(a[i] - a[i - 1]), JSON.stringify(a)).toBeLessThan(0.3);
+    expect(a[a.length - 1]).toBe(0);
+  } finally { await ctx.close(); }
+});
