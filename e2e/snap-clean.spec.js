@@ -128,7 +128,7 @@ test('754: вигляд не змінюється у hidden і 300 мс післ
   const { ctx, page, before, away } = await softReturn(browser);
   try {
     same(before, away);
-    await setVisibility(page, 'visible'); await page.waitForTimeout(240);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(130);
     const mid = await snap(page); same(before, { rects: mid.rects, scrollTop: before.scrollTop }); // Rev 2.32.758: справжній scrollTop ставиться на старті закриття, вигляд тримає анімація
     await page.waitForTimeout(1200);
     const down = await snap(page);
@@ -174,7 +174,7 @@ test('754: два виходи поспіль — вигляд і введена
   test.setTimeout(60000);
   const { ctx, page, before } = await softReturn(browser);
   try {
-    await setVisibility(page, 'visible'); await page.waitForTimeout(150);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(40); // Rev 2.32.776: пауза 30 мс — вихід до опускання
     await setVisibility(page, 'hidden'); await page.waitForTimeout(900);
     const s = await snap(page); same(before, s); expect(s.value).toBe(before.value);
     await setVisibility(page, 'visible'); await page.waitForTimeout(1300);
@@ -263,12 +263,12 @@ test('758: у паузі й затримці нерухома; усі аніма
       (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1200) requestAnimationFrame(tick); })(); });
     await page.waitForTimeout(200);
     const a = await softAnims(page);
-    expect(a.length).toBeGreaterThan(0); expect(new Set(a)).toEqual(new Set(['130|380|cubic-bezier(0.4, 0, 0.2, 1)|both']));
+    expect(a.length).toBeGreaterThan(0); expect(new Set(a)).toEqual(new Set(['130|280|cubic-bezier(0.4, 0, 0.2, 1)|both']));
     await page.waitForTimeout(1300);
     const tr = await page.evaluate(() => window.__tr);
     const start = tr[0][1], end = tr[tr.length - 1][1];
     expect(Math.abs(start - before.rects[0][1])).toBeLessThanOrEqual(0.5);
-    tr.filter((p) => p[0] <= 260).forEach((p) => expect(Math.abs(p[1] - start), 'мс ' + Math.round(p[0])).toBeLessThanOrEqual(0.5));
+    tr.filter((p) => p[0] <= 150).forEach((p) => expect(Math.abs(p[1] - start), 'мс ' + Math.round(p[0])).toBeLessThanOrEqual(0.5));
     const first = tr.find((p) => Math.abs(p[1] - start) > 0.5);
     expect((first[1] - start) / (end - start), JSON.stringify(first)).toBeLessThanOrEqual(0.12);
     const down = await snap(page);
@@ -670,12 +670,12 @@ const run772 = (page, steps) => page.evaluate((list) => {
 const durs = (page) => page.evaluate(() => Array.from(new Set(document.getAnimations().filter((a) => a.effect.target && a.effect.target.id === 'card-debt-drawer' && !a.transitionProperty).map((a) => a.effect.getTiming().duration))));
 
 for (const [name, steps, probe] of [['focus на 10-й, hidden на 30-й, visible на 50-й', [[10, 'focus'], [30, 'hidden'], [50, 'visible']], 320], ['hidden на 30-й, visible на 60-й, focus через 60 мс після visible', [[30, 'hidden'], [60, 'visible'], [120, 'focus']], 320]]) {
-  test('772: ' + name + ' — один рух 380 мс, раннього немає', async ({ browser }) => {
+  test('772: ' + name + ' — один рух 280 мс, раннього немає', async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page, before } = await stuck(browser);
     try {
       await run772(page, steps); await page.waitForTimeout(probe);
-      expect(await durs(page)).toEqual([380]);
+      expect(await durs(page)).toEqual([280]);
       await page.waitForTimeout(1600);
       expect(await allLow(page)).toEqual(['soft-lower']);
       await tapOpens(page, before);
@@ -710,6 +710,37 @@ for (const [name, list] of [['505→573→505→573 (24 і 30 мс)', [[10, 573]
       expect(await liftState(page)).toEqual(a);
       await page.evaluate(() => document.activeElement.blur()); await heights(page, [[10, 894]]); await page.waitForTimeout(1200);
       expect((await snap(page)).kb.filter((c) => c === 'kb-sheet')).toEqual([]);
+    } finally { await ctx.close(); }
+  });
+}
+
+// ---------- 776: швидше повернення ----------
+// visible і (за потреби) повна vv через fullAt мс; верх кадрами від visible
+const back = (page, fullAt) => page.evaluate((f) => { window.__tr = []; const d = document.getElementById('card-debt-drawer'); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); const t0 = performance.now(); document.dispatchEvent(new Event('visibilitychange'));
+  (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1300) requestAnimationFrame(tick); })();
+  if (f != null) setTimeout(() => { window.__full = performance.now() - t0; window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, f); }, fullAt);
+async function hiddenShort(browser, full){
+  const h = await stuck(browser);
+  await setVisibility(h.page, 'hidden');
+  if (full) await h.page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  return h;
+}
+const started = (tr) => tr.find((p) => Math.abs(p[1] - tr[0][1]) > 1)[0];
+const rested = (tr) => tr.find((p) => Math.abs(p[1] - tr[tr.length - 1][1]) <= 1)[0];
+
+for (const [name, full, fullAt] of [['повна vv', true, null], ['vv 505, 894 через 110 мс', false, 110], ['vv 505 без змін', false, null]]) {
+  test('776: visible, ' + name + ' — один рух вчасно', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await hiddenShort(browser, full);
+    try {
+      await back(page, fullAt); await page.waitForTimeout(1600);
+      const tr = await trace(page), start = started(tr), info = JSON.stringify([start, rested(tr)]);
+      expect(down(tr), JSON.stringify(tr)).toBe(true);
+      expect(await allLow(page)).toEqual(['soft-lower']);
+      if (full) { expect(start, info).toBeGreaterThanOrEqual(150); expect(start, info).toBeLessThanOrEqual(280); expect(rested(tr), info).toBeLessThanOrEqual(540); }
+      else if (fullAt) { const f = await page.evaluate(() => window.__full); expect(start, info).toBeGreaterThanOrEqual(f); expect(start - f, info).toBeLessThanOrEqual(100); }
+      else expect(start, info).toBeGreaterThanOrEqual(300);
+      await tapOpens(page, before);
     } finally { await ctx.close(); }
   });
 }
