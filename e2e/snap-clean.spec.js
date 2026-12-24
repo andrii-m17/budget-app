@@ -552,3 +552,46 @@ for (const [name, at] of [['hidden на 773-й', 773], ['focus на 500-й', 500
     } finally { await ctx.close(); }
   });
 }
+
+// ---------- 767: сторож Б (сплеск vv) — числа з MT-1224-0782: 505 → 573 → 505 за 13–46 мс ----------
+const spike = (page, ms) => page.evaluate((w) => new Promise((res) => { const set = (d) => { window.__vv.h = window.__H0 - 388 + d; window.visualViewport.dispatchEvent(new Event('resize')); }; set(68); if (w == null) return res(); setTimeout(() => { set(0); res(); }, w); }), ms);
+
+test('767: сплеск за 30 мс — опускання flip, сума на місці, дотик відкриває поле', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await page.waitForTimeout(600); await spike(page, 30); await page.waitForTimeout(1400);
+    expect(await lowers(page)).toEqual(['flip']);
+    const down = await snap(page);
+    expect(down.kb).toEqual(['kb-return-wait']); expect(down.value).toBe(before.value); expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
+    await page.evaluate(() => { window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); window.__vv.h = null; });
+    const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true); await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+  } finally { await ctx.close(); }
+});
+
+for (const [name, ms, touch] of [['повернення за 400 мс', 400, false], ['дотик за 200 мс до сплеску', 30, true], ['без повернення', null, false]]) {
+  test('767: ' + name + ' — шторка на місці', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await stuck(browser);
+    try {
+      await page.waitForTimeout(600);
+      if (touch) { await page.evaluate(() => document.getElementById('card-debt-drawer').dispatchEvent(new Event('touchstart', { bubbles: true }))); await page.waitForTimeout(200); }
+      await spike(page, ms); await page.waitForTimeout(1200);
+      expect(await lowers(page)).toEqual([]);
+      expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('767: А і Б одночасно — одне опускання', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await page.waitForTimeout(600);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await spike(page, 30); await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    await blurFull(page, 0); await page.waitForTimeout(2000);
+    expect((await lowers(page)).length).toBe(1);
+  } finally { await ctx.close(); }
+});
