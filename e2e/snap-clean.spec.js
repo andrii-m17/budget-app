@@ -698,15 +698,16 @@ test('772: focus на 10-й, hidden немає — опускання за та�
 
 // ---------- 774: ріст від найменшої висоти ----------
 const heights = (page, list) => page.evaluate((l) => new Promise((res) => { let i = 0; const next = () => { const [ms, h] = l[i++]; setTimeout(() => { window.__vv.h = h === 894 ? null : window.__H0 - 388 + (h - 505); window.visualViewport.dispatchEvent(new Event('resize')); if (i < l.length) next(); else res(); }, ms); }; next(); }), list);
-for (const [name, list] of [['505→573→505→573 (24 і 30 мс)', [[10, 573], [24, 505], [30, 573]]], ['493→505→573 (381 і 51 мс)', [[10, 493], [381, 505], [51, 573]]]]) {
+// паузи — як у звіті (без очікувань між стрибками: на 2.32.772 захист вимагав 300 мс стабільної висоти)
+for (const [name, lead, rest] of [['505→573→505→573 (24 і 30 мс)', [], [[10, 573], [24, 505], [30, 573]]], ['493→505→573 (381 і 51 мс)', [[10, 493], [381, 505]], [[11, 573]]]]) {
   test('774: ' + name + ' — шторка нерухома; далі повна vv — звичайне закриття', async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page } = await stuck(browser);
     try {
-      const n = name.startsWith('493') ? 2 : 1; // 493→505 — звичайна дрібна зміна; нерухомість міряємо після неї
-      await page.waitForTimeout(100); await heights(page, list.slice(0, n)); await page.waitForTimeout(600);
+      await page.waitForTimeout(600);
+      if (lead.length) { await heights(page, lead); await page.waitForTimeout(40); }
       const a = await liftState(page);
-      await heights(page, list.slice(n)); await page.waitForTimeout(900);
+      await heights(page, rest); await page.waitForTimeout(900);
       expect(await liftState(page)).toEqual(a);
       await page.evaluate(() => document.activeElement.blur()); await heights(page, [[10, 894]]); await page.waitForTimeout(1200);
       expect((await snap(page)).kb.filter((c) => c === 'kb-sheet')).toEqual([]);
@@ -744,3 +745,24 @@ for (const [name, full, fullAt] of [['повна vv', true, null], ['vv 505, 894
     } finally { await ctx.close(); }
   });
 }
+
+// ---------- 777: дотик по полю у фокусі повертає клавіатуру ----------
+test('777: click по полю у фокусі через 2 с — обмін фокуса, шторка, таббар і сума на місці; дотик одразу після — без обміну', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await page.evaluate(() => { const i = document.getElementById('cdd-balance'), f = i.focus.bind(i); window.__re = 0; i.focus = (o) => { window.__re++; f(o); }; });
+    const tap = async () => { const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); };
+    const refocus = () => page.evaluate(() => recBuf.filter((e) => e.branch === 'refocus').length);
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => { window.__op = []; const b = document.querySelector('nav.tabbar'), t0 = performance.now(); (function tick(){ window.__op.push(Number(getComputedStyle(b).opacity)); if (performance.now() - t0 < 900) requestAnimationFrame(tick); })(); });
+    await tap(); await page.waitForTimeout(950);
+    expect(await refocus()).toBe(1);
+    expect(await page.evaluate(() => [window.__re >= 1, document.activeElement.id, document.activeElement.selectionStart === document.activeElement.value.length])).toEqual([true, 'cdd-balance', true]);
+    expect(Math.max(...(await ops(page)))).toBe(0);
+    const now = await snap(page);
+    expect(Math.abs(now.rects[0][1] - before.rects[0][1])).toBeLessThanOrEqual(1); expect(now.value).toBe(before.value);
+    await tap(); await page.waitForTimeout(500);
+    expect(await refocus()).toBe(1);
+  } finally { await ctx.close(); }
+});

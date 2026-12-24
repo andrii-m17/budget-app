@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.776">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.776"><link rel="stylesheet" href="./css/app.css?v=2.32.776"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.777">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.777"><link rel="stylesheet" href="./css/app.css?v=2.32.777"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.776</div>
+  <div class="version-footer">Money Tree · Rev 2.32.777</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.776"></script>
-<script src="./js/util-date.js?v=2.32.776"></script>
-<script src="./js/util-safe.js?v=2.32.776"></script>
-<script src="./js/util-misc.js?v=2.32.776"></script>
-<script src="./js/diag.js?v=2.32.776"></script>
-<script src="./js/shell.js?v=2.32.776"></script>
-<script src="./js/structure.js?v=2.32.776"></script>
-<script src="./js/analytics.js?v=2.32.776"></script>
-<script src="./js/payments.js?v=2.32.776"></script>
-<script src="./js/income.js?v=2.32.776"></script>
-<script src="./js/sheets.js?v=2.32.776"></script>
+<script src="./js/util-format.js?v=2.32.777"></script>
+<script src="./js/util-date.js?v=2.32.777"></script>
+<script src="./js/util-safe.js?v=2.32.777"></script>
+<script src="./js/util-misc.js?v=2.32.777"></script>
+<script src="./js/diag.js?v=2.32.777"></script>
+<script src="./js/shell.js?v=2.32.777"></script>
+<script src="./js/structure.js?v=2.32.777"></script>
+<script src="./js/analytics.js?v=2.32.777"></script>
+<script src="./js/payments.js?v=2.32.777"></script>
+<script src="./js/income.js?v=2.32.777"></script>
+<script src="./js/sheets.js?v=2.32.777"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6121,7 +6121,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.776';
+const APP_VERSION = '2.32.777';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24392,7 +24392,34 @@ function kbVvHeld(){
   const d = window.visualViewport.height - b.min;
   return d >= 40 && d <= 120;
 }
-['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ kbActLast = performance.now(); }, true); });
+// Rev 2.32.777 (RETURN-SYNC 5, C): «смужка посеред екрана» — iOS не дає жодного сигналу. Дотик по полю, що вже у фокусі, після паузи > 1,5 с переносить фокус на службове поле й назад
+// в тому самому click — iOS знову показує клавіатуру. Події фокуса на час обміну не йдуть далі: шторка, таббар, рамка й підпис нерухомі.
+const KB_REFOCUS_IDLE_MS = 1500;
+let kbSwapping = false, kbIdleBefore = 0;
+['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ const n = performance.now(); kbIdleBefore = n - kbActLast; kbActLast = n; }, true); });
+['focus', 'blur', 'focusin', 'focusout'].forEach(function(t){ window.addEventListener(t, function(e){ if(kbSwapping && e.target !== window) e.stopPropagation(); }, true); });
+function kbRefocus(field){
+  if(!kbSvcEl) kbSvcClean();
+  if(!kbSvcEl) return;
+  const mode = field.getAttribute('inputmode');
+  if(mode) kbSvcEl.setAttribute('inputmode', mode); else kbSvcEl.removeAttribute('inputmode'); // клавіатура не змінюється
+  kbSwapping = true;
+  try{
+    kbSvcEl.focus({ preventScroll: true });
+    field.focus({ preventScroll: true });
+    const len = field.value.length; if(typeof field.setSelectionRange === 'function') field.setSelectionRange(len, len);
+  }catch(e){}
+  kbSwapping = false;
+  try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-soft', branch: 'refocus' }); }catch(e){}
+}
+document.addEventListener('click', function(e){
+  const a = document.activeElement;
+  if(!kbReturnSoftOn() || e.kbReturnDone || kbSoft || kbSoftRun || kbReturn || kbIdleBefore <= KB_REFOCUS_IDLE_MS || !kbHoldSheet() || !a || !isKeyboardField(a) || !kbSheetDrawerEl.contains(a)) return;
+  const ff = e.target && e.target.closest ? e.target.closest('.ff') : null;
+  if(e.target !== a && !(ff && ff.contains(a))) return;
+  e.kbReturnDone = true; kbIdleBefore = 0;
+  kbRefocus(a);
+}, true);
 window.addEventListener('focusin', kbBaseSync, true);
 if(window.visualViewport) window.visualViewport.addEventListener('resize', kbBaseSync);
 window.addEventListener('blur', function(e){ if(e.target === window){ kbWinBlurAt = performance.now(); kbStuckCancel(); } });
