@@ -297,3 +297,4 @@ KB-RETURN-REST (2.32.748): kbReturnBegin/kbReturnEnd/kbReturnClick, html.kb-retu
 SNAP-CLEAN (2.32.749–752): kbRestNow/kbBackFromAway/kbExitFinish, html.app-away; themeSystemCheckLater (js/shell.js); перемикач `budget-kb-return-rest-off`.
 RETURN-SOFT (2.32.754): kbSoftHold/kbSoftOnVisible/kbSoftLower/kbSoftDrop, `budget-kb-return-soft`, KB_RETURN_HOLD_MS.
 RETURN-EDGE (2.32.755–757): kbHiddenHandled, kbSettleClose, THEME_STABLE_MS.
+RETURN-SOFT-2 (2.32.758): kbSoftSchedule/kbSoftRunHold/kbSoftRunRelease, KB_SOFT_* (замість KB_RETURN_HOLD_MS).

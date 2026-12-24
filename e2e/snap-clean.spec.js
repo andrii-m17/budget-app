@@ -128,9 +128,9 @@ test('754: вигляд не змінюється у hidden і 300 мс післ
   const { ctx, page, before, away } = await softReturn(browser);
   try {
     same(before, away);
-    await setVisibility(page, 'visible'); await page.waitForTimeout(300);
-    same(before, await snap(page));
-    await page.waitForTimeout(900);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(240);
+    const mid = await snap(page); same(before, { rects: mid.rects, scrollTop: before.scrollTop }); // Rev 2.32.758: справжній scrollTop ставиться на старті закриття, вигляд тримає анімація
+    await page.waitForTimeout(1200);
     const down = await snap(page);
     expect(down.kb).toEqual(['kb-return-wait']); expect(down.open).toBe(false); expect(down.value).toBe(before.value);
     expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
@@ -248,5 +248,70 @@ test('757: шторка без клавіатури → вихід і повер
     await page.waitForTimeout(1400);
     expect(await page.evaluate(() => window.__focus)).toEqual([{ ev: 'click', ps: true }]);
     expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume').map((e) => e.branch))).toContain('rest-click');
+  } finally { await ctx.close(); }
+});
+
+// ---------- 758: м'яке опускання 2 ----------
+const softAnims = (page) => page.evaluate(() => { const d = document.getElementById('card-debt-drawer'); return document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return t && !a.transitionProperty && !a.animationName && (d === t || d.contains(t) || t.closest('.drawer-backdrop')); }).map((a) => { const x = a.effect.getTiming(); return [x.delay, x.duration, x.easing, x.fill].join('|'); }); });
+const top = (page) => page.evaluate(() => document.getElementById('card-debt-drawer').getBoundingClientRect().top);
+
+test('758: у паузі й затримці нерухома; усі анімації з однаковими delay, тривалістю й кривою; кінець = спокій; перший крок ≤ 12 %', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page, before } = await softReturn(browser);
+  try {
+    await page.evaluate(() => { window.__tr = []; const d = document.getElementById('card-debt-drawer'); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); const t0 = performance.now(); document.dispatchEvent(new Event('visibilitychange'));
+      (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1200) requestAnimationFrame(tick); })(); });
+    await page.waitForTimeout(200);
+    const a = await softAnims(page);
+    expect(a.length).toBeGreaterThan(0); expect(new Set(a)).toEqual(new Set(['130|380|cubic-bezier(0.4, 0, 0.2, 1)|both']));
+    await page.waitForTimeout(1300);
+    const tr = await page.evaluate(() => window.__tr);
+    const start = tr[0][1], end = tr[tr.length - 1][1];
+    expect(Math.abs(start - before.rects[0][1])).toBeLessThanOrEqual(0.5);
+    tr.filter((p) => p[0] <= 260).forEach((p) => expect(Math.abs(p[1] - start), 'мс ' + Math.round(p[0])).toBeLessThanOrEqual(0.5));
+    const first = tr.find((p) => Math.abs(p[1] - start) > 0.5);
+    expect((first[1] - start) / (end - start), JSON.stringify(first)).toBeLessThanOrEqual(0.12);
+    const down = await snap(page);
+    expect(down.kb).toEqual(['kb-return-wait']); expect(down.anims).toBe(0);
+  } finally { await ctx.close(); }
+});
+
+for (const ms of [200, 400]) {
+  test('758: дотик по полю на ' + ms + '-й мс — шторка вгорі, один фокус', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await softReturn(browser);
+    try {
+      await setVisibility(page, 'visible'); await page.waitForTimeout(ms);
+      const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y);
+      await page.evaluate(() => { window.__vv.h = window.__H0 - 388; window.visualViewport.dispatchEvent(new Event('resize')); });
+      await page.waitForTimeout(1600);
+      expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
+      expect((await snap(page)).kb).toContain('kb-sheet'); expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    } finally { await ctx.close(); }
+  });
+}
+
+test('758: «Зберегти» на 200-й мс — спрацьовує, шторка закрита, класів kb-* немає', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await softReturn(browser);
+  try {
+    await setVisibility(page, 'visible'); await page.waitForTimeout(200);
+    const btn = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#card-debt-drawer button')).find((x) => x.textContent.trim() === 'Зберегти'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.touchscreen.tap(btn.x, btn.y); await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => [document.getElementById('card-debt-drawer').classList.contains('open'), Array.from(document.documentElement.classList).filter((c) => /^kb-/.test(c))])).toEqual([false, []]);
+  } finally { await ctx.close(); }
+});
+
+test('758: дотик по заголовку в затримці — рух відкладено на 250 мс після дотику, потім спокій', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await softReturn(browser);
+  try {
+    await setVisibility(page, 'visible'); await page.waitForTimeout(200);
+    const p = await centre(page, '#card-debt-drawer .drawer-head h2'); await page.touchscreen.tap(p.x, p.y);
+    await page.waitForTimeout(180);
+    expect(Math.abs((await top(page)) - before.rects[0][1]), 'ще стоїть').toBeLessThanOrEqual(0.5);
+    await page.waitForTimeout(1200);
+    const down = await snap(page);
+    expect(down.kb).toEqual(['kb-return-wait']); expect(down.anims).toBe(0); expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
   } finally { await ctx.close(); }
 });
