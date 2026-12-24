@@ -295,3 +295,4 @@ KB-RETURN-REST (2.32.748): kbReturnBegin/kbReturnEnd/kbReturnClick, html.kb-retu
 
 - «Сервіс» і налаштування (Rev 2.32.468, SVC-SET): розмітка `#view-service` (групи `.svc-group`/`.svc-row`), `#settings-drawer` (Загальні, Допомога, Про застосунок, Для розробника), `#whatsnew-drawer`; `WHATS_NEW`, `devToolsOn/setDevTools/applyDevToolsUI` (`budget-dev-tools-v1`), `renderSettingsExtra/renderSettingsAbout`, `settingsGo`, `openWhatsNew/closeWhatsNew`, `openRecSentFromSettings`. Специфікація `docs/specs/SVC-SET.md`.
 SNAP-CLEAN (2.32.749–752): kbRestNow/kbBackFromAway/kbExitFinish, html.app-away; themeSystemCheckLater (js/shell.js); перемикач `budget-kb-return-rest-off`.
+RETURN-SOFT (2.32.754): kbSoftHold/kbSoftOnVisible/kbSoftLower/kbSoftDrop, `budget-kb-return-soft`, KB_RETURN_HOLD_MS.
