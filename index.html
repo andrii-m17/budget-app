@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.777">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.777"><link rel="stylesheet" href="./css/app.css?v=2.32.777"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.778">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.778"><link rel="stylesheet" href="./css/app.css?v=2.32.778"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.777</div>
+  <div class="version-footer">Money Tree · Rev 2.32.778</div>
 </div>
   </div>
 </div>
@@ -1474,17 +1474,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.777"></script>
-<script src="./js/util-date.js?v=2.32.777"></script>
-<script src="./js/util-safe.js?v=2.32.777"></script>
-<script src="./js/util-misc.js?v=2.32.777"></script>
-<script src="./js/diag.js?v=2.32.777"></script>
-<script src="./js/shell.js?v=2.32.777"></script>
-<script src="./js/structure.js?v=2.32.777"></script>
-<script src="./js/analytics.js?v=2.32.777"></script>
-<script src="./js/payments.js?v=2.32.777"></script>
-<script src="./js/income.js?v=2.32.777"></script>
-<script src="./js/sheets.js?v=2.32.777"></script>
+<script src="./js/util-format.js?v=2.32.778"></script>
+<script src="./js/util-date.js?v=2.32.778"></script>
+<script src="./js/util-safe.js?v=2.32.778"></script>
+<script src="./js/util-misc.js?v=2.32.778"></script>
+<script src="./js/diag.js?v=2.32.778"></script>
+<script src="./js/shell.js?v=2.32.778"></script>
+<script src="./js/structure.js?v=2.32.778"></script>
+<script src="./js/analytics.js?v=2.32.778"></script>
+<script src="./js/payments.js?v=2.32.778"></script>
+<script src="./js/income.js?v=2.32.778"></script>
+<script src="./js/sheets.js?v=2.32.778"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6121,7 +6121,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.777';
+const APP_VERSION = '2.32.778';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24398,19 +24398,21 @@ const KB_REFOCUS_IDLE_MS = 1500;
 let kbSwapping = false, kbIdleBefore = 0;
 ['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ const n = performance.now(); kbIdleBefore = n - kbActLast; kbActLast = n; }, true); });
 ['focus', 'blur', 'focusin', 'focusout'].forEach(function(t){ window.addEventListener(t, function(e){ if(kbSwapping && e.target !== window) e.stopPropagation(); }, true); });
-function kbRefocus(field){
+function kbRefocus(field, by){
   if(!kbSvcEl) kbSvcClean();
   if(!kbSvcEl) return;
   const mode = field.getAttribute('inputmode');
   if(mode) kbSvcEl.setAttribute('inputmode', mode); else kbSvcEl.removeAttribute('inputmode'); // клавіатура не змінюється
   kbSwapping = true;
   try{
+    const a0 = field.selectionStart, a1 = field.selectionEnd;
     kbSvcEl.focus({ preventScroll: true });
     field.focus({ preventScroll: true });
-    const len = field.value.length; if(typeof field.setSelectionRange === 'function') field.setSelectionRange(len, len);
+    const len = field.value.length; // дотик — курсор у кінець; авто — як було
+    if(typeof field.setSelectionRange === 'function') field.setSelectionRange(by === 'auto' && a0 !== null ? a0 : len, by === 'auto' && a1 !== null ? a1 : len);
   }catch(e){}
   kbSwapping = false;
-  try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-soft', branch: 'refocus' }); }catch(e){}
+  try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-soft', branch: 'refocus', by: by || 'tap' }); }catch(e){}
 }
 document.addEventListener('click', function(e){
   const a = document.activeElement;
@@ -24418,8 +24420,35 @@ document.addEventListener('click', function(e){
   const ff = e.target && e.target.closest ? e.target.closest('.ff') : null;
   if(e.target !== a && !(ff && ff.contains(a))) return;
   e.kbReturnDone = true; kbIdleBefore = 0;
-  kbRefocus(a);
+  kbRefocus(a, 'tap');
 }, true);
+// Rev 2.32.778 (RETURN-KEEP 1, C): смужка зі сплеском лікується сама: числове поле, шторка піднята; vv +40–120 і за ≤ 300 мс назад (±3), без дотику й клавіші 500 мс → через 150 мс обмін фокуса.
+// Симулятор: при клавіатурі на екрані обмін не блимає (5 з 5). Blur і опускання немає. Не частіше ніж раз на 2 с.
+const KB_HEAL_BACK_MS = 300, KB_HEAL_WAIT_MS = 150, KB_HEAL_GAP_MS = 2000;
+let kbHeal = { h: 0, rise: null, timer: null, last: -1e9 };
+function kbHealCancel(){ clearTimeout(kbHeal.timer); kbHeal.timer = null; kbHeal.rise = null; }
+function kbHealNote(){
+  const h = window.visualViewport.height, prev = kbHeal.h, r = kbHeal.rise, now = performance.now();
+  kbHeal.h = h;
+  if(r){
+    if(Math.abs(h - r.base) > 3){ if(now - r.t > KB_HEAL_BACK_MS) kbHeal.rise = null; return; }
+    kbHeal.rise = null;
+    const field = kbSignField();
+    if(now - r.t > KB_HEAL_BACK_MS || !field || !kbFlipNumeric(field) || !document.hasFocus() || document.visibilityState === 'hidden' || kbActLast > r.t - 500 || now - kbHeal.last < KB_HEAL_GAP_MS) return;
+    clearTimeout(kbHeal.timer);
+    kbHeal.timer = setTimeout(function(){
+      kbHeal.timer = null;
+      if(kbSignField() !== field || document.visibilityState === 'hidden' || kbActLast > r.t - 500) return;
+      kbHeal.last = performance.now(); kbRefocus(field, 'auto');
+    }, KB_HEAL_WAIT_MS);
+    return;
+  }
+  if(prev && h - prev >= 40 && h - prev <= 120 && now - kbHeal.last >= KB_HEAL_GAP_MS) kbHeal.rise = { base: prev, t: now };
+}
+['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, kbHealCancel, true); });
+window.addEventListener('blur', function(e){ if(e.target === window) kbHealCancel(); });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbHealCancel(); });
+if(window.visualViewport) window.visualViewport.addEventListener('resize', kbHealNote);
 window.addEventListener('focusin', kbBaseSync, true);
 if(window.visualViewport) window.visualViewport.addEventListener('resize', kbBaseSync);
 window.addEventListener('blur', function(e){ if(e.target === window){ kbWinBlurAt = performance.now(); kbStuckCancel(); } });

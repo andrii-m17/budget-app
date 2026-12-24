@@ -766,3 +766,29 @@ test('777: click по полю у фокусі через 2 с — обмін ф
     expect(await refocus()).toBe(1);
   } finally { await ctx.close(); }
 });
+
+// ---------- 778: смужка зі сплеском лікується обміном фокуса ----------
+const refocusLog = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.branch === 'refocus').map((e) => e.by));
+test('778: 505 → 573 → 505 — один обмін, шторка, курсор і сума на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await page.evaluate(() => document.getElementById('cdd-balance').setSelectionRange(1, 1));
+    await page.waitForTimeout(600); await spike(page, 27); await page.waitForTimeout(100); await spike(page, 27); await page.waitForTimeout(900);
+    expect(await refocusLog(page)).toEqual(['auto']);
+    expect(await page.evaluate(() => [document.activeElement.id, document.activeElement.selectionStart])).toEqual(['cdd-balance', 1]);
+    const now = await snap(page);
+    expect(Math.abs(now.rects[0][1] - before.rects[0][1])).toBeLessThanOrEqual(1); expect(now.value).toBe(before.value);
+  } finally { await ctx.close(); }
+});
+test('778: дотик перед сплеском або повернення за 400 мс — обміну немає', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await stuck(browser);
+  try {
+    await page.waitForTimeout(600);
+    await page.evaluate(() => document.getElementById('card-debt-drawer').dispatchEvent(new Event('touchstart', { bubbles: true })));
+    await page.waitForTimeout(200); await spike(page, 27); await page.waitForTimeout(700);
+    await spike(page, 400); await page.waitForTimeout(700);
+    expect(await refocusLog(page)).toEqual([]);
+  } finally { await ctx.close(); }
+});
