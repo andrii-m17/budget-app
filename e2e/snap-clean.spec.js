@@ -92,3 +92,16 @@ test('752: типово увімкнено; focusin самої шторки не
     expect(await page.evaluate(() => [localStorage.getItem('budget-kb-return-rest-off'), document.getElementById('kbret-btn').getAttribute('aria-checked')])).toEqual(['1', 'false']);
   } finally { await ctx.close(); }
 });
+
+test('753: click, а за 300 мс вихід — rest-miss не записано', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await sheetPage(browser, true);
+  try {
+    await setVisibility(page, 'hidden'); await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); await setVisibility(page, 'visible'); await page.waitForTimeout(400);
+    await page.evaluate(() => { recBuf.length = 0; });
+    const p = await page.evaluate(() => { const r = document.querySelector('#cdd-balance').closest('.ff').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(300);
+    await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.branch === 'rest-miss').length)).toBe(0);
+  } finally { await ctx.close(); }
+});
