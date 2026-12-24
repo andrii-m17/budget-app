@@ -128,7 +128,7 @@ test('754: вигляд не змінюється у hidden і 300 мс післ
   const { ctx, page, before, away } = await softReturn(browser);
   try {
     same(before, away);
-    await setVisibility(page, 'visible'); await page.waitForTimeout(240);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(130);
     const mid = await snap(page); same(before, { rects: mid.rects, scrollTop: before.scrollTop }); // Rev 2.32.758: справжній scrollTop ставиться на старті закриття, вигляд тримає анімація
     await page.waitForTimeout(1200);
     const down = await snap(page);
@@ -174,7 +174,7 @@ test('754: два виходи поспіль — вигляд і введена
   test.setTimeout(60000);
   const { ctx, page, before } = await softReturn(browser);
   try {
-    await setVisibility(page, 'visible'); await page.waitForTimeout(150);
+    await setVisibility(page, 'visible'); await page.waitForTimeout(40); // Rev 2.32.776: пауза 30 мс — вихід до опускання
     await setVisibility(page, 'hidden'); await page.waitForTimeout(900);
     const s = await snap(page); same(before, s); expect(s.value).toBe(before.value);
     await setVisibility(page, 'visible'); await page.waitForTimeout(1300);
@@ -263,12 +263,12 @@ test('758: у паузі й затримці нерухома; усі аніма
       (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1200) requestAnimationFrame(tick); })(); });
     await page.waitForTimeout(200);
     const a = await softAnims(page);
-    expect(a.length).toBeGreaterThan(0); expect(new Set(a)).toEqual(new Set(['130|380|cubic-bezier(0.4, 0, 0.2, 1)|both']));
+    expect(a.length).toBeGreaterThan(0); expect(new Set(a)).toEqual(new Set(['130|280|cubic-bezier(0.4, 0, 0.2, 1)|both']));
     await page.waitForTimeout(1300);
     const tr = await page.evaluate(() => window.__tr);
     const start = tr[0][1], end = tr[tr.length - 1][1];
     expect(Math.abs(start - before.rects[0][1])).toBeLessThanOrEqual(0.5);
-    tr.filter((p) => p[0] <= 260).forEach((p) => expect(Math.abs(p[1] - start), 'мс ' + Math.round(p[0])).toBeLessThanOrEqual(0.5));
+    tr.filter((p) => p[0] <= 150).forEach((p) => expect(Math.abs(p[1] - start), 'мс ' + Math.round(p[0])).toBeLessThanOrEqual(0.5));
     const first = tr.find((p) => Math.abs(p[1] - start) > 0.5);
     expect((first[1] - start) / (end - start), JSON.stringify(first)).toBeLessThanOrEqual(0.12);
     const down = await snap(page);
@@ -523,43 +523,14 @@ const blurFull = (page, gap) => page.evaluate((g) => new Promise((res) => { wind
 // ---------- 767: сторож Б (сплеск vv) — числа з MT-1224-0782: 505 → 573 → 505 за 13–46 мс ----------
 const spike = (page, ms) => page.evaluate((w) => new Promise((res) => { const set = (d) => { window.__vv.h = window.__H0 - 388 + d; window.visualViewport.dispatchEvent(new Event('resize')); }; set(68); if (w == null) return res(); setTimeout(() => { set(0); res(); }, w); }), ms);
 
-test('767: сплеск за 30 мс — опускання flip, сума на місці, дотик відкриває поле', async ({ browser }) => {
+test('773: 505 → 573 → 505 за 27 мс — фокус на місці, шторка нерухома', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
-    await page.waitForTimeout(600); await spike(page, 30); await page.waitForTimeout(1400);
-    expect(await lowers(page)).toEqual(['flip']);
-    const down = await snap(page);
-    expect(down.kb).toEqual(['kb-return-wait']); expect(down.value).toBe(before.value); expect(down.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
-    await page.evaluate(() => { window.__focus = 0; document.getElementById('cdd-balance').addEventListener('focus', () => window.__focus++); window.__vv.h = null; });
-    const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); await vvSet(page, true); await page.waitForTimeout(1500);
-    expect(await page.evaluate(() => [window.__focus, document.activeElement.id])).toEqual([1, 'cdd-balance']);
-  } finally { await ctx.close(); }
-});
-
-for (const [name, ms, touch] of [['повернення за 400 мс', 400, false], ['дотик за 200 мс до сплеску', 30, true], ['без повернення', null, false]]) {
-  test('767: ' + name + ' — шторка на місці', async ({ browser }) => {
-    test.setTimeout(60000);
-    const { ctx, page, before } = await stuck(browser);
-    try {
-      await page.waitForTimeout(600);
-      if (touch) { await page.evaluate(() => document.getElementById('card-debt-drawer').dispatchEvent(new Event('touchstart', { bubbles: true }))); await page.waitForTimeout(200); }
-      await spike(page, ms); await page.waitForTimeout(1200);
-      expect(await lowers(page)).toEqual([]);
-      expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
-    } finally { await ctx.close(); }
-  });
-}
-
-test('767: А і Б одночасно — одне опускання', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page } = await stuck(browser);
-  try {
-    await page.waitForTimeout(600);
-    await page.evaluate(() => window.dispatchEvent(new Event('blur'))); await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await spike(page, 30); await page.evaluate(() => window.dispatchEvent(new Event('blur')));
-    await blurFull(page, 0); await page.waitForTimeout(2000);
-    expect((await lowers(page)).length).toBe(1);
+    await page.waitForTimeout(600); await spike(page, 27); await page.waitForTimeout(1400);
+    expect(await lowers(page)).toEqual([]);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
+    expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
   } finally { await ctx.close(); }
 });
 
@@ -636,14 +607,14 @@ const trace = (page) => page.evaluate(() => window.__tr);
 const at = (tr, ms) => tr.reduce((p, c) => (c[0] <= ms ? c : p), tr[0])[1];
 const down = (tr) => tr.every((p, i) => !i || p[1] >= tr[i - 1][1] - 0.6);
 
-test('771: без hidden — на 190-й мс нерухома, на 650-й у спокої й далі не рухається; дотик відкриває', async ({ browser }) => {
+test('771: без hidden — рух до 110-ї мс, на 450-й у спокої й далі не рухається; дотик відкриває', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
     await run771(page, null, null); await page.waitForTimeout(2100);
     const tr = await trace(page);
-    expect(Math.abs(at(tr, 190) - before.rects[0][1]), JSON.stringify(tr.slice(0, 20))).toBeLessThanOrEqual(1);
-    expect(Math.abs(at(tr, 650) - tr[tr.length - 1][1])).toBeLessThanOrEqual(1);
+    expect(at(tr, 130) - before.rects[0][1], 'Rev 2.32.775: уже рухається ' + JSON.stringify(tr.slice(0, 20))).toBeGreaterThan(1);
+    expect(Math.abs(at(tr, 450) - tr[tr.length - 1][1])).toBeLessThanOrEqual(1);
     expect(tr[tr.length - 1][1]).toBeGreaterThan(before.rects[0][1] + 50);
     expect(down(tr)).toBe(true);
     expect(await allLow(page)).toEqual(['early']);
@@ -651,7 +622,7 @@ test('771: без hidden — на 190-й мс нерухома, на 650-й у �
   } finally { await ctx.close(); }
 });
 
-for (const h of [60, 160]) {
+for (const h of [3, 30]) { // Rev 2.32.775: чинний шлях — лише якщо hidden до 50 мс
   test('771: hidden на ' + h + '-й мс, visible через 60 — одне опускання чинним рухом, без раннього', async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page, before } = await stuck(browser);
@@ -664,15 +635,15 @@ for (const h of [60, 160]) {
   });
 }
 
-test('771: hidden на 300-й мс, visible на 360-й — рух один, без стрибка назад і без другого опускання', async ({ browser }) => {
+test('771: hidden на 150-й мс, visible на 210-й — рух один, без стрибка назад і без другого опускання', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
-    await run771(page, 300, 360); await page.waitForTimeout(2100);
+    await run771(page, 150, 210); await page.waitForTimeout(2100);
     const tr = await trace(page);
     expect(await allLow(page)).toEqual(['early']);
     expect(down(tr), JSON.stringify(tr)).toBe(true);
-    expect(tr[tr.length - 1][1] - at(tr, 310), 'не стрибнула в кінець у hidden').toBeGreaterThan(-1);
+    expect(tr[tr.length - 1][1] - at(tr, 160), 'не стрибнула в кінець у hidden').toBeGreaterThan(-1);
     await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
@@ -698,13 +669,13 @@ const run772 = (page, steps) => page.evaluate((list) => {
 }, steps);
 const durs = (page) => page.evaluate(() => Array.from(new Set(document.getAnimations().filter((a) => a.effect.target && a.effect.target.id === 'card-debt-drawer' && !a.transitionProperty).map((a) => a.effect.getTiming().duration))));
 
-for (const [name, steps, probe] of [['focus на 80-й, hidden на 160-й, visible на 180-й', [[80, 'focus'], [160, 'hidden'], [180, 'visible']], 420], ['hidden на 60-й, visible на 100-й, focus через 60 мс після visible', [[60, 'hidden'], [100, 'visible'], [160, 'focus']], 340]]) {
-  test('772: ' + name + ' — один рух 380 мс, раннього немає', async ({ browser }) => {
+for (const [name, steps, probe] of [['focus на 10-й, hidden на 30-й, visible на 50-й', [[10, 'focus'], [30, 'hidden'], [50, 'visible']], 320], ['hidden на 30-й, visible на 60-й, focus через 60 мс після visible', [[30, 'hidden'], [60, 'visible'], [120, 'focus']], 320]]) {
+  test('772: ' + name + ' — один рух 280 мс, раннього немає', async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page, before } = await stuck(browser);
     try {
       await run772(page, steps); await page.waitForTimeout(probe);
-      expect(await durs(page)).toEqual([380]);
+      expect(await durs(page)).toEqual([280]);
       await page.waitForTimeout(1600);
       expect(await allLow(page)).toEqual(['soft-lower']);
       await tapOpens(page, before);
@@ -712,15 +683,86 @@ for (const [name, steps, probe] of [['focus на 80-й, hidden на 160-й, visi
   });
 }
 
-test('772: focus на 80-й, hidden немає — опускання з 200-ї мс', async ({ browser }) => {
+test('772: focus на 10-й, hidden немає — опускання за таймером, не раніше', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
-    await run772(page, [[80, 'focus']]); await page.waitForTimeout(160);
+    await run772(page, [[10, 'focus']]); await page.waitForTimeout(25);
     expect(await allLow(page)).toEqual([]);
     expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
     await page.waitForTimeout(900);
     expect(await allLow(page)).toEqual(['early']);
     await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 774: ріст від найменшої висоти ----------
+const heights = (page, list) => page.evaluate((l) => new Promise((res) => { let i = 0; const next = () => { const [ms, h] = l[i++]; setTimeout(() => { window.__vv.h = h === 894 ? null : window.__H0 - 388 + (h - 505); window.visualViewport.dispatchEvent(new Event('resize')); if (i < l.length) next(); else res(); }, ms); }; next(); }), list);
+// паузи — як у звіті (без очікувань між стрибками: на 2.32.772 захист вимагав 300 мс стабільної висоти)
+for (const [name, lead, rest] of [['505→573→505→573 (24 і 30 мс)', [], [[10, 573], [24, 505], [30, 573]]], ['493→505→573 (381 і 51 мс)', [[10, 493], [381, 505]], [[11, 573]]]]) {
+  test('774: ' + name + ' — шторка нерухома; далі повна vv — звичайне закриття', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await stuck(browser);
+    try {
+      await page.waitForTimeout(600);
+      if (lead.length) { await heights(page, lead); await page.waitForTimeout(40); }
+      const a = await liftState(page);
+      await heights(page, rest); await page.waitForTimeout(900);
+      expect(await liftState(page)).toEqual(a);
+      await page.evaluate(() => document.activeElement.blur()); await heights(page, [[10, 894]]); await page.waitForTimeout(1200);
+      expect((await snap(page)).kb.filter((c) => c === 'kb-sheet')).toEqual([]);
+    } finally { await ctx.close(); }
+  });
+}
+
+// ---------- 776: швидше повернення ----------
+// visible і (за потреби) повна vv через fullAt мс; верх кадрами від visible
+const back = (page, fullAt) => page.evaluate((f) => { window.__tr = []; const d = document.getElementById('card-debt-drawer'); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); const t0 = performance.now(); document.dispatchEvent(new Event('visibilitychange'));
+  (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1300) requestAnimationFrame(tick); })();
+  if (f != null) setTimeout(() => { window.__full = performance.now() - t0; window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, f); }, fullAt);
+async function hiddenShort(browser, full){
+  const h = await stuck(browser);
+  await setVisibility(h.page, 'hidden');
+  if (full) await h.page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+  return h;
+}
+const started = (tr) => tr.find((p) => Math.abs(p[1] - tr[0][1]) > 1)[0];
+const rested = (tr) => tr.find((p) => Math.abs(p[1] - tr[tr.length - 1][1]) <= 1)[0];
+
+for (const [name, full, fullAt] of [['повна vv', true, null], ['vv 505, 894 через 110 мс', false, 110], ['vv 505 без змін', false, null]]) {
+  test('776: visible, ' + name + ' — один рух вчасно', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await hiddenShort(browser, full);
+    try {
+      await back(page, fullAt); await page.waitForTimeout(1600);
+      const tr = await trace(page), start = started(tr), info = JSON.stringify([start, rested(tr)]);
+      expect(down(tr), JSON.stringify(tr)).toBe(true);
+      expect(await allLow(page)).toEqual(['soft-lower']);
+      if (full) { expect(start, info).toBeGreaterThanOrEqual(150); expect(start, info).toBeLessThanOrEqual(280); expect(rested(tr), info).toBeLessThanOrEqual(540); }
+      else if (fullAt) { const f = await page.evaluate(() => window.__full); expect(start, info).toBeGreaterThanOrEqual(f); expect(start - f, info).toBeLessThanOrEqual(100); }
+      else expect(start, info).toBeGreaterThanOrEqual(300);
+      await tapOpens(page, before);
+    } finally { await ctx.close(); }
+  });
+}
+
+// ---------- 777: дотик по полю у фокусі повертає клавіатуру ----------
+test('777: click по полю у фокусі через 2 с — обмін фокуса, шторка, таббар і сума на місці; дотик одразу після — без обміну', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await stuck(browser);
+  try {
+    await page.evaluate(() => { const i = document.getElementById('cdd-balance'), f = i.focus.bind(i); window.__re = 0; i.focus = (o) => { window.__re++; f(o); }; });
+    const tap = async () => { const p = await centre(page, BOX2); await page.touchscreen.tap(p.x, p.y); };
+    const refocus = () => page.evaluate(() => recBuf.filter((e) => e.branch === 'refocus').length);
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => { window.__op = []; const b = document.querySelector('nav.tabbar'), t0 = performance.now(); (function tick(){ window.__op.push(Number(getComputedStyle(b).opacity)); if (performance.now() - t0 < 900) requestAnimationFrame(tick); })(); });
+    await tap(); await page.waitForTimeout(950);
+    expect(await refocus()).toBe(1);
+    expect(await page.evaluate(() => [window.__re >= 1, document.activeElement.id, document.activeElement.selectionStart === document.activeElement.value.length])).toEqual([true, 'cdd-balance', true]);
+    expect(Math.max(...(await ops(page)))).toBe(0);
+    const now = await snap(page);
+    expect(Math.abs(now.rects[0][1] - before.rects[0][1])).toBeLessThanOrEqual(1); expect(now.value).toBe(before.value);
+    await tap(); await page.waitForTimeout(500);
+    expect(await refocus()).toBe(1);
   } finally { await ctx.close(); }
 });
