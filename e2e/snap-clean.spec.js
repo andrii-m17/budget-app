@@ -949,19 +949,6 @@ test('788: vv стоїть на 506 — без обміну: рух до 230 м�
     await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
-for (const [name, end, log] of [['vv лишилась 506 — фокус знято, опускання', 1, ['keep-miss:stripe']], ['vv на відомій висоті — шторка нерухома', 0, []]]) {
-  test('788: сплеск 505 → 573 → 505, обмін, ' + name, async ({ browser }) => {
-    test.setTimeout(60000);
-    const { ctx, page, before } = await k3Boot(browser);
-    try {
-      await k3Run(page, [[2300, 68], [2330, 0], [2450, end]]); await page.waitForTimeout(3600);
-      expect(await k3Refocus(page)).toEqual(['auto']);
-      expect(await k3Keep(page)).toEqual(log);
-      expect(await page.evaluate(() => document.activeElement.id === 'cdd-balance')).toBe(!log.length);
-      expect(await page.evaluate(() => document.getElementById('cdd-balance').value)).toBe(before.value);
-    } finally { await ctx.close(); }
-  });
-}
 for (const [name, boot_, steps] of [
   ['506 → 505 за 48 мс', k3Boot, k3Home.concat([[200, 1], [248, 0]])],
   ['висоту 505 ще не бачили', (b) => keepBoot(b, k3Patch), k3Home.concat([[200, -1]])],
@@ -1148,5 +1135,68 @@ test('793: правило «смужки» поза поверненням пі�
     await hfFocus(page, 'cdd-balance', 0); await page.waitForTimeout(600);
     expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'auto-lower-denied').map((e) => e.by))).toEqual(['stripe']);
     expect([await page.evaluate(() => document.activeElement.id), await hfLows(page)]).toEqual(['cdd-balance', []]);
+  } finally { await ctx.close(); }
+});
+// RETURN-HOTFIX 3: швидке повернення не дає подій — єдиний слід сплеск vv. Висоти відносні: 0 — з клавіатурою (iPhone 505), +68 — 573, −10 — 495.
+const spikeAt = (t) => [[t, 68], [t + 30, 0]];
+const answer = (t) => [[t + 150, 68], [t + 1000, 0]]; // клавіатура відповіла на обмін (на iPhone 77–153 мс), згодом знову 505
+test('794: три сплески з паузою 3 с без blur і hidden — три обміни, шторка нерухома, сума на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, [1000, 4000, 7000].flatMap((t) => spikeAt(t).concat(answer(t)))); await page.waitForTimeout(8600);
+    expect(await k3Refocus(page)).toEqual(['auto', 'auto', 'auto']);
+    expect(await k3Keep(page)).toEqual([]);
+    await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+test('794: «Назва» 506 → 574 → 506 — один обмін; vv 574 шторку не рухає', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await keepBoot(browser);
+  try {
+    await hfOpen(page, 'card');
+    await hfStep(page, 'cddfielda1', 1);
+    await page.evaluate(() => { document.getElementById('cddfielda1').value = 'Тест'; });
+    const top0 = await page.evaluate(() => document.getElementById('card-debt-drawer').getBoundingClientRect().top);
+    await heights(page, [[0, 574], [30, 506], [120, 574]]); await page.waitForTimeout(1200);
+    expect(await k3Refocus(page)).toEqual(['auto']);
+    expect(await page.evaluate(() => [document.activeElement.id, document.activeElement.value])).toEqual(['cddfielda1', 'Тест']);
+    expect(Math.abs(await page.evaluate(() => document.getElementById('card-debt-drawer').getBoundingClientRect().top) - top0)).toBeLessThanOrEqual(1);
+    expect(await hfLows(page)).toEqual([]);
+  } finally { await ctx.close(); }
+});
+test('794: обмін без жодної зміни vv — шторка внизу до 700 мс після сплеску; далі дотик відкриває', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, spikeAt(600)); await page.waitForTimeout(2000);
+    expect(await k3Refocus(page)).toEqual(['auto']);
+    expect(await k3Keep(page)).toEqual(['keep-miss:stripe']);
+    const tr = await trace(page), end = tr[tr.length - 1][1];
+    expect(end).toBeGreaterThan(before.rects[0][1] + 50);
+    expect(tr.find((q) => Math.abs(q[1] - end) < 1)[0] - 630, 'шторка внизу після сплеску').toBeLessThanOrEqual(700);
+    expect(await page.evaluate(() => document.getElementById('cdd-balance').value)).toBe(before.value);
+    await page.evaluate(() => { window.__vv.h = null; });
+    await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+test('794: дотик під час очікування скасовує обмін і опускання', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, spikeAt(600)); await page.waitForTimeout(800); // обмін уже був, чекаємо відповіді
+    await page.evaluate(() => document.getElementById('cdd-balance').dispatchEvent(new Event('touchstart', { bubbles: true })));
+    await page.waitForTimeout(1200);
+    expect(await k3Keep(page)).toEqual([]);
+    await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+test('794: провал 505 → 495 → 505 без дотику (Центр сповіщень) — обмін', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, [[600, -10], [700, 0], [850, 68]]); await page.waitForTimeout(1800);
+    expect(await k3Refocus(page)).toEqual(['auto']);
+    await k3Still(page, before);
   } finally { await ctx.close(); }
 });

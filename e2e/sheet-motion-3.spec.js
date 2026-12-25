@@ -8,7 +8,6 @@ const UA = devices['iPhone 14'].userAgent;
 async function boot(browser, flag) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
   const page = await ctx.newPage(); await installClock(page);
-  await page.addInitScript(() => { try { localStorage.setItem('budget-kb-return-keep', '0'); } catch (e) {} }); // Rev 2.32.791: ці тести перевіряють старі режими повернення; типовий режим — у snap-clean.spec
   await page.addInitScript((f) => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; try { localStorage.setItem('budget-kb-motion-v2-off', f ? '0' : '1'); } catch (e) {} }, flag);
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
@@ -214,6 +213,7 @@ const vis508 = (page, v) => page.evaluate((vis) => { Object.defineProperty(docum
 test('14. KB-RESUME-V2/а: ОЧ v2, вихід (blur, vv повна, hidden) і повернення — прямокутники шторки, поля й ряду кнопок до = після (≤ 0,5 px), підйом без анімації (kb-resume-lift немає), керування лишається піднятим', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser, true); await page.evaluate(() => localStorage.setItem('budget-kb-return-rest-off', '1')); // Rev 2.32.752: перевіряє шлях keep-lift
+  await page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '0')); // Rev 2.32.795: лише №14 і №21 — старий режим повернення; решта в типовому
    await openInst(page); await kbOpen(page, '#idd-pay');
   await page.evaluate(() => { recBuf.length = 0; });
   const before = await rects508(page);
@@ -331,6 +331,7 @@ test('20. TABBAR-FOCUS-CSS (ОЧ): фокус у полі ОЧ → opacity та�
 test('21. REVERT-513/а: ОЧ v2, hidden і за 50 мс visible з повною vv — шторка лишається піднятою (прямокутник ±1), таббар видимий (opacity 1, поле без фокусу)', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser, true); await page.evaluate(() => localStorage.setItem('budget-kb-return-rest-off', '1')); // Rev 2.32.752: перевіряє шлях keep-lift
+  await page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '0')); // Rev 2.32.795: лише №14 і №21 — старий режим повернення; решта в типовому
    await openInst(page); await kbOpen(page, '#idd-pay');
   const before = await rects508(page);
   await leave513(page, true); await page.waitForTimeout(600);
