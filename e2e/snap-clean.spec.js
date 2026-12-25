@@ -990,3 +990,43 @@ test('783: перший спосіб повернув клавіатуру — �
     expect(await k3Keep(page)).toEqual(['keep-ok:swap']);
   } finally { await ctx.close(); }
 });
+const k3Point = (page, sel) => centre(page, sel);
+test('785: «Зберегти» під час очікування — зберігає один раз', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await k3Boot(browser);
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  try {
+    const p = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#card-debt-drawer button')).find((x) => x.textContent.trim() === 'Зберегти'); window.__saves = 0; b.addEventListener('click', () => window.__saves++); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await k3Run(page, k3Home); await page.waitForTimeout(250);
+    await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => [window.__saves, document.getElementById('card-debt-drawer').classList.contains('open')])).toEqual([1, false]);
+    expect(await k3Keep(page)).toEqual(['keep-touch']);
+    expect(errors).toEqual([]);
+  } finally { await ctx.close(); }
+});
+test('785: дотик у шторці не по полю під час очікування — шторка опускається після дотику, сума на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    const p = await page.evaluate(() => { const r = document.getElementById('card-debt-drawer').getBoundingClientRect(); return { x: r.left + 40, y: r.top + 50 }; });
+    expect(await page.evaluate((q) => { const e = document.elementFromPoint(q.x, q.y); return !!e && !!e.closest('#card-debt-drawer') && !e.closest('.ff, button'); }, p), 'точка в шапці шторки').toBe(true);
+    await k3Run(page, k3Home); await page.waitForTimeout(250);
+    await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(1500);
+    expect(await k3Keep(page)).toEqual(['keep-touch']);
+    expect(await top(page)).toBeGreaterThan(before.rects[0][1] + 50);
+    expect(await page.evaluate(() => [document.activeElement.id === 'cdd-balance', document.documentElement.classList.contains('kb-return-wait')]), 'шторка внизу, поле без фокуса').toEqual([false, true]);
+    expect(await page.evaluate(() => [document.getElementById('cdd-balance').value, document.getElementById('card-debt-drawer').classList.contains('open')])).toEqual([before.value, true]);
+  } finally { await ctx.close(); }
+});
+test('785: дотик по полю у фокусі без клавіатури під час очікування — обмін у тому самому click', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await k3Boot(browser);
+  try {
+    const p = await centre(page, BOX2);
+    await page.evaluate(() => { window.__vv.h = null; });
+    await k3Run(page, k3Home); await page.waitForTimeout(250);
+    await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(600);
+    expect(await k3Refocus(page)).toEqual(['tap']);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
+  } finally { await ctx.close(); }
+});
