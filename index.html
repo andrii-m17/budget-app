@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.792">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.792"><link rel="stylesheet" href="./css/app.css?v=2.32.792"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.793">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.793"><link rel="stylesheet" href="./css/app.css?v=2.32.793"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.792</div>
+  <div class="version-footer">Money Tree · Rev 2.32.793</div>
 </div>
   </div>
 </div>
@@ -1478,17 +1478,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.792"></script>
-<script src="./js/util-date.js?v=2.32.792"></script>
-<script src="./js/util-safe.js?v=2.32.792"></script>
-<script src="./js/util-misc.js?v=2.32.792"></script>
-<script src="./js/diag.js?v=2.32.792"></script>
-<script src="./js/shell.js?v=2.32.792"></script>
-<script src="./js/structure.js?v=2.32.792"></script>
-<script src="./js/analytics.js?v=2.32.792"></script>
-<script src="./js/payments.js?v=2.32.792"></script>
-<script src="./js/income.js?v=2.32.792"></script>
-<script src="./js/sheets.js?v=2.32.792"></script>
+<script src="./js/util-format.js?v=2.32.793"></script>
+<script src="./js/util-date.js?v=2.32.793"></script>
+<script src="./js/util-safe.js?v=2.32.793"></script>
+<script src="./js/util-misc.js?v=2.32.793"></script>
+<script src="./js/diag.js?v=2.32.793"></script>
+<script src="./js/shell.js?v=2.32.793"></script>
+<script src="./js/structure.js?v=2.32.793"></script>
+<script src="./js/analytics.js?v=2.32.793"></script>
+<script src="./js/payments.js?v=2.32.793"></script>
+<script src="./js/income.js?v=2.32.793"></script>
+<script src="./js/sheets.js?v=2.32.793"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6125,7 +6125,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.792';
+const APP_VERSION = '2.32.793';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24317,6 +24317,17 @@ function kbSoftPause(){ kbSoftCancelTimers(); if(kbSoft) kbSoft.early = false; }
 const KB_STUCK_AWAY_MS = 300, KB_STUCK_WAIT_MS = 600;
 let kbStuck = null, kbWinBlurAt = 0; // { drawerEl, field, timer, real }
 function kbStuckCancel(){ const s = kbStuck; kbStuck = null; if(s) clearTimeout(s.timer); }
+// Rev 2.32.793 (RETURN-HOTFIX 2, C): загальна заборона — сам застосунок опускає шторку чи знімає фокус, лише якщо ПІСЛЯ останнього дотику чи клавіші
+// був вихід (window blur, hidden) або сплеск vv. Інакше нічого не робить і пише 'auto-lower-denied'. Дії користувача (✓, «Скасувати», жест, дотик поза шторкою) — не тут.
+var kbExitSeen = false;
+['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ kbExitSeen = false; }, true); });
+window.addEventListener('blur', function(e){ if(e.target === window) kbExitSeen = true; });
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbExitSeen = true; });
+function kbAutoAllowed(by){
+  if(kbExitSeen) return true;
+  try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'auto-lower-denied', by: by }); }catch(e){}
+  return false;
+}
 function kbStuckFull(){ return isKeyboardLikelyClosed(getBaseViewportHeight(), window.visualViewport.height); }
 function kbStuckArm(){
   if(kbStayOn()) return; // Rev 2.32.780: у режимі «клавіатура лишається» сторожі 600/900 мс і раннє зняття фокуса не діють
@@ -24348,7 +24359,7 @@ function kbSignField(){
 function kbAwayCancel(){ const w = kbAwayWatch; kbAwayWatch = null; if(w) clearTimeout(w.timer); }
 function kbSignsCancel(){ kbEarly = null; kbStuckCancel(); kbAwayCancel(); }
 function kbSignLower(by){
-  const field = kbSignField(); if(!field || document.visibilityState === 'hidden') return false;
+  const field = kbSignField(); if(!field || document.visibilityState === 'hidden' || !kbAutoAllowed(by)) return false;
   const drawerEl = kbSheetDrawerEl;
   kbSignsCancel();
   kbSnapOn(field); // Rev 2.32.769: вигляд фокуса — початок згасання разом із blur
@@ -24385,7 +24396,7 @@ function kbEarlyArm(){
 }
 function kbEarlyTry(){
   const w = kbEarly;
-  if(!w || document.visibilityState === 'hidden' || kbSignField() !== w.field || !kbStuckFull()) return;
+  if(!w || document.visibilityState === 'hidden' || kbSignField() !== w.field || !kbStuckFull() || !kbAutoAllowed('early')) return;
   const drawerEl = kbSheetDrawerEl;
   kbSignsCancel();
   kbSnapOn(w.field); kbSoftHold(drawerEl); kbReturnBegin(drawerEl);
@@ -24458,6 +24469,7 @@ function kbHealNote(){
   if(r){
     if(Math.abs(h - r.base) > 3){ if(now - r.t > KB_HEAL_BACK_MS) kbHeal.rise = null; return; }
     kbHeal.rise = null;
+    if(now - r.t <= KB_HEAL_BACK_MS && kbActLast <= r.t - 500) kbExitSeen = true; // сплеск без дотику — слід швидкого виходу
     const field = kbStay ? kbStay.field : kbSignField();
     if(now - r.t > KB_HEAL_BACK_MS || !field || !kbFlipNumeric(field) || !document.hasFocus() || document.visibilityState === 'hidden' || kbActLast > r.t - 500 || now - kbHeal.last < KB_HEAL_GAP_MS) return;
     clearTimeout(kbHeal.timer);
@@ -24525,7 +24537,7 @@ function kbStripeSwap(field){
   }, KB_STRIPE_CHECK_MS);
 }
 function kbStripeLower(field){
-  if(kbSignField() !== field) return;
+  if(kbSignField() !== field || !kbAutoAllowed('stripe')) return;
   const drawerEl = kbSheetDrawerEl, mo = kbSoftCloseMotion();
   mo.delay = KB_KEEP_DELAY_MS; kbEarlyUntil = performance.now() + KB_KEEP_DELAY_MS + KB_MOTION_DUR + 90;
   kbSignsCancel(); kbSnapOn(field); kbSoftHold(drawerEl); kbSnapOff(true); kbReturnBegin(drawerEl);
@@ -24615,6 +24627,7 @@ function kbStayStart(){
 }
 function kbStayValid(s){ return kbStay === s && kbSheetActive && kbSheetDrawerEl === s.drawerEl && s.drawerEl.classList.contains('open') && s.orient === viewportOrientationKey(window.innerWidth, window.innerHeight); }
 function kbStayLower(branch, early, lateSnap, delay){
+  if(branch !== 'keep-touch' && !kbAutoAllowed(branch)) return; // 'keep-touch' — дотик користувача
   const s = kbStayEnd(branch); if(!s) return;
   if(!kbSheetActive || kbSheetDrawerEl !== s.drawerEl){ kbSnapOff(false); return; }
   kbSoftHold(s.drawerEl);

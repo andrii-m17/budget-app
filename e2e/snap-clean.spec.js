@@ -1137,3 +1137,16 @@ for (const [kind, label] of [['och', 'ОЧ'], ['card', 'картка']]) {
     } finally { await ctx.close(); }
   });
 }
+// Заборона перевіряється окремо: копія сторінки зі старим правилом «смужки» поза поверненням — без виходу й сплеску опускання все одно не відбувається.
+const oldStripe = (h) => h.replace('!kbStay || kbStay.phase !== \'wait\') return null;\n  const f = kbStay.field;', '(kbStay && kbStay.phase !== \'wait\')) return null;\n  const f = kbStay ? kbStay.field : kbSignField();').replace('    kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true);\n', '    if(kbStay){ kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true); return; }\n    kbStripeLower(field);\n');
+test('793: правило «смужки» поза поверненням після дотику без виходу — заборонено, записано auto-lower-denied', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await keepBoot(browser, oldStripe);
+  try {
+    await hfOpen(page, 'card');
+    await hfStep(page, 'cdd-balance', 1);
+    await hfFocus(page, 'cdd-balance', 0); await page.waitForTimeout(600);
+    expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'auto-lower-denied').map((e) => e.by))).toEqual(['stripe']);
+    expect([await page.evaluate(() => document.activeElement.id), await hfLows(page)]).toEqual(['cdd-balance', []]);
+  } finally { await ctx.close(); }
+});
