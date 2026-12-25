@@ -1093,3 +1093,47 @@ for (const [name, opts] of [['iPad', devices['iPad (gen 7)']], ['iPhone в ал�
     } finally { await ctx.close(); }
   });
 }
+// RETURN-HOTFIX: висота клавіатури залежить від поля («Назва» 506, числові 505) — кожне поле порівнюється лише зі своєю; поза поверненням за висотою не опускаємо.
+const hfFocus = (page, id, off) => page.evaluate(([i, o]) => { const f = document.getElementById(i); f.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true })); f.focus({ preventScroll: true }); window.__vv.h = window.__H0 - 388 + o; window.visualViewport.dispatchEvent(new Event('resize')); } /* спершу дотик, потім клавіатура */, [id, off]);
+const hfLows = (page) => page.evaluate(() => recBuf.filter((e) => (e.type === 'kb-resume' && /^(stuck-lower|soft-lower|keep-miss|keep-lost)$/.test(e.branch))).map((e) => e.branch + ':' + e.by));
+const hfOpen = async (page, kind) => {
+  if (kind === 'och') await page.evaluate(() => { document.querySelector('#card-debt-drawer .cdd-actions button').click(); });
+  await page.waitForTimeout(700);
+  await page.evaluate((k) => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); if (k === 'och') { switchAccountingTab('installments'); openInstallmentEditor(0); } else openCardDebtEditor(0); }, kind);
+  await page.waitForTimeout(900);
+  await page.evaluate((k) => { if (k === 'och') iddToggleFold('idd-contract-btn'); else cddToggleCard(); }, kind);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { recBuf.length = 0; });
+};
+const HF = { och: ['iddfielda1', ['idd-initial', 'idd-term', 'idd-pay']], card: ['cddfielda1', ['cdd-balance', 'cdd-minpay', 'cdd-limit', 'cdd-payday']] };
+const hfStep = async (page, id, off) => { await hfFocus(page, id, off); await page.waitForTimeout(1000); expect([await page.evaluate(() => document.activeElement.id), await hfLows(page)], 'поле ' + id).toEqual([id, []]); };
+for (const [kind, label] of [['och', 'ОЧ'], ['card', 'картка']]) {
+  for (const [name, order] of [['«Назва» → кожне числове', (n, nums) => [n, ...nums]], ['число → «Назва» → число', (n, nums) => [nums[0], n, ...nums]]]) {
+    test('792: ' + label + ', ' + name + ' — фокус і підйом лишаються, опускань 0', async ({ browser }) => {
+      test.setTimeout(60000);
+      const { ctx, page } = await keepBoot(browser);
+      try {
+        await hfOpen(page, kind);
+        const [n, nums] = HF[kind];
+        for (const id of order(n, nums)) await hfStep(page, id, id === n ? 1 : 0);
+      } finally { await ctx.close(); }
+    });
+  }
+  test('792: ' + label + ', клавіатуру закривали між полями, шторку відкрито повторно — опускань 0', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await keepBoot(browser);
+    try {
+      await hfOpen(page, kind);
+      const [n, nums] = HF[kind];
+      await hfStep(page, n, 1);
+      await page.evaluate(() => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); await page.waitForTimeout(700);
+      await hfStep(page, nums[0], 0);
+      await page.evaluate((k) => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); requestCloseSheet(k === 'och' ? 'installment-drawer' : 'card-debt-drawer', 'cancel'); }, kind);
+      await page.waitForTimeout(900);
+      await page.evaluate((k) => { if (k === 'och') openInstallmentEditor(0); else openCardDebtEditor(0); }, kind); await page.waitForTimeout(900);
+      await page.evaluate((k) => { const b = document.getElementById(k === 'och' ? 'idd-contract-btn' : 'cdd-cardrow'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); }, kind); await page.waitForTimeout(600);
+      await page.evaluate(() => { recBuf.length = 0; });
+      for (const id of [n, ...nums]) await hfStep(page, id, id === n ? 1 : 0);
+    } finally { await ctx.close(); }
+  });
+}
