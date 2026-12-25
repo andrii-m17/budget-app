@@ -928,3 +928,30 @@ test('781: vv 505 при повній «базі» 505 — клавіатура 
     await k3Still(page, before);
   } finally { await ctx.close(); }
 });
+const k3Home = [[0, 'blur'], [5, 'hidden'], [10, 894], [100, 'visible'], [100, 'focus']];
+test('782: vv застигла на 506 — один обмін через 80 мс, шторка нерухома, сума на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, k3Home.concat([[200, 506]])); await page.waitForTimeout(250);
+    expect(await k3Refocus(page), 'ще рано').toEqual([]);
+    await page.waitForTimeout(1250);
+    expect(await k3Refocus(page)).toEqual(['auto']);
+    expect(await k3Keep(page)).toEqual(['keep-ok']);
+    await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+for (const [name, boot_, steps] of [
+  ['506 → 505 за 50 мс', k3Boot, k3Home.concat([[200, 506], [250, 505]])],
+  ['висоту 505 ще не бачили', (b) => keepBoot(b, k3Patch), k3Home.concat([[200, 504]])],
+]) {
+  test('782: ' + name + ' — обміну немає', async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page } = await boot_(browser);
+    try {
+      await k3Run(page, steps); await page.waitForTimeout(1500);
+      expect(await k3Refocus(page)).toEqual([]);
+      expect(await k3Keep(page)).toEqual(['keep-native']);
+    } finally { await ctx.close(); }
+  });
+}
