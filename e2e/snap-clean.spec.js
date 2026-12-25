@@ -35,6 +35,7 @@ test('750: коротка світла тема не застосовуєтьс�
 // ---------- 751: знімок = екран після повернення ----------
 async function sheetPage(browser, rest, patch){
   const { ctx, page } = await boot(browser, patch);
+  await page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '0')); // тести старих режимів: типовий з 791 режим вимкнено, keepBoot вмикає
   await page.evaluate((flag) => {
     window.__kbNoAuto = true; if (!flag) localStorage.setItem('budget-kb-return-rest-off', '1');
     window.__vv = { h: null }; const vv = window.visualViewport, H0 = window.innerHeight; window.__H0 = H0;
@@ -1071,3 +1072,24 @@ test('790: клавіатура повернулась на 450-й мс — шт
     await k3Still(page, before);
   } finally { await ctx.close(); }
 });
+test('791: чисте сховище — режим діє; «0» — ні; повторне увімкнення працює; старі перемикачі приховано', async ({ browser }) => {
+  const { ctx, page } = await boot(browser);
+  try {
+    const state = () => page.evaluate(() => { renderKbSoftSwitch(); const hid = (id) => document.getElementById(id).closest('.chk-row').classList.contains('hidden'); return [kbStayOn(), document.getElementById('kbstay-btn').getAttribute('aria-checked'), hid('kbsoft-btn'), hid('kbret-btn'), localStorage.getItem('budget-kb-return-keep')]; });
+    expect(await state()).toEqual([true, 'true', true, true, null]);
+    await page.evaluate(() => toggleKbStay());
+    expect(await state()).toEqual([false, 'false', false, false, '0']);
+    await page.evaluate(() => toggleKbStay());
+    expect(await state()).toEqual([true, 'true', true, true, '1']);
+  } finally { await ctx.close(); }
+});
+for (const [name, opts] of [['iPad', devices['iPad (gen 7)']], ['iPhone в альбомній орієнтації', devices['iPhone 14 landscape']]]) {
+  test('791: ' + name + ' — режим не діє', async ({ browser }) => {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
+    try {
+      const page = await ctx.newPage(); await page.goto('/index.html?fixture=typical');
+      await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && document.querySelector('.tabbar-glass'));
+      expect(await page.evaluate(() => [localStorage.getItem('budget-kb-return-keep'), kbStayOn()])).toEqual([null, false]);
+    } finally { await ctx.close(); }
+  });
+}
