@@ -307,4 +307,4 @@ RETURN-KEEP-2 (2.32.780): модуль kbStay* (режим «клавіатур�
 RETURN-KEEP-3 (2.32.781–785): kbStayFull, kbKnown*, kbStripe*, kbStayBlink/kbStayTry/kbModeRestore, kbStayTapAt.
 RETURN-KEEP-4 (2.32.786–787): kbStayDrop, kbStripeSwap/kbStripeLower (kbStayBlink/kbStayTry прибрано).
 RETURN-FINAL (2.32.788–791): kbStayWanted/kbStayOn (типово увімкнено), kbDropCancel, KB_KEEP_DELAY_MS.
-RETURN-HOTFIX (2.32.792–793): kbKnown.fields/kbKnownStripe, kbExitSeen/kbAutoAllowed.
+RETURN-HOTFIX (2.32.792–793): kbKnown.fields/kbKnownStripe, kbExitSeen/kbAutoAllowed; 2.32.794: kbStripeSwap/kbSwapVv, KB_DIP_MIN/MAX, kbBase.auto, kbTouchFocus.
