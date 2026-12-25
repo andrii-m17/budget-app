@@ -930,16 +930,29 @@ test('781: vv 505 при повній «базі» 505 — клавіатура 
   } finally { await ctx.close(); }
 });
 const k3Home = [[0, 'blur'], [5, 'hidden'], [10, 'full'], [100, 'visible'], [100, 'focus']];
-test('782: vv застигла на 506 — один обмін через 80 мс, шторка нерухома, сума на місці', async ({ browser }) => {
+test('787: vv застигла на 506, обмін повернув клавіатуру (573) — шторка нерухома, сума на місці', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await k3Boot(browser);
   try {
-    await k3Run(page, k3Home.concat([[200, 1]])); await page.waitForTimeout(250);
-    expect(await k3Refocus(page), 'ще рано').toEqual([]);
-    await page.waitForTimeout(1250);
+    await k3Run(page, k3Home.concat([[200, 1], [360, 68]])); await page.waitForTimeout(1500);
     expect(await k3Refocus(page)).toEqual(['auto']);
-    expect(await k3Keep(page)).toEqual(['keep-ok']);
+    expect(await k3Keep(page)).toEqual(['keep-ok:stripe']);
     await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+test('787: vv застигла на 506, обмін нічого не змінив — фокус знято, один рух, далі дотик відкриває', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, k3Home.concat([[200, 1]])); await page.waitForTimeout(1600);
+    expect(await k3Refocus(page)).toEqual(['auto']);
+    expect(await k3Keep(page)).toEqual(['keep-miss:stripe']);
+    expect(await page.evaluate(() => document.activeElement.id === 'cdd-balance')).toBe(false);
+    const tr = await trace(page);
+    for (let i = 1; i < tr.length; i++) expect(tr[i][1], 'один рух').toBeGreaterThanOrEqual(tr[i - 1][1] - 1);
+    expect(tr[tr.length - 1][1]).toBeGreaterThan(before.rects[0][1] + 50);
+    await page.evaluate(() => { window.__vv.h = null; });
+    await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
 for (const [name, boot_, steps] of [
