@@ -930,33 +930,36 @@ test('781: vv 505 при повній «базі» 505 — клавіатура 
   } finally { await ctx.close(); }
 });
 const k3Home = [[0, 'blur'], [5, 'hidden'], [10, 'full'], [100, 'visible'], [100, 'focus']];
-test('787: vv застигла на 506, обмін повернув клавіатуру (573) — шторка нерухома, сума на місці', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page, before } = await k3Boot(browser);
-  try {
-    await k3Run(page, k3Home.concat([[200, 1], [360, 68]])); await page.waitForTimeout(1500);
-    expect(await k3Refocus(page)).toEqual(['auto']);
-    expect(await k3Keep(page)).toEqual(['keep-ok:stripe']);
-    await k3Still(page, before);
-  } finally { await ctx.close(); }
-});
-test('787: vv застигла на 506, обмін нічого не змінив — фокус знято, один рух, далі дотик відкриває', async ({ browser }) => {
+test('788: vv стоїть на 506 — без обміну: рух до 230 мс після появи, один; далі дотик відкриває', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await k3Boot(browser);
   try {
     await k3Run(page, k3Home.concat([[200, 1]])); await page.waitForTimeout(1600);
-    expect(await k3Refocus(page)).toEqual(['auto']);
+    expect(await k3Refocus(page)).toEqual([]);
     expect(await k3Keep(page)).toEqual(['keep-miss:stripe']);
-    expect(await page.evaluate(() => document.activeElement.id === 'cdd-balance')).toBe(false);
-    const tr = await trace(page);
+    const tr = await trace(page), y = before.rects[0][1];
+    expect(k3Moved(tr, y) - 200, 'початок руху після появи 506').toBeLessThanOrEqual(230);
     for (let i = 1; i < tr.length; i++) expect(tr[i][1], 'один рух').toBeGreaterThanOrEqual(tr[i - 1][1] - 1);
-    expect(tr[tr.length - 1][1]).toBeGreaterThan(before.rects[0][1] + 50);
+    expect(await page.evaluate(() => document.activeElement.id === 'cdd-balance')).toBe(false);
     await page.evaluate(() => { window.__vv.h = null; });
     await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
+for (const [name, end, log] of [['vv лишилась 506 — фокус знято, опускання', 1, ['keep-miss:stripe']], ['vv на відомій висоті — шторка нерухома', 0, []]]) {
+  test('788: сплеск 505 → 573 → 505, обмін, ' + name, async ({ browser }) => {
+    test.setTimeout(60000);
+    const { ctx, page, before } = await k3Boot(browser);
+    try {
+      await k3Run(page, [[2300, 68], [2330, 0], [2450, end]]); await page.waitForTimeout(3600);
+      expect(await k3Refocus(page)).toEqual(['auto']);
+      expect(await k3Keep(page)).toEqual(log);
+      expect(await page.evaluate(() => document.activeElement.id === 'cdd-balance')).toBe(!log.length);
+      expect(await page.evaluate(() => document.getElementById('cdd-balance').value)).toBe(before.value);
+    } finally { await ctx.close(); }
+  });
+}
 for (const [name, boot_, steps] of [
-  ['506 → 505 за 50 мс', k3Boot, k3Home.concat([[200, 1], [250, 0]])],
+  ['506 → 505 за 48 мс', k3Boot, k3Home.concat([[200, 1], [248, 0]])],
   ['висоту 505 ще не бачили', (b) => keepBoot(b, k3Patch), k3Home.concat([[200, -1]])],
 ]) {
   test('782: ' + name + ' — обміну немає', async ({ browser }) => {
