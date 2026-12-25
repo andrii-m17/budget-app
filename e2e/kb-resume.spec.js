@@ -8,6 +8,7 @@ async function open(browser, variant, hasFocus){
   const ctx = await browser.newContext({ ...devices['iPhone 14'], serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
   const page = await ctx.newPage();
   await installClock(page);
+  await page.addInitScript(() => { try { localStorage.setItem('budget-kb-return-keep', '0'); } catch (e) {} }); // Rev 2.32.791: ці тести перевіряють старі режими повернення; типовий режим — у snap-clean.spec
   await page.addInitScript(() => { window.__kbNoAuto = true; window.__vv = { h: null, top: 0 }; try{ localStorage.setItem('budget-kb-new-formula-iphone', '1'); localStorage.setItem('budget-kb-motion-v2-off', '1'); localStorage.setItem('budget-kb-return-rest-off', '1'); }catch(e){} }); // Rev 2.32.747: тести старого шляху; v2-тести вмикають його явно
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
