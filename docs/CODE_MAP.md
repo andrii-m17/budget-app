@@ -305,3 +305,4 @@ RETURN-SYNC (2.32.773–777): kbBaseSync/kbVvHeld (замість kbFlip*), KB_S
 RETURN-KEEP (2.32.778–779): kbHealNote/kbRefocus(field, by), kbSoftPrewarm, KB_EARLY_DELAY_MS.
 RETURN-KEEP-2 (2.32.780): модуль kbStay* (режим «клавіатура лишається»), kbStayOn/kbSoftKeyOn.
 RETURN-KEEP-3 (2.32.781–785): kbStayFull, kbKnown*, kbStripe*, kbStayBlink/kbStayTry/kbModeRestore, kbStayTapAt.
+RETURN-KEEP-4 (2.32.786–787): kbStayDrop, kbStripeSwap/kbStripeLower (kbStayBlink/kbStayTry прибрано).
