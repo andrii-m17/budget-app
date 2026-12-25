@@ -1125,7 +1125,7 @@ for (const [kind, label] of [['och', 'ОЧ'], ['card', 'картка']]) {
   });
 }
 // Заборона перевіряється окремо: копія сторінки зі старим правилом «смужки» поза поверненням — без виходу й сплеску опускання все одно не відбувається.
-const oldStripe = (h) => h.replace('!kbStay || kbStay.phase !== \'wait\') return null;\n  const f = kbStay.field;', '(kbStay && kbStay.phase !== \'wait\')) return null;\n  const f = kbStay ? kbStay.field : kbSignField();').replace('    kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true);\n', '    if(kbStay){ kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true); return; }\n    kbStripeLower(field);\n');
+const oldStripe = (h) => h.replace('!kbStay || kbStay.phase !== \'wait\') return null;\n  const f = kbStay.field;', '(kbStay && kbStay.phase !== \'wait\')) return null;\n  const f = kbStay ? kbStay.field : kbSignField();').replace('    kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true);\n', '    if(kbStay){ kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true); return; }\n    kbSignLower(\'stripe\');\n');
 test('793: правило «смужки» поза поверненням після дотику без виходу — заборонено, записано auto-lower-denied', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page } = await keepBoot(browser, oldStripe);
@@ -1165,19 +1165,34 @@ test('794: «Назва» 506 → 574 → 506 — один обмін; vv 574 ш
     expect(await hfLows(page)).toEqual([]);
   } finally { await ctx.close(); }
 });
-test('794: обмін без жодної зміни vv — шторка внизу до 700 мс після сплеску; далі дотик відкриває', async ({ browser }) => {
+const swapLog = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && /^swap-/.test(e.branch)).map((e) => e.branch));
+test('795: сплеск → обмін → vv не змінилась — фокус на місці, шторка нерухома, опускань 0', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await k3Boot(browser);
   try {
     await k3Run(page, spikeAt(600)); await page.waitForTimeout(2000);
     expect(await k3Refocus(page)).toEqual(['auto']);
-    expect(await k3Keep(page)).toEqual(['keep-miss:stripe']);
-    const tr = await trace(page), end = tr[tr.length - 1][1];
-    expect(end).toBeGreaterThan(before.rects[0][1] + 50);
-    expect(tr.find((q) => Math.abs(q[1] - end) < 1)[0] - 630, 'шторка внизу після сплеску').toBeLessThanOrEqual(700);
-    expect(await page.evaluate(() => document.getElementById('cdd-balance').value)).toBe(before.value);
-    await page.evaluate(() => { window.__vv.h = null; });
-    await tapOpens(page, before);
+    expect(await k3Keep(page)).toEqual([]);
+    expect(await hfLows(page)).toEqual([]);
+    expect(await swapLog(page)).toEqual(['swap-quiet']);
+    await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+test('795: ОЧ «Назва», сплеск → обмін → vv не змінилась — фокус на місці, шторка нерухома, опускань 0', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await keepBoot(browser);
+  try {
+    await hfOpen(page, 'och');
+    await hfStep(page, 'iddfielda1', 1);
+    await page.evaluate(() => { document.getElementById('iddfielda1').value = 'Тест'; });
+    const top = () => page.evaluate(() => document.getElementById('installment-drawer').getBoundingClientRect().top);
+    const top0 = await top();
+    await heights(page, [[0, 574], [30, 506]]); await page.waitForTimeout(1500);
+    expect(await k3Refocus(page)).toEqual(['auto']);
+    expect(await page.evaluate(() => [document.activeElement.id, document.activeElement.value])).toEqual(['iddfielda1', 'Тест']);
+    expect(Math.abs((await top()) - top0)).toBeLessThanOrEqual(1);
+    expect(await hfLows(page)).toEqual([]);
+    expect(await swapLog(page)).toEqual(['swap-quiet']);
   } finally { await ctx.close(); }
 });
 test('794: дотик під час очікування скасовує обмін і опускання', async ({ browser }) => {
