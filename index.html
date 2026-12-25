@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.785">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.785"><link rel="stylesheet" href="./css/app.css?v=2.32.785"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.786">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.786"><link rel="stylesheet" href="./css/app.css?v=2.32.786"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.785</div>
+  <div class="version-footer">Money Tree · Rev 2.32.786</div>
 </div>
   </div>
 </div>
@@ -1478,17 +1478,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.785"></script>
-<script src="./js/util-date.js?v=2.32.785"></script>
-<script src="./js/util-safe.js?v=2.32.785"></script>
-<script src="./js/util-misc.js?v=2.32.785"></script>
-<script src="./js/diag.js?v=2.32.785"></script>
-<script src="./js/shell.js?v=2.32.785"></script>
-<script src="./js/structure.js?v=2.32.785"></script>
-<script src="./js/analytics.js?v=2.32.785"></script>
-<script src="./js/payments.js?v=2.32.785"></script>
-<script src="./js/income.js?v=2.32.785"></script>
-<script src="./js/sheets.js?v=2.32.785"></script>
+<script src="./js/util-format.js?v=2.32.786"></script>
+<script src="./js/util-date.js?v=2.32.786"></script>
+<script src="./js/util-safe.js?v=2.32.786"></script>
+<script src="./js/util-misc.js?v=2.32.786"></script>
+<script src="./js/diag.js?v=2.32.786"></script>
+<script src="./js/shell.js?v=2.32.786"></script>
+<script src="./js/structure.js?v=2.32.786"></script>
+<script src="./js/analytics.js?v=2.32.786"></script>
+<script src="./js/payments.js?v=2.32.786"></script>
+<script src="./js/income.js?v=2.32.786"></script>
+<script src="./js/sheets.js?v=2.32.786"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6125,7 +6125,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.785';
+const APP_VERSION = '2.32.786';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24531,37 +24531,22 @@ if(window.visualViewport) window.visualViewport.addEventListener('resize', kbKno
 ['touchstart', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ setTimeout(kbKnownNote, 0); }, true); });
 var kbStay = null; // { baseH, drawerEl, field, orient, leftAt, hidden, focused, phase, swapped, timer, t0, shownMs, panMax }
 function kbStayPan(s){ const vv = window.visualViewport; s.panMax = Math.max(s.panMax, Math.round(Math.abs(window.scrollY)), vv ? Math.round(Math.abs(vv.offsetTop)) : 0); }
-function kbStayClear(s){ clearTimeout(s.timer); s.timer = null; clearTimeout(s.second); s.second = null; }
-// Rev 2.32.783 (RETURN-KEEP-3 3, C): «фокус мигнув» (visible → window blur → focus за ≤ 100 мс; так було в 5 з 5 промахів, в успішних ніколи): 400 мс не чекаємо. Два способи:
-// 'mode' — inputmode 'none' і через кадр назад (WebKit перечитує поля вводу без жесту), 'swap' — обмін фокуса; другий через 120 мс, якщо клавіатури немає; порядок чергується.
-// Через 300 мс без клавіатури — рух раннього опускання. Ризик: на iPhone 'mode' не перевірений; тоді лишається коротша пауза (≈ 0,4 с замість 0,9 с).
-const KB_STAY_BLINK_MS = 100, KB_BLINK_SECOND_MS = 120, KB_BLINK_JUDGE_MS = 300;
-let kbStayTurn = 0;
-function kbModeRestore(s){ const m = s.mode; if(!m) return; s.mode = null; if(m.value === null) s.field.removeAttribute('inputmode'); else s.field.setAttribute('inputmode', m.value); }
-function kbStayTry(s, how){
-  if(how === 'swap'){ kbModeRestore(s); kbRefocus(s.field, 'keep'); return; }
-  kbModeRestore(s);
-  s.mode = { value: s.field.getAttribute('inputmode') };
-  s.field.setAttribute('inputmode', 'none');
-  requestAnimationFrame(function(){ kbModeRestore(s); });
-}
-function kbStayBlink(s){
-  kbStayClear(s);
-  s.phase = 'blink'; s.t0 = performance.now(); s.shownMs = null;
-  s.by = kbStayTurn++ % 2 ? 'swap' : 'mode';
-  kbStayTry(s, s.by);
-  s.second = setTimeout(function(){ s.second = null; if(kbStay === s && kbStayFull()) kbStayTry(s, s.by === 'mode' ? 'swap' : 'mode'); }, KB_BLINK_SECOND_MS);
+function kbStayClear(s){ clearTimeout(s.timer); s.timer = null; }
+// Rev 2.32.786 (RETURN-KEEP-4 1, C): «мигання» (visible → window blur, vv повна) = iOS клавіатуру не поверне (RETURN-LAB: 0 з 11 способів; iPhone: 0 з 9 після «недавніх»).
+// Нічого не пробуємо: шари готуємо одразу, по focus або за 100 мс опускаємо; рух не раніше 160 мс після visible (триває анімація iOS). До старту руху hidden усе скасовує.
+const KB_DROP_WAIT_MS = 100, KB_DROP_AFTER_MS = 160;
+function kbStayDrop(s){
+  kbStayClear(s); s.phase = 'drop-go'; s.by = 'blink';
   s.timer = setTimeout(function(){
     s.timer = null;
     if(kbStay !== s || document.visibilityState === 'hidden') return;
     if(!kbStayValid(s)){ kbStayEnd('keep-gone'); kbSnapOff(false); return; }
-    if(kbStayFull()){ kbStayLower('keep-miss', true); return; }
-    kbStayEnd('keep-ok'); kbSnapOff(false); kbBaseSync();
-  }, KB_BLINK_JUDGE_MS);
+    kbStayLower('keep-miss', true, true);
+  }, Math.max(0, KB_DROP_AFTER_MS - KB_EARLY_DELAY_MS - (performance.now() - s.visibleAt)));
 }
 function kbStayEnd(branch){
   const s = kbStay; if(!s) return null;
-  kbStay = null; kbStayClear(s); clearTimeout(s.gone); kbModeRestore(s); kbStayPan(s);
+  kbStay = null; kbStayClear(s); clearTimeout(s.gone); kbStayPan(s);
   try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-keep', branch: branch, by: s.by, kbShownMs: s.shownMs, panMax: s.panMax, hasFocusEnd: document.hasFocus() }); }catch(e){}
   return s;
 }
@@ -24574,12 +24559,13 @@ function kbStayStart(){
   return kbStay;
 }
 function kbStayValid(s){ return kbStay === s && kbSheetActive && kbSheetDrawerEl === s.drawerEl && s.drawerEl.classList.contains('open') && s.orient === viewportOrientationKey(window.innerWidth, window.innerHeight); }
-function kbStayLower(branch, early){
+function kbStayLower(branch, early, lateSnap){
   const s = kbStayEnd(branch); if(!s) return;
   if(!kbSheetActive || kbSheetDrawerEl !== s.drawerEl){ kbSnapOff(false); return; }
   kbSoftHold(s.drawerEl);
   if(kbSoft && !kbSoft.field) kbSoft.field = s.field; // iOS уже зняла фокус сама
-  kbSnapOff(true); kbReturnBegin(s.drawerEl);
+  if(!lateSnap) kbSnapOff(true); // lateSnap: таббар і рамка — разом зі стартом руху
+  kbReturnBegin(s.drawerEl);
   if(branch === 'keep-lost' || early){
     const mo = kbSoftCloseMotion(); mo.delay = KB_EARLY_DELAY_MS;
     kbEarlyUntil = performance.now() + KB_EARLY_DELAY_MS + KB_MOTION_DUR + 90;
@@ -24611,36 +24597,39 @@ window.addEventListener('blur', function(e){
   if(e.target !== window || !kbStayOn() || document.visibilityState === 'hidden') return;
   const had = kbStay, s = had || kbStayStart(); if(!s) return;
   const waited = !!had && had.phase === 'wait';
-  if(s.phase === 'blink') return; // два способи вже йдуть
-  s.blinkAt = s.seen ? performance.now() : 0; // blur уже після visible
+  if(s.phase === 'drop' || s.phase === 'drop-go') return;
+  if(s.seen && kbStayFull()){ // blur уже після visible: мигання
+    s.phase = 'drop'; s.focused = false; kbStayClear(s); clearTimeout(s.gone); kbSoftPrewarm(s.drawerEl);
+    s.timer = setTimeout(function(){ kbStayDrop(s); }, KB_DROP_WAIT_MS);
+    return;
+  }
   s.phase = 'away'; s.focused = false; kbStayClear(s);
-  if(waited || kbStayFull()) kbStayLostArm(s, s.blinkAt ? KB_STAY_BLINK_MS : 0); // вікно без focus: hidden немає 50 мс → раннє опускання
+  if(waited || kbStayFull()) kbStayLostArm(s); // вікно без focus: hidden немає 50 мс → раннє опускання
 });
 window.addEventListener('focus', function(e){
   const s = kbStay; if(e.target !== window || !s) return;
   s.focused = true;
-  if(s.hidden || document.visibilityState === 'hidden' || s.phase === 'blink') return;
-  const blink = s.blinkAt && performance.now() - s.blinkAt <= KB_STAY_BLINK_MS;
-  s.blinkAt = 0;
-  if(blink) kbStayBlink(s); else kbStayWait(s);
+  if(s.hidden || document.visibilityState === 'hidden' || s.phase === 'drop-go') return;
+  if(s.phase === 'drop') kbStayDrop(s); else kbStayWait(s);
 });
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'hidden'){
     const s = kbStayStart(); if(!s) return;
-    s.hidden = true; s.focused = false; s.seen = false; s.blinkAt = 0; s.phase = 'away'; kbStayClear(s); clearTimeout(s.gone); kbModeRestore(s);
+    s.hidden = true; s.focused = false; s.seen = false; s.phase = 'away'; kbStayClear(s); clearTimeout(s.gone);
     return;
   }
   const s = kbStay; if(!s || !s.hidden) return;
-  s.hidden = false; s.seen = true;
+  s.hidden = false; s.seen = true; s.visibleAt = performance.now();
   // Rev 2.32.784 (RETURN-KEEP-3 4, C): iOS сама зняла фокус у фоні й клавіатури немає за 250 мс — чекати нема чого: рух раннього опускання без обміну
-  s.gone = setTimeout(function(){ if(kbStay === s && !s.hidden && s.phase !== 'blink' && !s.swapped && document.activeElement !== s.field && kbStayFull()) kbStayLower('keep-miss', true); }, KB_STAY_FOCUS_MS);
+  s.gone = setTimeout(function(){ if(kbStay === s && !s.hidden && s.phase !== 'drop' && s.phase !== 'drop-go' && !s.swapped && document.activeElement !== s.field && kbStayFull()) kbStayLower('keep-miss', true); }, KB_STAY_FOCUS_MS);
   if(s.focused){ kbStayWait(s); return; }
   s.timer = setTimeout(function(){ s.timer = null; if(kbStay === s && !s.focused) kbStayLower('keep-lost'); }, KB_STAY_FOCUS_MS);
 });
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){
   const s = kbStay; if(!s) return;
   kbStayPan(s);
-  if(s.phase === 'wait' || s.phase === 'blink'){ if(s.shownMs === null && !kbStayFull()) s.shownMs = Math.round(performance.now() - s.t0); return; }
+  if(s.phase === 'drop' || s.phase === 'drop-go') return;
+  if(s.phase === 'wait'){ if(s.shownMs === null && !kbStayFull()) s.shownMs = Math.round(performance.now() - s.t0); return; }
   if(s.hidden || document.visibilityState === 'hidden') return;
   if(!kbStayFull()) kbStayClear(s); else if(!s.timer) kbStayLostArm(s);
 });
