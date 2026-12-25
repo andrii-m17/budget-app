@@ -819,7 +819,7 @@ const home = [[0, 'blur'], [5, 'hidden'], [10, 'full'], [100, 'visible'], [100, 
 
 for (const [name, steps, keep, ref] of [
   ['iOS сама повернула клавіатуру за 150 мс — обміну немає', home.concat([[250, 'short']]), ['keep-native'], []],
-  ['повна vv 400 мс, клавіатура після обміну — один обмін', home.concat([[650, 'short']]), ['keep-ok'], ['keep']],
+  ['повна vv 600 мс, клавіатура після обміну — один обмін', home.concat([[850, 'short']]), ['keep-ok'], ['keep']],
   ['blur → focus за 77 мс, далі hidden → visible — одна послідовність', [[0, 'blur'], [77, 'focus'], [150, 'hidden'], [160, 'full'], [300, 'visible'], [300, 'focus'], [400, 'short']], ['keep-native'], []],
 ]) {
   test('780: ' + name + '; шторка нерухома, сума на місці', async ({ browser }) => {
@@ -1059,5 +1059,15 @@ test('785: дотик по полю у фокусі без клавіатури 
     await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(600);
     expect(await k3Refocus(page)).toEqual(['tap']);
     expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
+  } finally { await ctx.close(); }
+});
+test('790: клавіатура повернулась на 450-й мс — шторка нерухома, обміну немає', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, k3Home.concat([[550, 0]])); await page.waitForTimeout(1500);
+    expect(await k3Refocus(page)).toEqual([]);
+    expect(await k3Keep(page)).toEqual(['keep-native']);
+    await k3Still(page, before);
   } finally { await ctx.close(); }
 });
