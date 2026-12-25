@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.788">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.788"><link rel="stylesheet" href="./css/app.css?v=2.32.788"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.789">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.789"><link rel="stylesheet" href="./css/app.css?v=2.32.789"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.788</div>
+  <div class="version-footer">Money Tree · Rev 2.32.789</div>
 </div>
   </div>
 </div>
@@ -1478,17 +1478,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.788"></script>
-<script src="./js/util-date.js?v=2.32.788"></script>
-<script src="./js/util-safe.js?v=2.32.788"></script>
-<script src="./js/util-misc.js?v=2.32.788"></script>
-<script src="./js/diag.js?v=2.32.788"></script>
-<script src="./js/shell.js?v=2.32.788"></script>
-<script src="./js/structure.js?v=2.32.788"></script>
-<script src="./js/analytics.js?v=2.32.788"></script>
-<script src="./js/payments.js?v=2.32.788"></script>
-<script src="./js/income.js?v=2.32.788"></script>
-<script src="./js/sheets.js?v=2.32.788"></script>
+<script src="./js/util-format.js?v=2.32.789"></script>
+<script src="./js/util-date.js?v=2.32.789"></script>
+<script src="./js/util-safe.js?v=2.32.789"></script>
+<script src="./js/util-misc.js?v=2.32.789"></script>
+<script src="./js/diag.js?v=2.32.789"></script>
+<script src="./js/shell.js?v=2.32.789"></script>
+<script src="./js/structure.js?v=2.32.789"></script>
+<script src="./js/analytics.js?v=2.32.789"></script>
+<script src="./js/payments.js?v=2.32.789"></script>
+<script src="./js/income.js?v=2.32.789"></script>
+<script src="./js/sheets.js?v=2.32.789"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6125,7 +6125,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.788';
+const APP_VERSION = '2.32.789';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24520,7 +24520,7 @@ function kbStripeSwap(field){
 function kbStripeLower(field){
   if(kbSignField() !== field) return;
   const drawerEl = kbSheetDrawerEl, mo = kbSoftCloseMotion();
-  mo.delay = KB_EARLY_DELAY_MS; kbEarlyUntil = performance.now() + KB_EARLY_DELAY_MS + KB_MOTION_DUR + 90;
+  mo.delay = KB_KEEP_DELAY_MS; kbEarlyUntil = performance.now() + KB_KEEP_DELAY_MS + KB_MOTION_DUR + 90;
   kbSignsCancel(); kbSnapOn(field); kbSoftHold(drawerEl); kbSnapOff(true); kbReturnBegin(drawerEl);
   kbSoftLower('stuck-lower', 'stripe', mo);
   try{ pushDebugEvent({ type: 'kb-resume', variant: 'return-keep', branch: 'keep-miss', by: 'stripe' }); }catch(e){}
@@ -24569,16 +24569,24 @@ function kbStayPan(s){ const vv = window.visualViewport; s.panMax = Math.max(s.p
 function kbStayClear(s){ clearTimeout(s.timer); s.timer = null; }
 // Rev 2.32.786 (RETURN-KEEP-4 1, C): «мигання» (visible → window blur, vv повна) = iOS клавіатуру не поверне (RETURN-LAB: 0 з 11 способів; iPhone: 0 з 9 після «недавніх»).
 // Нічого не пробуємо: шари готуємо одразу, по focus або за 100 мс опускаємо; рух не раніше 160 мс після visible (триває анімація iOS). До старту руху hidden усе скасовує.
-const KB_DROP_WAIT_MS = 100, KB_DROP_AFTER_MS = 160;
+const KB_DROP_WAIT_MS = 100, KB_DROP_AFTER_MS = 160, KB_KEEP_DELAY_MS = 100;
+// Rev 2.32.789 (RETURN-FINAL 2, C): на iPhone перший кадр опускання проскакував 25–34 % шляху. Тепер важка робота одразу по focus (чи за 100 мс), а анімація створюється із
+// затримкою max(100, 160 − час від visible), яка цю роботу поглинає. Вихід із застосунку до старту руху — анімацію скасовуємо, шторка одразу в спокої.
 function kbStayDrop(s){
-  kbStayClear(s); s.phase = 'drop-go'; s.by = 'blink';
-  s.timer = setTimeout(function(){
-    s.timer = null;
-    if(kbStay !== s || document.visibilityState === 'hidden') return;
-    if(!kbStayValid(s)){ kbStayEnd('keep-gone'); kbSnapOff(false); return; }
-    kbStayLower('keep-miss', true, true);
-  }, Math.max(0, KB_DROP_AFTER_MS - KB_EARLY_DELAY_MS - (performance.now() - s.visibleAt)));
+  if(!kbStayValid(s)){ kbStayEnd('keep-gone'); kbSnapOff(false); return; }
+  kbStayClear(s); s.by = 'blink';
+  const delay = Math.max(KB_KEEP_DELAY_MS, KB_DROP_AFTER_MS - (performance.now() - s.visibleAt));
+  kbStayLower('keep-miss', true, true, delay);
 }
+let kbDrop = null; // анімація опускання, що ще не почалась
+function kbDropCancel(){
+  const run = kbDrop; kbDrop = null;
+  if(!run || document.visibilityState !== 'hidden' || kbSoftRun !== run) return; // рух уже почався
+  const r = kbSoftRunEnd();
+  r.anims.forEach(function(an){ try{ an.cancel(); }catch(e){} });
+  kbEarlyUntil = 0; kbSnapOff(false); kbSettleClose(r.drawerEl); // у фоні — одразу спокій; наступне повернення, як зі шторкою внизу
+}
+document.addEventListener('visibilitychange', kbDropCancel);
 function kbStayEnd(branch){
   const s = kbStay; if(!s) return null;
   kbStay = null; kbStayClear(s); clearTimeout(s.gone); kbStayPan(s);
@@ -24594,7 +24602,7 @@ function kbStayStart(){
   return kbStay;
 }
 function kbStayValid(s){ return kbStay === s && kbSheetActive && kbSheetDrawerEl === s.drawerEl && s.drawerEl.classList.contains('open') && s.orient === viewportOrientationKey(window.innerWidth, window.innerHeight); }
-function kbStayLower(branch, early, lateSnap){
+function kbStayLower(branch, early, lateSnap, delay){
   const s = kbStayEnd(branch); if(!s) return;
   if(!kbSheetActive || kbSheetDrawerEl !== s.drawerEl){ kbSnapOff(false); return; }
   kbSoftHold(s.drawerEl);
@@ -24602,9 +24610,10 @@ function kbStayLower(branch, early, lateSnap){
   if(!lateSnap) kbSnapOff(true); // lateSnap: таббар і рамка — разом зі стартом руху
   kbReturnBegin(s.drawerEl);
   if(branch === 'keep-lost' || early){
-    const mo = kbSoftCloseMotion(); mo.delay = KB_EARLY_DELAY_MS;
-    kbEarlyUntil = performance.now() + KB_EARLY_DELAY_MS + KB_MOTION_DUR + 90;
+    const mo = kbSoftCloseMotion(); mo.delay = delay || KB_KEEP_DELAY_MS;
+    kbEarlyUntil = performance.now() + mo.delay + KB_MOTION_DUR + 90;
     kbSoftLower('stuck-lower', branch, mo);
+    if(delay && kbSoftRun) kbDrop = kbSoftRun;
   }else kbSoftLower('soft-lower', branch);
   kbSoftLabel(s.field);
 }

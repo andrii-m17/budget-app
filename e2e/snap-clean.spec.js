@@ -901,7 +901,8 @@ const k3Patch = (html) => html.replace('return kbSessionBase || kbMeasureBase();
 const k3Boot = async (browser) => { const h = await keepBoot(browser, k3Patch); await h.page.evaluate(() => { window.visualViewport.dispatchEvent(new Event('resize')); document.getElementById('cdd-balance').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true })); }); await h.page.waitForTimeout(900); h.before = await snap(h.page); await h.page.evaluate(() => { recBuf.length = 0; }); return h; };
 const k3Run = (page, steps) => page.evaluate((list) => {
   window.__tr = []; window.__modes = []; const d = document.getElementById('card-debt-drawer'), f = document.getElementById('cdd-balance'), t0 = performance.now();
-  window.__f0 = f.getAttribute('inputmode');
+  window.__f0 = f.getAttribute('inputmode'); window.__waitAt = null;
+  new MutationObserver(() => { if (window.__waitAt === null && document.documentElement.classList.contains('kb-return-wait')) window.__waitAt = performance.now() - t0; }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(() => window.__modes.push([performance.now() - t0, f.getAttribute('inputmode')])).observe(f, { attributes: true, attributeFilter: ['inputmode'] });
   (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1800) requestAnimationFrame(tick); })();
   const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); };
@@ -938,7 +939,9 @@ test('788: vv стоїть на 506 — без обміну: рух до 230 м�
     expect(await k3Refocus(page)).toEqual([]);
     expect(await k3Keep(page)).toEqual(['keep-miss:stripe']);
     const tr = await trace(page), y = before.rects[0][1];
-    expect(k3Moved(tr, y) - 200, 'початок руху після появи 506').toBeLessThanOrEqual(230);
+    const wait = await page.evaluate(() => window.__waitAt);
+    expect(wait + 100 - 200, 'старт анімації після появи 506 (80 + робота ≈ 60 + затримка 100)').toBeLessThanOrEqual(260);
+    expect(k3Moved(tr, y) - wait, 'затримка після важкої роботи').toBeGreaterThanOrEqual(100);
     for (let i = 1; i < tr.length; i++) expect(tr[i][1], 'один рух').toBeGreaterThanOrEqual(tr[i - 1][1] - 1);
     expect(await page.evaluate(() => document.activeElement.id === 'cdd-balance')).toBe(false);
     await page.evaluate(() => { window.__vv.h = null; });
@@ -989,7 +992,11 @@ for (const [name, steps] of [
       const tr = await trace(page), y = before.rects[0][1], at = k3Moved(tr, y) - 100;
       for (let i = 1; i < tr.length; i++) expect(tr[i][1], 'один рух').toBeGreaterThanOrEqual(tr[i - 1][1] - 1);
       if (steps === k3Blink) {
-        expect(at).toBeGreaterThanOrEqual(160); expect(at).toBeLessThanOrEqual(230);
+        const end2 = tr[tr.length - 1][1], p = tr.find((q) => q[1] > y + 1);
+        expect((p[1] - y) / (end2 - y), 'перший видимий крок').toBeLessThanOrEqual(0.18);
+        const wait = await page.evaluate(() => window.__waitAt);
+        expect(k3Moved(tr, y) - wait, 'затримка після важкої роботи — не менше 100').toBeGreaterThanOrEqual(100);
+        expect(at).toBeGreaterThanOrEqual(160); expect(at).toBeLessThanOrEqual(260);
         const end = tr[tr.length - 1][1], rest = tr.find((q) => Math.abs(q[1] - end) <= 1 && q[1] > y + 1)[0] - 100;
         expect(rest, 'спокій').toBeLessThanOrEqual(520);
       }
@@ -998,13 +1005,20 @@ for (const [name, steps] of [
     } finally { await ctx.close(); }
   });
 }
-test('786: hidden до початку руху — руху немає, наступне повернення працює', async ({ browser }) => {
+test('789: мигання, потім hidden до старту — анімацію скасовано, наступне повернення звичайне', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await k3Boot(browser);
   try {
-    await k3Run(page, k3Home.concat([[155, 'blur'], [180, 'hidden'], [600, 'visible'], [600, 'focus'], [750, 0]])); await page.waitForTimeout(1500);
-    expect(await k3Keep(page)).toEqual(['keep-native']);
-    await k3Still(page, before);
+    await k3Run(page, k3Blink.concat([[215, 'hidden']])); await page.waitForTimeout(320);
+    const away = await snap(page);
+    expect(away.anims, 'анімацій немає').toBe(0); expect(away.value).toBe(before.value);
+    await page.evaluate(() => { recBuf.length = 0; });
+    await k3Run(page, [[50, 'visible'], [50, 'focus']]); await page.waitForTimeout(900);
+    const back = await snap(page);
+    expect(back.kb).toEqual(['kb-return-wait']); expect(back.rects[0][1]).toBeGreaterThan(before.rects[0][1] + 50);
+    expect(await k3Keep(page)).toEqual([]); expect(await k3Refocus(page)).toEqual([]);
+    await page.evaluate(() => { window.__vv.h = null; });
+    await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
 const k3Point = (page, sel) => centre(page, sel);
