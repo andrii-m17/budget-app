@@ -897,7 +897,7 @@ test('780: iOS сама зняла фокус у фоні — шторка не�
 // ---------- 781–785: RETURN-KEEP-3 ----------
 // клавіатурний модуль усередині initApp: «зіпсовану» базу висоти підставляє копія сторінки, яку віддає тест
 const k3Patch = (html) => html.replace('return kbSessionBase || kbMeasureBase();', 'return window.__base || kbSessionBase || kbMeasureBase();');
-const k3Boot = async (browser) => { const h = await keepBoot(browser, k3Patch); await h.page.evaluate(() => { window.__vv.h = 505; window.visualViewport.dispatchEvent(new Event('resize')); document.getElementById('cdd-balance').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true })); }); await h.page.waitForTimeout(900); h.before = await snap(h.page); await h.page.evaluate(() => { recBuf.length = 0; }); return h; };
+const k3Boot = async (browser) => { const h = await keepBoot(browser, k3Patch); await h.page.evaluate(() => { window.visualViewport.dispatchEvent(new Event('resize')); document.getElementById('cdd-balance').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true })); }); await h.page.waitForTimeout(900); h.before = await snap(h.page); await h.page.evaluate(() => { recBuf.length = 0; }); return h; };
 const k3Run = (page, steps) => page.evaluate((list) => {
   window.__tr = []; window.__modes = []; const d = document.getElementById('card-debt-drawer'), f = document.getElementById('cdd-balance'), t0 = performance.now();
   window.__f0 = f.getAttribute('inputmode');
@@ -906,8 +906,8 @@ const k3Run = (page, steps) => page.evaluate((list) => {
   const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); };
   list.forEach(([ms, what]) => setTimeout(() => {
     if (what === 'blur' || what === 'focus') window.dispatchEvent(new Event(what));
-    else if (typeof what === 'number') { window.__vv.h = what === 894 ? null : what; window.visualViewport.dispatchEvent(new Event('resize')); }
-    else if (what === 'base505') window.__base = 505;
+    else if (what === 'full' || typeof what === 'number') { window.__vv.h = what === 'full' ? null : window.__H0 - 388 + what; window.visualViewport.dispatchEvent(new Event('resize')); } // число — відступ від висоти з клавіатурою (на iPhone 505, +1 = 506)
+    else if (what === 'baseK') window.__base = window.__H0 - 388;
     else if (what === 'ios-blur') document.activeElement.blur();
     else vis(what);
   }, ms));
@@ -922,18 +922,18 @@ test('781: vv 505 при повній «базі» 505 — клавіатура 
   test.setTimeout(60000);
   const { ctx, page, before } = await k3Boot(browser);
   try {
-    await k3Run(page, [[0, 'blur'], [5, 'hidden'], [10, 894], [20, 'base505'], [100, 'visible'], [100, 'focus'], [150, 505]]); await page.waitForTimeout(1500);
+    await k3Run(page, [[0, 'blur'], [5, 'hidden'], [10, 'full'], [20, 'baseK'], [100, 'visible'], [100, 'focus'], [150, 0]]); await page.waitForTimeout(1500);
     expect(await k3Keep(page)).toEqual(['keep-native']);
     expect(await k3Refocus(page)).toEqual([]);
     await k3Still(page, before);
   } finally { await ctx.close(); }
 });
-const k3Home = [[0, 'blur'], [5, 'hidden'], [10, 894], [100, 'visible'], [100, 'focus']];
+const k3Home = [[0, 'blur'], [5, 'hidden'], [10, 'full'], [100, 'visible'], [100, 'focus']];
 test('782: vv застигла на 506 — один обмін через 80 мс, шторка нерухома, сума на місці', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await k3Boot(browser);
   try {
-    await k3Run(page, k3Home.concat([[200, 506]])); await page.waitForTimeout(250);
+    await k3Run(page, k3Home.concat([[200, 1]])); await page.waitForTimeout(250);
     expect(await k3Refocus(page), 'ще рано').toEqual([]);
     await page.waitForTimeout(1250);
     expect(await k3Refocus(page)).toEqual(['auto']);
@@ -942,8 +942,8 @@ test('782: vv застигла на 506 — один обмін через 80 м
   } finally { await ctx.close(); }
 });
 for (const [name, boot_, steps] of [
-  ['506 → 505 за 50 мс', k3Boot, k3Home.concat([[200, 506], [250, 505]])],
-  ['висоту 505 ще не бачили', (b) => keepBoot(b, k3Patch), k3Home.concat([[200, 504]])],
+  ['506 → 505 за 50 мс', k3Boot, k3Home.concat([[200, 1], [250, 0]])],
+  ['висоту 505 ще не бачили', (b) => keepBoot(b, k3Patch), k3Home.concat([[200, -1]])],
 ]) {
   test('782: ' + name + ' — обміну немає', async ({ browser }) => {
     test.setTimeout(60000);
@@ -955,3 +955,37 @@ for (const [name, boot_, steps] of [
     } finally { await ctx.close(); }
   });
 }
+const k3Blink = k3Home.concat([[155, 'blur'], [174, 'focus']]);
+const k3Mode = (page) => page.evaluate(() => ({ seen: window.__modes.map((m) => m[1]), now: document.getElementById('cdd-balance').getAttribute('inputmode'), f0: window.__f0 }));
+test('783: фокус мигнув і клавіатури немає — два способи, один рух до 450 мс після visible, далі дотик відкриває', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, k3Blink); await page.waitForTimeout(250);
+    expect(await k3Refocus(page), 'другий спосіб ще не час').toEqual([]);
+    await page.waitForTimeout(1350);
+    expect(await k3Refocus(page)).toEqual(['keep']);
+    expect(await k3Keep(page)).toEqual(['keep-miss:mode']);
+    const m = await k3Mode(page); expect(m.seen).toContain('none'); expect(m.now).toBe(m.f0);
+    const tr = await trace(page), at = k3Moved(tr, before.rects[0][1]);
+    expect(at - 100, 'перший видимий піксель після visible (старт анімації ≈ 440: вирок 300 + затримка 66)').toBeLessThanOrEqual(500);
+    for (let i = 1; i < tr.length; i++) expect(tr[i][1], 'без зворотного руху').toBeGreaterThanOrEqual(tr[i - 1][1] - 1);
+    await page.evaluate(() => { window.__vv.h = null; });
+    await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+test('783: перший спосіб повернув клавіатуру — другого немає, шторка нерухома; наступного разу першим іде swap', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, k3Blink.concat([[220, 0]])); await page.waitForTimeout(1300);
+    expect(await k3Refocus(page)).toEqual([]);
+    expect(await k3Keep(page)).toEqual(['keep-ok:mode']);
+    const m = await k3Mode(page); expect(m.seen).toContain('none'); expect(m.now).toBe(m.f0);
+    await k3Still(page, before);
+    await page.evaluate(() => { recBuf.length = 0; });
+    await k3Run(page, k3Blink.concat([[220, 0]])); await page.waitForTimeout(1300);
+    expect(await k3Refocus(page)).toEqual(['keep']);
+    expect(await k3Keep(page)).toEqual(['keep-ok:swap']);
+  } finally { await ctx.close(); }
+});
