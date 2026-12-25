@@ -2,8 +2,9 @@
 const { test, expect, devices } = require('@playwright/test');
 const PORT = process.env.E2E_PORT || 8935;
 
-async function boot(browser){
+async function boot(browser, patch){
   const ctx = await browser.newContext({ ...devices['iPhone 14'], serviceWorkers: 'block', colorScheme: 'light', baseURL: 'http://127.0.0.1:' + PORT });
+  if (patch) await ctx.route('**/index.html*', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: patch(await r.text()) }); });
   const page = await ctx.newPage();
   await page.goto('/index.html?fixture=typical');
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
@@ -32,8 +33,8 @@ test('750: коротка світла тема не застосовуєтьс�
 });
 
 // ---------- 751: знімок = екран після повернення ----------
-async function sheetPage(browser, rest){
-  const { ctx, page } = await boot(browser);
+async function sheetPage(browser, rest, patch){
+  const { ctx, page } = await boot(browser, patch);
   await page.evaluate((flag) => {
     window.__kbNoAuto = true; if (!flag) localStorage.setItem('budget-kb-return-rest-off', '1');
     window.__vv = { h: null }; const vv = window.visualViewport, H0 = window.innerHeight; window.__H0 = H0;
@@ -403,8 +404,8 @@ for (const kind of ['card', 'och']) {
 }
 
 // ---------- 764: застрягла шторка ----------
-async function stuck(browser){
-  const h = await sheetPage(browser, true);
+async function stuck(browser, patch){
+  const h = await sheetPage(browser, true, patch);
   await h.page.evaluate(() => { localStorage.setItem('budget-kb-return-soft', '1'); });
   await h.page.keyboard.type('123'); await h.page.waitForTimeout(300);
   h.before = await snap(h.page);
@@ -797,7 +798,7 @@ test('778: дотик перед сплеском або повернення з
 });
 
 // ---------- 780: режим «клавіатура лишається» (фокус на виході не знімається) ----------
-const keepBoot = async (browser) => { const h = await stuck(browser); await h.page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '1')); return h; };
+const keepBoot = async (browser, patch) => { const h = await stuck(browser, patch); await h.page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '1')); return h; };
 const run780 = (page, steps) => page.evaluate((list) => {
   window.__tr = []; const d = document.getElementById('card-debt-drawer'), t0 = performance.now();
   (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1800) requestAnimationFrame(tick); })();
@@ -890,5 +891,40 @@ test('780: iOS сама зняла фокус у фоні — шторка не�
     await page.waitForTimeout(1600);
     expect(await keepLog(page)).toEqual(['keep-miss']);
     await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 781–785: RETURN-KEEP-3 ----------
+// клавіатурний модуль усередині initApp: «зіпсовану» базу висоти підставляє копія сторінки, яку віддає тест
+const k3Patch = (html) => html.replace('return kbSessionBase || kbMeasureBase();', 'return window.__base || kbSessionBase || kbMeasureBase();');
+const k3Boot = async (browser) => { const h = await keepBoot(browser, k3Patch); await h.page.evaluate(() => { window.__vv.h = 505; window.visualViewport.dispatchEvent(new Event('resize')); document.getElementById('cdd-balance').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true })); }); await h.page.waitForTimeout(900); h.before = await snap(h.page); await h.page.evaluate(() => { recBuf.length = 0; }); return h; };
+const k3Run = (page, steps) => page.evaluate((list) => {
+  window.__tr = []; window.__modes = []; const d = document.getElementById('card-debt-drawer'), f = document.getElementById('cdd-balance'), t0 = performance.now();
+  window.__f0 = f.getAttribute('inputmode');
+  new MutationObserver(() => window.__modes.push([performance.now() - t0, f.getAttribute('inputmode')])).observe(f, { attributes: true, attributeFilter: ['inputmode'] });
+  (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1800) requestAnimationFrame(tick); })();
+  const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); };
+  list.forEach(([ms, what]) => setTimeout(() => {
+    if (what === 'blur' || what === 'focus') window.dispatchEvent(new Event(what));
+    else if (typeof what === 'number') { window.__vv.h = what === 894 ? null : what; window.visualViewport.dispatchEvent(new Event('resize')); }
+    else if (what === 'base505') window.__base = 505;
+    else if (what === 'ios-blur') document.activeElement.blur();
+    else vis(what);
+  }, ms));
+}, steps);
+const k3Refocus = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.branch === 'refocus').map((e) => e.by));
+const k3Keep = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.variant === 'return-keep').map((e) => e.branch + (e.by ? ':' + e.by : '')));
+const k3Value = (page) => page.evaluate(() => [document.activeElement.id, document.getElementById('cdd-balance').value]);
+const k3Still = async (page, before) => { const tr = await trace(page); expect(flat(tr, before.rects[0][1]), JSON.stringify(tr.filter((_, i) => i % 6 === 0))).toBe(true); expect(await k3Value(page)).toEqual(['cdd-balance', before.value]); };
+const k3Moved = (tr, y) => { const p = tr.find((q) => Math.abs(q[1] - y) > 1); return p ? Math.round(p[0]) : null; };
+
+test('781: vv 505 при повній «базі» 505 — клавіатура є (keep-native), обміну немає', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, [[0, 'blur'], [5, 'hidden'], [10, 894], [20, 'base505'], [100, 'visible'], [100, 'focus'], [150, 505]]); await page.waitForTimeout(1500);
+    expect(await k3Keep(page)).toEqual(['keep-native']);
+    expect(await k3Refocus(page)).toEqual([]);
+    await k3Still(page, before);
   } finally { await ctx.close(); }
 });
