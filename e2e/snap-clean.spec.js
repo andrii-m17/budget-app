@@ -882,13 +882,14 @@ test('780: дотик по шторці через 100 мс після visible �
     expect(await allLow(page)).toEqual([]);
   } finally { await ctx.close(); }
 });
-test('780: iOS сама зняла фокус у фоні — шторка нерухома до вироку, далі опускання й дотик відкриває', async ({ browser }) => {
+test('784: iOS сама зняла фокус у фоні — опускання без обміну одразу, дотик відкриває', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await keepBoot(browser);
   try {
-    await run780(page, [[0, 'blur'], [5, 'hidden'], [20, 'ios-blur'], [30, 'full'], [200, 'visible'], [200, 'focus']]); await page.waitForTimeout(500);
-    expect(flat(await trace(page), before.rects[0][1])).toBe(true);
-    await page.waitForTimeout(1600);
+    await run780(page, [[0, 'blur'], [5, 'hidden'], [20, 'ios-blur'], [30, 'full'], [200, 'visible'], [200, 'focus']]); await page.waitForTimeout(2100);
+    const tr = await trace(page), at = tr.find((q) => Math.abs(q[1] - before.rects[0][1]) > 1)[0] - 200;
+    expect(at, 'перший видимий піксель (старт анімації ≈ 316: 250 + 66)').toBeLessThanOrEqual(400);
+    expect(await refocusLog(page), 'без обміну').toEqual([]);
     expect(await keepLog(page)).toEqual(['keep-miss']);
     await tapOpens(page, before);
   } finally { await ctx.close(); }
