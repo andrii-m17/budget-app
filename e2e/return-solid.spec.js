@@ -102,3 +102,62 @@ test('К2. картка: поле, що вже вище межі, не руха�
   expect(await page.evaluate(() => document.getElementById('card-debt-drawer').scrollTop)).toBe(st);
   await ctx.close();
 });
+
+const under = (page, sel) => page.evaluate((sel) => {
+  const u = document.querySelector('.kb-under'), d = document.querySelector(sel), dr = d.getBoundingClientRect();
+  if (!u) return { n: 0 };
+  const r = u.getBoundingClientRect(), cs = getComputedStyle(u), del = d.querySelector('#idd-delete, .cdd-delete-link'), dl = del ? del.getBoundingClientRect() : null;
+  return { n: document.querySelectorAll('.kb-under').length, top: r.top, bottom: r.bottom, left: r.left, width: r.width, dLeft: dr.left, dWidth: dr.width, pe: cs.pointerEvents, shadow: cs.boxShadow, hidden: u.getAttribute('aria-hidden'), z: +cs.zIndex, dz: +getComputedStyle(d).zIndex, vv: visualViewport.height, delTop: dl ? dl.top : null, inner: innerHeight };
+}, sel);
+const blurClose = (page) => page.evaluate(() => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
+for (const kind of ['inst', 'card']) {
+  const sel = kind === 'inst' ? '#installment-drawer' : '#card-debt-drawer';
+  test('К3. ' + kind + ': підкладка від лінії клавіатури до низу екрана, ширина = шторка; опускається разом зі шторкою й прибирається', async ({ browser }) => {
+    test.setTimeout(120000);
+    const { ctx, page } = await boot(browser);
+    if (kind === 'inst') await openInst(page); else await openCard(page);
+    await kbOpen(page, kind === 'inst' ? '#idd-term' : '#cdd-balance');
+    const u = await under(page, sel);
+    expect(u.n).toBe(1);
+    expect(Math.abs(u.top - u.vv), JSON.stringify(u)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(u.bottom - u.inner)).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(u.left - u.dLeft)).toBeLessThanOrEqual(0.5); expect(Math.abs(u.width - u.dWidth)).toBeLessThanOrEqual(0.5);
+    expect([u.pe, u.shadow, u.hidden]).toEqual(['none', 'none', 'true']);
+    expect(u.z).toBeGreaterThan(u.dz); expect(u.z).toBeLessThan(95);
+    // повна vv, шторка піднята (знімок iOS): усе під лінією клавіатури закрите, дотик по підкладці нічого не натискає
+    await page.evaluate(() => { window.__vv.h = null; });
+    const hit = await page.evaluate((s) => {
+      let n = 0; const d = document.querySelector(s); const h = () => n++; d.addEventListener('click', h); document.querySelectorAll('.drawer-backdrop').forEach(b => b.addEventListener('click', h));
+      const top = document.querySelector('.kb-under').getBoundingClientRect().top;
+      const t = document.elementFromPoint(innerWidth / 2, top + 20);
+      t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: innerWidth / 2, clientY: top + 20 }));
+      return { n, open: d.classList.contains('open') };
+    }, sel);
+    expect(hit).toEqual({ n: 0, open: true });
+    await page.evaluate(() => { window.__vv.h = window.__H0 - 389; });
+    if (process.env.RS_SHOT && kind === 'inst') { await page.evaluate(() => { window.__vv.h = null; }); await page.screenshot({ path: process.env.RS_SHOT }); await page.evaluate(() => { window.__vv.h = window.__H0 - 389; }); }
+    await page.evaluate((s) => { const d = document.querySelector(s); window.__m = { rows: [], stop: false }; (function tick() { if (window.__m.stop) return; const u = document.querySelector('.kb-under'); window.__m.rows.push([d.getBoundingClientRect().top, u ? u.getBoundingClientRect().top : null]); requestAnimationFrame(tick); })(); }, sel);
+    await page.waitForTimeout(100);
+    await blurClose(page); await page.waitForTimeout(1200);
+    const rows = await page.evaluate(() => { window.__m.stop = true; return window.__m.rows; });
+    const first = (i) => rows.findIndex(r => r[i] != null && Math.abs(r[i] - rows[0][i]) > 0.5);
+    expect(first(0)).toBeGreaterThan(0); expect(first(1)).toBeGreaterThan(0);
+    expect(Math.abs(first(0) - first(1)), JSON.stringify([first(0), first(1)])).toBeLessThanOrEqual(1);
+    expect(await page.locator('.kb-under').count()).toBe(0);
+    const ok = await page.evaluate((s) => {
+      const hitOk = (el) => { if (!el) return false; el.scrollIntoView({ block: 'nearest' }); const r = el.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === el || el.contains(t)); };
+      const del = document.querySelector(s + ' #idd-delete, ' + s + ' .cdd-delete-link');
+      return del && del.offsetParent ? hitOk(del) : true;
+    }, sel);
+    expect(ok).toBe(true);
+    await ctx.close();
+  });
+}
+test('К3. після закриття форми таббар натискається, підкладки немає', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser); await openInst(page); await kbOpen(page, '#idd-term');
+  await page.evaluate(() => { document.activeElement.blur(); window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); closeInstallmentEditor(); });
+  await page.waitForTimeout(1500);
+  expect(await page.locator('.kb-under').count()).toBe(0);
+  await ctx.close();
+});
