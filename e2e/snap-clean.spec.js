@@ -858,8 +858,8 @@ test('780: blur і повна vv без hidden та focus — одне ранн�
   const { ctx, page, before } = await keepBoot(browser);
   try {
     await run780(page, [[0, 'blur'], [10, 'full']]); await page.waitForTimeout(1500);
-    expect(await keepLog(page)).toEqual(['keep-lost']);
-    expect(await allLow(page)).toEqual(['keep-lost']);
+    expect(await keepLog(page)).toEqual(['exit-y-lost']); // Rev 2.32.796: стан Y чекає hidden чи focus 200 мс (було keep-lost за 50)
+    expect(await allLow(page)).toEqual(['exit-y-lost']);
     await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
@@ -1213,5 +1213,30 @@ test('794: провал 505 → 495 → 505 без дотику (Центр сп
     await k3Run(page, [[600, -10], [700, 0], [850, 68]]); await page.waitForTimeout(1800);
     expect(await k3Refocus(page)).toEqual(['auto']);
     await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 796–797: RETURN-EXIT, стан виходу Y (iOS ховає клавіатуру ще під час виходу) ----------
+const look = (page) => page.evaluate(() => [document.activeElement.id, Math.round(document.getElementById('card-debt-drawer').getBoundingClientRect().top), Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity), getComputedStyle(document.activeElement.closest('.ff') || document.body).boxShadow]);
+test('796: Y — blur, повна vv за 30 мс, hidden 100 мс: фокус, шторка, таббар і рамка незмінні', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await k3Boot(browser);
+  try {
+    const l0 = await look(page);
+    await k3Run(page, [[0, 'blur'], [30, 'full'], [100, 'hidden']]); await page.waitForTimeout(900);
+    expect(await look(page)).toEqual(l0);
+    expect(await k3Keep(page)).toEqual([]);
+    expect(await allLow(page)).toEqual([]);
+  } finally { await ctx.close(); }
+});
+test('796: Y — blur, повна vv і 200 мс тиші: одне раннє опускання, дотик відкриває', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, [[0, 'blur'], [30, 'full']]); await page.waitForTimeout(1500);
+    expect(await k3Keep(page)).toEqual(['exit-y-lost']);
+    const tr = await trace(page);
+    expect(k3Moved(tr, before.rects[0][1]), 'не раніше 200 + 100 мс').toBeGreaterThanOrEqual(280);
+    await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
