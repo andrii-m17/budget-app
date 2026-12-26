@@ -25568,7 +25568,7 @@ function kbUnderSync(s){
 }
 function kbUnderDown(liftAnim){
   const u = kbUnder; if(!u || !u.up) return;
-  const from = kbUnderAt(); u.up = false;
+  const from = u.anim && u.anim.playState === 'running' ? kbUnderAt() : 0; u.up = false; // KB-V2-ZERO: на закритті розмітку не читаємо (лише якщо підйом ще триває)
   kbUnderMove(from, window.innerHeight - u.line, true, liftAnim);
 }
 function kbUnderRemove(){

@@ -382,13 +382,17 @@ for (const [name, openF, dsel, fsel] of [['ОЧ idd-pay', async (page) => { awai
     await ctx.close();
   });
 }
-test('24. KB-SCROLL-ONE (контроль): поле над клавіатурою без потреби в прокрутці — лише підйом, field-scroll немає', async ({ browser }) => {
+// Rev 2.32.798 (RETURN-SOLID 2): поле над клавіатурою, але в нижній половині, тепер прокручується до центру — одним рухом разом із підйомом (було: прокрутки немає)
+test('24. KB-SCROLL-ONE (контроль): поле над клавіатурою в нижній половині — одна прокрутка разом із підйомом, центр ≤ (innerH − kbH)/2 − 2', async ({ browser }) => {
   test.setTimeout(90000);
   const { ctx, page } = await boot(browser, true); await openInst(page);
   await fitDrawer520(page, '#installment-drawer', '#idd-initial');
   await page.evaluate(() => { const d = document.getElementById('installment-drawer'); Array.from(d.querySelectorAll('.ff')).forEach(f => { if (!f.contains(document.getElementById('idd-initial'))) f.style.display = 'none'; }); });
   const r = await tapScroll520(page, '#installment-drawer', '#idd-initial');
-  expect(r.fs.length, JSON.stringify(r)).toBe(0);
+  expect(r.fs.length, JSON.stringify(r)).toBe(1);
+  expect(r.fs[0][0] - r.vv[r.vv.length - 1], JSON.stringify(r)).toBeLessThanOrEqual(60);
+  const g = await page.evaluate(() => { const f = document.getElementById('idd-initial').getBoundingClientRect(); return { mid: (f.top + f.bottom) / 2, target: visualViewport.height / 2 - 2 }; });
+  expect(g.mid, JSON.stringify(g)).toBeLessThanOrEqual(g.target + 0.5);
   await ctx.close();
 });
 
