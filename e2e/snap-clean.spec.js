@@ -858,8 +858,8 @@ test('780: blur і повна vv без hidden та focus — одне ранн�
   const { ctx, page, before } = await keepBoot(browser);
   try {
     await run780(page, [[0, 'blur'], [10, 'full']]); await page.waitForTimeout(1500);
-    expect(await keepLog(page)).toEqual(['keep-lost']);
-    expect(await allLow(page)).toEqual(['keep-lost']);
+    expect(await keepLog(page)).toEqual(['exit-y-lost']); // Rev 2.32.796: стан Y чекає hidden чи focus 200 мс (було keep-lost за 50)
+    expect(await allLow(page)).toEqual(['exit-y-lost']);
     await tapOpens(page, before);
   } finally { await ctx.close(); }
 });
@@ -1213,5 +1213,107 @@ test('794: провал 505 → 495 → 505 без дотику (Центр сп
     await k3Run(page, [[600, -10], [700, 0], [850, 68]]); await page.waitForTimeout(1800);
     expect(await k3Refocus(page)).toEqual(['auto']);
     await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+
+// ---------- 796–797: RETURN-EXIT, стан виходу Y (iOS ховає клавіатуру ще під час виходу) ----------
+const look = (page) => page.evaluate(() => [document.activeElement.id, Math.round(document.getElementById('card-debt-drawer').getBoundingClientRect().top), Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity), getComputedStyle(document.activeElement.closest('.ff') || document.body).boxShadow]);
+test('796: Y — blur, повна vv за 30 мс, hidden 100 мс: фокус, шторка, таббар і рамка незмінні', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await k3Boot(browser);
+  try {
+    const l0 = await look(page);
+    await k3Run(page, [[0, 'blur'], [30, 'full'], [100, 'hidden']]); await page.waitForTimeout(900);
+    expect(await look(page)).toEqual(l0);
+    expect(await k3Keep(page)).toEqual([]);
+    expect(await allLow(page)).toEqual([]);
+  } finally { await ctx.close(); }
+});
+test('796: Y — blur, повна vv і 200 мс тиші: одне раннє опускання, дотик відкриває', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, [[0, 'blur'], [30, 'full']]); await page.waitForTimeout(1500);
+    expect(await k3Keep(page)).toEqual(['exit-y-lost']);
+    const tr = await trace(page);
+    expect(k3Moved(tr, before.rects[0][1]), 'не раніше 200 + 100 мс').toBeGreaterThanOrEqual(280);
+    await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+const yBack = [[0, 'blur'], [30, 'full'], [100, 'hidden'], [1100, 'visible'], [1150, 'focus']];
+const firstMove = async (page, y) => k3Moved(await trace(page), y);
+test('797: Y — повернення: один обмін, vv 505 за 130 мс, шторка весь час нерухома', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, yBack.concat([[1230, 0]])); await page.waitForTimeout(2000);
+    expect(await k3Refocus(page)).toEqual(['keep']);
+    expect(await k3Keep(page)).toEqual(['exit-y-ok']);
+    expect(await allLow(page)).toEqual([]);
+    await k3Still(page, before);
+    const ms = await page.evaluate(() => recBuf.find((e) => e.branch === 'exit-y-ok').kbShownMs);
+    expect(ms).toBeGreaterThan(60); expect(ms).toBeLessThan(250);
+  } finally { await ctx.close(); }
+});
+test('797: Y — vv не змінилась: шторка внизу до 750 мс після visible', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, yBack); await page.waitForTimeout(2200);
+    expect(await k3Refocus(page)).toEqual(['keep']);
+    expect(await k3Keep(page)).toEqual(['exit-y-miss']);
+    const tr = await trace(page), end = tr[tr.length - 1][1], rested = tr.find((q) => Math.abs(q[1] - end) <= 1)[0];
+    expect(end, 'висока шторка опускається приблизно на 65').toBeGreaterThan(before.rects[0][1] + 40);
+    expect(rested, 'у спокої після visible').toBeLessThanOrEqual(1100 + 750);
+    await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+test('797: Y — пачка focus, blur, hidden, focus, focus, visible за 15 мс: рівно один обмін', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, [[0, 'blur'], [30, 'full'], [100, 'hidden'], [1000, 'focus'], [1002, 'blur'], [1004, 'hidden'], [1008, 'focus'], [1012, 'focus'], [1015, 'visible'], [1150, 0]]); await page.waitForTimeout(2000);
+    expect(await k3Refocus(page)).toEqual(['keep']);
+    expect(await k3Keep(page)).toEqual(['exit-y-ok']);
+    await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+test('797: Y — focus без hidden: це повернення, один обмін', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await k3Run(page, [[0, 'blur'], [30, 'full'], [120, 'focus'], [250, 0]]); await page.waitForTimeout(1200);
+    expect(await k3Refocus(page)).toEqual(['keep']);
+    expect(await k3Keep(page)).toEqual(['exit-y-ok']);
+    await k3Still(page, before);
+  } finally { await ctx.close(); }
+});
+test('797: Y — вікно без focus 150 мс: опускання без обміну; дотик відкриває з першого разу', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page, before } = await k3Boot(browser);
+  try {
+    await page.evaluate(() => { window.__hf = document.hasFocus.bind(document); document.hasFocus = () => false; setTimeout(() => { document.hasFocus = window.__hf; }, 1500); });
+    await k3Run(page, [[0, 'blur'], [30, 'full'], [100, 'hidden'], [1100, 'visible']]); await page.waitForTimeout(2200);
+    expect(await k3Refocus(page)).toEqual([]);
+    expect(await k3Keep(page)).toEqual(['exit-y-lost']);
+    await tapOpens(page, before);
+  } finally { await ctx.close(); }
+});
+test('797: Y — ОЧ «Назва» з прокрученою формою: прокрутка, текст і шторка на місці', async ({ browser }) => {
+  test.setTimeout(60000);
+  const { ctx, page } = await keepBoot(browser);
+  try {
+    await hfOpen(page, 'och');
+    await hfStep(page, 'iddfielda1', 1);
+    const state = () => page.evaluate(() => { const d = document.getElementById('installment-drawer'), a = document.activeElement; const sc = [d, ...d.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.scrollTop); return { id: a.id, value: a.value, top: Math.round(d.getBoundingClientRect().top), sc }; });
+    await page.evaluate(() => { const d = document.getElementById('installment-drawer'); document.getElementById('iddfielda1').value = 'Тест'; [d, ...d.querySelectorAll('*')].forEach((e) => { if (e.scrollHeight > e.clientHeight + 1) e.scrollTop = 24; }); recBuf.length = 0; });
+    await page.waitForTimeout(300);
+    const s0 = await state();
+    await page.evaluate(() => { const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }; const vv = (h) => { window.__vv.h = h; window.visualViewport.dispatchEvent(new Event('resize')); };
+      window.dispatchEvent(new Event('blur')); setTimeout(() => vv(null), 30); setTimeout(() => vis('hidden'), 100); setTimeout(() => { vis('visible'); window.dispatchEvent(new Event('focus')); }, 900); setTimeout(() => vv(window.__H0 - 388), 1030); });
+    await page.waitForTimeout(1900);
+    expect(await state()).toEqual(s0);
+    expect(await k3Keep(page)).toEqual(['exit-y-ok']);
+    expect(await hfLows(page)).toEqual([]);
   } finally { await ctx.close(); }
 });
