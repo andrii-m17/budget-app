@@ -62,6 +62,19 @@ for (const sel of ['#iddfielda1', '#idd-initial']) {
     await ctx.close();
   });
 }
+test('картка: після ручної прокрутки до «Видалити» форма не відскакує, доки поле те саме', async ({ browser }) => {
+  test.setTimeout(90000);
+  const { ctx, page } = await boot(browser); await open(page, 'card'); await kbOpen(page, '#cdd-limit');
+  const r = await page.evaluate(async () => {
+    const d = document.getElementById('card-debt-drawer'), f = document.getElementById('cdd-limit'), ev = (n, y) => { const x = new Event(n, { bubbles: true }); Object.defineProperty(x, 'touches', { value: [{ clientY: y }] }); d.dispatchEvent(x); };
+    ev('touchstart', 260); ev('touchmove', 200);
+    d.scrollTop = d.scrollHeight - d.clientHeight; const st = d.scrollTop;
+    window.kbMotionReveal(f); await new Promise((res) => setTimeout(res, 500));
+    return { st, after: d.scrollTop };
+  });
+  expect(Math.abs(r.after - r.st), JSON.stringify(r)).toBeLessThanOrEqual(1);
+  await ctx.close();
+});
 // «поля → кнопки → Видалити» в кожному кадрі: відкриття клавіатури, перехід між полями, закриття
 for (const [kind, a, b] of [['card', '#cdd-limit', '#cdd-balance'], ['inst', '#idd-initial', '#idd-pay']]) {
   test(kind + ': «Видалити» ніколи не над кнопками, і в русі теж', async ({ browser }) => {
