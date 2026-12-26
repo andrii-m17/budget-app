@@ -94,8 +94,8 @@ test('KB-V2-ZERO: закриття у v2 з готовим зсувом — жо
   const el = { querySelector: () => bar, classList: { add(){ calls.push('cls'); }, remove(){ calls.push('cls'); } }, style: {} };
   const ctx = buildSandbox({
     document: { documentElement: { style: { setProperty(){ calls.push('set'); }, removeProperty(){ calls.push('set'); } }, classList: { add(){ calls.push('cls'); }, remove(){ calls.push('cls'); } } } },
-    kbSheetActive: true, kbV2: null, kbLiftObj: null, kbUnder: null,
-  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING', 'KB_CLOSE_DELAY', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2BgAnim', 'kbUnderDown', 'kbV2Close']);
+    kbSheetActive: true, kbV2: null, kbLiftObj: null,
+  }, ['KB_MOTION_DUR', 'KB_MOTION_CURVE', 'KB_MOTION_EASING', 'KB_CLOSE_CURVE', 'KB_CLOSE_EASING', 'KB_CLOSE_DELAY', 'kbV2BarOf', 'kbV2MoveBar', 'kbV2BgAnim', 'kbV2Close']);
   evalInSandbox(ctx, 'kbV2 = null;');
   ctx.__el = el; evalInSandbox(ctx, 'kbV2 = { el: __el, hid: 120, m: 120, anim: null };');
   const t0 = Date.now(); ctx.kbV2Close(el, { startTime: 5 });

@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.799">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.799"><link rel="stylesheet" href="./css/app.css?v=2.32.799"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.800">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.800"><link rel="stylesheet" href="./css/app.css?v=2.32.800"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.799</div>
+  <div class="version-footer">Money Tree · Rev 2.32.800</div>
 </div>
   </div>
 </div>
@@ -1478,17 +1478,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.799"></script>
-<script src="./js/util-date.js?v=2.32.799"></script>
-<script src="./js/util-safe.js?v=2.32.799"></script>
-<script src="./js/util-misc.js?v=2.32.799"></script>
-<script src="./js/diag.js?v=2.32.799"></script>
-<script src="./js/shell.js?v=2.32.799"></script>
-<script src="./js/structure.js?v=2.32.799"></script>
-<script src="./js/analytics.js?v=2.32.799"></script>
-<script src="./js/payments.js?v=2.32.799"></script>
-<script src="./js/income.js?v=2.32.799"></script>
-<script src="./js/sheets.js?v=2.32.799"></script>
+<script src="./js/util-format.js?v=2.32.800"></script>
+<script src="./js/util-date.js?v=2.32.800"></script>
+<script src="./js/util-safe.js?v=2.32.800"></script>
+<script src="./js/util-misc.js?v=2.32.800"></script>
+<script src="./js/diag.js?v=2.32.800"></script>
+<script src="./js/shell.js?v=2.32.800"></script>
+<script src="./js/structure.js?v=2.32.800"></script>
+<script src="./js/analytics.js?v=2.32.800"></script>
+<script src="./js/payments.js?v=2.32.800"></script>
+<script src="./js/income.js?v=2.32.800"></script>
+<script src="./js/sheets.js?v=2.32.800"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6125,7 +6125,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.799';
+const APP_VERSION = '2.32.800';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24157,7 +24157,7 @@ const KB_SOFT_CURVE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 let kbCloseFallbackMs = 320; // запасний таймер finishExit; м’яке опускання подовжує
 let kbSoftRun = null; // { drawerEl, field, gen, anims, obs, motion, finish } — exit уже викликано, видимий рух ще не почався
 function kbSoftAnims(drawerEl){
-  return document.getAnimations().filter(function(an){ const t = an.effect && an.effect.target; return !!t && !an.transitionProperty && !an.animationName && (drawerEl === t || drawerEl.contains(t) || !!(t.closest && t.closest('.drawer-backdrop, .kb-under'))); /* Rev 2.32.799: і підкладка під клавіатурою */ });
+  return document.getAnimations().filter(function(an){ const t = an.effect && an.effect.target; return !!t && !an.transitionProperty && !an.animationName && (drawerEl === t || drawerEl.contains(t) || !!(t.closest && t.closest('.drawer-backdrop'))); });
 }
 function kbSoftCancelTimers(){ if(!kbSoft) return; kbSoft.gen++; if(kbSoft.timer){ clearTimeout(kbSoft.timer); kbSoft.timer = null; } }
 function kbSoftDrop(){ // стан знімається без руху шторки
@@ -25447,7 +25447,6 @@ function kbV2BarOf(el){ try{ return el.querySelector('.och-actions, .cdd-actions
 function kbV2Leave(){
   document.documentElement.classList.remove('kb-keep-clip'); // Rev 2.32.741: стан keep-lift не переходить у наступну шторку
   const s = kbV2; kbV2 = null;
-  kbUnderRemove(); // Rev 2.32.799
   const root = document.documentElement;
   if(s && s.mo){ try{ s.mo.disconnect(); }catch(e){} }
   if(s && s.anim){ try{ s.anim.cancel(); }catch(e){} }
@@ -25535,54 +25534,6 @@ function kbV2BgAnim(bar, closing, liftAnim){
     return a;
   }catch(e){ return null; }
 }
-// Rev 2.32.799 (RETURN-SOLID 3, C): поки клавіатури немає, а шторка піднята, під рядом кнопок було видно «Видалити ОЧ» і список. Підкладка — окремий фіксований шар
-// від лінії клавіатури до низу екрана (--surface, ширина шторки, pointer-events:none): рухається лише transform разом зі шторкою (та сама тривалість, крива, затримка).
-// Дотик по ній нічого не натискає (інакше спрацювала б невидима кнопка чи затемнення, як у REG-740). Не box-shadow (480 ламав таббар) і не ::after шторки.
-let kbUnder = null; // { el, line, anim, up, obs }
-function kbUnderStill(){ try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
-function kbUnderAt(){ try{ return kbUnder.el.getBoundingClientRect().top - kbUnder.line; }catch(e){ return 0; } }
-function kbUnderMove(from, to, closing, liftAnim){
-  const u = kbUnder;
-  if(u.anim){ try{ u.anim.cancel(); }catch(e){} u.anim = null; }
-  u.el.style.transform = closing ? 'translateY(' + to + 'px)' : '';
-  if(Math.abs(from - to) < 0.5 || kbUnderStill() || typeof u.el.animate !== 'function') return;
-  u.anim = u.el.animate([{ transform: 'translateY(' + from + 'px)' }, { transform: 'translateY(' + to + 'px)' }], { duration: KB_MOTION_DUR, easing: closing ? KB_CLOSE_EASING : KB_MOTION_EASING, fill: closing ? 'both' : 'none', delay: closing ? KB_CLOSE_DELAY : 0 });
-  try{ const lo = liftAnim || kbLiftObj; if(lo && lo.startTime != null) u.anim.startTime = lo.startTime; }catch(e){}
-}
-function kbUnderSync(s){
-  const vv = window.visualViewport, H = window.innerHeight; if(!vv || !(s.Lfull > 0.5)) return;
-  const line = H - vv.height > 150 ? vv.height : (kbUnder ? kbUnder.line : 0); if(!line) return;
-  if(!kbUnder){
-    const el = document.createElement('div'); el.className = 'kb-under'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
-    kbUnder = { el: el, line: line, anim: null, up: false, obs: null };
-  }
-  const u = kbUnder, at = u.up ? kbUnderAt() + u.line - line : null; // видиме положення до зміни лінії
-  if(u.obs) u.obs.disconnect();
-  try{ u.obs = new MutationObserver(function(){ if(!s.el.classList.contains('open')) kbUnderDown(null); }); u.obs.observe(s.el, { attributes: true, attributeFilter: ['class'] }); }catch(e){}
-  const from = u.up ? at : (u.anim ? kbUnderAt() + u.line - line : H - line);
-  const same = u.up && Math.abs(line - u.line) < 0.5;
-  const r = s.el.getBoundingClientRect();
-  u.line = line; u.up = true;
-  u.el.style.left = r.left + 'px'; u.el.style.width = r.width + 'px'; u.el.style.top = line + 'px';
-  if(!same) kbUnderMove(from, 0, false, null);
-}
-function kbUnderDown(liftAnim){
-  const u = kbUnder; if(!u || !u.up) return;
-  const from = u.anim && u.anim.playState === 'running' ? kbUnderAt() : 0; u.up = false; // KB-V2-ZERO: на закритті розмітку не читаємо (лише якщо підйом ще триває)
-  kbUnderMove(from, window.innerHeight - u.line, true, liftAnim);
-}
-function kbUnderRemove(){
-  const u = kbUnder; kbUnder = null; if(!u) return;
-  if(u.obs) u.obs.disconnect();
-  if(u.anim){ try{ u.anim.cancel(); }catch(e){} }
-  u.el.remove();
-}
-function kbUnderHit(y, target){
-  if(!kbUnder || !kbV2 || !window.visualViewport || window.innerHeight - window.visualViewport.height > 150) return false;
-  if(!target || !target.closest || !(kbV2.el.contains(target) || target.closest('.drawer-backdrop'))) return false;
-  return y >= kbUnder.el.getBoundingClientRect().top;
-}
-if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', function(e){ if(e.clientY > 0 && kbUnderHit(e.clientY, e.target)){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 // Відступ вмісту й ряд кнопок — в одному кадрі зі стартом руху (до kbStartFieldScroll).
 function kbV2Sync(){
   const s = kbV2; if(!s || !kbSheetActive || !s.el) return;
@@ -25590,7 +25541,6 @@ function kbV2Sync(){
     document.documentElement.style.setProperty('--kb-v2-pad', (s.hid + (s.extra || 0)) + 'px'); // нижній відступ вмісту (висота шторки зафіксована)
     if(s.anim){ try{ s.anim.cancel(); }catch(e){} s.anim = null; }
     s.anim = kbV2MoveBar(s.el, s.hid, null);
-    kbUnderSync(s); // Rev 2.32.799: підкладка під клавіатурою — разом зі шторкою
     if(!s.bgShown){ s.bgShown = true; if(s.bg){ try{ s.bg.cancel(); }catch(e){} } s.bg = kbV2BgAnim(kbV2BarOf(s.el), false, null); } // підкладка з'являється разом з першим рухом сесії
     s.m = null; s.tgt = null; // розкладка змінилась — зсув для закриття міряє наступний план
     // Rev 2.32.520 (KB-SCROLL-ONE, C): звіт MT-1206-5104 (2.32.520, ОЧ): дотик по нижньому полю зі спокою давав два рухи — підйом 129 пт і через 438–453 мс окрему прокрутку до поля 146 пт (стрибок). Причина (відтворено на моку з формою, що вміщується): на дотику sheetFitScroll ставить .sheet-noscroll (overflow-y:hidden) за scrollHeight БЕЗ відступу v2 (--kb-v2-pad ще 0 → «вміст не вищий за шторку»), kbScrollParentOf у kbStartFieldScroll на старті підйому знаходить шторку з overflow hidden → null → прокрутки нема; лише запасна перевірка kbEnsureFieldVisible через 340 мс після старту бачить уже перераховане overflow:auto і прокручує окремим рухом. Тепер після запису відступу (він збільшує scrollHeight на hid) перераховуємо sheet-noscroll у тому ж кадрі, до kbStartFieldScroll: прокрутка стартує разом з підйомом (та сама крива й тривалість), запасна перевірка знаходить 0. Ризик: одне читання scrollHeight у кадрі старту (розкладка вже примусово перераховується читанням у kbStartFieldScroll).
@@ -25635,7 +25585,6 @@ function kbV2Close(drawerEl, liftAnim){
   const s = kbV2; if(!s || s.el !== drawerEl) return;
   try{
     s.hid = 0;
-    kbUnderDown(liftAnim); // Rev 2.32.799
     if(s.bg){ try{ s.bg.cancel(); }catch(e){} } s.bg = kbV2BgAnim(kbV2BarOf(drawerEl), true, liftAnim); // підкладка зникає разом із рухом
     if(s.anim){ try{ s.anim.cancel(); }catch(e){} s.anim = null; }
     if(typeof s.m === 'number'){

@@ -1693,8 +1693,6 @@
   html.kb-return-wait .drawer.open .ff:has(input:is(:not([type]), [type="text"], [type="number"], [type="tel"], [type="search"])){ cursor:pointer; }
   /* Без v2 ряд кнопок ОЧ уже липкий; ряд картки — ні, і на низькому екрані його не було видно ні з клавіатурою, ні без. */
   html.kb-sheet:not(.kb-v2) #card-debt-drawer.open .cdd-actions{ position:sticky; bottom:0; z-index:5; background:var(--surface); box-shadow:0 -8px 0 0 var(--surface), 0 var(--sp-5) 0 0 var(--surface); }
-  /* Rev 2.32.799 (RETURN-SOLID 3): фон шторки під клавіатурою (kbUnderSync): над шторкою, під вікнами підтверджень (95+) і сповіщеннями */
-  .kb-under{ position:fixed; bottom:0; z-index:92; background:var(--surface); pointer-events:none; }
   .drawer{ position:fixed; z-index:91; background:var(--surface); box-shadow:var(--shadow-lg);
     /* Rev #30 (6D.16) — 6D.15 дав виміряні ≈25.5px, попрошено 20px;
        -5px від обох доданків (105→100, 85→80) за тією ж пропорцією зсуву. */
