@@ -2,7 +2,8 @@
 // Правила повернення заморожено: зміна лише з новим записом у наборі й зеленим прогоном. Без TRACES=all — лише записи sample:true (27).
 const { test, expect, devices } = require('@playwright/test');
 const PORT = process.env.E2E_PORT || 8935;
-const TRACES = require('./fixtures/return-traces.json');
+// Rev 2.32.802 (RETURN-CALM 3): ще 27 записів «клавіатуру сховано на виході» (MT-1226-8728) — номери з 132
+const TRACES = require('./fixtures/return-traces.json').concat(require('./fixtures/return-traces-2.json'));
 const H = 894, AWAY_MAX = 300, TAIL = 1900;
 const FIELD = { num: '#idd-initial', text: '#iddfielda1' };
 
@@ -49,15 +50,17 @@ function compress(events) {
 const replay = (page, events, total) => page.evaluate(([list, dur]) => new Promise((done) => {
   const d = document.getElementById('installment-drawer'), t0 = performance.now(); window.__tr = [];
   (function tick() { const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < dur) requestAnimationFrame(tick); else done(window.__tr); })();
+  window.__atVis = null;
+  const look = () => ({ top: d.getBoundingClientRect().top, frame: !!document.querySelector('.kb-snap-ff'), bar: Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity) });
   list.forEach(([ms, what, h]) => setTimeout(() => {
     if (what === 'blur' || what === 'focus') { window.__hf = what === 'focus'; window.dispatchEvent(new Event(what)); }
     else if (what === 'vv') { window.__vv.h = h >= window.innerHeight ? null : h; window.visualViewport.dispatchEvent(new Event('resize')); }
-    else { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => what }); document.dispatchEvent(new Event('visibilitychange')); }
+    else { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => what }); document.dispatchEvent(new Event('visibilitychange')); if (what === 'visible' && !window.__atVis) window.__atVis = look(); }
   }, ms));
 }), [events, total]);
 
 // Відомі червоні: падають так само на main 2.32.797 (перевірено по 3 прогони), пороги не послаблено.
-const KNOWN_FAIL = [41, 71, 72, 75, 76, 87]; // 71–76: у записі клавіатура прийшла пізніше, ніж чинний код опускає шторку; 87: наприкінці запису клавіатуру сховано без blur
+const KNOWN_FAIL = [87]; // 87 (41 з 2.32.802 проходить): 87: наприкінці запису клавіатуру сховано без blur
 const KNOWN_FLAKY = [63, 64, 67]; // «мигання»: шторка стає вниз впритул до межі 600 мс
 TRACES.forEach((rec, i) => {
   if (process.env.TRACES !== 'all' && !rec.sample) return;
@@ -78,6 +81,16 @@ TRACES.forEach((rec, i) => {
       if (rec.kind === 'native') {
         expect(Math.max(...tr.map((p) => Math.abs(p[1] - before))), 'шторка нерухома ' + info).toBeLessThanOrEqual(1);
         expect(end.focus, 'фокус на місці ' + info).toBe(true);
+      } else if (rec.kind.startsWith('exit-closed') && events.some((e) => e[1] === 'vv' && e[2] >= H - 150 && (!vis || e[0] <= vis[0]))) { // Rev 2.32.802: клавіатуру сховано на виході — опустити ще там (#88: такої події в записі немає — нижче «без зависання»)
+        expect(Math.abs(end.top - restTop), 'наприкінці внизу ' + info).toBeLessThanOrEqual(1);
+        const atVis = await page.evaluate(() => window.__atVis);
+        if (vis) {
+          const msg = 'на visible внизу, без рамки, з таббаром ' + JSON.stringify(atVis) + info;
+          expect(Math.abs(atVis.top - restTop), msg).toBeLessThanOrEqual(1);
+          expect(atVis.frame, msg).toBe(false);
+          expect(atVis.bar, msg).toBeGreaterThan(0.9);
+          expect(Math.max(...tr.filter((p) => p[0] >= vis[0] + 30).map((p) => Math.abs(p[1] - restTop))), 'після visible жодного руху ' + info).toBeLessThanOrEqual(1);
+        }
       } else if (rec.kind === 'blink' || rec.kind === 'strip506') {
         const limit = rec.kind === 'blink' ? 600 : 700;
         expect(at(vis[0] + limit), 'внизу до ' + limit + ' мс після visible ' + info).toBeGreaterThanOrEqual(restTop - 1);

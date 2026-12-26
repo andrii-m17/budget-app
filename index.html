@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.799">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.799"><link rel="stylesheet" href="./css/app.css?v=2.32.799"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.802">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.802"><link rel="stylesheet" href="./css/app.css?v=2.32.802"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.799</div>
+  <div class="version-footer">Money Tree · Rev 2.32.802</div>
 </div>
   </div>
 </div>
@@ -1478,17 +1478,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.799"></script>
-<script src="./js/util-date.js?v=2.32.799"></script>
-<script src="./js/util-safe.js?v=2.32.799"></script>
-<script src="./js/util-misc.js?v=2.32.799"></script>
-<script src="./js/diag.js?v=2.32.799"></script>
-<script src="./js/shell.js?v=2.32.799"></script>
-<script src="./js/structure.js?v=2.32.799"></script>
-<script src="./js/analytics.js?v=2.32.799"></script>
-<script src="./js/payments.js?v=2.32.799"></script>
-<script src="./js/income.js?v=2.32.799"></script>
-<script src="./js/sheets.js?v=2.32.799"></script>
+<script src="./js/util-format.js?v=2.32.802"></script>
+<script src="./js/util-date.js?v=2.32.802"></script>
+<script src="./js/util-safe.js?v=2.32.802"></script>
+<script src="./js/util-misc.js?v=2.32.802"></script>
+<script src="./js/diag.js?v=2.32.802"></script>
+<script src="./js/shell.js?v=2.32.802"></script>
+<script src="./js/structure.js?v=2.32.802"></script>
+<script src="./js/analytics.js?v=2.32.802"></script>
+<script src="./js/payments.js?v=2.32.802"></script>
+<script src="./js/income.js?v=2.32.802"></script>
+<script src="./js/sheets.js?v=2.32.802"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6125,7 +6125,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.799';
+const APP_VERSION = '2.32.802';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -23990,7 +23990,8 @@ function kbKeepEnter(info){
       kbKeep.plan = { centerTarget: Math.round(plan.centerTarget), liftMore: Math.round(plan.extra), liftClamped: plan.clamped, growBefore: Math.round(growBefore) };
       if(!kbKeepV2(kbKeep)) kbKeepGrowApply(kbSheetDrawerEl, a, plan); // Rev 2.32.508 (KB-RESUME-V2): у v2 висота не змінюється
       else{ // Rev 2.32.510 (KB-RESUME-V2-2): у v2 різницю до цілі забираємо прокруткою вмісту (у фоні)
-        const dr = kbSheetDrawerEl, need = kbKeepV2ScrollNeed({ innerH: innerH, kbH: info.kbH, fieldCenter: um.fieldCenter, scrollTop: dr.scrollTop, maxScroll: dr.scrollHeight - dr.clientHeight });
+        const dr = kbSheetDrawerEl, pin = typeof kbBarPin === 'function' ? kbBarPin(dr, kbV2BarOf(dr)) : null; // Rev 2.32.802: і тут не далі, ніж ряд кнопок лишається на клавіатурі
+        const need = kbKeepV2ScrollNeed({ innerH: innerH, kbH: info.kbH, fieldCenter: um.fieldCenter, scrollTop: dr.scrollTop, maxScroll: Math.min(dr.scrollHeight - dr.clientHeight, pin == null ? Infinity : pin) });
         if(need > 0.5){ dr.scrollTop += need; kbKeep.plan.scrollMore = Math.round(need * 10) / 10; }
       }
     }
@@ -24157,7 +24158,7 @@ const KB_SOFT_CURVE = 'cubic-bezier(0.4, 0, 0.2, 1)';
 let kbCloseFallbackMs = 320; // запасний таймер finishExit; м’яке опускання подовжує
 let kbSoftRun = null; // { drawerEl, field, gen, anims, obs, motion, finish } — exit уже викликано, видимий рух ще не почався
 function kbSoftAnims(drawerEl){
-  return document.getAnimations().filter(function(an){ const t = an.effect && an.effect.target; return !!t && !an.transitionProperty && !an.animationName && (drawerEl === t || drawerEl.contains(t) || !!(t.closest && t.closest('.drawer-backdrop, .kb-under'))); /* Rev 2.32.799: і підкладка під клавіатурою */ });
+  return document.getAnimations().filter(function(an){ const t = an.effect && an.effect.target; return !!t && !an.transitionProperty && !an.animationName && (drawerEl === t || drawerEl.contains(t) || !!(t.closest && t.closest('.drawer-backdrop'))); });
 }
 function kbSoftCancelTimers(){ if(!kbSoft) return; kbSoft.gen++; if(kbSoft.timer){ clearTimeout(kbSoft.timer); kbSoft.timer = null; } }
 function kbSoftDrop(){ // стан знімається без руху шторки
@@ -24605,7 +24606,7 @@ function kbDropCancel(){
 document.addEventListener('visibilitychange', kbDropCancel);
 function kbStayEnd(branch){
   const s = kbStay; if(!s) return null;
-  kbStay = null; kbStayClear(s); clearTimeout(s.gone); cancelAnimationFrame(s.raf); kbStayPan(s);
+  kbStay = null; kbStayClear(s); clearTimeout(s.gone); kbStayPan(s);
   try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-keep', branch: branch, by: s.by, kbShownMs: s.shownMs, panMax: s.panMax, hasFocusEnd: document.hasFocus() }); }catch(e){}
   return s;
 }
@@ -24638,39 +24639,24 @@ function kbStayLostArm(s, ms){
   kbStayClear(s);
   s.timer = setTimeout(function(){ s.timer = null; if(kbStay === s && !s.hidden && document.visibilityState !== 'hidden') kbStayLower('keep-lost'); }, ms || KB_STAY_LOST_MS);
 }
-// Rev 2.32.796 (RETURN-EXIT 1, C): стан виходу Y (MT-1226-4398): iOS ховає клавіатуру ще під час виходу (blur при visible, vv повна через 0–37 мс, hidden 77–240 мс),
-// а keep-lost (50 мс) знімав фокус раніше за hidden — повертати не було куди (21 з 29). Тепер вигляд і фокус не чіпаємо; лише коли за 200 мс після blur немає ні hidden, ні focus
-// («недавні») — раннє опускання. Стан X (blur разом із hidden, vv коротка до повернення) не змінено. Ризик: hidden пізніше 200 мс (на iPhone інколи 450–730) не застане фокуса.
-const KB_EXIT_LOST_MS = 200;
-function kbExitClosed(s){
-  s.closedAtExit = true; kbStayClear(s);
-  s.timer = setTimeout(function(){ s.timer = null; if(kbStay === s && !s.hidden && !s.focused && document.visibilityState !== 'hidden') kbStayLower('exit-y-lost', true); }, Math.max(0, s.blurAt + KB_EXIT_LOST_MS - performance.now()));
+// Rev 2.32.802 (RETURN-CALM 3, C): клавіатуру сховано на виході (після window blur vv стала повною ще до повернення). Сама вона не повертається, обмін фокуса тут не працює
+// (MT-1226-8728: 0 з 15), а шторка 0,3–1,3 с висіла над порожнечею. Тепер одразу зняти фокус і опустити звичайним рухом закриття; hidden чи visible під час руху —
+// миттєво в спокій. У native (клавіатура повертається) vv до visible повною не стає (0 з 73). Ризик: після дуже швидкого перемикання знімок iOS ще може бути з піднятою шторкою.
+let kbExitDrop = null; // { drawerEl, until }
+function kbExitSettle(){
+  const run = kbExitDrop; if(!run) return; kbExitDrop = null;
+  if(performance.now() > run.until || kbSheetActive || !run.drawerEl.classList.contains('open')) return; // рух уже закінчився або поле розвернуло його
+  const r = kbSoftRunEnd(); if(r) kbSoftLabel(r.field);
+  kbEarlyUntil = 0; kbSnapOff(false); kbBarEnd(); kbSettleClose(run.drawerEl);
+  if(document.visibilityState !== 'hidden') kbBackFromAway();
 }
-// Rev 2.32.797 (RETURN-EXIT 2, C): повернення в стані Y — iOS сама клавіатуру не повертає (0 з 29), тож 600 мс не чекаємо: visible + hasFocus() → у наступному кадрі після
-// останньої події пачки (focus, blur, hidden, focus, visible за 10–20 мс) один обмін фокуса; vv коротка за 250 мс → клавіатура є, ні → опускання (100 + 250 мс).
-// kbShownMs у записі 'exit-y-ok' — час від visible до vv. Ризик: iOS не віддасть клавіатуру — шторка опуститься приблизно за 0,6 с після повернення.
-const KB_EXIT_FOCUS_MS = 150, KB_EXIT_SHOW_MS = 250;
-function kbExitStop(s){ cancelAnimationFrame(s.raf); s.raf = 0; }
-function kbExitMiss(branch){ kbStayLower(branch, true, true, KB_KEEP_DELAY_MS); }
-function kbExitOk(s){ s.shownMs = Math.round(performance.now() - s.visibleAt); kbStayEnd('exit-y-ok'); kbSnapOff(false); kbBaseSync(); }
-function kbExitBack(s){
-  kbStayClear(s); clearTimeout(s.gone); kbExitStop(s);
-  if(performance.now() - s.leftAt > KB_STAY_AWAY_MAX_MS){ kbStayLower('keep-long'); return; }
-  if(s.phase !== 'yback' && !s.seen) s.visibleAt = performance.now(); // focus без hidden — теж повернення
-  s.phase = 'yback';
-  if(!document.hasFocus()){
-    s.timer = setTimeout(function(){ s.timer = null; if(kbStay === s && !s.hidden && s.phase === 'yback') kbExitMiss('exit-y-lost'); }, KB_EXIT_FOCUS_MS);
-    return;
-  }
-  s.raf = requestAnimationFrame(function(){ kbExitSwap(s); });
-}
-function kbExitSwap(s){
-  if(kbStay !== s || s.hidden || s.phase !== 'yback' || document.visibilityState === 'hidden') return;
-  if(!kbStayValid(s)){ kbStayEnd('keep-gone'); kbSnapOff(false); return; }
-  if(!kbStayFull()){ kbExitOk(s); return; }
-  s.phase = 'ycheck'; s.swapped = true;
-  kbRefocus(s.field, 'keep');
-  s.timer = setTimeout(function(){ s.timer = null; if(kbStay !== s || s.hidden) return; if(kbStayFull()) kbExitMiss('exit-y-miss'); else kbExitOk(s); }, KB_EXIT_SHOW_MS);
+document.addEventListener('visibilitychange', kbExitSettle);
+function kbExitLower(s){
+  const drawerEl = s.drawerEl;
+  kbStayLower('exit-closed', true, true, KB_CLOSE_DELAY);
+  kbDrop = null;
+  kbExitDrop = { drawerEl: drawerEl, until: performance.now() + KB_CLOSE_DELAY + KB_MOTION_DUR + 90 };
+  if(document.visibilityState === 'hidden') kbExitSettle();
 }
 function kbStayWait(s){
   kbStayClear(s);
@@ -24693,31 +24679,29 @@ window.addEventListener('blur', function(e){
   const had = kbStay, s = had || kbStayStart(); if(!s) return;
   const waited = !!had && had.phase === 'wait';
   if(s.phase === 'drop' || s.phase === 'drop-go') return;
-  kbExitStop(s); // Rev 2.32.797: обмін, ще не виконаний, скасовано
   if(s.seen && kbStayFull()){ // blur уже після visible: мигання
     s.phase = 'drop'; s.focused = false; kbStayClear(s); clearTimeout(s.gone); kbSoftPrewarm(s.drawerEl);
     s.timer = setTimeout(function(){ kbStayDrop(s); }, KB_DROP_WAIT_MS);
     return;
   }
-  s.phase = 'away'; s.focused = false; s.blurAt = performance.now(); kbStayClear(s);
-  // Rev 2.32.797: стан Y — лише коли vv СТАЄ повною після blur (resize нижче); клавіатури не було ще до виходу — чинний шлях
+  s.phase = 'away'; s.focused = false; kbStayClear(s);
+  // Rev 2.32.802: опускання на виході — лише коли vv СТАЄ повною після blur (resize нижче); клавіатури не було ще до виходу — чинний шлях
   if(waited || kbStayFull()) kbStayLostArm(s); // вікно без focus: hidden немає 50 мс → раннє опускання
 });
 window.addEventListener('focus', function(e){
   const s = kbStay; if(e.target !== window || !s) return;
   s.focused = true;
-  if(s.hidden || document.visibilityState === 'hidden' || s.phase === 'drop-go' || s.phase === 'ycheck') return;
-  if(s.phase === 'drop') kbStayDrop(s); else if(s.closedAtExit) kbExitBack(s); else kbStayWait(s);
+  if(s.hidden || document.visibilityState === 'hidden' || s.phase === 'drop-go') return;
+  if(s.phase === 'drop') kbStayDrop(s); else kbStayWait(s);
 });
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState === 'hidden'){
     const s = kbStayStart(); if(!s) return;
-    s.hidden = true; s.focused = false; s.seen = false; s.swapped = false; s.phase = 'away'; kbStayClear(s); clearTimeout(s.gone); kbExitStop(s);
+    s.hidden = true; s.focused = false; s.seen = false; s.swapped = false; s.phase = 'away'; kbStayClear(s); clearTimeout(s.gone);
     return;
   }
   const s = kbStay; if(!s || !s.hidden) return;
   s.hidden = false; s.seen = true; s.visibleAt = performance.now();
-  if(s.closedAtExit){ kbExitBack(s); return; } // Rev 2.32.797
   // Rev 2.32.784 (RETURN-KEEP-3 4, C): iOS сама зняла фокус у фоні й клавіатури немає за 250 мс — чекати нема чого: рух раннього опускання без обміну
   s.gone = setTimeout(function(){ if(kbStay === s && !s.hidden && s.phase !== 'drop' && s.phase !== 'drop-go' && !s.swapped && document.activeElement !== s.field && kbStayFull()) kbStayLower('keep-miss', true); }, KB_STAY_FOCUS_MS);
   if(s.focused){ kbStayWait(s); return; }
@@ -24726,12 +24710,11 @@ document.addEventListener('visibilitychange', function(){
 if(window.visualViewport) window.visualViewport.addEventListener('resize', function(){
   const s = kbStay; if(!s) return;
   kbStayPan(s);
-  if(s.phase === 'drop' || s.phase === 'drop-go' || s.phase === 'yback') return;
-  if(s.phase === 'ycheck'){ if(!kbStayFull()) kbExitOk(s); return; }
+  if(s.phase === 'drop' || s.phase === 'drop-go') return;
+  if(!s.seen && !s.swapped && kbStayFull()){ kbExitLower(s); return; } // Rev 2.32.802: і коли focus прийшов раніше за повну vv
   if(s.phase === 'wait'){ if(s.shownMs === null && !kbStayFull()) s.shownMs = Math.round(performance.now() - s.t0); return; }
   if(s.hidden || document.visibilityState === 'hidden') return;
-  if(!kbStayFull()){ kbStayClear(s); s.closedAtExit = false; return; }
-  if(!s.seen && !s.focused && s.phase === 'away'){ if(!s.closedAtExit) kbExitClosed(s); return; } // Rev 2.32.796
+  if(!kbStayFull()){ kbStayClear(s); return; }
   if(!s.timer) kbStayLostArm(s);
 });
 window.addEventListener('touchstart', function(e){
@@ -25320,21 +25303,17 @@ function kbCenterArgs(drawerEl, sc, field){
   return { innerH: window.innerHeight, kbH: kbH, viewTop: s.restTop - kbSheetCurrentLift };
 }
 function kbFieldMid(field, sc){ const r = field.getBoundingClientRect(); return (r.top + r.bottom) / 2 - sc.getBoundingClientRect().top + sc.scrollTop; }
-// Не вистачає прокрутки — збільшуємо нижній відступ вмісту (--kb-v2-pad). Лише росте за сесію: зменшення обрізало б прокрутку стрибком.
-function kbV2CenterPad(drawerEl, field){
+// Rev 2.32.801 (RETURN-CALM 2, C): прокрутка, після якої закріплений ряд кнопок відірвався б від клавіатури (під ним «Видалити»). offsetTop не залежить від transform під час руху.
+function kbBarPin(sc, bar){
   try{
-    const s = kbV2, a = kbCenterArgs(drawerEl, drawerEl, field); if(!a.kbH) return;
-    const fr = kbFieldBoxOf(field, drawerEl).getBoundingClientRect(), top = fr.top - drawerEl.getBoundingClientRect().top + drawerEl.scrollTop;
-    const want = Math.min(Math.ceil(kbFieldMid(field, drawerEl) + a.viewTop - ((a.innerH - a.kbH) / 2 - 2)), top - 4);
-    let grown = false;
-    for(let i = 0; i < 4; i++){
-      const over = want - (drawerEl.scrollHeight - drawerEl.clientHeight);
-      if(!(over > 0.5)) break;
-      s.extra = (s.extra || 0) + Math.ceil(over); grown = true;
-      document.documentElement.style.setProperty('--kb-v2-pad', (s.hid + s.extra) + 'px');
-    }
-    if(grown) sheetFitScroll(drawerEl);
-  }catch(e){}
+    if(!kbV2 || kbV2.el !== sc || !bar) return null;
+    const off = (parseFloat(getComputedStyle(bar).bottom) || 0) - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kb-v2-bar')) || 0) + kbV2Hidden(sc);
+    const pos = bar.style.position; bar.style.position = 'static';
+    let nat = bar.offsetHeight; for(let n = bar; n && n !== sc; n = n.offsetParent) nat += n.offsetTop;
+    bar.style.position = pos;
+    const pin = Math.max(0, nat - (sc.clientHeight - (parseFloat(getComputedStyle(sc).paddingBottom) || 0) - off));
+    return kbV2.hand && kbV2.hand === document.activeElement ? Math.max(pin, sc.scrollTop) : pin; // після ручної прокрутки (напр. до «Видалити») назад не тягнемо, доки поле те саме
+  }catch(e){ return null; }
 }
 function kbV2HandWatch(el){
   if(!el || el.kbHandWatched || !el.addEventListener) return; el.kbHandWatched = true;
@@ -25356,8 +25335,7 @@ function kbFieldScrollWillMove(drawerEl, field){
     const bar = kbStickyBarOf(sc), barH = bar ? bar.getBoundingClientRect().height + (kbV2 && kbV2.el === drawerEl ? KB_V2_BG_ABOVE : 0) : 0;
     const fr = kbFieldBoxOf(field, sc).getBoundingClientRect(), sr = sc.getBoundingClientRect(), from = sc.scrollTop;
     const ca = kbCenterArgs(drawerEl, sc, field);
-    if(ca.kbH && kbFieldMid(field, sc) + ca.viewTop - ((ca.innerH - ca.kbH) / 2 - 2) - from >= 1) return true; // відступ під центрування додасться на фокусі
-    const to = computeFieldScrollTarget({ fieldTop: fr.top - sr.top + from, fieldBottom: fr.bottom - sr.top + from, scrollTop: from, scrollH: sc.scrollHeight - (sc === drawerEl ? kbV2Hidden(drawerEl) : 0), finalClientH: finalH, barH: barH });
+    const to = computeFieldScrollTarget(Object.assign({ fieldTop: fr.top - sr.top + from, fieldBottom: fr.bottom - sr.top + from, scrollTop: from, scrollH: sc.scrollHeight - (sc === drawerEl ? kbV2Hidden(drawerEl) : 0), finalClientH: finalH, barH: barH, pin: kbBarPin(sc, bar), fieldMid: ca.kbH ? kbFieldMid(field, sc) : 0 }, ca));
     return Math.abs(to - from) >= 1;
   }catch(e){ return false; }
 }
@@ -25366,7 +25344,6 @@ function kbStartFieldScroll(drawerEl, field){
     if(!drawerEl || !field || document.activeElement !== field) return false;
     const nowT = performance.now();
     if(kbLastFieldScroll.field === field && nowT - kbLastFieldScroll.at < 60) return false;
-    kbV2CenterPad(drawerEl, field); // Rev 2.32.798: до пошуку контейнера прокрутки — відступ знімає sheet-noscroll
     const sc = kbScrollParentOf(field, drawerEl); if(!sc) return false;
     const root = document.documentElement;
     let finalH = sc.clientHeight;
@@ -25381,7 +25358,7 @@ function kbStartFieldScroll(drawerEl, field){
       // стара FLIP-анімація вже скасована: міряємо природне положення
       const fr = kbFieldBoxOf(field, sc).getBoundingClientRect(), sr = sc.getBoundingClientRect(); from = sc.scrollTop; // Rev 2.32.475 (SHEET-FIT рев. 2, C): міряємо видиму рамку поля (.ff), а не голий input (рамка вища на ≈ 35 пт: звіт MT-1202-9767, низ рамки «Платіж/міс» ховався під кнопками)
       const ca = kbCenterArgs(drawerEl, sc, field);
-      to = computeFieldScrollTarget(Object.assign({ fieldTop: fr.top - sr.top + from, fieldBottom: fr.bottom - sr.top + from, scrollTop: from, scrollH: sc.scrollHeight - (sc === drawerEl ? kbV2Hidden(drawerEl) : 0), finalClientH: finalH, barH: barH, extra: kbV2 && kbV2.el === sc ? kbV2.extra || 0 : 0, fieldMid: ca.kbH ? kbFieldMid(field, sc) : 0 }, ca));
+      to = computeFieldScrollTarget(Object.assign({ fieldTop: fr.top - sr.top + from, fieldBottom: fr.bottom - sr.top + from, scrollTop: from, scrollH: sc.scrollHeight - (sc === drawerEl ? kbV2Hidden(drawerEl) : 0), finalClientH: finalH, barH: barH, pin: kbBarPin(sc, bar), fieldMid: ca.kbH ? kbFieldMid(field, sc) : 0 }, ca));
       if(bar) sc.style.scrollPaddingBottom = Math.round(barH) + 'px';
       moved = Math.abs(to - from) >= 1;
       if(moved){ sc.scrollTop = to; kbLastFieldScroll = { field: field, at: nowT }; captureDebugGeometry('field-scroll', { drawerId: kbSheetLabel(drawerEl), field: field.id || null, delta: Math.round(to - from), scrollFrom: Math.round(from), scrollTo: Math.round(to), ms: KB_MOTION_DUR }); }
@@ -25447,7 +25424,6 @@ function kbV2BarOf(el){ try{ return el.querySelector('.och-actions, .cdd-actions
 function kbV2Leave(){
   document.documentElement.classList.remove('kb-keep-clip'); // Rev 2.32.741: стан keep-lift не переходить у наступну шторку
   const s = kbV2; kbV2 = null;
-  kbUnderRemove(); // Rev 2.32.799
   const root = document.documentElement;
   if(s && s.mo){ try{ s.mo.disconnect(); }catch(e){} }
   if(s && s.anim){ try{ s.anim.cancel(); }catch(e){} }
@@ -25524,6 +25500,11 @@ function kbV2MoveBar(el, value, liftAnim, closing){
   if(Math.abs(d) < 0.5) return null;
   const a = bar.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'translateY(0px)' }], { duration: KB_MOTION_DUR, easing: closing ? KB_CLOSE_EASING : KB_MOTION_EASING, fill: closing ? 'both' : 'none', delay: closing ? KB_CLOSE_DELAY : 0 });
   try{ const lo = liftAnim || kbLiftObj; if(lo && lo.startTime != null) a.startTime = lo.startTime; }catch(e){}
+  // Rev 2.32.801 (RETURN-CALM 2, C): «Видалити» їде разом із рядом, інакше на відкритті клавіатури вона на мить опинялась над кнопками. На закритті її веде kbBtnExtras/FLIP.
+  if(!closing) try{
+    const del = el.querySelector('.cdd-delete-link');
+    if(del && del.animate){ const x = del.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'translateY(0px)' }], { duration: KB_MOTION_DUR, easing: KB_MOTION_EASING }); if(a.startTime != null) x.startTime = a.startTime; }
+  }catch(e){}
   return a;
 }
 // Rev 2.32.498 (KB-V2-BARBG, C): підкладка ряду кнопок (::before ряду, position:absolute, --surface, на ширину шторки; розкладку не займає) закриває вміст під і довкола ряду над клавіатурою. Її поява (0 → 1, крива відкриття) і зникнення на закритті (1 → 0, KB_CLOSE_EASING, KB_CLOSE_DELAY) — WAAPI opacity на псевдоелементі; fill both тримає кінець до кадру зняття класів (kbV2Leave скасовує анімацію й знімає псевдоелемент в одному кадрі).
@@ -25535,62 +25516,13 @@ function kbV2BgAnim(bar, closing, liftAnim){
     return a;
   }catch(e){ return null; }
 }
-// Rev 2.32.799 (RETURN-SOLID 3, C): поки клавіатури немає, а шторка піднята, під рядом кнопок було видно «Видалити ОЧ» і список. Підкладка — окремий фіксований шар
-// від лінії клавіатури до низу екрана (--surface, ширина шторки, pointer-events:none): рухається лише transform разом зі шторкою (та сама тривалість, крива, затримка).
-// Дотик по ній нічого не натискає (інакше спрацювала б невидима кнопка чи затемнення, як у REG-740). Не box-shadow (480 ламав таббар) і не ::after шторки.
-let kbUnder = null; // { el, line, anim, up, obs }
-function kbUnderStill(){ try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
-function kbUnderAt(){ try{ return kbUnder.el.getBoundingClientRect().top - kbUnder.line; }catch(e){ return 0; } }
-function kbUnderMove(from, to, closing, liftAnim){
-  const u = kbUnder;
-  if(u.anim){ try{ u.anim.cancel(); }catch(e){} u.anim = null; }
-  u.el.style.transform = closing ? 'translateY(' + to + 'px)' : '';
-  if(Math.abs(from - to) < 0.5 || kbUnderStill() || typeof u.el.animate !== 'function') return;
-  u.anim = u.el.animate([{ transform: 'translateY(' + from + 'px)' }, { transform: 'translateY(' + to + 'px)' }], { duration: KB_MOTION_DUR, easing: closing ? KB_CLOSE_EASING : KB_MOTION_EASING, fill: closing ? 'both' : 'none', delay: closing ? KB_CLOSE_DELAY : 0 });
-  try{ const lo = liftAnim || kbLiftObj; if(lo && lo.startTime != null) u.anim.startTime = lo.startTime; }catch(e){}
-}
-function kbUnderSync(s){
-  const vv = window.visualViewport, H = window.innerHeight; if(!vv || !(s.Lfull > 0.5)) return;
-  const line = H - vv.height > 150 ? vv.height : (kbUnder ? kbUnder.line : 0); if(!line) return;
-  if(!kbUnder){
-    const el = document.createElement('div'); el.className = 'kb-under'; el.setAttribute('aria-hidden', 'true'); document.body.appendChild(el);
-    kbUnder = { el: el, line: line, anim: null, up: false, obs: null };
-  }
-  const u = kbUnder, at = u.up ? kbUnderAt() + u.line - line : null; // видиме положення до зміни лінії
-  if(u.obs) u.obs.disconnect();
-  try{ u.obs = new MutationObserver(function(){ if(!s.el.classList.contains('open')) kbUnderDown(null); }); u.obs.observe(s.el, { attributes: true, attributeFilter: ['class'] }); }catch(e){}
-  const from = u.up ? at : (u.anim ? kbUnderAt() + u.line - line : H - line);
-  const same = u.up && Math.abs(line - u.line) < 0.5;
-  const r = s.el.getBoundingClientRect();
-  u.line = line; u.up = true;
-  u.el.style.left = r.left + 'px'; u.el.style.width = r.width + 'px'; u.el.style.top = line + 'px';
-  if(!same) kbUnderMove(from, 0, false, null);
-}
-function kbUnderDown(liftAnim){
-  const u = kbUnder; if(!u || !u.up) return;
-  const from = u.anim && u.anim.playState === 'running' ? kbUnderAt() : 0; u.up = false; // KB-V2-ZERO: на закритті розмітку не читаємо (лише якщо підйом ще триває)
-  kbUnderMove(from, window.innerHeight - u.line, true, liftAnim);
-}
-function kbUnderRemove(){
-  const u = kbUnder; kbUnder = null; if(!u) return;
-  if(u.obs) u.obs.disconnect();
-  if(u.anim){ try{ u.anim.cancel(); }catch(e){} }
-  u.el.remove();
-}
-function kbUnderHit(y, target){
-  if(!kbUnder || !kbV2 || !window.visualViewport || window.innerHeight - window.visualViewport.height > 150) return false;
-  if(!target || !target.closest || !(kbV2.el.contains(target) || target.closest('.drawer-backdrop'))) return false;
-  return y >= kbUnder.el.getBoundingClientRect().top;
-}
-if(typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', function(e){ if(e.clientY > 0 && kbUnderHit(e.clientY, e.target)){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 // Відступ вмісту й ряд кнопок — в одному кадрі зі стартом руху (до kbStartFieldScroll).
 function kbV2Sync(){
   const s = kbV2; if(!s || !kbSheetActive || !s.el) return;
   try{
-    document.documentElement.style.setProperty('--kb-v2-pad', (s.hid + (s.extra || 0)) + 'px'); // нижній відступ вмісту (висота шторки зафіксована)
+    document.documentElement.style.setProperty('--kb-v2-pad', s.hid + 'px'); // нижній відступ вмісту (висота шторки зафіксована)
     if(s.anim){ try{ s.anim.cancel(); }catch(e){} s.anim = null; }
     s.anim = kbV2MoveBar(s.el, s.hid, null);
-    kbUnderSync(s); // Rev 2.32.799: підкладка під клавіатурою — разом зі шторкою
     if(!s.bgShown){ s.bgShown = true; if(s.bg){ try{ s.bg.cancel(); }catch(e){} } s.bg = kbV2BgAnim(kbV2BarOf(s.el), false, null); } // підкладка з'являється разом з першим рухом сесії
     s.m = null; s.tgt = null; // розкладка змінилась — зсув для закриття міряє наступний план
     // Rev 2.32.520 (KB-SCROLL-ONE, C): звіт MT-1206-5104 (2.32.520, ОЧ): дотик по нижньому полю зі спокою давав два рухи — підйом 129 пт і через 438–453 мс окрему прокрутку до поля 146 пт (стрибок). Причина (відтворено на моку з формою, що вміщується): на дотику sheetFitScroll ставить .sheet-noscroll (overflow-y:hidden) за scrollHeight БЕЗ відступу v2 (--kb-v2-pad ще 0 → «вміст не вищий за шторку»), kbScrollParentOf у kbStartFieldScroll на старті підйому знаходить шторку з overflow hidden → null → прокрутки нема; лише запасна перевірка kbEnsureFieldVisible через 340 мс після старту бачить уже перераховане overflow:auto і прокручує окремим рухом. Тепер після запису відступу (він збільшує scrollHeight на hid) перераховуємо sheet-noscroll у тому ж кадрі, до kbStartFieldScroll: прокрутка стартує разом з підйомом (та сама крива й тривалість), запасна перевірка знаходить 0. Ризик: одне читання scrollHeight у кадрі старту (розкладка вже примусово перераховується читанням у kbStartFieldScroll).
@@ -25635,7 +25567,6 @@ function kbV2Close(drawerEl, liftAnim){
   const s = kbV2; if(!s || s.el !== drawerEl) return;
   try{
     s.hid = 0;
-    kbUnderDown(liftAnim); // Rev 2.32.799
     if(s.bg){ try{ s.bg.cancel(); }catch(e){} } s.bg = kbV2BgAnim(kbV2BarOf(drawerEl), true, liftAnim); // підкладка зникає разом із рухом
     if(s.anim){ try{ s.anim.cancel(); }catch(e){} s.anim = null; }
     if(typeof s.m === 'number'){
@@ -25685,7 +25616,7 @@ window.kbV2Fold = function(drawer, apply, opened){
     if(shrink) drawer.style.height = H0 + 'px';
     kbSheetCurrentLift = L;
     if(s.anim){ try{ s.anim.cancel(); }catch(e){} s.anim = null; }
-    root.style.setProperty('--kb-v2-pad', (s.hid + (s.extra || 0)) + 'px');
+    root.style.setProperty('--kb-v2-pad', s.hid + 'px');
     root.style.setProperty('--kb-v2-bar', s.hid + 'px');
     s.m = null; s.tgt = null;
     const tr = drawer.style.transition; drawer.style.transition = 'none'; // інакше зміна --sheet-lift запустила б CSS-перехід, і kbSetLift стартував би з нього
@@ -25879,7 +25810,7 @@ function kbBezier(x1, y1, x2, y2, t){
 function computeFieldScrollTarget(o){
   // Rev 2.32.308 (KB-OCH, C): звіт MT-1115-9153: поле idd-balance стояло в 23 пт від низу видимої частини (межа 493 при полі до 470) і лист не прокручувався: нижче лишалось 71 пт прихованого вмісту. Нові правила: (1) під полем щонайменше KB_FIELD_BOTTOM_MARGIN (48) пт до межі над клавіатурою (було 4; зі стікі-панеллю — як раніше: її висота + 10); (2) якщо після такої прокрутки під полем лишається прихованого вмісту ≤ KB_FIELD_END_SNAP (120) пт, прокручуємо до кінця вмісту (картку видно повністю); лише коли прокрутка вниз справді потрібна (поле вгорі листа не рухається); (3) поле ніколи не заходить вище верхнього краю видимої частини (topLimit 4).
   const bottomLimit = o.finalClientH - (o.barH > 0 ? o.barH : 0) - KB_FIELD_BOTTOM_MARGIN, topLimit = 4; // Rev 2.32.478 (SHEET-MOTION-2, E): одне правило для всіх форм: 48 пт під полем до верху закріпленого ряду кнопок або (без ряду) до низу видимої зони, як у доході (було barH + 10 для ОЧ: поле впритул); верхня межа (topLimit) лишається важливішою
-  const fullScroll = Math.max(0, o.scrollH - o.finalClientH), maxScroll = Math.max(0, fullScroll - (o.extra || 0)); // Rev 2.32.798: extra — доданий під центрування відступ; «до кінця» рахується без нього
+  const maxScroll = Math.max(0, o.scrollH - o.finalClientH);
   let t = o.scrollTop, down = false;
   if(o.fieldBottom - t > bottomLimit){ t = o.fieldBottom - bottomLimit; down = true; }
   else if(o.fieldTop - t < topLimit) t = o.fieldTop - topLimit;
@@ -25887,11 +25818,14 @@ function computeFieldScrollTarget(o){
   if(o.fieldTop - t < topLimit) t = o.fieldTop - topLimit;
   // Rev 2.32.798 (RETURN-SOLID 2, C): на поверненні iOS зсуває сторінку на (центр поля − vvH/2), якщо поле нижче (центр 329 → 76; 352 → 100; 289 → 36; 11 з 11),
   // тож поле з фокусом тримаємо вище: центр на екрані ≤ (innerH − kbH)/2 − 2 (як kbKeepCenterPlan). Лише вгору: поле, що вже вище, не рухається.
+  // Rev 2.32.801 (RETURN-CALM 2, C): лише в межах справжньої прокрутки форми (без доданого відступу 798: між кнопками й клавіатурою лишалась діра ≈ 170 pt).
+  // Не вистачає місця — поле лишається нижче за межу. Ризик: у нижніх полях картки iOS на поверненні може трохи зсунути сторінку.
   if(o.kbH > 0){
     const need = Math.min(Math.ceil(o.fieldMid + o.viewTop - ((o.innerH - o.kbH) / 2 - 2)), o.fieldTop - topLimit);
     if(need > t) t = need;
   }
-  return Math.min(fullScroll, Math.max(0, Math.round(t * 10) / 10));
+  if(o.pin != null && t > o.pin) t = o.pin; // Rev 2.32.801: ряд кнопок лишається на клавіатурі; поле нижче за межу — прийнято
+  return Math.min(maxScroll, Math.max(0, Math.round(t * 10) / 10));
 }
 const KB_FIELD_BOTTOM_MARGIN = 48; // Rev 2.32.308 (KB-OCH)
 const KB_FIELD_END_SNAP = 120;
