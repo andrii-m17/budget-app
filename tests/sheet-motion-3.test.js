@@ -63,7 +63,7 @@ test('v2: функції руху анімують лише transform (нема�
   });
   const anim = noComments(body('kbV2MoveBar')) + noComments(body('kbV2Close'));
   const kfs = anim.match(/animate\(\[[^\]]*\]/g) || [];
-  assert.equal(kfs.length, 2);
+  assert.equal(kfs.length, 3); // Rev 2.32.801: третя — «Видалити» разом із рядом кнопок (теж лише transform)
   kfs.forEach(k => assert.ok(/transform:/.test(k) && !/(clipPath|height|opacity:|translate:)/.test(k), k));
 });
 test('v2: CSS kb-v2 не містить clip-path/height-анімацій і не змінює max-height інакше, ніж значенням спокою', () => {

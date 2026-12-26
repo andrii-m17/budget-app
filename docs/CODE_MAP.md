@@ -308,6 +308,7 @@ RETURN-KEEP-3 (2.32.781–785): kbStayFull, kbKnown*, kbStripe*, kbStayBlink/kbS
 RETURN-EXIT (2.32.796–797): стан виходу Y — kbExitClosed, kbExitBack/kbExitSwap/kbExitOk (поля closedAtExit, phase yback/ycheck).
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
+RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).
 RETURN-KEEP-4 (2.32.786–787): kbStayDrop, kbStripeSwap/kbStripeLower (kbStayBlink/kbStayTry прибрано).
 RETURN-FINAL (2.32.788–791): kbStayWanted/kbStayOn (типово увімкнено), kbDropCancel, KB_KEEP_DELAY_MS.
 RETURN-HOTFIX (2.32.792–793): kbKnown.fields/kbKnownStripe, kbExitSeen/kbAutoAllowed; 2.32.794–795: kbStripeSwap (без опускання), KB_SWAP_LOG_MS, KB_DIP_MIN/MAX, kbBase.auto, kbTouchFocus.
