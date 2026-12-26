@@ -44,7 +44,7 @@ test('чернетка: порожня форма — підстановка о�
   const mkCtx = (nameVal, amountVal) => {
     const calls = [], modal = {}, els = { expfielda7: { value: nameVal }, 'f-amount': { value: amountVal }, 'app-modal-cancel-btn': { textContent: 'Скасувати' } };
     const ctx = buildSandbox({ showTextToast: () => calls.push(['toast']), installmentAccounts: [{ name: 'Тест ОЧ' }], document: { getElementById: id => els[id] || null }, payApplyPrefill: (item, i) => calls.push(['apply', item.name, i]),
-      showConfirmModal: (msg, onConfirm, label, variant) => { modal.msg = msg; modal.onConfirm = onConfirm; modal.label = label; modal.variant = variant; } }, ['payFormDirty', 'payConfirmReplace', 'payInstallmentPrefill', 'payAccountIdx', 'ochLinkFindIdx', 'accountNameKey']);
+      showConfirmModal: (msg, onConfirm, label, variant) => { modal.msg = msg; modal.onConfirm = onConfirm; modal.label = label; modal.variant = variant; } }, ['payFormDirty', 'payConfirmReplace', 'payInstallmentPrefill', 'ochPayBlock', 'payAccountIdx', 'ochLinkFindIdx', 'accountNameKey']);
     return { ctx, calls, modal, els };
   };
   let t = mkCtx('', ''); t.ctx.payInstallmentPrefill({ name: 'Тест ОЧ' }); assert.deepEqual(t.calls, [['apply', 'Тест ОЧ', 0]]); assert.equal(t.modal.msg, undefined, 'порожня форма — без запитання');
