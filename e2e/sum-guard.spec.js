@@ -92,3 +92,14 @@ test('ОЧ видалено під вікном — «ОЧ не знайдено
   await fromPayments(page, '__m0', async () => { await page.evaluate(() => { installmentAccounts.length = 0; }); }, true);
   await expectBlocked(page, 'ОЧ не знайдено', true, 0);
 });
+test('«Платежі → Внести» для частково сплаченого внеску — залишок', async ({ page }) => {
+  await boot(page);
+  await pay(page, 400);
+  await fromPayments(page, '__m0', null, false);
+  expect((await state(page)).amount).toBe('600');
+});
+test('«Облік → Оплатити»: ОЧ видалено під вікном — «ОЧ не знайдено», чернетка ціла', async ({ page }) => {
+  await boot(page); await draft(page);
+  await fromSheet(page, async () => { await page.evaluate(() => { installmentAccounts.length = 0; }); }, true);
+  await expectBlocked(page, 'ОЧ не знайдено', true, 0);
+});

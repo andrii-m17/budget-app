@@ -1217,8 +1217,11 @@ function ochMissingAccounts(c){
 }
 function ochMissingRow(acc, month){
   const std = installmentStandardPayment(acc), ini = Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null;
+  // Rev 2.32.805 (HIDDEN-REAL): закрита ОЧ — той самий статус, що в «Обліку», без «залишок не внесено» (раніше виглядала як незаповнена)
+  const m = instRowModel(acc, month), closed = !!m.paidOff || m.balance === 0;
+  const status = !closed ? (m.paid ? '✓ сплачено' : '') : (m.paidOff ? 'Закрито' : installmentRowSub({ paid: m.paid, advanceAt: m.pst && m.pst.advanceAt || null, month: month, dueDay: acc.dueDay, k: m.num ? m.num.k : 0, n: m.num ? m.num.n : 0 }).text);
   return '<div class="bal-dr"><div class="bal-top2">' + balLogoHtml(acc.name, 'installment') + '<span class="bal-nm">' + escapeHtml(stripLeadingEmoji(acc.name)) + (installmentIncompleteReasons(acc).length ? balDotHtml('installment', acc) : '') + '<span class="bal-nsub">' + (ini !== null ? 'початкова сума ' + fmt(ini) : 'початкова сума не вказана') + '</span></span>' +
-    '<span class="bal-mono">' + (std != null ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + (instRowModel(acc, month).paid ? '✓ сплачено' : '') + '</span><span class="bal-scap3">залишок не внесено</span></div></div>';
+    '<span class="bal-mono">' + (std != null ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + escapeHtml(status) + '</span><span class="bal-scap3">' + (closed ? '' : 'залишок не внесено') + '</span></div></div>';
 }
 function ochMonthPayState(month){
   const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, paid: m.paid, pay: m.pay, balance: m.balance }; }));
@@ -1260,7 +1263,7 @@ function renderDebtOchTiles(c, replay){
   setText('bal-inst-cap2', !hasInst || st ? '' : (fr.active === 0 ? 'усі ОЧ сплачено' : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
   if(partial) setText('bal-inst-cap2', (c.debtNow.totalInstallment > 0 ? 'залишок ' + fmt(c.debtNow.totalInstallment) + ' · ' : '') + instList.length + ' з ' + (instList.length + missing) + ' відомі');
   const c2 = document.getElementById('bal-inst-cap2'); if(c2) c2.classList.toggle('hidden', !!st && !partial);
-  const nb = document.getElementById('bal-inst-nobal'); if(nb) nb.classList.toggle('hidden', !st);
+  const nb = document.getElementById('bal-inst-nobal'); if(nb) nb.classList.toggle('hidden', !st || !missing); // Rev 2.32.805: «Внести» лише коли є ОЧ, якій бракує залишку (закриті не рахуються)
   renderInstDot();
   refreshBalSheets();
 }
