@@ -898,12 +898,11 @@
   .expense-row .exp-main{ flex:1; min-width:0; }
   .expense-row .exp-name{ font-weight:600; font-size:var(--fs-subhead); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .expense-row .exp-meta{ display:flex; align-items:center; gap:var(--sp-2); margin-top:var(--sp-1); flex-wrap:wrap; }
-  /* Rev 2.32.140 (JOURNAL-INST): позначка прив'язки витрати до ОЧ у Журналі: значок ланцюжка (ti-link, 13 px) + коротка назва ОЧ, приглушений фіолетовий акцент ОЧ (ті самі токени, що .mono-inst-label). Рядок лишається в одну лінію (nowrap, висота не змінюється): коли місця мало, назва обрізається (clip, без «…») аж до зникнення, значок лишається. */
-  .expense-row .exp-meta.has-inst{ flex-wrap:nowrap; }
-  .expense-row .exp-meta.has-inst > .chip, .expense-row .exp-meta.has-inst > svg{ flex:0 0 auto; }
-  .exp-inst-link{ display:inline-flex; align-items:center; gap:var(--sp-1); flex:0 1 auto; min-width:13px; color:var(--color-accent-purple); font-size:var(--fs-caption2); font-weight:600; white-space:nowrap; overflow:hidden; }
-  .exp-inst-link svg{ flex:0 0 13px; width:13px; height:13px; }
-  .exp-inst-link > span{ min-width:0; overflow:hidden; text-overflow:clip; }
+  /* Rev 2.32.814 (JOURNAL-LINK): нижній рядок картки на всю ширину: ланцюжок і назва ОЧ (скорочується «…») ліворуч, номер платежу праворуч (не скорочується). */
+  .exp-inst-link{ display:flex; align-items:center; gap:var(--sp-1); margin:var(--sp-2) calc(-1 * var(--sp-4)) calc(-1 * var(--sp-3)); padding:var(--sp-2) var(--sp-4); border-top:1px solid var(--line); font-size:var(--fs-caption1); white-space:nowrap; color:var(--color-accent-purple); }
+  .exp-inst-link svg{ flex:0 0 14px; width:14px; height:14px; }
+  .exp-inst-link .eil-t{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; font-weight:600; }
+  .exp-inst-link .eil-n{ flex:0 0 auto; margin-left:var(--sp-2); color:var(--text-2); font-weight:400; }
   /* Rev #30 (6D.65) — заміна колишньої жовтої рамки "manual" (border-left)
      на іконку-олівець: border-left тепер зайнятий кольором АВТОРА
      (created_by, inline style — колір бере authorInfoFor() напряму з

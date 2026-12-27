@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.813">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.813"><link rel="stylesheet" href="./css/app.css?v=2.32.813"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.814">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.814"><link rel="stylesheet" href="./css/app.css?v=2.32.814"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.813</div>
+  <div class="version-footer">Money Tree · Rev 2.32.814</div>
 </div>
   </div>
 </div>
@@ -1471,17 +1471,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.813"></script>
-<script src="./js/util-date.js?v=2.32.813"></script>
-<script src="./js/util-safe.js?v=2.32.813"></script>
-<script src="./js/util-misc.js?v=2.32.813"></script>
-<script src="./js/diag.js?v=2.32.813"></script>
-<script src="./js/shell.js?v=2.32.813"></script>
-<script src="./js/structure.js?v=2.32.813"></script>
-<script src="./js/analytics.js?v=2.32.813"></script>
-<script src="./js/payments.js?v=2.32.813"></script>
-<script src="./js/income.js?v=2.32.813"></script>
-<script src="./js/sheets.js?v=2.32.813"></script>
+<script src="./js/util-format.js?v=2.32.814"></script>
+<script src="./js/util-date.js?v=2.32.814"></script>
+<script src="./js/util-safe.js?v=2.32.814"></script>
+<script src="./js/util-misc.js?v=2.32.814"></script>
+<script src="./js/diag.js?v=2.32.814"></script>
+<script src="./js/shell.js?v=2.32.814"></script>
+<script src="./js/structure.js?v=2.32.814"></script>
+<script src="./js/analytics.js?v=2.32.814"></script>
+<script src="./js/payments.js?v=2.32.814"></script>
+<script src="./js/income.js?v=2.32.814"></script>
+<script src="./js/sheets.js?v=2.32.814"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6118,7 +6118,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.813';
+const APP_VERSION = '2.32.814';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -16668,7 +16668,8 @@ const SHORT_JOURNAL_LIMIT = 6;
 function buildRecordGroupsHtml(items, dayNets){ // Rev 2.32.613 (FRESH-DAY): dayNets — підсумок дня за ВСІМА записами дня (до обрізання списку)
   // Групуємо по даті (рядки вже відсортовані спаданням, тому однакові дати
   // завжди йдуть підряд — досить порівнювати з попереднім ключем "на льоту").
-  return recordGroupsOf(items).map(function(g){ return recordGroupHtml(g, dayNets); }).join('');
+  const links = new Map();
+  return recordGroupsOf(items).map(function(g){ return recordGroupHtml(g, dayNets, links); }).join('');
 }
 // Rev 2.32.635 (JOURNAL-FAST): групування за днями й розмітка одного дня винесені, щоб Журнал міг будувати лише перший екран одразу, а решту частинами.
 function recordGroupsOf(items){
@@ -16685,8 +16686,9 @@ function recordGroupsOf(items){
   });
   return groups;
 }
-function recordGroupHtml(g, dayNets){
+function recordGroupHtml(g, dayNets, instCache){
   {
+    const links = instCache || new Map(); // Rev 2.32.814: спільний на одне малювання списку
     const dayIncome = g.items.filter(e=>e.kind==='income').reduce((s,e)=>s+e.amount,0);
     const dayExpense = g.items.filter(e=>e.kind==='expense').reduce((s,e)=>s+e.amount,0);
     const net = dayNets && Object.prototype.hasOwnProperty.call(dayNets, g.key) ? dayNets[g.key] : dayIncome - dayExpense;
@@ -16719,7 +16721,7 @@ function recordGroupHtml(g, dayNets){
       const chipText = isIncome ? 'дохід' : (e.category ? (e.subcategory || e.category) : 'без категорії');
       const amountClass = isIncome ? 'exp-amount income mono' : 'exp-amount mono';
       const sign = isIncome ? '+' : '−';
-      const instLinkHtml = installmentLinkBadgeHtml(e); // Rev 2.32.140 (JOURNAL-INST)
+      const instLinkHtml = installmentLinkBadgeHtml(e, links); // Rev 2.32.814 (JOURNAL-LINK)
       const editedBadgeHtml = (!isIncome && (e.editedAt || e.edited))
         ? `<span class="exp-edited-badge" title="Відредаговано" aria-label="Відредаговано"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></span>`
         : '';
@@ -16783,11 +16785,12 @@ function recordGroupHtml(g, dayNets){
             <div class="exp-row-top">
               <div class="exp-main">
                 <div class="exp-name">${escapeHtml(e.name)}</div>
-                <div class="exp-meta${instLinkHtml ? ' has-inst' : ''}"><span class="${chipClass}">${escapeHtml(chipText)}</span>${monoBadgeHtml(e.source)}${editedBadgeHtml}${expSyncSlotHtml(e)}${instLinkHtml}</div>
+                <div class="exp-meta"><span class="${chipClass}">${escapeHtml(chipText)}</span>${monoBadgeHtml(e.source)}${editedBadgeHtml}${expSyncSlotHtml(e)}</div>
               </div>
               <div class="${amountClass}">${sign}${fmt(e.amount)}</div>
               <button type="button" class="exp-del" onclick="event.stopPropagation(); confirmDeleteRecord('${e.kind}','${safeId(e.id)}')" aria-label="Видалити"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
             </div>
+            ${instLinkHtml}
             ${editPanelHtml}
           </div>
         </div>`;
@@ -16803,14 +16806,27 @@ function recordGroupHtml(g, dayNets){
       </div>`;
   }
 }
-// Rev 2.32.140 (JOURNAL-INST): позначка «🔗 назва ОЧ» для витрати з linkedInstallment. Локально прив'язка зберігається за назвою ОЧ (cloud: linked_installment_id резолвиться в назву при pull); якщо ОЧ локально не знайдена (ще не підтягнута/видалена), показуємо лише значок.
+// Rev 2.32.814 (JOURNAL-LINK): прив'язка витрати до ОЧ — окремий нижній рядок картки: назва ОЧ і номер платежу. Номер — рядок розподілу (ochAllocate), у чиїх ids є ця витрата: «платіж 6 з 7»;
+// внесок оплачений частинами — «частина 1 з 7»; внесок уже був закритий до неї — «понад графік»; ОЧ без терміну — лише назва; ОЧ не знайдена — рядка немає. cache — розподіл раз на ОЧ за одне малювання списку.
+// Ризик: номер залежить від усіх чеків ОЧ, тож доданий раніший чек може зсунути номери пізніших (так само рахує й шторка ОЧ).
 const INST_LINK_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 15l6 -6"/><path d="M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464"/><path d="M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463"/></svg>';
-function installmentLinkBadgeHtml(rec){
+function installmentLinkBadgeHtml(rec, cache){
   if(!rec || rec.kind === 'income' || !rec.linkedInstallment) return '';
-  const acc = (typeof installmentAccounts !== 'undefined' ? installmentAccounts : []).find(function(a){ return a && a.name === rec.linkedInstallment; });
-  const name = acc ? String(acc.name) : '';
-  const aria = name ? 'Прив\'язано до ОЧ: ' + name : 'Прив\'язано до ОЧ';
-  return '<span class="exp-inst-link" role="img" aria-label="' + escapeAttr(aria) + '">' + INST_LINK_ICON_SVG + (name ? '<span>' + escapeHtml(name) + '</span>' : '') + '</span>';
+  const list = (typeof installmentAccounts !== 'undefined' ? installmentAccounts : []).filter(function(a){ return a && !a.deletedAt; });
+  const acc = list.find(function(a){ return rec.linkedInstallmentId && a.cloudId === rec.linkedInstallmentId; }) || list.find(function(a){ return a.name === rec.linkedInstallment; });
+  if(!acc) return '';
+  const key = acc.cloudId || acc.name;
+  let al = cache ? cache.get(key) : undefined;
+  if(al === undefined){ al = ochAllocFor(acc); if(cache) cache.set(key, al); }
+  const name = stripLeadingEmoji(acc.name), term = Math.round(Number(acc.termMonths));
+  let num = '';
+  if(al){
+    const row = al.rows.find(function(r){ return r.ids.indexOf(rec.id) !== -1; });
+    if(al.closed || (row && row.over && row.over.indexOf(rec.id) !== -1)) num = 'понад графік';
+    else if(row) num = (row.ids.length - (row.over ? row.over.length : 0) > 1 || row.state === 'partial' ? 'частина ' : 'платіж ') + row.k + ' з ' + term;
+  }
+  const aria = 'Прив\'язано до ОЧ ' + name + (num ? ', ' + num : '');
+  return '<div class="exp-inst-link" role="img" aria-label="' + escapeAttr(aria) + '">' + INST_LINK_ICON_SVG + '<span class="eil-t">' + escapeHtml(name) + '</span>' + (num ? '<span class="eil-n">' + num + '</span>' : '') + '</div>';
 }
 // Детермінований порядок Журналу (6D.51): дата → createdAt → id; редагування міняє лише updatedAt, тож позиція стабільна й однакова на всіх пристроях.
 function compareRecordsForDisplay(a, b){
@@ -17406,18 +17422,19 @@ let journalChunkRest = null;
 function journalFlushChunks(){
   const rest = journalChunkRest; journalChunkRest = null; journalChunkGen++;
   if(!rest) return;
-  rest.container.insertAdjacentHTML('beforeend', rest.groups.slice(rest.at).map(function(g){ return recordGroupHtml(g); }).join(''));
+  rest.container.insertAdjacentHTML('beforeend', rest.groups.slice(rest.at).map(function(g){ return recordGroupHtml(g, undefined, rest.links); }).join(''));
   rest.container._listHtml = rest.sig;
   if(rest.draft) editDraftRestore(rest.draft);
 }
-function journalSigOf(items){
+function journalSigOf(items, links){
   // Rev 2.32.710 (UI-SMALL П2): у підписі й «сьогодні» (Київ): після півночі ті самі записи мають інші заголовки груп
   let s = localDateISO() + '|' + (typeof editingRecordKey === 'string' ? editingRecordKey : '') + '|' + items.length + '|';
-  for(let i = 0; i < items.length; i++){ const e = items[i]; s += (e.id || '') + ':' + (e.updatedAt || '') + ':' + e.amount + ':' + (e.name || '') + ':' + (e.category || '') + ':' + (e.subcategory || '') + ',' ; }
+  for(let i = 0; i < items.length; i++){ const e = items[i]; s += (e.id || '') + ':' + (e.updatedAt || '') + ':' + e.amount + ':' + (e.name || '') + ':' + (e.category || '') + ':' + (e.subcategory || '') + (e.linkedInstallment ? ':' + installmentLinkBadgeHtml(e, links) : '') + ',' ; } // Rev 2.32.814: номер платежу залежить і від інших чеків ОЧ
   return s;
 }
 function writeJournalGroups(container, combined, keepIfSame, fromData){
-  const sig = journalSigOf(combined);
+  const links = new Map(); // Rev 2.32.814: розподіл кожної ОЧ — раз на малювання (і для порцій)
+  const sig = journalSigOf(combined, links);
   const animating = (recentlyPulledExpenseState && recentlyPulledExpenseState.size) || expSyncEntries.size;
   const refs = combined.map(function(e){ return e.__ref; });
   if(container._groupSig === sig && !animating && !journalChunkRest && (keepIfSame || fromData)){
@@ -17434,16 +17451,16 @@ function writeJournalGroups(container, combined, keepIfSame, fromData){
   if(editingRecordKey){ for(let i = 0; i < groups.length && need < 0; i++) if(groups[i].items.some(function(e){ return recordKey(e.kind, e.id) === editingRecordKey; })) need = i; }
   while(at < groups.length && (rows < JOURNAL_FIRST_ROWS || at <= need)){ rows += groups[at].items.length; at++; }
   const draft = editDraftCapture();
-  container.innerHTML = groups.slice(0, at).map(function(g){ return recordGroupHtml(g); }).join('');
+  container.innerHTML = groups.slice(0, at).map(function(g){ return recordGroupHtml(g, undefined, links); }).join('');
   container._listHtml = null;
   if(draft) editDraftRestore(draft);
   if(at >= groups.length){ container._listHtml = sig; return; }
   const gen = ++journalChunkGen;
-  journalChunkRest = { container: container, groups: groups, at: at, sig: sig, draft: null };
+  journalChunkRest = { container: container, groups: groups, at: at, sig: sig, draft: null, links: links };
   const step = function(){
     if(gen !== journalChunkGen || !journalChunkRest || !container.isConnected){ return; }
     const rest = journalChunkRest; let n = 0, html = '';
-    while(rest.at < rest.groups.length && n < JOURNAL_CHUNK_ROWS){ const g = rest.groups[rest.at++]; n += g.items.length; html += recordGroupHtml(g); }
+    while(rest.at < rest.groups.length && n < JOURNAL_CHUNK_ROWS){ const g = rest.groups[rest.at++]; n += g.items.length; html += recordGroupHtml(g, undefined, rest.links); }
     container.insertAdjacentHTML('beforeend', html);
     if(rest.at >= rest.groups.length){ journalChunkRest = null; container._listHtml = sig; return; }
     setTimeout(step, 0);
