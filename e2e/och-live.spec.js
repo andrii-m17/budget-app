@@ -113,3 +113,19 @@ test('810 ОЧ без терміну: питання про залишок не�
   await expect(text(page)).toContainText('уже внесено');
 });
 
+const dash = (page) => page.evaluate(() => { switchTab('analytics'); renderDashboard(); return { empty: !document.getElementById('analytics-empty').classList.contains('hidden'), body: !document.getElementById('analytics-body').classList.contains('hidden'), bal: !document.getElementById('analytics-bal-wrap').classList.contains('hidden') }; });
+test('811 лише ОЧ без витрат і доходів → «Аналітика» не порожня, без помилок', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(String(e)));
+  await boot(page);
+  expect(await dash(page)).toEqual({ empty: false, body: true, bal: true });
+  await expect(page.locator('#bal-inst-cap')).not.toHaveText('');
+  expect(errors).toEqual([]);
+});
+test('811 порожні дані та ОЧ, невидима у вибраному місяці → порожній екран', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { installmentAccounts.length = 0; populateMonths(); renderAll(); });
+  expect(await dash(page)).toEqual({ empty: true, body: false, bal: false });
+  const r = await page.evaluate(() => { const m0 = monthKey(localDateISO()), now = new Date().toISOString(); installmentAccounts.push({ name: 'Тест ОЧ Пізня', cloudId: 'c-2', initialAmount: 2000, termMonths: 2, firstMonth: ppNextMonth(m0), startDate: ppNextMonth(m0) + '-01', createdAt: now, updatedAt: now }); selectedMonth = m0; return isInstallmentVisibleForMonth(installmentAccounts[0], m0); });
+  expect(r).toBe(false);
+  expect(await dash(page)).toEqual({ empty: true, body: false, bal: false });
+});
