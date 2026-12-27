@@ -663,7 +663,8 @@ function renderDashboard(){
 
   /* --- Порожній стан Аналітики (немає жодного запису в системі взагалі) --- */
   // Rev #30 (6D.44) — activeExpenses()/activeIncomes()/activeDebts(): якщо все видалено, це порожній стан.
-  const analyticsIsEmpty = activeExpenses().length===0 && activeIncomes().length===0 && activeDebts().length===0;
+  // Rev 2.32.811 (OCH-LIVE): ОЧ, видима у вибраному місяці, теж є даними (плитка «ОЧ» бере її з умов договору) — раніше за лише ОЧ показувався порожній екран.
+  const analyticsIsEmpty = activeExpenses().length===0 && activeIncomes().length===0 && activeDebts().length===0 && ochVisibleAccounts(month).length===0;
   document.getElementById('analytics-empty').classList.toggle('hidden', !analyticsIsEmpty);
   document.getElementById('analytics-body').classList.toggle('hidden', analyticsIsEmpty);
   const balWrap = document.getElementById('analytics-bal-wrap'); if(balWrap) balWrap.classList.toggle('hidden', analyticsIsEmpty); // Rev 2.32.385 (DS-5a): картка балансу ховається разом з тілом при порожніх даних

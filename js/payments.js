@@ -1078,6 +1078,7 @@ function payApplyPrefill(item, i){
   const due = row && row.state !== 'paid' ? ochRowDue(row) : (row ? ochNextDueOf(al, installmentAccounts[i]) : null);
   const amt = payPrefillAmount(due ? due.amount : item.amount);
   document.getElementById('f-amount').value = amt != null ? formatThousands(amt) : '';
+  ochAmountAutoSet(amt, installmentAccounts[i]); // Rev 2.32.810 (OCH-LIVE)
   const date = today; // Rev 2.32.598 (OCH-ALLOC): «Внести» ставить сьогодні (дату можна змінити вручну); внесок, який закриє оплата, визначає розподіл
   document.getElementById('f-date').value = date; rolloverState.dateManual = false; rolloverState.dateSource = null; updateDateCaption(); // Rev 2.32.598 (OCH-ALLOC): сьогодні, не «з календаря»; раніше Rev 2.32.591 (DATE-KEEP): дата з «Платежів» — не ручна, після збереження повертається на сьогодні
   const ochCat = ochPayCategoryFor(installmentAccounts[i], expenses, CATEGORIES, SUBCATEGORIES); ochPayApplyCategory(ochCat); // Rev 2.32.589 (CLASSIFY-KEEP): внесок ОЧ не успадковує підкатегорію й ручні прапорці; Rev 2.32.680 (П2): категорія останнього платежу цієї ОЧ попередньої витрати

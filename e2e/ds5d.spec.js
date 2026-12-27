@@ -109,8 +109,8 @@ test('DS-5d-2 6. «Висновки»: ті самі п\'ять висновкі
   await page.evaluate(() => onMonthChange(monthKey(localDateISO()))); await page.waitForTimeout(1000);
   const v = await page.evaluate(() => { const i = document.querySelector('#summary-container .bal-ili'); return { icons: document.querySelectorAll('#summary-container .bal-ii svg').length, rows: document.querySelectorAll('#summary-container .bal-ili').length, fill: getComputedStyle(i.querySelector('.bal-ii')).backgroundColor, stroke: i.querySelector('.bal-ii svg').getAttribute('stroke'), old: document.querySelectorAll('.insight-icon, .insight-item').length, w: document.documentElement.scrollWidth - window.innerWidth }; });
   expect(v.icons).toBe(v.rows); expect(v.rows).toBeGreaterThan(0); expect(v.stroke).toBe('currentColor'); expect(v.fill).toMatch(/rgba\(0, 0, 0, 0\)|transparent/); expect(v.old).toBe(0); expect(v.w).toBeLessThanOrEqual(0);
-  await page.evaluate(() => { expenses.forEach(e => { e.deletedAt = 'x'; }); incomes.forEach(e => { e.deletedAt = 'x'; }); debts.forEach(e => { e.deletedAt = 'x'; }); renderDashboard(); }); await page.waitForTimeout(500);
-  // повністю порожня «Аналітика»: картка прихована разом з тілом (analytics-empty)
+  await page.evaluate(() => { expenses.forEach(e => { e.deletedAt = 'x'; }); incomes.forEach(e => { e.deletedAt = 'x'; }); debts.forEach(e => { e.deletedAt = 'x'; }); installmentAccounts.forEach(e => { e.deletedAt = 'x'; }); renderDashboard(); }); await page.waitForTimeout(500);
+  // повністю порожня (Rev 2.32.811: і без ОЧ) «Аналітика»: картка прихована разом з тілом (analytics-empty)
   expect(await page.evaluate(() => document.getElementById('analytics-body').classList.contains('hidden'))).toBe(true);
 });
 

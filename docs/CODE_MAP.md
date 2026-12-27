@@ -313,6 +313,10 @@ RETURN-RULES (2.32.806): kbReturnLower, kbLeaveStart/kbLeaveHold, kbExitLower/kb
 RETURN-RULES (2.32.807): перемикачів повернення й kbRestNow немає; kbAway лишився для першого дотику.
 BAR-PROBE (2.32.808, тимчасово): BAR_PROBE_KEY/toggleBarProbe (біля toggleKbV2), barProbeLeave/barProbeBack/barProbeClick (біля kbSvcClean), подія bar-probe.
 RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv уже повна (kbExitLower).
+- Rev 2.32.810 OCH-LIVE: addExpenseCore — «Залишок внеску змінився»; OCH_AMOUNT_AUTO, ochAmountAutoSet/Get (index.html, поруч з OCH_DUP_OK).
+- Rev 2.32.811 OCH-LIVE: renderDashboard (js/analytics.js) — порожній стан враховує ochVisibleAccounts(month).
+- Rev 2.32.812 OCH-LIVE: retryId у перевірці внеску бере ADD_ATTEMPT.id; alBefore.closed.
+- Rev 2.32.813 OCH-LIVE: paidOff813 у addExpenseCore — погашений борг теж «усі сплачено».
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).

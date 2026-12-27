@@ -59,6 +59,9 @@ test('«Не зараз» нічого не пише; підпис «Закри�
   await expect(page.locator('.cdr-paidoff')).toContainText('Приховати з');
   await pay(page, 50); // ОЧ уже погашена: переходу нема
   await page.waitForTimeout(900);
+  expect(await modalOpen(page)).toContain('Усі внески цієї ОЧ уже сплачено'); // Rev 2.32.810 (OCH-LIVE): платіж у погашену ОЧ підтверджується
+  await page.evaluate(() => document.getElementById('app-modal-confirm-btn').click());
+  await page.waitForTimeout(900);
   expect(await modalOpen(page)).toBe(null);
 });
 test('Monobank/синхронізація: витрата з іншого пристрою закриває ОЧ — діалогу нема, лише підпис', async ({ page }) => {
