@@ -53,7 +53,8 @@ test('інші приховані елементи справді не видн�
 test('«Для розробника»: над першим видимим рядком картки немає зайвої лінії', async ({ page }) => {
   await boot(page);
   const top = await page.evaluate(() => {
-    const row = document.getElementById('kbret-btn').closest('.chk-row'), rows = Array.from(row.parentElement.children).filter((e) => e.classList.contains('chk-row'));
+    const rowsOf = (c) => Array.from(c.children).filter((e) => e.classList.contains('chk-row'));
+    const rows = rowsOf(Array.from(document.querySelectorAll('#testing-drawer .chk-card')).find((c) => rowsOf(c).length >= 3));
     rows.slice(0, 2).forEach((e) => e.classList.add('hidden'));
     return getComputedStyle(rows[2]).borderTopWidth;
   });

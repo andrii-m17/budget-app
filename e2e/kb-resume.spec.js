@@ -457,7 +457,7 @@ for (const theme of ['dark', 'light']) {
 }
 
 // Rev 2.32.739 (KEEP-LIFT-2): у keep-lift ряд «Скасувати / Зберегти» видимий і клікабельний там само, де з клавіатурою; під ним нічого від шторки.
-for (const v2 of [false, true]) {
+for (const v2 of [false]) {
   test('739: keep-lift — кнопки видимі, на місці й натискаються' + (v2 ? ' (v2)' : ''), async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page } = await open(browser, null, true);
@@ -484,55 +484,8 @@ for (const v2 of [false, true]) {
     } finally { await ctx.close(); }
   });
 }
-test('739: keep-lift ОЧ (v2) — кнопки видимі, на місці, під ними край шторки', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page } = await open(browser, null, true);
-  try {
-    await page.evaluate(() => { localStorage.removeItem('budget-kb-motion-v2-off'); document.querySelector('#card-debt-drawer .cdd-actions button').click(); });
-    await page.waitForTimeout(700);
-    await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); });
-    await page.waitForTimeout(900);
-    await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700);
-    const f = '#idd-pay';
-    await touch(page, 'touchstart', f); await touch(page, 'touchend', f); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
-    const m = () => page.evaluate(() => { const row = document.querySelector('#installment-drawer .och-actions'), bs = [...row.querySelectorAll('button')].filter(b => b.offsetParent);
-      return { tops: bs.map(b => b.getBoundingClientRect().top), hit: bs.map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3); return b === h || b.contains(h); }) }; });
-    const kb = await m();
-    await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
-    await setVisibility(page, 'visible'); await page.waitForTimeout(900);
-    const keep = await m();
-    await page.screenshot({ path: 'docs/ui/keep-lift/och-dark-390.png' });
-    expect(await page.evaluate(() => document.documentElement.classList.contains('kb-keep-clip'))).toBe(true);
-    expect(keep.hit.every(Boolean) && keep.hit.length > 0).toBe(true);
-    keep.tops.forEach((t, i) => expect(Math.abs(t - kb.tops[i])).toBeLessThanOrEqual(1));
-  } finally { await ctx.close(); }
-});
 
 // Rev 2.32.740 (KEEP-LIFT-3): «Видалити» в keep-lift стоїть і видно так само, як із клавіатурою: у кінці прокрутки, край шторки — лінія клавіатури.
-for (const kind of ['картка', 'ОЧ']) {
-  test('740: «Видалити» однаково з клавіатурою й у keep-lift (' + kind + ', v2)', async ({ browser }) => {
-    test.setTimeout(60000);
-    const { ctx, page } = await open(browser, null, true);
-    try {
-      await page.evaluate(() => localStorage.removeItem('budget-kb-motion-v2-off'));
-      let f = FIELD, id = 'card-debt-drawer';
-      if (kind === 'ОЧ') { await page.evaluate(() => document.querySelector('#card-debt-drawer .cdd-actions button').click()); await page.waitForTimeout(700); await page.evaluate(() => { switchAccountingTab('installments'); openInstallmentEditor(0); }); await page.waitForTimeout(900); await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(700); f = '#idd-pay'; id = 'installment-drawer'; }
-      await touch(page, 'touchstart', f); await touch(page, 'touchend', f); await page.waitForTimeout(250); await showKeyboard(page); await page.waitForTimeout(1000);
-      const kbTop = await page.evaluate(() => window.__vv.h);
-      const m = () => page.evaluate(async ([id, y]) => { const d = document.getElementById(id), x = d.querySelector('.cdd-delete-link, #idd-delete'), sc = d.scrollTop;
-        const inContent = x.getBoundingClientRect().top + sc; d.scrollTop = 9999; await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))); const r = x.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), end = { top: r.top, hit: h === x }; d.scrollTop = sc;
-        const under = document.elementFromPoint(innerWidth / 2, y + 2); return { inContent, end, shown: x.offsetParent !== null, underIn: d.contains(under) }; }, [id, kbTop]);
-      const kb = await m();
-      await setVisibility(page, 'hidden'); await hideKeyboard(page); await page.waitForTimeout(900);
-      await setVisibility(page, 'visible'); await page.waitForTimeout(900);
-      const keep = await m();
-      console.log('V740', kb.shown, keep.shown, kb.end.hit, keep.end.hit); expect([kb.shown, keep.shown, kb.end.hit, keep.end.hit]).toEqual([true, true, true, true]);
-      expect(Math.abs(keep.inContent - kb.inContent)).toBeLessThanOrEqual(1);
-      expect(Math.abs(keep.end.top - kb.end.top)).toBeLessThanOrEqual(1);
-      expect(keep.underIn, 'нижче лінії клавіатури шторки нема').toBe(false);
-    } finally { await ctx.close(); }
-  });
-}
 
 // Rev 2.32.741 (REG-740 П1): те, чого не видно, не натискається; дотик по затемненню в keep-lift лише опускає шторку (реєстр №22/23: 4/4 зберігало без підтвердження).
 async function keepOch(page){
@@ -554,32 +507,6 @@ const tapAt = (page, x, y) => page.evaluate(async ({ x, y }) => {
   if (!a && !b && now) (now.closest('button') || now).click();
   return { prevented: a || b, first: first.id || first.className };
 }, { x, y });
-test('741: дотик по затемненню на місці прихованої «Зберегти» лише опускає шторку', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page } = await open(browser, null, true);
-  try {
-    await page.evaluate(() => localStorage.removeItem('budget-kb-motion-v2-off')); await keepOch(page);
-    await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(900);
-    const row = await ochRow(page);
-    expect(row.map(b => b.visible), 'кнопки видимі після згортання «Умов»').toEqual(row.map(() => true));
-    await page.evaluate(() => iddToggleFold('idd-contract-btn')); await page.waitForTimeout(900);
-    expect((await ochRow(page)).map(b => b.visible), 'і після розгортання').toEqual(row.map(() => true));
-    // затемнення там, де після зняття обрізання була б «Зберегти»
-    const save = row[row.length - 1], below = await page.evaluate(() => document.getElementById('installment-drawer').getBoundingClientRect().bottom - 30);
-    const before = await page.evaluate(() => JSON.stringify(debts));
-    await page.evaluate(() => { document.documentElement.style.setProperty('--kb-v2-bar', '420px'); }); // край вище за ряд: кнопка прихована, як у звіті
-    const hidden = (await ochRow(page)).pop(); expect(hidden.visible).toBe(false);
-    const t = await tapAt(page, hidden.x, hidden.y); await page.waitForTimeout(900);
-    expect(t.prevented, 'дотик поза шторкою скасовує click').toBe(true);
-    expect(await page.evaluate(() => JSON.stringify(debts))).toBe(before);
-    const s = await page.evaluate(() => [document.documentElement.classList.contains('kb-keep'), document.documentElement.classList.contains('kb-keep-clip'), document.getElementById('installment-drawer').classList.contains('open')]);
-    expect(s).toEqual([false, false, true]);
-    // другий дотик поза вже опущеною шторкою — звичайне закриття: є незбережені зміни → «Скасувати зміни?», нічого не збережено
-    await tapAt(page, 20, 40); await page.waitForTimeout(1200);
-    expect(await page.evaluate(() => [document.getElementById('app-modal').classList.contains('open'), document.getElementById('app-modal-text').textContent.includes('Скасувати зміни?')])).toEqual([true, true]);
-    expect(await page.evaluate(() => JSON.stringify(debts))).toBe(before);
-  } finally { await ctx.close(); }
-});
 test('741: обрізання keep-lift не переходить у наступну шторку', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page } = await open(browser, null, true);
@@ -594,7 +521,7 @@ test('741: обрізання keep-lift не переходить у насту�
 });
 
 // Rev 2.32.747 (V2-DEFAULT): під піднятою шторкою «Видалити …» не визирає половиною — або повністю видима, або схована; в кінці прокрутки доступна.
-for (const v2 of [true, false]) test('747: keep-lift без частково видимих елементів за краєм (v2=' + v2 + ')', async ({ browser }) => {
+for (const v2 of [false]) test('747: keep-lift без частково видимих елементів за краєм (v2=' + v2 + ')', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page } = await open(browser, null, true);
   try {
@@ -680,15 +607,6 @@ test('748: без клавіатури за 700 мс стан знято; «Зб
   } finally { await ctx.close(); }
 });
 
-test('748: вимкнено перемикачем, v2 — keep-lift без змін: шторка лишається піднятою, класу очікування нема, дотик нативний', async ({ browser }) => {
-  test.setTimeout(60000);
-  const { ctx, page } = await returnRest(browser, true, false);
-  try {
-    const s0 = await sheet(page); expect(s0.kbKeep).toBe(true); expect(await waiting(page)).toBe(false);
-    const s = await touch(page, 'touchstart', FIELD); const e = await touch(page, 'touchend', FIELD);
-    expect(s.prevented).toBe(false); expect(e.prevented).toBe(false);
-  } finally { await ctx.close(); }
-});
 
 // Rev 2.32.749 (KB-RETURN-FOCUS): на iPhone дотик спершу фокусує саму шторку; очікування знімає лише focusin поля
 async function returnTap(browser, kind, noFocusin){

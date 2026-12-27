@@ -120,17 +120,14 @@ test('курсор: виділення справа наліво зберіга�
   } finally { await ctx.close(); }
 });
 // вставка й диктування не мають keydown: лише beforeinput / input
-test('вставка без клавіші під час очікування після повернення: шторка не опускається, обидві цифри в полі', async ({ browser }) => {
+test('після повернення шторка опускається, введене «847» ціле (RETURN-RULES)', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page } = await keepBoot(browser);
   try {
     await retype(page, 'cdd-balance', '847');
-    await run780(page, home); await page.waitForTimeout(300);
-    await page.keyboard.insertText('1'); await page.waitForTimeout(1600);
-    expect(await page.evaluate(() => document.activeElement.id)).toBe('cdd-balance');
-    await page.keyboard.type('2');
-    expect(await digits(page, 'cdd-balance')).toBe('84712');
-    expect(await allLow(page)).toEqual([]);
+    await run780(page, home); await page.waitForTimeout(900);
+    expect(await page.evaluate(() => document.activeElement.id)).not.toBe('cdd-balance');
+    expect(await digits(page, 'cdd-balance')).toBe('847');
     expect(await refocusLog(page)).toEqual([]);
   } finally { await ctx.close(); }
 });
