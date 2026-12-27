@@ -443,6 +443,29 @@
   #installment-drawer .idd-prog{ margin-top:var(--sp-3); padding:var(--sp-3) var(--sp-4); border-radius:var(--r-m); background:var(--surface-2); }
   #installment-drawer .idd-prog .och-ovals{ gap:var(--sp-1); }
   #installment-drawer .idd-prog-txt{ margin-top:var(--sp-2); font-size:var(--fs-footnote); color:var(--text-2); }
+  /* Rev 2.32.816 (OCH-STACK): пропущені платежі стосом */
+  #installment-drawer .idd-stack{ margin-top:var(--sp-3); }
+  #installment-drawer .ids-head{ display:flex; justify-content:space-between; gap:var(--sp-3); margin:0 var(--sp-1) var(--sp-2); font-size:var(--fs-caption2); font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--warn-text); }
+  #installment-drawer .ids-card{ position:relative; z-index:2; display:flex; align-items:center; gap:var(--sp-3); min-height:74px; box-sizing:border-box; padding:var(--sp-3) var(--sp-4); border:1px solid var(--line-strong); border-radius:var(--r-m); background:var(--surface-2); }
+  #installment-drawer .ids-card[role="button"]{ cursor:pointer; }
+  #installment-drawer .ids-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:var(--sp-1); }
+  #installment-drawer .ids-date{ font-size:var(--fs-body); font-weight:600; }
+  #installment-drawer .ids-meta{ font-size:var(--fs-caption1); color:var(--text-2); }
+  #installment-drawer .ids-pay{ flex:none; min-height:44px; padding:0 var(--sp-4); border:0; border-radius:var(--r-pill); background:var(--accent); color:var(--on-accent); font:600 var(--fs-subhead) 'Inter', sans-serif; cursor:pointer; }
+  #installment-drawer .ids-edge{ height:8px; box-sizing:border-box; margin:0 auto; border:1px solid var(--line-strong); border-top:0; border-radius:0 0 var(--r-m) var(--r-m); background:var(--surface-2); }
+  #installment-drawer .ids-edge.e1{ width:calc(100% - 20px); opacity:.75; }
+  #installment-drawer .ids-edge.e2{ width:calc(100% - 40px); opacity:.45; }
+  #installment-drawer .ids-list{ display:none; border-radius:var(--r-m); background:var(--surface-2); overflow:hidden; }
+  #installment-drawer .idd-stack.open .ids-list{ display:block; }
+  #installment-drawer .idd-stack.open .ids-deck{ display:none; }
+  #installment-drawer .ids-row{ display:flex; align-items:center; gap:var(--sp-3); width:100%; min-height:46px; padding:0 var(--sp-4); border:0; border-top:1px solid var(--line); background:none; color:var(--text); font:var(--fs-subhead) 'Inter', sans-serif; text-align:left; cursor:pointer; }
+  #installment-drawer .ids-row:first-child{ border-top:0; }
+  #installment-drawer .ids-row-d{ flex:1; }
+  #installment-drawer .ids-row-c{ width:8px; color:var(--text-3); }
+  #installment-drawer .ids-row.off{ color:var(--text-2); }
+  #installment-drawer .idd-stack.rise .ids-card{ animation:ids-rise var(--t-m) ease-out; }
+  @keyframes ids-rise{ from{ transform:translateY(8px); opacity:.75; } to{ transform:none; opacity:1; } }
+  #installment-drawer.idd-mode-new .idd-stack{ display:none; }
   #installment-drawer .idd-month{ margin-top:var(--sp-3); }
   #installment-drawer .idd-month-lbl{ margin:0 0 0 var(--sp-1); font-size:var(--fs-caption2); font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--text-2); }
   #installment-drawer .idd-month-row{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); min-height:56px; margin-top:var(--sp-2); padding:0 var(--sp-3) 0 var(--sp-4); border-radius:var(--r-m); background:var(--surface-2); font-size:var(--fs-callout); }

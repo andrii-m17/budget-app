@@ -158,11 +158,11 @@ test('6. наявна ОЧ: 0 сплачено / середина / останн
 test('7. «Оплатити» / «✓ Сплачено»; «Договір» і «Умови» згорнуті при кожному відкритті', async ({ page }) => {
   test.setTimeout(150000);
   await boot(page);
-  const a = await seed(page, { name: 'Не сплачено', total: 12000, term: 12, balance: 12000 });
+  const a = await seed(page, { name: 'Не сплачено', total: 12000, term: 12, balance: 12000, dueDay: 28 }); // Rev 2.32.816: платіж ще не прострочений (прострочений показує стос, e2e/och-stack)
   const b = await seed(page, { name: 'Сплачено', total: 12000, term: 12, balance: 11000, linked: 1000 });
   await openEdit(page, a);
   expect(await visible(page, '#idd-pay-now')).toBe(true); expect(await visible(page, '#idd-paid-ok')).toBe(false);
-  expect(await txt(page, 'idd-month-txt')).toMatch(/^1 000 ₴ · до 5 \S+$/);
+  expect(await txt(page, 'idd-month-txt')).toMatch(/^1 000 ₴ · до 28 \S+$/);
   expect(await page.getAttribute('#idd-contract-btn', 'aria-expanded')).toBe('false');
   expect(await page.getAttribute('#idd-cond-btn', 'aria-expanded')).toBe('false');
   expect(await txt(page, 'idd-contract-val')).toBe('12 000 ₴ · 12 міс · 1 000 ₴/міс');

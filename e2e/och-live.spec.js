@@ -51,7 +51,7 @@ test('810 часткове погашення з іншого телефона �
   await other(page, 'o1', 600);
   await context.setOffline(true); // офлайн: перевірка за локальними даними
   await save(page);
-  await expect(text(page)).toHaveText(/^Залишок внеску змінився: тепер 400\s?₴$/);
+  await expect(text(page)).toHaveText(/^За \S+ лишилось сплатити 400\s?₴$/);
   await expect(page.locator('#app-modal-confirm-btn')).toHaveText('Виправити суму');
   await expect(page.locator('#app-modal-cancel-btn')).toHaveText('Додати як є');
   await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(500);
@@ -75,7 +75,7 @@ test('810 закриття діалогу без вибору (Escape) нічо�
   await prefill(page);
   await other(page, 'o1', 600);
   await save(page);
-  await expect(text(page)).toContainText('Залишок внеску змінився');
+  await expect(text(page)).toContainText('лишилось сплатити');
   await page.keyboard.press('Escape'); await page.waitForTimeout(500);
   expect(await count(page)).toBe(1);
   expect(await amountField(page)).toBe('1000');
@@ -96,7 +96,7 @@ test('810 «Оплатити» з шторки ОЧ і чернетка післ
   await page.evaluate(() => { const d = JSON.parse(JSON.stringify(collectExpenseDraft())); d.savedAt = Date.now(); resetExpenseForm(); applyExpenseDraft(d, 'x', d.savedAt); }); // те саме, що перезапуск
   await other(page, 'o1', 600);
   await save(page);
-  await expect(text(page)).toContainText('Залишок внеску змінився');
+  await expect(text(page)).toContainText('лишилось сплатити');
 });
 test('810 внесок наперед і сума не більша за залишок — чинні правила', async ({ page }) => {
   await boot(page);

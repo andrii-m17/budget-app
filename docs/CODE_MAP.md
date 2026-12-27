@@ -319,6 +319,7 @@ RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv �
 - Rev 2.32.813 OCH-LIVE: paidOff813 у addExpenseCore — погашений борг теж «усі сплачено».
 - Rev 2.32.814 JOURNAL-LINK: installmentLinkBadgeHtml(rec, cache) — нижній рядок картки; journalSigOf враховує номер платежу.
 - Rev 2.32.815 OCH-PLAN: ochAllocate (вікно ±5 днів, банк рахує кількість), ochMissed, ochAfterEnd, ochMissedText (js/payments.js, index.html).
+- Rev 2.32.816 OCH-STACK: ochStackModel, iddStackRender/Toggle/Click, payStackStart/Apply/GoBack (js/payments.js); блок #idd-stack у iddMonthRender.
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).

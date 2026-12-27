@@ -675,14 +675,14 @@ function pressEndAllTouch(e){
 }
 
 const BUTTON_VARIANT_MAP = {
-  primary: ['chk-fl', 'submit-btn', 'rce-save', 'dsp-action', 'sync-card-btn', 'svc-mini', 'trash-restore-btn', 'mono-primary'],
+  primary: ['ids-pay', 'chk-fl', 'submit-btn', 'rce-save', 'dsp-action', 'sync-card-btn', 'svc-mini', 'trash-restore-btn', 'mono-primary'],
   secondary: ['rs-cancel', 'chk-sk', 'add-trigger-btn', 'show-journal-link', 'journal-reset-btn', 'rce-cancel', 'diag-issue-ignore', 'installment-pay-btn', 'dbg-rec-btn', 'inc-cancel', 'cdd-cancel', 'idd-cancel'],
   text: ['restore-act-b', 'bal-more', 'sr-close', 'mn', 'mono-back', 'notif-back', 'notif-retry', 't-footer-link', 'cdd-delete-link', 'dsp-link', 'auto-hint-edit-btn', 'ilh-act', 'och-reactive-b', 'n-diag-toggle', 'bal-addinc', 'mono-kw-undo', 'struct-delete-row', 'notif-readall', 'bdr-diff-apply', 'journal-empty-reset', 'inc-clear'],
   danger: ['danger-outline'],
   icon: ['mb', 'ilh-x', 'och-delete-btn', 'drawer-close', 'gear-btn', 'notif-bell-btn', 'profile-header-btn', 'update-btn', 'date-nav-btn', 'journal-back-btn', 'journal-search-clear', 'bdr-icon-btn', 'data-status-dot', 'exp-del', 'notif-row-trash'],
   segment: ['struct-tab-btn', 'theme-toggle-btn'],
   chip: ['trash-chip', 'mono-inst-label', 'mono-refund-label', 'mono-chip-refund', 'mono-cat-btn', 'inc-chip', 'cdd-chip', 'pay-date-hint'],
-  row: ['svc-row', 'bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-tnobal', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head', 'idd-fold'],
+  row: ['ids-row', 'svc-row', 'bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-tnobal', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head', 'idd-fold'],
   reference: ['mini-head', 'tab-vytraty', 'scroll-top-btn', 'side-tab', 'side-collapse-btn', 'och-cond-row']
 };
 // Класи-модифікатори (не визначають варіант самі): стани й кольорові різновиди.
@@ -1204,6 +1204,7 @@ function playTabIconAnim(tab, on){
   return true;
 }
 function performSwitchTab(tab, opts){
+  if(typeof payStackReturn !== 'undefined') payStackReturn = null; // Rev 2.32.816: користувач перейшов на іншу вкладку
   try{ if(typeof closeAllDataStatusPopovers === 'function') closeAllDataStatusPopovers(); }catch(e){} // Rev 2.32.456 (POP-1): підказка «Стан даних» закривається при перемиканні вкладки
   if(typeof draftUndoInvalidate === 'function' && tab !== lastActiveTab) draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): після переходу на іншу вкладку «Повернути» чернетку неможливе
   // Rev 2.24.0 (M1) — попередня вкладка (для переходу й збереження прокрутки); незавершений перехід дозавершуємо одразу.
