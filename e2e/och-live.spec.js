@@ -113,6 +113,25 @@ test('810 ОЧ без терміну: питання про залишок не�
   await expect(text(page)).toContainText('уже внесено');
 });
 
+test('812 «Залишок за банком» = 0 з іншого телефона (чеків немає) → «Усі внески вже сплачено»', async ({ page }) => {
+  await boot(page);
+  await prefill(page);
+  await page.evaluate(() => { const acc = installmentAccounts[0], now = new Date().toISOString(); debts.push({ id: 'b0', name: acc.name, kind: 'installment', month: monthKey(localDateISO()), balance: 0, accountId: acc.cloudId, createdAt: now, updatedAt: now }); renderAll(); });
+  await save(page);
+  await expect(text(page)).toContainText('Усі внески цієї ОЧ уже сплачено');
+  expect(await count(page)).toBe(0);
+});
+test('812 повтор власного чека після перезапуску (той самий id наміру) не питає «уже сплачено»', async ({ page }) => {
+  await boot(page);
+  await other(page, 'o1', 1000);
+  await prefill(page);
+  await other(page, 'own', 1000); // чек записано, а форму очистити не встигли
+  await page.evaluate(() => { ADD_ATTEMPT.id = 'own'; });
+  await save(page);
+  expect(await dialogOpen(page)).toBe(false);
+  expect(await count(page)).toBe(2);
+});
+
 const dash = (page) => page.evaluate(() => { switchTab('analytics'); renderDashboard(); return { empty: !document.getElementById('analytics-empty').classList.contains('hidden'), body: !document.getElementById('analytics-body').classList.contains('hidden'), bal: !document.getElementById('analytics-bal-wrap').classList.contains('hidden') }; });
 test('811 лише ОЧ без витрат і доходів → «Аналітика» не порожня, без помилок', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(String(e)));
