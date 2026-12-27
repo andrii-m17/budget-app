@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.817">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.817"><link rel="stylesheet" href="./css/app.css?v=2.32.817"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.818">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.818"><link rel="stylesheet" href="./css/app.css?v=2.32.818"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.817</div>
+  <div class="version-footer">Money Tree · Rev 2.32.818</div>
 </div>
   </div>
 </div>
@@ -1472,17 +1472,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.817"></script>
-<script src="./js/util-date.js?v=2.32.817"></script>
-<script src="./js/util-safe.js?v=2.32.817"></script>
-<script src="./js/util-misc.js?v=2.32.817"></script>
-<script src="./js/diag.js?v=2.32.817"></script>
-<script src="./js/shell.js?v=2.32.817"></script>
-<script src="./js/structure.js?v=2.32.817"></script>
-<script src="./js/analytics.js?v=2.32.817"></script>
-<script src="./js/payments.js?v=2.32.817"></script>
-<script src="./js/income.js?v=2.32.817"></script>
-<script src="./js/sheets.js?v=2.32.817"></script>
+<script src="./js/util-format.js?v=2.32.818"></script>
+<script src="./js/util-date.js?v=2.32.818"></script>
+<script src="./js/util-safe.js?v=2.32.818"></script>
+<script src="./js/util-misc.js?v=2.32.818"></script>
+<script src="./js/diag.js?v=2.32.818"></script>
+<script src="./js/shell.js?v=2.32.818"></script>
+<script src="./js/structure.js?v=2.32.818"></script>
+<script src="./js/analytics.js?v=2.32.818"></script>
+<script src="./js/payments.js?v=2.32.818"></script>
+<script src="./js/income.js?v=2.32.818"></script>
+<script src="./js/sheets.js?v=2.32.818"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6119,7 +6119,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.817';
+const APP_VERSION = '2.32.818';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12674,8 +12674,9 @@ function openInstallmentEditor(i){
   const progBal = balance != null ? balance : (Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null);
   document.getElementById('idd-prog').dataset.balance = progBal != null ? String(progBal) : '';
   ochSetCond(false); ochUpdateCondSummary(); // Rev 2.32.172: «Умови» згорнуті при кожному відкритті
-  iddMonthRender(acc); iddUi();
+  ochMonoOps = []; iddMonthRender(acc); iddUi();
   checkInstallmentDivergence();
+  ochMonoLoad(); // Rev 2.32.818 (OCH-MONO): не чекаємо
   // Rev 2.32.586 (FORM-DIRTY, C): знімок форми при відкритті (див. cdd.snap): при збереженні пишуться лише змінені поля; інше лишається таким, як прийшло з синхронізації.
   IDD.snap = iddFormSnap();
   beginSaveGate('inst', false); // Rev 2.32.171: форма не тримає розрахункових значень як «зміну»; «Зберегти» активна лише після реальної зміни (SAVE-DIRTY)
@@ -18878,6 +18879,7 @@ function monoRefundOutcome(error){
   if(error.code === 'P0002') return { kind: 'notfound', toast: 'Не знайдено', refresh: true };
   return { kind: 'network', toast: 'Немає зв\'язку, спробуйте пізніше' };
 }
+const MONO_COLS = 'id,mono_tx_id,mono_account_id,tx_time,description,comment,mcc,hold,amount_minor,amount_uah,status,skip_reason,suggested_category,suggested_subcategory,suggested_installment_id,expense_id,notified_at,refunded_minor,net_uah,refund_of,refund_auto,refund_suggest,auto_added,reviewed_at,suggestions'; // Rev 2.32.818: спільні колонки «Вхідних» і пошуку платежу ОЧ
 let monoInbox = { gate: 'ready', tab: 'new', rows: [], loaded: false, newCount: 0, detailId: null, busy: false, instPick: {}, suggestRows: {}, refundOpen: {}, autoRows: [], autoOpen: null, autoReviewCount: 0, countsKnown: false, refundSeq: 0, loadSeq: 0, autoTotal: 0 };
 let isMonoInboxOpen = false;
 const MONO_AUTO_DAYS = 3;
@@ -18941,7 +18943,7 @@ async function loadMonoInbox(){
   monoInbox.offline = false;
   if(!monoState.loaded || !monoState.accounts.length) await loadMonoState();
   try{
-    const cols = 'id,mono_tx_id,mono_account_id,tx_time,description,comment,mcc,hold,amount_minor,amount_uah,status,skip_reason,suggested_category,suggested_subcategory,suggested_installment_id,expense_id,notified_at,refunded_minor,net_uah,refund_of,refund_auto,refund_suggest,auto_added,reviewed_at,suggestions';
+    const cols = MONO_COLS;
     let q = getSupabaseClient().from('mono_inbox').select(cols).order('tx_time', { ascending: false }).limit(200);
     // Rev 2.32.330 (MONO-REFUND): «Нові» = нові + повернення з підказкою (skipped + refund_suggest); «Пропущені» без підказок (вони у «Нових»). Нові колонки вже на сервері (запасного шляху немає: підтвердив чат).
     q = monoInbox.tab === 'skipped' ? q.or('status.in.(ignored,refunded),and(status.eq.skipped,refund_suggest.is.null)') : (monoInbox.tab === 'new' ? q.or('status.eq.new,and(status.eq.skipped,refund_suggest.not.is.null)') : q.eq('status', monoInbox.tab));
@@ -19106,6 +19108,7 @@ async function monoAcceptFromRow(id){
   if(opts0.length !== 1){ openMonoDetail(id); return; } // Rev 2.32.331 (MONO-FLOW): без варіантів або неоднозначно — вибір у шторці
   if(monoInbox.busy) return;
   if(!(monoNetUah(row) > 0)){ showTextToast('Операцію повністю повернено', 'error'); return; } // Rev 2.32.330 (MONO-REFUND): нульова чиста сума не додається
+  if(monoDupAsk(row, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts), function(){ monoAcceptFromRow(id); })) return; // Rev 2.32.818
   monoInbox.busy = true;
   const out = await monoAcceptRow(row, opts0[0].c, opts0[0].s, row.description, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts));
   monoInbox.busy = false;
@@ -19121,6 +19124,7 @@ async function monoAcceptOption(id, idx){
   const o = monoSuggestOptions(row)[idx];
   if(!o) return;
   if(!(monoNetUah(row) > 0)){ showTextToast('Операцію повністю повернено', 'error'); return; }
+  if(monoDupAsk(row, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts), function(){ monoAcceptOption(id, idx); })) return; // Rev 2.32.818
   monoInbox.busy = true;
   const out = await monoAcceptRow(row, o.c, o.s, row.description, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts));
   monoInbox.busy = false;
@@ -19182,15 +19186,16 @@ async function monoDetailRecategorize(){
   await monoAutoFinish(r, 'Категорію змінено');
 }
 async function monoIgnoreRow(id){
-  const row = monoInbox.rows.filter(function(r){ return safeId(r.id) === id; })[0];
+  const row = monoRowById(id);
   if(!row || monoInbox.busy) return;
   if(blockedByReadOnly()) return; // Rev 2.32.78 (KIT-1)
   monoInbox.busy = true;
   let error = null;
   try{ const r = await getSupabaseClient().rpc('mono_ignore', { p_inbox_id: row.id }); error = r.error || null; }catch(e){ error = { message: 'network' }; }
   monoInbox.busy = false;
-  if(error){ showTextToast(error.code === '23505' ? 'Цю операцію вже розглянуто' : 'Немає зв\'язку, спробуйте пізніше', 'error'); if(error.code === '23505') await monoAfterChange(); return; }
+  if(error){ showTextToast(error.code === '23505' ? 'Цю операцію вже розглянуто' : 'Немає зв\'язку, спробуйте пізніше', 'error'); if(error.code === '23505') await monoAfterChange(); return false; }
   await monoAfterChange();
+  return true;
 }
 function confirmMonoAddAll(){
   // Rev 2.32.693 (MONO-FIX П4, C): склад пакета фіксується в момент відкриття діалогу — нові операції, що прийшли під час нього, лишаються в «Нових»
@@ -19205,9 +19210,13 @@ async function runMonoAddAll(ids){
   const total = ids ? ids.length : list.length;
   // Rev 2.32.698 (MONO-FIX П4): зафіксована операція ще в «Нових», але вже не кандидат (змінились підказки) — це не «вже додана»
   let done = 0, i = 0, sum = 0, failed = ids ? monoInbox.rows.filter(function(r){ return ids.indexOf(r.id) !== -1 && r.status === 'new' && list.indexOf(r) === -1; }).length : 0;
+  let skipped = 0; const taken = []; // Rev 2.32.818: уже внесені (і дві операції одного внеску в одному пакеті) пропускаємо
   const worker = async function(){
     while(i < list.length){
       const row = list[i++];
+      const inst = typeof monoInstById === 'function' ? monoInstById(installmentAccounts, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts)) : null;
+      if(inst && monoDupFind(row, inst, (typeof activeExpenses === 'function' ? activeExpenses() : []).concat(taken))){ skipped++; continue; }
+      if(inst) taken.push({ date: ochMonoOpDate(row), linkedInstallment: inst.name, linkedInstallmentId: inst.cloudId });
       const o1 = monoSuggestOptions(row)[0]; // Rev 2.32.331 (MONO-FLOW): єдиний варіант (addAllCandidates) — із suggestions або suggested_category
       if(!o1){ failed++; continue; }
       const out = await monoAcceptRow(row, o1.c, o1.s, row.description, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts));
@@ -19218,8 +19227,9 @@ async function runMonoAddAll(ids){
   monoInbox.busy = true;
   await Promise.all([worker(), worker(), worker()]); // не більше 3 паралельних
   monoInbox.busy = false;
-  const summary = monoAddAllSummary(total, done, failed); // Rev 2.32.693 (MONO-FIX П4): часткова невдача називається, а не мовчить
-  if(summary) showTextToast(summary, failed || !done ? 'error' : 'success'); else showMonoAddedToast(done, sum); // Rev 2.32.37 (T)
+  const summary = monoAddAllSummary(total - skipped, done, failed); // Rev 2.32.693 (MONO-FIX П4): часткова невдача називається, а не мовчить
+  const note = skipped ? 'Пропущено ' + skipped + ': уже внесено' : '';
+  if(summary || note) showTextToast([summary || (done ? 'Додано ' + done + '.' : ''), note].filter(Boolean).join(' '), failed || (!done && !skipped) ? 'error' : 'success'); else showMonoAddedToast(done, sum); // Rev 2.32.37 (T)
   await monoAfterChange();
 }
 // ----- шторка з деталями -----
@@ -19230,7 +19240,7 @@ function monoDetailFieldsNow(){
   return { cat: v('fldmono2'), sub: v('fldmono3'), note: v('fldmono4').trim(), inst: v('fldmono5') };
 }
 function openMonoDetail(id){
-  const row = monoInbox.rows.concat(monoInbox.autoRows || []).filter(function(r){ return safeId(r.id) === id; })[0]; // Rev 2.32.331 (MONO-FLOW): і рядки групи «Додано автоматично»
+  const row = monoRowById(id); // Rev 2.32.818: і операція ОЧ, якої немає у «Вхідних» // Rev 2.32.331 (MONO-FLOW): і рядки групи «Додано автоматично»
   if(!row) return;
   monoInbox.detailId = id;
   monoInbox.refundSeq++; // Rev 2.32.691 (MONO-FIX П2): відповідь пошуку покупок, надіслана до цієї шторки, застаріла
@@ -19287,6 +19297,7 @@ function openMonoDetail(id){
   if(!wasOpen) lockBackgroundScroll();
 }
 function closeMonoDetail(){
+  if(typeof ochMonoBack !== 'undefined') ochMonoBack = null; // Rev 2.32.818: закрили без «Додати» — не повертаємо
   const backdrop = document.getElementById('mono-detail-backdrop'), drawer = document.getElementById('mono-detail-drawer');
   if(!drawer) return;
   const wasOpen = drawer.classList.contains('open');
@@ -19343,7 +19354,7 @@ function monoInstFill(row, show){
 }
 function onMonoDetailInstChange(){
   const id = monoInbox.detailId;
-  const row = monoInbox.rows.filter(function(r){ return safeId(r.id) === id; })[0];
+  const row = monoRowById(id); // Rev 2.32.818 (рев'ю): і для операції ОЧ поза «Вхідними» — інакше вибір іншої ОЧ мовчки губився
   if(!row) return;
   monoInbox.instPick[row.id] = document.getElementById('fldmono5').value || '';
   monoPickRefresh();
@@ -19395,15 +19406,19 @@ function onMonoDetailCategoryChange(){
 }
 async function monoDetailAdd(){
   const id = monoInbox.detailId;
-  const row = monoInbox.rows.filter(function(r){ return safeId(r.id) === id; })[0];
+  const row = monoRowById(id);
   if(!row || monoInbox.busy) return;
   if(!(monoNetUah(row) > 0)){ showTextToast('Операцію повністю повернено', 'error'); return; }
   const category = document.getElementById('fldmono2').value;
   if(!category){ flashField('mono-pick-group'); showTextToast('Оберіть категорію', 'error'); return; }
+  const back = typeof ochMonoBack !== 'undefined' && ochMonoBack && ochMonoBack.opId === row.id ? ochMonoBack : null;
+  if(monoDupAsk(row, monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts), monoDetailAdd, function(){ closeMonoDetail(); if(back) payStackReopen(back); })) return; // Rev 2.32.818
   monoInbox.busy = true;
   const out = await monoAcceptRow(row, category, document.getElementById('fldmono3').value, document.getElementById('fldmono4').value.trim(), monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts));
   monoInbox.busy = false;
-  if(out.kind === 'ok'){ closeMonoDetail(); showMonoAddedToast(1, monoNetUah(row)); await monoAfterChange(); return; } // Rev 2.32.37 (T)
+  if(out.kind === 'ok'){
+    const linked = back && monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts) === back.cloudId;
+    closeMonoDetail(); if(!linked) showMonoAddedToast(1, monoNetUah(row)); await monoAfterChange(); if(linked) payStackReopen(back); return; } // Rev 2.32.37 (T); 2.32.818: назад в ОЧ
   showTextToast(out.toast, 'error');
   if(out.refresh){ closeMonoDetail(); await monoAfterChange(); }
 }

@@ -901,10 +901,11 @@ function iddStackRender(acc, missed){
   el.classList.toggle('hidden', !m);
   if(!m){ el.innerHTML = ''; el.classList.remove('open'); IDD.stackOpen = false; return; }
   if(m.count < 2) IDD.stackOpen = false;
+  const found = ochMonoMatch(missed, ochMonoOps, acc); // Rev 2.32.818: банк уже списав
   const f = m.rows[0];
-  const card = '<div class="ids-card"' + (m.count > 1 ? ' role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key===\'Enter\'&&event.target===this)this.click()"' : '') + '><span class="ids-txt"><span class="ids-date">' + escapeHtml(f.date) + '</span><span class="ids-meta">' + escapeHtml(payFmt(f.amount) + ' · ' + f.k + ' з ' + f.n) + '</span></span><button type="button" class="ids-pay" data-month="' + escapeAttr(f.month) + '">Внести</button></div>';
+  const card = '<div class="ids-card"' + (m.count > 1 ? ' role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key===\'Enter\'&&event.target===this)this.click()"' : '') + '><span class="ids-txt"><span class="ids-date">' + escapeHtml(f.date) + '</span><span class="ids-meta">' + escapeHtml(found[f.month] ? payFmt(monoNetUah(found[f.month])) + ' · Monobank' : payFmt(f.amount) + ' · ' + f.k + ' з ' + f.n) + '</span></span><button type="button" class="ids-pay" data-month="' + escapeAttr(f.month) + '">' + (found[f.month] ? 'Підтвердити' : 'Внести') + '</button></div>';
   const edges = m.edges ? '<div class="ids-edge e1"></div>' + (m.edges > 1 ? '<div class="ids-edge e2"></div>' : '') : '';
-  const list = m.rows.map(function(r){ return '<button type="button" class="ids-row' + (r.active ? '' : ' off') + '" data-month="' + escapeAttr(r.month) + '"><span class="ids-row-d">' + escapeHtml(r.date) + '</span><span class="ids-row-a mono">' + escapeHtml(payFmt(r.amount)) + '</span><span class="ids-row-c" aria-hidden="true">' + (r.active ? '›' : '') + '</span></button>'; }).join('');
+  const list = m.rows.map(function(r){ return '<button type="button" class="ids-row' + (r.active ? '' : ' off') + '" data-month="' + escapeAttr(r.month) + '"><span class="ids-row-d">' + escapeHtml(r.date) + (found[r.month] ? '<span class="ids-mono"> · Monobank</span>' : '') + '</span><span class="ids-row-a mono">' + escapeHtml(payFmt(r.amount)) + '</span><span class="ids-row-c" aria-hidden="true">' + (r.active ? '›' : '') + '</span></button>'; }).join('');
   // Rev 2.32.817: список — .fold-body одразу після заголовка (так його бачить foldMotion); стос — після нього, у розгорнутому стані лежить поверх (absolute) і гасне
   el.innerHTML = '<div class="ids-head"><span class="ids-lbl">' + escapeHtml(m.title) + '</span><span class="ids-sum mono">' + escapeHtml(payFmt(m.sum)) + '</span></div>' + (m.count > 1 ? '<div class="fold-body ids-fold"><div class="fold-in"><div class="ids-list">' + list + '</div></div></div>' : '') + '<div class="ids-deck">' + card + edges + '</div>';
   iddStackSync(el);
@@ -939,7 +940,7 @@ function iddStackClick(e){
   const t = e.target.closest ? e.target : e.target.parentNode;
   const row = t.closest('.ids-row'), pay = t.closest('.ids-pay');
   if(row){
-    if(row.classList.contains('off')){ const first = el.querySelector('.ids-row-d'); showTextToast('Спершу ' + (first ? first.textContent : ''), 'warning'); }
+    if(row.classList.contains('off')){ const first = el.querySelector('.ids-row-d'); showTextToast('Спершу ' + (first ? first.firstChild.textContent : ''), 'warning'); }
     else payStackStart(row.getAttribute('data-month'));
     return;
   }
@@ -951,6 +952,8 @@ function iddStackClick(e){
 function payStackStart(month){
   if(iddGoneClose()) return;
   const acc = installmentAccounts[iddCurrentIdx()]; if(!acc) return;
+  const op = ochMonoMatch(ochMissed(acc, ochAllocFor(acc), kyivTodayISO()), ochMonoOps, acc)[month];
+  if(op){ ochMonoConfirm(acc, month, op); return; } // Rev 2.32.818
   const ref = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name };
   payConfirmReplace(function(){
     const i = ochLinkFindIdx(installmentAccounts, ref);
@@ -978,7 +981,9 @@ function payStackApply(acc, row){
 // Після успішного збереження: та сама ОЧ (за id), прив'язку не змінено, ОЧ не закрита цим платежем
 function payStackGoBack(back, rec){
   const same = back.cloudId && rec.linkedInstallmentId ? rec.linkedInstallmentId === back.cloudId : rec.linkedInstallment === back.name;
-  if(!same) return;
+  if(same) payStackReopen(back);
+}
+function payStackReopen(back){
   const i = installmentAccounts.findIndex(function(a){ return a && !a.deletedAt && (back.cloudId ? a.cloudId === back.cloudId : a.name === back.name); });
   if(i === -1 || installmentPaidOffState(installmentAccounts[i], activeExpenses(), activeDebts()).paidOff) return;
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -986,6 +991,73 @@ function payStackGoBack(back, rec){
   openInstallmentEditor(i);
   const el = document.getElementById('idd-stack'); if(el && !motionReduced()) el.classList.add('rise');
   showTextToast(back.label + ' внесено', 'success');
+}
+// Rev 2.32.818 (OCH-MONO, C, гроші): банк уже списав платіж — підтверджуємо операцію, а не вносимо вручну. Сервер не змінено: лише читання mono_inbox і чинні mono_accept / mono_ignore.
+function ochMonoOpDate(op){ const d = op && op.tx_time ? kyivView(op.tx_time) : null; return d && !isNaN(d) ? d.getFullYear() + '-' + ppPad(d.getMonth() + 1) + '-' + ppPad(d.getDate()) : null; }
+// Збіг: дата ±3 дні від внеску; запропонована ця ОЧ, або ОЧ не запропоновано, а сума ±1 ₴. Одна операція ↔ один платіж; неоднозначно → збігу немає. Повертає { місяць: операція }.
+function ochMonoMatch(missed, ops, acc){
+  const out = {}; if(!acc || !acc.cloudId) return out;
+  const list = (missed || []).map(function(m){
+    return { m: m, ops: (ops || []).filter(function(o){
+      const date = o && o.status === 'new' ? ochMonoOpDate(o) : null, sum = o ? monoNetUah(o) : null;
+      if(!date || !(sum > 0) || Math.abs(ppDayDiff(m.date, date)) > 3) return false;
+      return o.suggested_installment_id ? o.suggested_installment_id === acc.cloudId : Math.abs(sum - m.amount) <= 1;
+    }) };
+  });
+  list.forEach(function(x){
+    if(x.ops.length !== 1) return;
+    if(list.filter(function(y){ return y.ops.indexOf(x.ops[0]) !== -1; }).length === 1) out[x.m.month] = x.ops[0];
+  });
+  return out;
+}
+// Дубль: у межах ±15 днів від дати внеску (найближчої до дати операції) вже є прив'язана витрата цієї ОЧ. Повертає дату цієї витрати або null.
+function monoDupFind(op, acc, expenseList){
+  const date = ochMonoOpDate(op); if(!acc || !date) return null;
+  let due = date;
+  if(acc.dueDay){
+    const m = date.slice(0, 7);
+    due = [ppPrevMonth(m), m, ppNextMonth(m)].map(function(x){ return ppClampDate(x, acc.dueDay); }).sort(function(a, b){ return Math.abs(ppDayDiff(a, date)) - Math.abs(ppDayDiff(b, date)); })[0];
+  }
+  const hit = (expenseList || []).filter(function(e){ return e && !e.deletedAt && e.date && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }) && Math.abs(ppDayDiff(due, String(e.date).slice(0, 10))) <= 15; })
+    .sort(function(a, b){ return Math.abs(ppDayDiff(due, a.date)) - Math.abs(ppDayDiff(due, b.date)); })[0];
+  return hit ? String(hit.date).slice(0, 10) : null;
+}
+let ochMonoOps = [], ochMonoBack = null; // ochMonoBack: { opId, cloudId, name, label } — після «Додати» повернути в ту саму ОЧ
+function monoRowById(id){ return monoInbox.rows.concat(monoInbox.autoRows || [], typeof ochMonoOps !== 'undefined' ? ochMonoOps : []).filter(function(r){ return safeId(r.id) === id; })[0]; }
+// Операції «Щомісячний платіж…» зі статусом new, окремо від «Вхідних» (там лише 200 найновіших). Шторка на запит не чекає; збій чи офлайн — звичайне «Внести».
+async function ochMonoLoad(){
+  ochMonoOps = [];
+  if(!monoReady() || document.getElementById('idd-stack').classList.contains('hidden')) return;
+  try{
+    if(!monoState.connection && !monoState.connectionKnown) await monoLoadConnection();
+    if(!monoState.connection) return;
+    const r = await getSupabaseClient().from('mono_inbox').select(MONO_COLS).eq('status', 'new').ilike('description', 'Щомісячний платіж%').order('tx_time', { ascending: false }).limit(50);
+    if(r.error || !r.data) return;
+    ochMonoOps = r.data;
+    const acc = installmentAccounts[iddCurrentIdx()];
+    if(acc && document.getElementById('installment-drawer').classList.contains('open')) iddMonthRender(acc);
+  }catch(e){ recErr('och-mono', e); }
+}
+// «Підтвердити»: картка операції з уже вибраною ОЧ і категорією
+function ochMonoConfirm(acc, month, op){
+  const cat = op.suggested_category ? null : ochPayCategoryFor(acc, expenses, CATEGORIES, SUBCATEGORIES);
+  if(cat){ op.suggested_category = cat.cat; op.suggested_subcategory = cat.sub || ''; }
+  monoInbox.instPick[op.id] = acc.cloudId;
+  closeInstallmentEditor();
+  openMonoDetail(safeId(op.id));
+  const row = ochMissed(acc, ochAllocFor(acc), kyivTodayISO()).find(function(x){ return x.month === month; });
+  ochMonoBack = { opId: op.id, cloudId: acc.cloudId, name: acc.name, label: ochStackDate(row ? row.date : ochMonoOpDate(op), kyivTodayISO()) };
+}
+// Питання перед mono_accept з ОЧ, коли цей платіж схожий на вже внесений. true — питання показано, приймати не треба.
+let MONO_DUP_OK = null;
+function monoDupAsk(row, instId, addAnyway, afterIgnore){
+  if(typeof MONO_DUP_OK !== 'undefined' && MONO_DUP_OK === row.id){ MONO_DUP_OK = null; return false; }
+  const date = monoDupFind(row, monoInstById(installmentAccounts, instId), activeExpenses());
+  if(!date) return false;
+  showConfirmModal('Цей платіж уже внесено ' + ochStackDate(date, kyivTodayISO()) + '. Це він?', async function(){ if(await monoIgnoreRow(safeId(row.id)) && afterIgnore) afterIgnore(); }, 'Це він', 'primary');
+  const other = document.getElementById('app-modal-cancel-btn'); if(other) other.textContent = 'Додати ще один';
+  appModalCancelAction = function(){ MONO_DUP_OK = row.id; addAnyway(); MONO_DUP_OK = null; }; // дозвіл діє лише на цей виклик: ранній вихід не лишає його «на потім»
+  return true;
 }
 // Найстаріший незакритий внесок розподілу: { amount, partOf, month, date } або null (немає графіка / усе сплачено).
 function ochNextDueOf(alloc, inst){
