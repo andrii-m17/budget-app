@@ -17,7 +17,7 @@ function sandbox(globals){
   }
   throw new Error('не вдалось зібрати sandbox');
 }
-const inst = (over) => Object.assign({ name: 'Тест-ОЧ', cloudId: 'cid1', initialAmount: 1000, termMonths: 10, startDate: '2025-11-08', firstMonth: '2025-11', dueDay: 8, payment: 100 }, over || {});
+const inst = (over) => Object.assign({ name: 'Тест-ОЧ', cloudId: 'cid1', initialAmount: 1000, termMonths: 10, startDate: '2026-05-08', firstMonth: '2026-05', dueDay: 8, payment: 100 }, over || {});
 const mkDebt = (m, bal, pay) => ({ kind: 'installment', name: 'Тест-ОЧ', month: m, balance: bal, monthlyPayment: pay });
 const linked = (months, name) => months.map((m, i) => ({ id: 'e' + i + m, linkedInstallment: name || 'Тест-ОЧ', date: m + '-08', amount: 100 }));
 // ОЧ закрита: платежі травень–серпень прив'язаними витратами, залишок на початок серпня = платіж → після нього 0
@@ -51,12 +51,12 @@ test('ОЧ з триваючим графіком показується як з
   const debts = [['2026-05', 600], ['2026-06', 500], ['2026-07', 400], ['2026-08', 300], ['2026-09', 200]].map(([m, b]) => mkDebt(m, b, 100));
   const exp = linked(['2026-05', '2026-06', '2026-07', '2026-08', '2026-09']);
   const a = run({ debtsByMonth: debts, expenses: exp, installments: [inst({ firstMonth: '2026-05', initialAmount: 600 })] }, { ochOpeningBalance: () => ({ balance: 600, scheduled: true }) });
-  assert.deepEqual(counts(a.r), [1, 1, 0], 'жовтневий платіж ще не внесений (увага), листопадовий у «Найближчих»: графік триває');
+  assert.deepEqual(counts(a.r), [1, 0, 0], 'жовтневий (останній за графіком) ще не внесений; листопадового немає — Rev 2.32.815: після кінця графіка внесків не вигадуємо');
   const paid = run({ debtsByMonth: debts, expenses: exp.concat([{ id: 'q', linkedInstallment: 'Тест-ОЧ', date: '2026-10-05', amount: 100 }]), installments: [inst({ firstMonth: '2026-05', initialAmount: 600 })] }, { ochOpeningBalance: () => ({ balance: 600, scheduled: true }) });
   assert.deepEqual(counts(paid.r), [0, 0, 0], 'жовтневий (останній) внесено: залишок 0, листопад закритий');
   // частково погашена в поточному місяці (витрата менша за очікуваний платіж): лишається в списку
   const part = run({ debtsByMonth: debts, expenses: exp.concat([{ id: 'p', linkedInstallment: 'Тест-ОЧ', date: '2026-10-05', amount: 30 }]), installments: [inst({ firstMonth: '2026-05', initialAmount: 600 })] }, { ochOpeningBalance: () => ({ balance: 600, scheduled: true }) });
-  assert.deepEqual(counts(part.r), [1, 1, 0], 'частково погашена: жовтень лишається в «Потребує уваги», листопад у «Найближчих»');
+  assert.deepEqual(counts(part.r), [1, 0, 0], 'частково погашена: жовтень лишається в «Потребує уваги», листопада за графіком немає');
   // без боргів і витрат: ланцюжок від початкової суми, нуль не вигадується
   const empty = run({ debtsByMonth: [], expenses: [] });
   assert.deepEqual(counts(empty.r), [2, 1, 0], 'без записів ОЧ показується як зараз (Rev 2.32.524: + невнесений вересень, попередній місяць)');

@@ -261,6 +261,7 @@
   .cdr-paid-badge.ring{ width:18px; height:18px; right:-4px; bottom:-4px; background:var(--surface); border:0; border-radius:50%; padding:0; } /* Rev 2.32.155 (OCH-RING): кільце прогресу замість «½» */
   .cdr-paid-badge.bang{ background:var(--color-warning); }
   .cdr-sub.warn{ color:var(--color-warning); }
+  .cdr-sub.missed{ color:var(--warn-text); font-weight:600; } /* Rev 2.32.815 (OCH-PLAN): бурштин з контрастом ≥ 4,5:1 */
   .cdr-minpay.soon{ color:var(--color-warning); font-weight:700; }
   .cdr-main{ flex:1 1 auto; min-width:0; }
   .cdr-name{ display:block; font-size:var(--fs-subhead); font-weight:700; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

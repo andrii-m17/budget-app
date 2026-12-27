@@ -1222,10 +1222,10 @@ function ochMissingRow(acc, month){
   const m = instRowModel(acc, month), closed = !!m.paidOff || m.balance === 0;
   const status = !closed ? (m.paid ? '✓ сплачено' : '') : (m.paidOff ? 'Закрито' : installmentRowSub({ paid: m.paid, advanceAt: m.pst && m.pst.advanceAt || null, month: month, dueDay: acc.dueDay, k: m.num ? m.num.k : 0, n: m.num ? m.num.n : 0 }).text);
   return '<div class="bal-dr"><div class="bal-top2">' + balLogoHtml(acc.name, 'installment') + '<span class="bal-nm">' + escapeHtml(stripLeadingEmoji(acc.name)) + (installmentIncompleteReasons(acc).length ? balDotHtml('installment', acc) : '') + '<span class="bal-nsub">' + (ini !== null ? 'початкова сума ' + fmt(ini) : 'початкова сума не вказана') + '</span></span>' +
-    '<span class="bal-mono">' + (std != null ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + escapeHtml(status) + '</span><span class="bal-scap3">' + (closed ? '' : 'залишок не внесено') + '</span></div></div>';
+    '<span class="bal-mono">' + (std != null && !m.ended ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + escapeHtml(status) + '</span><span class="bal-scap3">' + (closed ? '' : 'залишок не внесено') + '</span></div></div>';
 }
 function ochMonthPayState(month){
-  const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, paid: m.paid, pay: m.pay, balance: m.balance }; }));
+  const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, ended: m.ended, paid: m.paid, pay: m.pay, balance: m.balance }; }));
   return { paid: t.paidN, count: t.count };
 }
 // c: { month, prevMonth, hasDebtData, debtNow, debtStart, cardAsOf, cardDeltaKnown, cardDelta, status }

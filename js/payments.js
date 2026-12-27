@@ -259,6 +259,7 @@ function upcomingPayments(opts){
         const gs = ochGraphStart(inst, debts.filter(function(d){ return d && d.kind === 'installment' && d.name === inst.name; }), expenses.filter(function(e){ return e && !e.deletedAt && e.date && ochExpenseIsMine(e, { accountId: inst.cloudId || null, accountName: inst.name }); }).map(function(e){ return String(e.date).slice(0, 7); }));
         firstDueM = dataM && dataM < gs ? dataM : gs;
       }
+      if(ochAfterEnd(alloc, month)) return; // Rev 2.32.815: після кінця графіка вигаданих внесків немає
       if(firstDueM && month < firstDueM) return; // Rev 2.32.666 (OCH-POLISH П2а): «Наступного місяця» — у місяці оформлення внеску ще нема
       const hist = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month; }).sort(function(a, b){ return a.month.localeCompare(b.month); });
       // Завершеність — з обчисленого ланцюжка (залишок на початок місяця 0), а не з поля balance останнього запису (Rev 2.32.199).
@@ -826,21 +827,27 @@ function ochAllocate(inst, debtRecs, expenses, extra){
     events.push({ at: mo + '-01', ord: 0, bal: b });
   });
   events.sort(function(a, b){ return a.at.localeCompare(b.at) || a.ord - b.ord; });
+  // Rev 2.32.815 (OCH-PLAN, C, погоджено власником): «Автоматично» — чек закриває СВІЙ місяць: перший незакритий рядок, чия дата платежу в межах ±5 днів від дати чека; інакше, як і «Вручну»/без режиму, найстаріший незакритий.
+  // j — найстаріший незакритий (або останній рядок). Ризик: чек борг-за-минуле, зроблений біля дати платежу, піде в поточний місяць; минулий лишиться «Не внесено» (видно в «Обліку»), а залишок боргу не змінюється.
+  const byDate = inst.payMode === 'auto' && !!inst.dueDay;
   let j = 0;
+  const skipPaid = function(){ while(j < rows.length - 1 && rows[j].state === 'paid') j++; };
   events.forEach(function(ev){
     if(ev.bal !== undefined){
       const closedBy = term - installmentPaymentsLeft(ev.bal, std, res); // скільки внесків договору закрито за банком
       const target = Math.max(0, Math.min(rows.length, closedBy - k0 + 1));
-      while(j < target){ const r = rows[j]; if(r.state !== 'paid'){ r.state = 'paid'; r.bank = true; r.paid = Math.max(r.paid, r.due); } j++; }
+      let closed = rows.filter(function(r){ return r.state === 'paid'; }).length; // Rev 2.32.815: рахуємо КІЛЬКІСТЬ закритих (після пропуску вони не поспіль), а не позицію
+      rows.forEach(function(r){ if(closed < target && r.state !== 'paid'){ r.state = 'paid'; r.bank = true; r.paid = Math.max(r.paid, r.due); closed++; } });
+      skipPaid();
       return;
     }
     const x = ev.pay;
     if(!(x.amount > 0)) return;
-    if(j >= rows.length) j = rows.length - 1; // оплат більше, ніж внесків: ✓ останнього
-    const r = rows[j];
+    const own = byDate ? rows.find(function(q){ return q.state !== 'paid' && Math.abs(ppDayDiff(x.date, ppClampDate(q.month, inst.dueDay))) <= 5; }) : null;
+    const r = own || rows[j]; // оплат більше, ніж внесків: ✓ останнього
     if(r.state === 'paid') (r.over || (r.over = [])).push(x.id); // Rev 2.32.814: лише позначка «чек на вже закритий внесок» для Журналу; розрахунок не змінює
     r.paid += x.amount; r.ids.push(x.id); r.paidAt = x.date;
-    if(r.paid >= r.due - Math.max(2, r.due * 0.01)){ r.state = 'paid'; if(j < rows.length - 1) j++; } else r.state = 'partial';
+    if(r.paid >= r.due - Math.max(2, r.due * 0.01)){ r.state = 'paid'; skipPaid(); } else r.state = 'partial';
   });
   rows.forEach(function(r){
     if(r.state !== 'paid' || r.bank || !r.paidAt) return;
@@ -869,6 +876,15 @@ function ochRowDue(row){
   const partial = row.state === 'partial';
   return { amount: partial ? Math.max(1, Math.round(row.due - row.paid)) : row.due, partOf: partial ? row.due : null };
 }
+// Rev 2.32.815 (OCH-PLAN): пропущені внески — незакриті рядки графіка, чия дата минула (installmentDuePassed: пільговий день), за всі місяці, від найстарішого.
+function ochMissed(inst, alloc, today){
+  if(!inst || !inst.dueDay || !alloc || !alloc.rows) return [];
+  const n = Math.round(Number(inst.termMonths));
+  return alloc.rows.filter(function(r){ return r.state !== 'paid' && installmentDuePassed(r.month, ppClampDate(r.month, inst.dueDay), today); })
+    .map(function(r){ const d = ochRowDue(r); return { k: r.k, n: n, month: r.month, date: ppClampDate(r.month, inst.dueDay), amount: d ? d.amount : null }; });
+}
+// Rev 2.32.815: графік закінчився — розподіл є, а місяць пізніший за останній рядок: внеску в цьому місяці немає.
+function ochAfterEnd(alloc, month){ return !!(alloc && alloc.rows && alloc.rows.length && month > alloc.rows[alloc.rows.length - 1].month); }
 // Найстаріший незакритий внесок розподілу: { amount, partOf, month, date } або null (немає графіка / усе сплачено).
 function ochNextDueOf(alloc, inst){
   const row = alloc && alloc.rows ? alloc.rows.find(function(r){ return r.state !== 'paid'; }) : null;
