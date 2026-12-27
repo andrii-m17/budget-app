@@ -838,6 +838,7 @@ function ochAllocate(inst, debtRecs, expenses, extra){
     if(!(x.amount > 0)) return;
     if(j >= rows.length) j = rows.length - 1; // оплат більше, ніж внесків: ✓ останнього
     const r = rows[j];
+    if(r.state === 'paid') (r.over || (r.over = [])).push(x.id); // Rev 2.32.814: лише позначка «чек на вже закритий внесок» для Журналу; розрахунок не змінює
     r.paid += x.amount; r.ids.push(x.id); r.paidAt = x.date;
     if(r.paid >= r.due - Math.max(2, r.due * 0.01)){ r.state = 'paid'; if(j < rows.length - 1) j++; } else r.state = 'partial';
   });
