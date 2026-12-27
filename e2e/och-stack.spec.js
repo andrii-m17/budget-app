@@ -50,3 +50,29 @@ test('816 стос: 0 / 1 / 2 / 8 пропущених, розгортання, 
   }
   expect(errors).toEqual([]);
 });
+// Rev 2.32.817: рух стосу — як у «Договорі»: верх шторки (з урахуванням clip-path) не стрибає
+test('817 8 пропущених, 440×956: перший видимий крок ≤ 18 % шляху, рух в один бік; розгортання й згортання', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 440, height: 956 });
+  await installClock(page);
+  await page.goto('/index.html?fixture=empty');
+  await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
+  await page.waitForTimeout(1200);
+  await page.evaluate((a) => { installmentAccounts.length = 0; expenses.length = 0; debts.length = 0; installmentAccounts.push(a); populateMonths(); selectedMonth = '2026-12'; renderAll(); switchTab('accounting'); switchAccountingTab('installments'); }, acc('a8', 'Тест Г', 8, 'auto'));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => openInstallmentEditor(0)); await page.waitForTimeout(900);
+  const run = async (selector, dir) => {
+    await page.evaluate(() => { const d = document.getElementById('installment-drawer'); window.__tops = []; const t0 = performance.now();
+      const tick = () => { const m = /inset\(([\d.]+)px/.exec(getComputedStyle(d).clipPath || ''); window.__tops.push(Math.round((d.getBoundingClientRect().top + (m ? +m[1] : 0)) * 10) / 10); if(performance.now() - t0 < 900) requestAnimationFrame(tick); }; tick(); });
+    await page.waitForTimeout(60);
+    await page.locator(selector).click(); await page.waitForTimeout(1000);
+    const tops = await page.evaluate(() => window.__tops);
+    const steps = tops.slice(1).map((v, i) => v - tops[i]).filter((s) => Math.abs(s) > 0.5);
+    const path = Math.abs(tops[tops.length - 1] - tops[0]);
+    expect(path, 'шлях: ' + tops.join(' ')).toBeGreaterThan(60);
+    expect(Math.abs(steps[0]) / path, 'перший крок: ' + tops.join(' ')).toBeLessThanOrEqual(0.18);
+    expect(steps.every((s) => s * dir > 0), 'в один бік: ' + tops.join(' ')).toBe(true);
+  };
+  await run('#idd-stack .ids-txt', -1);
+  await run('#idd-sub', 1);
+});

@@ -901,25 +901,37 @@ function iddStackRender(acc, missed){
   el.classList.toggle('hidden', !m);
   if(!m){ el.innerHTML = ''; el.classList.remove('open'); IDD.stackOpen = false; return; }
   if(m.count < 2) IDD.stackOpen = false;
-  el.classList.toggle('open', !!IDD.stackOpen);
   const f = m.rows[0];
   const card = '<div class="ids-card"' + (m.count > 1 ? ' role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key===\'Enter\'&&event.target===this)this.click()"' : '') + '><span class="ids-txt"><span class="ids-date">' + escapeHtml(f.date) + '</span><span class="ids-meta">' + escapeHtml(payFmt(f.amount) + ' · ' + f.k + ' з ' + f.n) + '</span></span><button type="button" class="ids-pay" data-month="' + escapeAttr(f.month) + '">Внести</button></div>';
   const edges = m.edges ? '<div class="ids-edge e1"></div>' + (m.edges > 1 ? '<div class="ids-edge e2"></div>' : '') : '';
   const list = m.rows.map(function(r){ return '<button type="button" class="ids-row' + (r.active ? '' : ' off') + '" data-month="' + escapeAttr(r.month) + '"><span class="ids-row-d">' + escapeHtml(r.date) + '</span><span class="ids-row-a mono">' + escapeHtml(payFmt(r.amount)) + '</span><span class="ids-row-c" aria-hidden="true">' + (r.active ? '›' : '') + '</span></button>'; }).join('');
-  el.innerHTML = '<div class="ids-head"><span class="ids-lbl">' + escapeHtml(m.title) + '</span><span class="ids-sum mono">' + escapeHtml(payFmt(m.sum)) + '</span></div><div class="ids-deck">' + card + edges + '</div>' + (m.count > 1 ? '<div class="ids-list">' + list + '</div>' : '');
+  // Rev 2.32.817: список — .fold-body одразу після заголовка (так його бачить foldMotion); стос — після нього, у розгорнутому стані лежить поверх (absolute) і гасне
+  el.innerHTML = '<div class="ids-head"><span class="ids-lbl">' + escapeHtml(m.title) + '</span><span class="ids-sum mono">' + escapeHtml(payFmt(m.sum)) + '</span></div>' + (m.count > 1 ? '<div class="fold-body ids-fold"><div class="fold-in"><div class="ids-list">' + list + '</div></div></div>' : '') + '<div class="ids-deck">' + card + edges + '</div>';
+  iddStackSync(el);
 }
-// Рух: лише transform і opacity — рядки списку (чи картка) проявляються, вміст під стосом плавно доїжджає (FLIP); «Зменшення руху» — без руху.
+// Стан стосу без руху: клас, місце накладеного стосу (верх списку) і недоступність схованої картки для клавіатури й VoiceOver
+function iddStackSync(el){
+  el.classList.toggle('open', !!IDD.stackOpen);
+  const body = el.querySelector('.ids-fold'), deck = el.querySelector('.ids-deck');
+  if(body) el.style.setProperty('--ids-top', body.offsetTop + 'px');
+  if(deck){ if(IDD.stackOpen) deck.setAttribute('inert', ''); else deck.removeAttribute('inert'); }
+}
+// Rev 2.32.817: рух — чинний foldMotion, як у «Договорі» й «Умовах» (clip-path верху шторки + FLIP сусідів); саму foldMotion не змінено.
+// Понад нього: список їде разом із заголовком (інакше, бо блок великий, рядки просвічували крізь шапку), а стос перехресно гасне, щоб не було порожнього кадру.
 function iddStackToggle(open){
   const el = document.getElementById('idd-stack'); if(!el) return;
-  const below = []; for(let n = el.nextElementSibling; n; n = n.nextElementSibling) below.push(n);
-  const before = below.map(function(n){ return n.getBoundingClientRect().top; });
-  IDD.stackOpen = open; el.classList.toggle('open', open);
-  if(typeof window.kbSheetNaturalSync === 'function') window.kbSheetNaturalSync(document.getElementById('installment-drawer'));
-  if(motionReduced() || typeof el.animate !== 'function') return;
-  const opt = { duration: 280, easing: 'cubic-bezier(0.35, 0.45, 0.5, 0.95)' };
-  below.forEach(function(n, i){ const d = before[i] - n.getBoundingClientRect().top; if(d) n.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], opt); });
-  const shown = el.querySelector(open ? '.ids-list' : '.ids-deck');
-  if(shown) shown.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], opt);
+  const head = el.querySelector('.ids-head'), body = el.querySelector('.ids-fold'); if(!head || !body) return;
+  const top0 = head.getBoundingClientRect().top; let top1 = top0;
+  (el.__anims || []).forEach(function(a){ a.cancel(); }); el.__anims = [];
+  foldMotion(head, open, function(on){ IDD.stackOpen = on; iddStackSync(el); top1 = head.getBoundingClientRect().top; });
+  const deck = el.querySelector('.ids-deck');
+  if(!deck || motionReduced() || typeof deck.animate !== 'function') return;
+  const up = top0 - top1, from = open ? 1 : 0, opt = { duration: FOLD_MS, easing: 'cubic-bezier(0.35, 0.45, 0.5, 0.95)', fill: 'forwards' };
+  const anims = el.__anims = [
+    body.animate([{ translate: '0px ' + (open ? up : 0) + 'px' }, { translate: '0px ' + (open ? 0 : -up) + 'px' }], opt),
+    deck.animate([{ opacity: from }, { opacity: from, offset: 0.4 }, { opacity: 1 - from }], { duration: FOLD_MS, fill: 'forwards' })
+  ];
+  setTimeout(function(){ if(el.__anims === anims){ anims.forEach(function(a){ a.cancel(); }); el.__anims = []; } }, FOLD_MS + 60);
 }
 // Один слухач на шторку: розгорнутий стос згортає дотик будь-де поза списком (дія натиснутої кнопки чи блоку теж виконується; прокрутка click не породжує).
 function iddStackClick(e){
