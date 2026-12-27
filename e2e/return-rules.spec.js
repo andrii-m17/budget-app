@@ -128,3 +128,18 @@ test('картка: trace №82, visible пізніше за focus — форм�
   expect(await s.page.evaluate((q) => document.activeElement === document.querySelector(q), s.sel)).toBe(true);
   await s.ctx.close();
 });
+// iPad і альбомна орієнтація: правило не діє, фокус на виході лишається за чинною поведінкою
+for (const [name, opts] of [['iPad', devices['iPad (gen 7)']], ['iPhone в альбомній орієнтації', devices['iPhone 14 landscape']]]) {
+  test(name + ' — правило повернення не діє', async ({ browser }) => {
+    const ctx = await browser.newContext({ ...opts, serviceWorkers: 'block', baseURL: 'http://127.0.0.1:' + PORT });
+    const page = await ctx.newPage(); await page.goto('/index.html?fixture=typical');
+    await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && document.querySelector('.tabbar-glass'));
+    await page.evaluate(() => { switchTab('accounting'); switchAccountingTab('debts'); openCardDebtEditor(0); });
+    await page.waitForTimeout(900);
+    await page.evaluate(() => { document.querySelector('#cdd-balance').focus(); recBuf.length = 0; });
+    for (const w of ['blur', 'hidden', 'visible', 'focus']) await fire(page, w);
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && /^(soft-lower|exit-closed)$/.test(e.branch)).length)).toBe(0);
+    await ctx.close();
+  });
+}
