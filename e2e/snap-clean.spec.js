@@ -607,7 +607,7 @@ test('778: дотик перед сплеском або повернення з
 });
 
 // ---------- 780: режим «клавіатура лишається» (фокус на виході не знімається) ----------
-const keepBoot = async (browser, patch) => { const h = await stuck(browser, patch); await h.page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '1')); return h; };
+const keepBoot = async (browser, patch) => { const h = await stuck(browser, patch); return h; };
 const run780 = (page, steps) => page.evaluate((list) => {
   window.__tr = []; const d = document.getElementById('card-debt-drawer'), t0 = performance.now();
   (function tick(){ const t = performance.now() - t0; window.__tr.push([t, d.getBoundingClientRect().top]); if (t < 1800) requestAnimationFrame(tick); })();
@@ -622,7 +622,6 @@ const run780 = (page, steps) => page.evaluate((list) => {
     else vis(what);
   }, ms));
 }, steps);
-const keepLog = (page) => page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && e.variant === 'return-keep').map((e) => e.branch));
 const flat = (tr, y) => tr.every((p) => Math.abs(p[1] - y) <= 1);
 // Rev 2.32.802: повна vv лише після visible — повна ще до повернення означає «клавіатуру сховано на виході» (див. нижче 802)
 const home = [[0, 'blur'], [5, 'hidden'], [100, 'visible'], [100, 'focus'], [110, 'full']];
@@ -755,7 +754,6 @@ for (const [kind, label] of [['och', 'ОЧ'], ['card', 'картка']]) {
   });
 }
 // Заборона перевіряється окремо: копія сторінки зі старим правилом «смужки» поза поверненням — без виходу й сплеску опускання все одно не відбувається.
-const oldStripe = (h) => h.replace('!kbStay || kbStay.phase !== \'wait\') return null;\n  const f = kbStay.field;', '(kbStay && kbStay.phase !== \'wait\')) return null;\n  const f = kbStay ? kbStay.field : kbSignField();').replace('    kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true);\n', '    if(kbStay){ kbStay.by = \'stripe\'; kbStayLower(\'keep-miss\', true); return; }\n    kbSignLower(\'stripe\');\n');
 // RETURN-HOTFIX 3: швидке повернення не дає подій — єдиний слід сплеск vv. Висоти відносні: 0 — з клавіатурою (iPhone 505), +68 — 573, −10 — 495.
 const spikeAt = (t) => [[t, 68], [t + 30, 0]];
 const answer = (t) => [[t + 150, 68], [t + 1000, 0]]; // клавіатура відповіла на обмін (на iPhone 77–153 мс), згодом знову 505

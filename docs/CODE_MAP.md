@@ -312,6 +312,7 @@ HIDDEN-REAL (2.32.805): tests/hidden-guard.test.js; ochMissingRow — стату
 RETURN-RULES (2.32.806): kbReturnLower, kbLeaveStart/kbLeaveHold, kbExitLower/kbExitSettle, KB_RETURN_DELAY_MS; kbBaseSync скидає базу після росту vv понад 120 pt. Замінює RETURN-KEEP/SIGNS/EARLY вище.
 RETURN-RULES (2.32.807): перемикачів повернення й kbRestNow немає; kbAway лишився для першого дотику.
 BAR-PROBE (2.32.808, тимчасово): BAR_PROBE_KEY/toggleBarProbe (біля toggleKbV2), barProbeLeave/barProbeBack/barProbeClick (біля kbSvcClean), подія bar-probe.
+RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv уже повна (kbExitLower).
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).

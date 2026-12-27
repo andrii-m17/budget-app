@@ -49,7 +49,7 @@ for (const kind of ['card', 'inst']) {
     await fire(s.page, 'blur'); await s.page.waitForTimeout(600);
     expect(Math.abs((await s.top()) - s.restTop), 'без focus стоїть').toBeGreaterThan(20);
     const ms = await startDelay(s.page, s.d, 'focus', true);
-    expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(200);
+    expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(150);
     await lowered(s); await s.ctx.close();
   });
   test(kind + ': hidden → visible — рух ≤ 150 мс, без focus і vv; повторні події не перезапускають; введене лишається', async ({ browser }) => {
@@ -57,7 +57,7 @@ for (const kind of ['card', 'inst']) {
     await s.page.evaluate((q) => { const f = document.querySelector(q); f.value = f.id === 'cdd-balance' ? '8347' : 'Тест'; }, s.sel);
     await fire(s.page, 'blur'); await fire(s.page, 'hidden'); await s.page.waitForTimeout(300);
     const ms = await startDelay(s.page, s.d, 'visible');
-    expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(200);
+    expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(150);
     await fire(s.page, 'focus'); await fire(s.page, 'blur'); await fire(s.page, 'focus'); await s.setKb(false);
     await lowered(s);
     expect(await s.page.evaluate((q) => document.querySelector(q).value.replace(/\s/g, ''), s.sel)).toBe(kind === 'card' ? '8347' : 'Тест');
@@ -141,5 +141,14 @@ for (const [name, opts] of [['iPad', devices['iPad (gen 7)']], ['iPhone в ал�
     await page.waitForTimeout(600);
     expect(await page.evaluate(() => recBuf.filter((e) => e.type === 'kb-resume' && /^(soft-lower|exit-closed)$/.test(e.branch)).length)).toBe(0);
     await ctx.close();
+  });
+}
+// клавіатуру сховано ще ДО втрати фокуса вікном: resize уже був, blur без hidden і без focus
+for (const kind of ['card', 'inst']) {
+  test(kind + ': vv повна до blur, без hidden і focus — шторка опускається', async ({ browser }) => {
+    const s = await boot(browser, kind);
+    await s.setKb(false); await s.page.waitForTimeout(20);
+    await fire(s.page, 'blur');
+    await lowered(s); await s.ctx.close();
   });
 }
