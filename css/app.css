@@ -465,6 +465,7 @@
   #installment-drawer .ids-row-d{ flex:1; }
   #installment-drawer .ids-row-c{ width:8px; color:var(--text-3); }
   #installment-drawer .ids-row.off{ color:var(--text-2); }
+  #installment-drawer .ids-mono{ color:var(--accent-text); font-size:var(--fs-caption1); font-weight:600; } /* Rev 2.32.818 (OCH-MONO) */
   #installment-drawer .idd-stack.rise .ids-card{ animation:ids-rise var(--t-m) ease-out; }
   @keyframes ids-rise{ from{ transform:translateY(8px); opacity:.75; } to{ transform:none; opacity:1; } }
   #installment-drawer.idd-mode-new .idd-stack{ display:none; }
