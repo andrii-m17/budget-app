@@ -885,6 +885,108 @@ function ochMissed(inst, alloc, today){
 }
 // Rev 2.32.815: графік закінчився — розподіл є, а місяць пізніший за останній рядок: внеску в цьому місяці немає.
 function ochAfterEnd(alloc, month){ return !!(alloc && alloc.rows && alloc.rows.length && month > alloc.rows[alloc.rows.length - 1].month); }
+// Rev 2.32.816 (OCH-STACK, B, вигляд погоджено власником): пропущені платежі у шторці ОЧ стосом, внесення по одному. Чиста модель — ochStackModel; «Вношу вручну»: активний лише найстаріший (чек іде саме в нього).
+function ochStackDate(iso, todayISO){ return +iso.slice(8, 10) + ' ' + PAY_MONTHS_GEN[+iso.slice(5, 7) - 1] + (iso.slice(0, 4) !== todayISO.slice(0, 4) ? ' ' + iso.slice(0, 4) : ''); }
+function ochStackModel(missed, payMode, todayISO){
+  if(!missed || !missed.length) return null;
+  return { count: missed.length, title: missed.length > 1 ? 'Не внесено · ' + missed.length : 'Не внесено',
+    sum: missed.reduce(function(a, x){ return a + (x.amount || 0); }, 0), edges: Math.min(2, missed.length - 1),
+    rows: missed.map(function(x, i){ return { month: x.month, date: ochStackDate(x.date, todayISO), amount: x.amount, k: x.k, n: x.n, active: payMode !== 'manual' || i === 0 }; }) };
+}
+let payStackReturn = null; // { cloudId, name, label } — платіж зі стосу: після «Додати витрату» повернути в ту саму ОЧ
+function iddStackRender(acc, missed){
+  const el = document.getElementById('idd-stack'); if(!el) return;
+  const mode = acc.payMode || ochDefaultSegments(acc.name).payMode;
+  const m = ochStackModel(missed, mode, kyivTodayISO());
+  el.classList.toggle('hidden', !m);
+  if(!m){ el.innerHTML = ''; el.classList.remove('open'); IDD.stackOpen = false; return; }
+  if(m.count < 2) IDD.stackOpen = false;
+  const f = m.rows[0];
+  const card = '<div class="ids-card"' + (m.count > 1 ? ' role="button" tabindex="0" aria-expanded="false" onkeydown="if(event.key===\'Enter\'&&event.target===this)this.click()"' : '') + '><span class="ids-txt"><span class="ids-date">' + escapeHtml(f.date) + '</span><span class="ids-meta">' + escapeHtml(payFmt(f.amount) + ' · ' + f.k + ' з ' + f.n) + '</span></span><button type="button" class="ids-pay" data-month="' + escapeAttr(f.month) + '">Внести</button></div>';
+  const edges = m.edges ? '<div class="ids-edge e1"></div>' + (m.edges > 1 ? '<div class="ids-edge e2"></div>' : '') : '';
+  const list = m.rows.map(function(r){ return '<button type="button" class="ids-row' + (r.active ? '' : ' off') + '" data-month="' + escapeAttr(r.month) + '"><span class="ids-row-d">' + escapeHtml(r.date) + '</span><span class="ids-row-a mono">' + escapeHtml(payFmt(r.amount)) + '</span><span class="ids-row-c" aria-hidden="true">' + (r.active ? '›' : '') + '</span></button>'; }).join('');
+  // Rev 2.32.817: список — .fold-body одразу після заголовка (так його бачить foldMotion); стос — після нього, у розгорнутому стані лежить поверх (absolute) і гасне
+  el.innerHTML = '<div class="ids-head"><span class="ids-lbl">' + escapeHtml(m.title) + '</span><span class="ids-sum mono">' + escapeHtml(payFmt(m.sum)) + '</span></div>' + (m.count > 1 ? '<div class="fold-body ids-fold"><div class="fold-in"><div class="ids-list">' + list + '</div></div></div>' : '') + '<div class="ids-deck">' + card + edges + '</div>';
+  iddStackSync(el);
+}
+// Стан стосу без руху: клас, місце накладеного стосу (верх списку) і недоступність схованої картки для клавіатури й VoiceOver
+function iddStackSync(el){
+  el.classList.toggle('open', !!IDD.stackOpen);
+  const body = el.querySelector('.ids-fold'), deck = el.querySelector('.ids-deck');
+  if(body) el.style.setProperty('--ids-top', body.offsetTop + 'px');
+  if(deck){ if(IDD.stackOpen) deck.setAttribute('inert', ''); else deck.removeAttribute('inert'); }
+}
+// Rev 2.32.817: рух — чинний foldMotion, як у «Договорі» й «Умовах» (clip-path верху шторки + FLIP сусідів); саму foldMotion не змінено.
+// Понад нього: список їде разом із заголовком (інакше, бо блок великий, рядки просвічували крізь шапку), а стос перехресно гасне, щоб не було порожнього кадру.
+function iddStackToggle(open){
+  const el = document.getElementById('idd-stack'); if(!el) return;
+  const head = el.querySelector('.ids-head'), body = el.querySelector('.ids-fold'); if(!head || !body) return;
+  const top0 = head.getBoundingClientRect().top; let top1 = top0;
+  (el.__anims || []).forEach(function(a){ a.cancel(); }); el.__anims = [];
+  foldMotion(head, open, function(on){ IDD.stackOpen = on; iddStackSync(el); top1 = head.getBoundingClientRect().top; });
+  const deck = el.querySelector('.ids-deck');
+  if(!deck || motionReduced() || typeof deck.animate !== 'function') return;
+  const up = top0 - top1, from = open ? 1 : 0, opt = { duration: FOLD_MS, easing: 'cubic-bezier(0.35, 0.45, 0.5, 0.95)', fill: 'forwards' };
+  const anims = el.__anims = [
+    body.animate([{ translate: '0px ' + (open ? up : 0) + 'px' }, { translate: '0px ' + (open ? 0 : -up) + 'px' }], opt),
+    deck.animate([{ opacity: from }, { opacity: from, offset: 0.4 }, { opacity: 1 - from }], { duration: FOLD_MS, fill: 'forwards' })
+  ];
+  setTimeout(function(){ if(el.__anims === anims){ anims.forEach(function(a){ a.cancel(); }); el.__anims = []; } }, FOLD_MS + 60);
+}
+// Один слухач на шторку: розгорнутий стос згортає дотик будь-де поза списком (дія натиснутої кнопки чи блоку теж виконується; прокрутка click не породжує).
+function iddStackClick(e){
+  const el = document.getElementById('idd-stack'); if(!el) return;
+  const t = e.target.closest ? e.target : e.target.parentNode;
+  const row = t.closest('.ids-row'), pay = t.closest('.ids-pay');
+  if(row){
+    if(row.classList.contains('off')){ const first = el.querySelector('.ids-row-d'); showTextToast('Спершу ' + (first ? first.textContent : ''), 'warning'); }
+    else payStackStart(row.getAttribute('data-month'));
+    return;
+  }
+  if(pay){ payStackStart(pay.getAttribute('data-month')); return; }
+  if(t.closest('.ids-list')) return;
+  if(IDD.stackOpen){ iddStackToggle(false); return; }
+  if(t.closest('.ids-card') && el.querySelector('.ids-list')) iddStackToggle(true);
+}
+function payStackStart(month){
+  if(iddGoneClose()) return;
+  const acc = installmentAccounts[iddCurrentIdx()]; if(!acc) return;
+  const ref = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name };
+  payConfirmReplace(function(){
+    const i = ochLinkFindIdx(installmentAccounts, ref);
+    if(i === -1){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
+    const cur = installmentAccounts[i];
+    const row = ochMissed(cur, ochAllocFor(cur), kyivTodayISO()).find(function(x){ return x.month === month; });
+    if(!row){ showTextToast('Цей внесок уже сплачено', 'warning'); return; }
+    payStackApply(cur, row);
+  });
+}
+function payStackApply(acc, row){
+  payQuickApply(acc, row.amount, { date: row.date });
+  const mine = activeExpenses().filter(function(e){ return ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }) && e.name; })
+    .sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+  document.getElementById('expfielda7').value = mine.length ? mine[0].name : 'ОЧ ' + stripLeadingEmoji(acc.name);
+  payLinkMonth = row.month;
+  // Пізніший «Залишок за банком» уже вважає цей внесок несплаченим: чек заднім числом він би «поглинув», тому лишаємо сьогодні
+  const laterBank = activeDebts().some(function(d){ return d.kind === 'installment' && d.name === acc.name && d.balance != null && d.balance !== '' && monthKey2(d.month) > row.month; });
+  if(laterBank) payDateHintDismiss();
+  else if((acc.payMode || ochDefaultSegments(acc.name).payMode) === 'auto') payDateHintApply();
+  renderInstallmentLinkHint();
+  saveExpenseDraft();
+  payStackReturn = { cloudId: acc.cloudId || '', name: acc.name, label: ochStackDate(row.date, kyivTodayISO()) };
+}
+// Після успішного збереження: та сама ОЧ (за id), прив'язку не змінено, ОЧ не закрита цим платежем
+function payStackGoBack(back, rec){
+  const same = back.cloudId && rec.linkedInstallmentId ? rec.linkedInstallmentId === back.cloudId : rec.linkedInstallment === back.name;
+  if(!same) return;
+  const i = installmentAccounts.findIndex(function(a){ return a && !a.deletedAt && (back.cloudId ? a.cloudId === back.cloudId : a.name === back.name); });
+  if(i === -1 || installmentPaidOffState(installmentAccounts[i], activeExpenses(), activeDebts()).paidOff) return;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  performSwitchTab('accounting'); switchAccountingTab('installments');
+  openInstallmentEditor(i);
+  const el = document.getElementById('idd-stack'); if(el && !motionReduced()) el.classList.add('rise');
+  showTextToast(back.label + ' внесено', 'success');
+}
 // Найстаріший незакритий внесок розподілу: { amount, partOf, month, date } або null (немає графіка / усе сплачено).
 function ochNextDueOf(alloc, inst){
   const row = alloc && alloc.rows ? alloc.rows.find(function(r){ return r.state !== 'paid'; }) : null;

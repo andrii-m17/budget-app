@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.815">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.815"><link rel="stylesheet" href="./css/app.css?v=2.32.815"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.817">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.817"><link rel="stylesheet" href="./css/app.css?v=2.32.817"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.815</div>
+  <div class="version-footer">Money Tree · Rev 2.32.817</div>
 </div>
   </div>
 </div>
@@ -1357,6 +1357,7 @@
   </div>
   <div class="och-form">
     <div class="idd-prog hidden" id="idd-prog"><span class="idd-ovals" id="idd-ovals"></span><div class="idd-prog-txt" id="idd-prog-txt"></div></div>
+    <div class="idd-stack hidden" id="idd-stack"></div>
     <div class="idd-month" id="idd-month">
       <div class="idd-month-lbl" id="idd-month-lbl"></div>
       <div class="idd-month-row"><span class="idd-month-txt" id="idd-month-txt"></span><button type="button" class="installment-pay-btn" id="idd-pay-now" onclick="payInstallmentQuick()">Оплатити</button><span class="idd-paid hidden" id="idd-paid-ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Сплачено</span></div>
@@ -1471,17 +1472,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.815"></script>
-<script src="./js/util-date.js?v=2.32.815"></script>
-<script src="./js/util-safe.js?v=2.32.815"></script>
-<script src="./js/util-misc.js?v=2.32.815"></script>
-<script src="./js/diag.js?v=2.32.815"></script>
-<script src="./js/shell.js?v=2.32.815"></script>
-<script src="./js/structure.js?v=2.32.815"></script>
-<script src="./js/analytics.js?v=2.32.815"></script>
-<script src="./js/payments.js?v=2.32.815"></script>
-<script src="./js/income.js?v=2.32.815"></script>
-<script src="./js/sheets.js?v=2.32.815"></script>
+<script src="./js/util-format.js?v=2.32.817"></script>
+<script src="./js/util-date.js?v=2.32.817"></script>
+<script src="./js/util-safe.js?v=2.32.817"></script>
+<script src="./js/util-misc.js?v=2.32.817"></script>
+<script src="./js/diag.js?v=2.32.817"></script>
+<script src="./js/shell.js?v=2.32.817"></script>
+<script src="./js/structure.js?v=2.32.817"></script>
+<script src="./js/analytics.js?v=2.32.817"></script>
+<script src="./js/payments.js?v=2.32.817"></script>
+<script src="./js/income.js?v=2.32.817"></script>
+<script src="./js/sheets.js?v=2.32.817"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6118,7 +6119,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.815';
+const APP_VERSION = '2.32.817';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -11233,7 +11234,7 @@ async function addExpenseCore(){
       const landed = alWith.rows.find(function(r){ return r.ids.indexOf('__new') !== -1; });
       // Rev 2.32.812: closed — «Залишок за банком» = 0 (дострокове погашення): внесків у розподілі немає, але ОЧ погашена
       if(paidOff813 || alBefore.closed || (alBefore.rows.length && alBefore.rows.every(function(r){ return r.state === 'paid'; }))) askText = 'Усі внески цієї ОЧ уже сплачено. Додати ще один платіж?';
-      else if(left810 && amount > left810.amount){ leftAsk = left810.amount; askText = 'Залишок внеску змінився: тепер ' + payFmt(leftAsk); }
+      else if(left810 && amount > left810.amount){ leftAsk = left810.amount; askText = 'За ' + (UA_MONTHS[+openRow.month.slice(5, 7) - 1] || '').toLowerCase() + ' лишилось сплатити ' + payFmt(leftAsk); }
       else if(landed && landed.month > monthKey(date)) askText = 'Це закриє внесок за ' + (UA_MONTHS[+landed.month.slice(5, 7) - 1] || '').toLowerCase() + ' ' + landed.month.slice(0, 4) + ' наперед. Продовжити?'; // Rev 2.32.598 (правка за рев'ю власника): питаємо щоразу, коли оплата з форми закриває внесок пізнішого місяця; Monobank і синхронізація йдуть повз форму
     }else if(paidOff813){
       askText = 'Усі внески цієї ОЧ уже сплачено. Додати ще один платіж?';
@@ -11295,10 +11296,12 @@ async function addExpenseCore(){
   ADD_EXPENSE_RETRY.sig = ''; ADD_EXPENSE_RETRY.id = ''; ADD_ATTEMPT.id = ''; // Rev 2.32.624: збережено — намір завершено
   draftUndoInvalidate(); // Rev 2.32.444 (DRAFT-HINT): збережено іншу витрату — «Повернути» чернетку вже неможливе
   const kept = expenseFormKept(formSent); // Rev 2.32.558 (SAVE-TYPING): під час збереження вже вводили наступну витрату — її не стираємо
+  const stackBack = typeof payStackReturn !== 'undefined' ? payStackReturn : null; payStackReturn = null; // Rev 2.32.816 (OCH-STACK): знімаємо до очищення форми
   if(kept.name || kept.amount || kept.cat) resetExpenseFormKeepingNew(kept); else resetExpenseForm();
   if(rolloverState.dateSource === 'calendar'){ resetVytratyDateToToday(); if(kept.name || kept.amount || kept.cat) saveExpenseDraft(); } // Rev 2.32.591 (правка за рев'ю: чернетка наступного запису без старої календарної дати); дата з календаря не лишається наступній витраті (DATE-KEEP): дата з календаря/«Платежів» не лишається наступній витраті
   populateMonths(); renderAll();
   if(ADD_EXPENSE_PENDING.length) retryPendingExpenses(); // Rev 2.32.559 (SAVE-RETRY): запис щойно вдався — зберігаємо й попередню невдалу (без очікування)
+  if(stackBack && !(kept.name || kept.amount || kept.cat)) payStackGoBack(stackBack, rec);
   if(rec.linkedInstallment) offerPaidOffOnTransition(rec.linkedInstallment, paidBefore); // Rev 2.32.441 (OCH-CLOSE): платіж закрив ОЧ (залишок <= 10 грн) — пропозиція приховати після закриття форми
   return true;
 }
@@ -11978,6 +11981,7 @@ function discardExpenseDraft(){
 // Скидання на сьогодні відбувається окремо — лише при вході на вкладку
 // "Витрати" з іншої вкладки, див. switchTab()/resetVytratyDateToToday().
 function resetExpenseForm(){
+  payStackReturn = null; // Rev 2.32.816: форму очищено — не повертаємо в ОЧ
   ADD_ATTEMPT.id = ''; // Rev 2.32.624 (STABLE-ID): збережено/спорожнено — наступна витрата отримає новий id
   payDateHint = null; renderPayDateHint(); // Rev 2.32.671 (OCH-POLISH П7)
   document.getElementById('expfielda7').value=''; document.getElementById('f-amount').value='';
@@ -12537,6 +12541,12 @@ function iddMonthRender(acc){
   const alRow = (function(){ const a = ochAllocFor(acc); return a ? (a.byMonth[fm] || null) : null; })(); // Rev 2.32.598 (OCH-ALLOC)
   const expected = alRow && alRow.due > 0 ? alRow.due : installmentExpectedPayment({ monthPay: existing ? existing.monthlyPayment : null, lastPay: lastRec ? lastRec.monthlyPayment : null, prevBalance: installmentBalanceBefore(name, fm), residual: ochResidual(acc) }); // Rev 2.32.600 (OCH-DUE): одне очікуване значення з розподілу
   const pst = installmentPaymentState({ alloc: alRow, linked: linkedSum, expected: expected, dueDay: acc.dueDay, month: fm, firstMonth: installmentStartMonthFor(acc) || null, today: kyivTodayISO(), days: installmentRemindDays() });
+  // Rev 2.32.816 (OCH-STACK): є пропущені → стос замість рядка місяця; графік скінчився без пропущених — рядка місяця немає
+  const al = ochAllocFor(acc);
+  let missed = ochMissed(acc, al, kyivTodayISO());
+  if(missed.length && installmentPaidOffState(acc, activeExpenses(), activeDebts()).paidOff) missed = [];
+  iddStackRender(acc, missed);
+  iddEl('idd-month').classList.toggle('hidden', missed.length > 0 || ochAfterEnd(al, fm));
   const std = installmentStandardPayment(acc);
   const blk = ochMonthBlock({ amount: expected != null ? expected : std, dueDate: acc.dueDay ? ppClampDate(fm, acc.dueDay) : null, paid: pst.kind === 'paid' });
   const t = monthLabel(fm);
@@ -12545,6 +12555,7 @@ function iddMonthRender(acc){
   iddEl('idd-pay-now').classList.toggle('hidden', blk.paid);
   iddEl('idd-paid-ok').classList.toggle('hidden', !blk.paid);
 }
+document.getElementById('installment-drawer').addEventListener('click', iddStackClick); // Rev 2.32.816 (OCH-STACK)
 function iddSetMode(mode){
   IDD.mode = mode;
   const d = iddEl('installment-drawer');
@@ -12636,6 +12647,8 @@ function openInstallmentEditor(i){
   const resolved = resolveInstallmentFact(name, selectedMonth, existing);
   const balance = resolved.balance;
   const payment = resolved.pay;
+  IDD.stackOpen = false; // Rev 2.32.816: кожне відкриття — стос згорнутий
+  document.getElementById('idd-stack').classList.remove('rise');
   iddSetMode('edit'); // Rev 2.32.463 (FORM-2): «Договір» і «Умови» згорнуті при кожному відкритті
   document.getElementById('idd-icon').classList.remove('cdd-icon-new');
   document.getElementById('idd-icon').innerHTML = bankIcon(name, 32, true, 'installment');
