@@ -316,6 +316,7 @@ RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv �
 - Rev 2.32.810 OCH-LIVE: addExpenseCore — «Залишок внеску змінився»; OCH_AMOUNT_AUTO, ochAmountAutoSet/Get (index.html, поруч з OCH_DUP_OK).
 - Rev 2.32.811 OCH-LIVE: renderDashboard (js/analytics.js) — порожній стан враховує ochVisibleAccounts(month).
 - Rev 2.32.812 OCH-LIVE: retryId у перевірці внеску бере ADD_ATTEMPT.id; alBefore.closed.
+- Rev 2.32.813 OCH-LIVE: paidOff813 у addExpenseCore — погашений борг теж «усі сплачено».
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).

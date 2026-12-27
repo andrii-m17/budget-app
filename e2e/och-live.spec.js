@@ -128,7 +128,16 @@ test('812 повтор власного чека після перезапуск
   await other(page, 'own', 1000); // чек записано, а форму очистити не встигли
   await page.evaluate(() => { ADD_ATTEMPT.id = 'own'; });
   await save(page);
-  expect(await dialogOpen(page)).toBe(false);
+  await expect(text(page)).toContainText('наперед'); // чинне питання: чек піде на наступний внесок
+  await expect(text(page)).not.toContainText('уже сплачено');
+});
+test('813 дострокове погашення одним чеком з іншого телефона (є прострочені внески) → «Усі внески вже сплачено»', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => { const acc = installmentAccounts[0]; const d = new Date(localDateISO()); d.setDate(1); d.setMonth(d.getMonth() - 2); const m2 = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); Object.assign(acc, { initialAmount: 400, termMonths: 4, payment: 100, firstMonth: m2, startDate: m2 + '-01' }); expenses.push({ id: 'p1', name: acc.name, amount: 100, date: m2 + '-05', category: '', subcategory: '', createdAt: m2 + '-05T01:00:00Z', updatedAt: m2 + '-05T01:00:00Z', linkedInstallment: acc.name, linkedInstallmentId: acc.cloudId }); renderAll(); });
+  await prefill(page);
+  await other(page, 'big', 300);
+  await save(page);
+  await expect(text(page)).toContainText('Усі внески цієї ОЧ уже сплачено');
   expect(await count(page)).toBe(2);
 });
 
