@@ -210,26 +210,19 @@ test('10. v2 (ОЧ): дотик до видимого поля без прокр
 // Rev 2.32.508 (KB-RESUME-V2, C): v2 — шторка на виході й поверненні не рухається; дотик по полю → клавіатура без зсуву сторінки.
 const rects508 = (page) => page.evaluate(() => { const r = (el) => { const b = el.getBoundingClientRect(); return [b.top, b.height, b.left, b.width].map(v => Math.round(v * 10) / 10); }; const d = document.getElementById('installment-drawer'), f = document.getElementById('idd-pay'), bar = d.querySelector('.och-actions'); return { d: r(d), f: r(f), bar: r(bar), lift: parseFloat(document.documentElement.style.getPropertyValue('--sheet-lift')) || 0, keep: document.documentElement.classList.contains('kb-keep') }; });
 const vis508 = (page, v) => page.evaluate((vis) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => vis }); document.dispatchEvent(new Event('visibilitychange')); }, v);
-test('14. KB-RESUME-V2/а: ОЧ v2, вихід (blur, vv повна, hidden) і повернення — прямокутники шторки, поля й ряду кнопок до = після (≤ 0,5 px), підйом без анімації (kb-resume-lift немає), керування лишається піднятим', async ({ browser }) => {
+test('14. RETURN-RULES: ОЧ v2, вихід (blur, vv повна, hidden) і повернення — шторка опущена в спокій, фокусу немає', async ({ browser }) => {
   test.setTimeout(90000);
-  const { ctx, page } = await boot(browser, true); await page.evaluate(() => localStorage.setItem('budget-kb-return-rest-off', '1')); // Rev 2.32.752: перевіряє шлях keep-lift
-  await page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '0')); // Rev 2.32.795: лише №14 і №21 — старий режим повернення; решта в типовому
-   await openInst(page); await kbOpen(page, '#idd-pay');
-  await page.evaluate(() => { recBuf.length = 0; });
+  const { ctx, page } = await boot(browser, true); await openInst(page); const rest = await rects508(page); await kbOpen(page, '#idd-pay');
   const before = await rects508(page);
   expect(before.lift).toBeGreaterThan(50);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); });
   await vis508(page, 'hidden'); await page.waitForTimeout(900);
-  const away = await rects508(page);
   await vis508(page, 'visible');
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  const rows = []; for (let i = 0; i < 12; i++) { rows.push(await rects508(page)); await page.waitForTimeout(50); }
-  const lastRow = rows[rows.length - 1];
-  [away, ...rows].forEach((s, i) => { ['d', 'f', 'bar'].forEach(k => s[k].forEach((v, j) => expect(Math.abs(v - before[k][j]), 'крок ' + i + ' ' + k + '[' + j + ']').toBeLessThanOrEqual(0.5))); });
-  expect(lastRow.keep).toBe(true);
-  const ev = await page.evaluate(() => recBuf.filter(e => e.type === 'kb-resume-lift').length);
-  expect(ev).toBe(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(900);
+  const after = await rects508(page);
+  expect(Math.abs(after.d[0] - rest.d[0]), JSON.stringify({ rest: rest.d, after: after.d })).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.activeElement.id === 'idd-pay')).toBe(false);
   await ctx.close();
 });
 test('15. KB-RESUME-V2/б: після повернення дотик по тому самому полю → клавіатура (коротка vv): поле над підкладкою з відступом ≥ 48 пт, сторінка не зсунулась (vvOffsetTop 0, scrollY 0), шторка не рухалась більше 1 px', async ({ browser }) => {
@@ -327,18 +320,13 @@ test('20. TABBAR-FOCUS-CSS (ОЧ): фокус у полі ОЧ → opacity та�
   expect(await op(), 'blur').toBe('1');
   await ctx.close();
 });
-// Rev 2.32.518 (REVERT-513): шторка ОЧ знову лишається піднятою на виході (keep-lift 508): 513 робилася лише заради таббара, а його тепер не ховає kb-open (516) і CSS (517); без keep-lift iOS на першому відкритті після повернення зсував екран на 139 пт (jumpMax/panMax 139 у 4 з 7 повернень, звіт MT-1205-9961).
-test('21. REVERT-513/а: ОЧ v2, hidden і за 50 мс visible з повною vv — шторка лишається піднятою (прямокутник ±1), таббар видимий (opacity 1, поле без фокусу)', async ({ browser }) => {
+test('21. RETURN-RULES: ОЧ v2, hidden і за 50 мс visible з повною vv — шторка опущена, таббар видимий', async ({ browser }) => {
   test.setTimeout(90000);
-  const { ctx, page } = await boot(browser, true); await page.evaluate(() => localStorage.setItem('budget-kb-return-rest-off', '1')); // Rev 2.32.752: перевіряє шлях keep-lift
-  await page.evaluate(() => localStorage.setItem('budget-kb-return-keep', '0')); // Rev 2.32.795: лише №14 і №21 — старий режим повернення; решта в типовому
-   await openInst(page); await kbOpen(page, '#idd-pay');
-  const before = await rects508(page);
-  await leave513(page, true); await page.waitForTimeout(600);
+  const { ctx, page } = await boot(browser, true); await openInst(page); const rest = await rects508(page); await kbOpen(page, '#idd-pay');
+  await leave513(page, true); await page.waitForTimeout(900);
   const after = await rects508(page);
   const m = await page.evaluate(() => ({ active: document.activeElement && document.activeElement.id, op: getComputedStyle(document.querySelector('nav.tabbar')).opacity }));
-  expect(Math.abs(after.d[0] - before.d[0]), JSON.stringify({ b: before.d, a: after.d })).toBeLessThanOrEqual(1);
-  expect(after.keep, JSON.stringify(after)).toBe(true);
+  expect(Math.abs(after.d[0] - rest.d[0]), JSON.stringify({ rest: rest.d, a: after.d })).toBeLessThanOrEqual(1);
   expect(m.active).not.toBe('idd-pay'); expect(m.op, 'фокусу в полі немає — таббар видимий').toBe('1');
   await ctx.close();
 });

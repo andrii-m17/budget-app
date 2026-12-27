@@ -1,5 +1,5 @@
 // RETURN-SOLID (комміт 1): справжні повернення з iPhone (fixtures/return-traces.json, 132 записи) відтворюються подіями.
-// Правила повернення заморожено: зміна лише з новим записом у наборі й зеленим прогоном. Без TRACES=all — лише записи sample:true (27).
+// Правило повернення одне (2.32.806): зміна лише з новим записом у наборі й зеленим прогоном. Без TRACES=all — лише записи sample:true (27).
 const { test, expect, devices } = require('@playwright/test');
 const PORT = process.env.E2E_PORT || 8935;
 // Rev 2.32.802 (RETURN-CALM 3): ще 27 записів «клавіатуру сховано на виході» (MT-1226-8728) — номери з 132
@@ -14,7 +14,7 @@ async function open(browser, rec) {
   await page.waitForFunction(() => window.MockCloud && typeof cloudSession !== 'undefined' && cloudSession && cloudSession.user && document.querySelector('.tabbar-glass'));
   await page.waitForTimeout(800);
   await page.evaluate(() => {
-    localStorage.setItem('budget-kb-return-soft', '1'); localStorage.setItem('budget-kb-return-keep', '1'); window.__kbNoAuto = true;
+    window.__kbNoAuto = true;
     window.__vv = { h: null }; window.__hf = true; document.hasFocus = () => window.__hf;
     const vv = window.visualViewport, H0 = window.innerHeight;
     Object.defineProperty(vv, 'height', { configurable: true, get() { return window.__vv.h == null ? H0 : window.__vv.h; } });
@@ -59,45 +59,31 @@ const replay = (page, events, total) => page.evaluate(([list, dur]) => new Promi
   }, ms));
 }), [events, total]);
 
-// Відомі червоні: падають так само на main 2.32.797 (перевірено по 3 прогони), пороги не послаблено.
-const KNOWN_FAIL = [87]; // 87 (41 з 2.32.802 проходить): 87: наприкінці запису клавіатуру сховано без blur
-const KNOWN_FLAKY = [63, 64, 67]; // «мигання»: шторка стає вниз впритул до межі 600 мс
+// Rev 2.32.806 (RETURN-RULES): очікування одне для ВСІХ записів (рішення власника): шторка внизу, один рух униз, введене не втрачено.
 TRACES.forEach((rec, i) => {
   if (process.env.TRACES !== 'all' && !rec.sample) return;
   test('#' + i + ' ' + rec.kind + ' (' + rec.field + ', h0 ' + rec.h0 + ')', async ({ browser }) => {
     test.setTimeout(60000);
-    test.fixme(KNOWN_FLAKY.includes(i), 'нестабільний на межі часу, і на main');
-    test.fail(KNOWN_FAIL.includes(i), 'відомий червоний, і на main');
     const { ctx, page, sel, restTop } = await open(browser, rec);
     try {
       const events = compress(rec.events);
       const before = await page.evaluate(() => document.getElementById('installment-drawer').getBoundingClientRect().top);
       expect(before, 'клавіатура відкрита, шторка піднята').toBeLessThan(restTop - 20);
+      const value = await page.evaluate((s) => { const f = document.querySelector(s); f.value = f.inputMode === 'numeric' || f.inputMode === 'decimal' ? '8347' : 'Тест'; f.dispatchEvent(new Event('input', { bubbles: true })); return f.value; }, sel);
       const tr = await replay(page, events, events[events.length - 1][0] + TAIL);
-      const end = await page.evaluate((s) => ({ top: document.getElementById('installment-drawer').getBoundingClientRect().top, vv: visualViewport.height, focus: document.activeElement === document.querySelector(s), log: recBuf.filter((e) => e.type === 'kb-resume').map((e) => e.branch + (e.by ? ':' + e.by : '')) }), sel);
+      const end = await page.evaluate((s) => ({ top: document.getElementById('installment-drawer').getBoundingClientRect().top, value: document.querySelector(s).value, open: document.getElementById('installment-drawer').classList.contains('open'), log: recBuf.filter((e) => e.type === 'kb-resume').map((e) => e.branch + (e.by ? ':' + e.by : '')) }), sel);
       const info = JSON.stringify({ i, kind: rec.kind, before, restTop, end });
-      const vis = events.find((e) => e[1] === 'visible');
-      const at = (ms) => tr.reduce((p, c) => (c[0] <= ms ? c : p), tr[0])[1];
-      if (rec.kind === 'native') {
-        expect(Math.max(...tr.map((p) => Math.abs(p[1] - before))), 'шторка нерухома ' + info).toBeLessThanOrEqual(1);
-        expect(end.focus, 'фокус на місці ' + info).toBe(true);
-      } else if (rec.kind.startsWith('exit-closed') && events.some((e) => e[1] === 'vv' && e[2] >= H - 150 && (!vis || e[0] <= vis[0]))) { // Rev 2.32.802: клавіатуру сховано на виході — опустити ще там (#88: такої події в записі немає — нижче «без зависання»)
-        expect(Math.abs(end.top - restTop), 'наприкінці внизу ' + info).toBeLessThanOrEqual(1);
-        const atVis = await page.evaluate(() => window.__atVis);
-        if (vis) {
-          const msg = 'на visible внизу, без рамки, з таббаром ' + JSON.stringify(atVis) + info;
-          expect(Math.abs(atVis.top - restTop), msg).toBeLessThanOrEqual(1);
-          expect(atVis.frame, msg).toBe(false);
-          expect(atVis.bar, msg).toBeGreaterThan(0.9);
-          expect(Math.max(...tr.filter((p) => p[0] >= vis[0] + 30).map((p) => Math.abs(p[1] - restTop))), 'після visible жодного руху ' + info).toBeLessThanOrEqual(1);
-        }
-      } else if (rec.kind === 'blink' || rec.kind === 'strip506') {
-        const limit = rec.kind === 'blink' ? 600 : 700;
-        expect(at(vis[0] + limit), 'внизу до ' + limit + ' мс після visible ' + info).toBeGreaterThanOrEqual(restTop - 1);
-      } else {
-        const up = Math.abs(end.top - before) <= 1 && end.vv < H - 150, down = Math.abs(end.top - restTop) <= 1 && end.vv >= H - 150;
-        expect(up || down, 'без зависання ' + info).toBe(true);
+      expect(end.open, 'шторка відкрита ' + info).toBe(true);
+      expect(end.value, 'введене не втрачено ' + info).toBe(value);
+      expect(Math.abs(end.top - restTop), 'наприкінці внизу ' + info).toBeLessThanOrEqual(1);
+      let up = 0, runs = 0, last = -1e9;
+      for (let k = 1; k < tr.length; k++) {
+        const d = tr[k][1] - tr[k - 1][1];
+        up = Math.max(up, -d);
+        if (d > 1) { if (tr[k][0] - last > 150) runs++; last = tr[k][0]; }
       }
+      expect(up, 'шторка не повертається вгору ' + info).toBeLessThanOrEqual(1);
+      expect(runs, 'один рух ' + info).toBe(1);
     } finally { await ctx.close(); }
   });
 });

@@ -309,6 +309,7 @@ RETURN-CALM 3 (2.32.802): клавіатуру сховано на виході 
 OCH-PAID (2.32.803): ochPayBlock у js/payments.js — відмова перед payQuickApply / payApplyPrefill.
 CARET-KEEP (2.32.804): kbRefocus зберігає виділення; kbUserTyped і kbComposing — поруч із правилами kbStay.
 HIDDEN-REAL (2.32.805): tests/hidden-guard.test.js; ochMissingRow — статус закритої ОЧ.
+RETURN-RULES (2.32.806): kbReturnLower, kbLeaveStart/kbLeaveHold, kbExitLower/kbExitSettle, KB_RETURN_DELAY_MS; kbBaseSync скидає базу після росту vv понад 120 pt. Замінює RETURN-KEEP/SIGNS/EARLY вище.
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).
