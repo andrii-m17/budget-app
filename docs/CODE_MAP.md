@@ -307,6 +307,7 @@ RETURN-KEEP-2 (2.32.780): модуль kbStay* (режим «клавіатур�
 RETURN-KEEP-3 (2.32.781–785): kbStayFull, kbKnown*, kbStripe*, kbStayBlink/kbStayTry/kbModeRestore, kbStayTapAt.
 RETURN-CALM 3 (2.32.802): клавіатуру сховано на виході — kbExitLower / kbExitSettle (замінили стан Y 796–797: kbExitBack/Swap/Ok видалено).
 OCH-PAID (2.32.803): ochPayBlock у js/payments.js — відмова перед payQuickApply / payApplyPrefill.
+CARET-KEEP (2.32.804): kbRefocus зберігає виділення; kbUserTyped і kbComposing — поруч із правилами kbStay.
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).
