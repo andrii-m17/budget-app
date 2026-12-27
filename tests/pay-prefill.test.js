@@ -92,7 +92,7 @@ test('upcomingPayments(opts.month): попередній місяць видно
 test('охоронні: екран передає вибраний місяць; ОЧ без проміжної шторки; блок і підказка — не поля; перемальовування в renderAll', function(){
   assert.match(SRC, /computeUpcomingNow\(14, typeof selectedMonth === 'string' \? selectedMonth : null\)/);
   assert.match(SRC, /else if\(r\.kind === 'installment'\) payInstallmentPrefill\(r\); else openPayAction\(r\);/);
-  assert.match(SRC, /const act = function\(\)\{ if\(r\.kind === 'installment'\) payInstallmentPrefill\(r\); else openPayAction\(r\); \};/); // Rev 2.32.420: рядок і кнопка «Внести» — та сама дія
+  assert.match(SRC, /const act = function\(\)\{ if\(r\.missed\) payWaitPay\(r\); else if\(r\.kind === 'installment'\) payInstallmentPrefill\(r\); else openPayAction\(r\); \};/); // Rev 2.32.819 (OCH-PAYLIST): пропущений платіж ОЧ — тим самим шляхом, що зі стосу
   assert.ok(!/id="pay-link-block"/.test(SRC), 'Rev 2.32.449 (OCH-LINK-TOKEN): другого блоку прив\'язки нема'); assert.match(SRC, /<div class="field installment-link-hint pay-similar-hint" id="pay-similar-hint" role="status"><\/div>/);
   assert.ok(!/<input[^>]*pay-(link|similar)/.test(SRC));
   assert.match(SRC, /if\(isPaymentsOpen\) safeCall\(renderPaymentsScreen, 'renderPaymentsScreen'\);/);

@@ -229,13 +229,12 @@ for (const n of [1, 4]) {
     await page.waitForTimeout(500);
     let st = await page.evaluate(() => ({ tab: lastActiveTab, name: document.getElementById('expfielda7').value, n: expenses.length, block: document.getElementById('installment-link-hint').classList.contains('linked') }));
     expect(st.tab).toBe('vytraty'); expect(st.name).toMatch(/Банк А Телефон/); expect(st.block).toBe(true); expect(st.n).toBe(before);
-    // дотик по рядку поза кнопкою → те саме (знову відкрити екран; форма вже має підстановку → запит про чернетку, підтверджуємо)
+    // Rev 2.32.819 (OCH-PAYLIST): дотик по рядку поза кнопкою → шторка цієї ОЧ (зі стосом), а не форма
     await page.evaluate(() => { document.getElementById('expfielda7').value = ''; document.getElementById('f-amount').value = ''; switchTab('analytics'); openPaymentsScreen(null); });
     await page.waitForTimeout(400);
     await page.locator('#payments-body .pl-wait-item .pay-line-name').first().click();
-    await page.waitForTimeout(500);
-    st = await page.evaluate(() => ({ tab: lastActiveTab, name: document.getElementById('expfielda7').value }));
-    expect(st.tab).toBe('vytraty'); expect(st.name).toMatch(/Банк А Телефон/);
+    await expect(page.locator('#installment-drawer')).toHaveClass(/open/);
+    await expect(page.locator('#idd-stack')).toBeVisible();
   });
 }
 // Rev 2.32.570 (PAY-MONTH-WARN, клас C): «Внести» за минулий місяць, у формі дату змінено на поточний місяць → «Зберегти» не зараховує мовчки в поточний: питає «Платіж за <місяць> … зарахується в <місяць>». «Поставити <дата>» зберігає датою місяця платежу (рядок зникає з «Чекає внесення»); «Залишити <дата>» зберігає як є. До зміни: витрата мовчки йшла в поточний місяць, минулий лишався неоплаченим.
