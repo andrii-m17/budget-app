@@ -2698,6 +2698,9 @@
 .bal-tcap.hidden{ display:none; }
 .bal-tile-btn:has(+ .bal-tnobal:not(.hidden)){ padding-bottom:var(--sp-2); }
 .bal-tnobal b{ font-weight:600; color:var(--text); white-space:nowrap; }
+/* Rev 2.32.805 (HIDDEN-REAL): власний display перебивав клас hidden, бо пари .hidden не було (спільного .hidden у проєкті свідомо немає). Сторож: tests/hidden-guard.test.js */
+.bal-tnobal.hidden, .chk-row.hidden, #checks-expired-list.hidden, .mono-paw-dot.hidden, .sync-card.hidden, .rec-state-code.hidden, .submit-btn.pill.hidden{ display:none; }
+.chk-row.hidden:first-child + .chk-row, .chk-row.hidden:first-child + .chk-row.hidden + .chk-row{ border-top:0; } /* приховані перші рядки не лишають лінії над першим видимим */
 .bal-tlab{ display:flex; align-items:center; gap:var(--sp-2); font-size:var(--fs-footnote); line-height:18px; font-weight:500; color:var(--text-2); }
 .bal-kic.c-debt{ --c:var(--debt); }
 .bal-tnum{ display:block; font-size:var(--fs-title2); line-height:28px; font-weight:700; letter-spacing:-.2px; color:var(--text); } /* без nowrap: на 320 пт «/ міс» переноситься під суму */

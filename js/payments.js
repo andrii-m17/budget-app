@@ -875,6 +875,15 @@ function ochNextDueOf(alloc, inst){
   if(!d) return null;
   return { amount: d.amount, partOf: d.partOf, month: row.month, date: inst && inst.dueDay ? ppClampDate(row.month, inst.dueDay) : null };
 }
+// Rev 2.32.803 (OCH-PAID, C): сплачений внесок не пропонуємо вдруге. Раніше «усе сплачено» давало суму з поля шторки чи типовий платіж, а «Внести» за сплачений місяць — стару item.amount,
+// і після оплати з іншого телефона виходив подвійний внесок. Повертає текст відмови або null. ОЧ без графіка (rows порожні) — чинний запасний варіант. Формули розподілу не змінено.
+function ochPayBlock(acc, month){
+  const al = typeof ochAllocFor === 'function' ? ochAllocFor(acc) : null;
+  if(!al) return null;
+  if(al.closed || (al.rows.length && al.rows.every(function(r){ return r.state === 'paid'; }))) return 'Цю ОЧ уже сплачено';
+  const row = month ? al.byMonth[month] : null;
+  return row && row.state === 'paid' ? 'Цей внесок уже сплачено' : null;
+}
 // Rev 2.32.660 (RETEST-A п.8, C): місяці, у яких за графіком ОЧ є ще не сплачений (або частково сплачений) внесок, не пізніше сьогоднішнього місяця. Перемикач місяців «Обліку» (dataMonthKeys) раніше знав лише місяці з витратами, доходами й боргами; запланований, але не сплачений внесок за листопад був у «Платежах», а в «Обліку» листопада не було. Тест 645 брав сплачений платіж (його витрата вже давала місяць).
 // Rev 2.32.715 (UI-SMALL П1+П6, C): ПЕРШИЙ МІСЯЦЬ ГРАФІКА ОЧ — однаковий на всіх пристроях, лише з синхронізованих даних (локальний firstMonth не синхронізується):
 // 1) є запис «Залишок за банком» пізніше за місяць першого внеску, а платежів до нього немає → місяць цього залишку (якір);
@@ -1085,7 +1094,7 @@ function payApplyPrefill(item, i){
 function payInstallmentPrefill(item){
   const i = payAccountIdx(installmentAccounts, item.name, item.accountId); // Rev 2.32.587 (SHEET-ID): за id ОЧ, далі за єдиною назвою (раніше за назвою: після перейменування платіж міг прив'язатись до іншої ОЧ)
   if(i < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
-  payConfirmReplace(function(){ const j = payAccountIdx(installmentAccounts, item.name, item.accountId); if(j < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; } payApplyPrefill(item, j); }); // Rev 2.32.708: позиція — на момент «Замінити» (синхронізація могла зсунути список)
+  payConfirmReplace(function(){ const j = payAccountIdx(installmentAccounts, item.name, item.accountId); if(j < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; } const no = ochPayBlock(installmentAccounts[j], item.month); if(no){ showTextToast(no, 'warning'); return; } payApplyPrefill(item, j); }); // Rev 2.32.708: позиція — на момент «Замінити» (синхронізація могла зсунути список)
 }
 // Rev 2.32.706 (OCH-DRAFT П2, C): одне вікно для «Облік → Оплатити» і «Платежі → Внести»; «Скасувати» лишає чернетку й екран без змін
 let payAfterSave = null; // Rev 2.32.713: остання дія «Оплатити», що чекає кінця збереження
