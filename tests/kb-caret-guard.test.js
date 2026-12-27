@@ -9,7 +9,7 @@ const FILES = ['index.html'].concat(fs.readdirSync(path.join(ROOT, 'js')).filter
 // A: проходять через клавіатурний механізм (проксі, kbPreHideCaret, фокус на контейнері)
 const A = ['kbReturnClick', 'incFocusField', 'openAddInstallmentModal', 'cddFocus', 'focusFirstIn', 'focusCardFieldSafe', 'focusCardField', 'beginKbFocusProxy', 'focusWithoutScrollIfSupported', 'detectPreventScrollSupport', 'kbSvcClean', 'kbRefocus'];
 // B: фокус на контейнері/кнопці/меню, а не на полі вводу
-const B = ['openPayAction', 'openCardDebtEditor', 'openStructForm', 'restoreFocus', 'trapTabKey', 'initMonthSwitcher', 'performSwitchTab'];
+const B = ['barProbeClick', 'openPayAction', 'openCardDebtEditor', 'openStructForm', 'restoreFocus', 'trapTabKey', 'initMonthSwitcher', 'performSwitchTab'];
 // C: перехід між полями при вже відкритій сесії клавіатури: перехоплює focusin (handleKeyboardFieldFocusIn → kbPreHideCaret / beginSheetMoving 'switch'). НЕ ПЕРЕВІРЕНО окремо при закритій клавіатурі (відео власника)
 const C = ['ochEnterNext', 'loginEnterKey', 'iddInactiveTap', 'cddInactiveTap', 'ffSync'];
 // D: поза шторками (форма «Нова витрата», панель редагування запису в Журналі, пошук, «Перевірки»): курсор не рухається разом зі шторкою

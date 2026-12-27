@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.807">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.807"><link rel="stylesheet" href="./css/app.css?v=2.32.807"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.808">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.808"><link rel="stylesheet" href="./css/app.css?v=2.32.808"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -636,7 +636,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.807</div>
+  <div class="version-footer">Money Tree · Rev 2.32.808</div>
 </div>
   </div>
 </div>
@@ -980,6 +980,13 @@
   </div>
   <!-- Rev 2.32.432 (TEST-CLEAN): група «Експерименти» показується лише тоді, коли в TEST_VARIANTS є хоча б один активний експеримент (renderTestingDrawer); зараз реєстр порожній, тож групи немає -->
   <div class="chk-label" id="testing-variants-label">Експерименти</div>
+  <!-- Rev 2.32.808 (BAR-PROBE): тимчасова проба панелі iOS; прибирається разом із блоком BAR-PROBE -->
+  <div class="chk-card hidden" id="barprobe-card">
+    <div class="chk-row">
+      <span id="barprobe-label">Панель iOS: прибирати дотиком</span>
+      <button type="button" class="mono-switch" id="barprobe-btn" role="switch" aria-checked="false" aria-labelledby="barprobe-label" onclick="toggleBarProbe()"><span></span></button>
+    </div>
+  </div>
   <div id="testing-variants-list"></div>
   <!-- Rev 2.32.75 (K3): середовище (лише поза робочим origin): «Мок» ↔ «Реальна база · лише читання» -->
   <div class="chk-label" id="cloud-env-label">Середовище</div>
@@ -1464,17 +1471,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.807"></script>
-<script src="./js/util-date.js?v=2.32.807"></script>
-<script src="./js/util-safe.js?v=2.32.807"></script>
-<script src="./js/util-misc.js?v=2.32.807"></script>
-<script src="./js/diag.js?v=2.32.807"></script>
-<script src="./js/shell.js?v=2.32.807"></script>
-<script src="./js/structure.js?v=2.32.807"></script>
-<script src="./js/analytics.js?v=2.32.807"></script>
-<script src="./js/payments.js?v=2.32.807"></script>
-<script src="./js/income.js?v=2.32.807"></script>
-<script src="./js/sheets.js?v=2.32.807"></script>
+<script src="./js/util-format.js?v=2.32.808"></script>
+<script src="./js/util-date.js?v=2.32.808"></script>
+<script src="./js/util-safe.js?v=2.32.808"></script>
+<script src="./js/util-misc.js?v=2.32.808"></script>
+<script src="./js/diag.js?v=2.32.808"></script>
+<script src="./js/shell.js?v=2.32.808"></script>
+<script src="./js/structure.js?v=2.32.808"></script>
+<script src="./js/analytics.js?v=2.32.808"></script>
+<script src="./js/payments.js?v=2.32.808"></script>
+<script src="./js/income.js?v=2.32.808"></script>
+<script src="./js/sheets.js?v=2.32.808"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6111,7 +6118,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.807';
+const APP_VERSION = '2.32.808';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -17940,7 +17947,8 @@ function renderTestingDrawer(){
   if(!list) return;
   list.textContent = '';
   const lab = document.getElementById('testing-variants-label');
-  if(lab) lab.classList.toggle('hidden', !TEST_VARIANTS.length); // Rev 2.32.807: постійних перемикачів у групі немає
+  if(lab) lab.classList.toggle('hidden', !TEST_VARIANTS.length && !barProbeDevice()); // Rev 2.32.808: у групі проба BAR-PROBE (лише iPhone)
+  renderBarProbeSwitch();
   if(!TEST_VARIANTS.length) return;
   TEST_VARIANTS.forEach(function(t){
     const cur = getVariant(t.id);
@@ -21954,6 +21962,16 @@ const KB_V2_OFF_KEY = 'budget-kb-motion-v2-off';
 function kbMotionV2On(){ try{ return localStorage.getItem(KB_V2_OFF_KEY) !== '1'; }catch(e){ return false; } }
 function renderKbV2Switch(){ const b = document.getElementById('kbv2-btn'); if(b) b.setAttribute('aria-checked', kbMotionV2On() ? 'true' : 'false'); }
 function toggleKbV2(){ try{ if(kbMotionV2On()) localStorage.setItem(KB_V2_OFF_KEY, '1'); else localStorage.removeItem(KB_V2_OFF_KEY); }catch(e){} renderKbV2Switch(); }
+// BAR-PROBE (Rev 2.32.808, тимчасово): перемикач «Для розробника» (глобальна частина; слухачі — біля kbSvcClean)
+const BAR_PROBE_KEY = 'budget-kb-bar-probe';
+function barProbeDevice(){ try{ const n = navigator; return kbgDeviceClass({ ua: n.userAgent, platform: n.platform, maxTouchPoints: n.maxTouchPoints }) === 'iPhone'; }catch(e){ return false; } }
+function barProbeOn(){ try{ return localStorage.getItem(BAR_PROBE_KEY) === '1' && barProbeDevice(); }catch(e){ return false; } }
+function renderBarProbeSwitch(){
+  const b = document.getElementById('barprobe-btn'), c = document.getElementById('barprobe-card');
+  if(c) c.classList.toggle('hidden', !barProbeDevice());
+  if(b) b.setAttribute('aria-checked', barProbeOn() ? 'true' : 'false');
+}
+function toggleBarProbe(){ try{ if(barProbeOn()) localStorage.removeItem(BAR_PROBE_KEY); else localStorage.setItem(BAR_PROBE_KEY, '1'); }catch(e){} renderBarProbeSwitch(); }
 const DEV_TOOLS_KEY = 'budget-dev-tools-v1';
 function devToolsOn(){ try{ return localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){ return false; } }
 // Показує або ховає рядки «Перевірки» й «Для розробника» в Налаштуваннях; стан — у localStorage (на пристрої), за замовчуванням вимкнено
@@ -26645,8 +26663,7 @@ let kbPulse = null, kbUserKeyAt = -1e9, kbPulseArmUntil = 0, kbSvcEl = null;
 ['keydown', 'input'].forEach(function(t){ window.addEventListener(t, function(){ kbUserKeyAt = performance.now(); }, true); });
 function kbPulseArmed(){ return performance.now() < kbPulseArmUntil; }
 function kbPulseStop(){ if(kbPulse){ try{ clearInterval(kbPulse.id); }catch(e){} kbPulse = null; } }
-function kbSvcClean(){
-  try{
+function kbSvcField(){
     if(!kbSvcEl){
       const el = document.createElement('input');
       el.id = 'fldsvc1'; el.type = 'text'; applyFieldGuardAttrs(el);
@@ -26654,10 +26671,51 @@ function kbSvcClean(){
       el.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none;';
       document.body.appendChild(el); kbSvcEl = el;
     }
+    return kbSvcEl;
+}
+function kbSvcClean(){
+  try{
+    kbSvcField();
     kbSvcEl.focus({ preventScroll: true }); kbSvcEl.blur();
     return true;
   }catch(e){ return false; }
 }
+// BAR-PROBE (Rev 2.32.808, C, тимчасово): після повернення панель iOS «‹ › ✓» інколи лишається без клавіш; на симуляторі не відтворюється, тож три способи прибрати її
+// пробуються на iPhone, по одному за повернення, на ПЕРШОМУ дотику не по полю. Типово вимкнено; вимкнено — жоден слухач нічого не робить. Дію дотику не змінюємо
+// (без preventDefault). Коли клавіатура справді відкрита, фокус не забираємо. Ризик: службове поле на мить покаже клавіатуру. Відкат: git revert.
+const BAR_PROBE_METHODS = ['sync', 'none', 'late60'];
+let barProbeExit = false, barProbeAt = 0, barProbeTurn = 0, barProbeMethod = null;
+function barProbeKeyboardUp(){
+  const a = document.activeElement, vv = window.visualViewport;
+  return !!(a && a !== kbSvcEl && isKeyboardField(a) && vv && !isKeyboardLikelyClosed(getBaseViewportHeight(), vv.height));
+}
+function barProbeLeave(){ if(barProbeOn() && barProbeKeyboardUp()){ barProbeExit = true; barProbeAt = 0; } }
+function barProbeBack(){
+  if(!barProbeExit || document.visibilityState === 'hidden') return;
+  barProbeExit = false; barProbeAt = performance.now();
+  barProbeMethod = BAR_PROBE_METHODS[barProbeTurn++ % BAR_PROBE_METHODS.length];
+}
+window.addEventListener('blur', function(e){ if(e.target === window) barProbeLeave(); }, true);
+window.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') barProbeLeave(); else barProbeBack(); }, true);
+window.addEventListener('focus', function(e){ if(e.target === window) barProbeBack(); }, true);
+function barProbeField(t){ return !!(t && t.closest && t.closest('input, textarea, select, label, .ff, .inc-field')); }
+// дотик по полю (навіть без click) теж вичерпує пробу цього повернення
+window.addEventListener('touchstart', function(e){ if(barProbeAt && barProbeField(e.target)) barProbeAt = 0; }, { passive: true, capture: true });
+function barProbeClick(e){
+  if(!barProbeAt || !barProbeOn()) return;
+  const ms = Math.round(performance.now() - barProbeAt), method = barProbeMethod, t = e.target;
+  barProbeAt = 0; // один раз за повернення, і дотик по полю теж його вичерпує
+  if(barProbeField(t) || barProbeKeyboardUp()) return;
+  try{
+    const el = kbSvcField(), vv = window.visualViewport, before = vv ? Math.round(vv.height) : null, hadFocus = document.hasFocus();
+    if(method === 'none') el.setAttribute('inputmode', 'none'); else el.removeAttribute('inputmode');
+    el.focus({ preventScroll: true });
+    const off = function(){ el.blur(); el.removeAttribute('inputmode'); };
+    if(method === 'late60') setTimeout(off, 60); else off();
+    setTimeout(function(){ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'bar-probe', method: method, ms: ms, vvBefore: before, vvAfter: vv ? Math.round(vv.height) : null, hasFocus: hadFocus }); }, 300);
+  }catch(err){}
+}
+window.addEventListener('click', barProbeClick, true);
 function kbPulseStart(){
   try{
     if(kbPulse || document.visibilityState === 'hidden') return;
