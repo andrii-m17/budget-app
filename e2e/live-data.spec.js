@@ -115,3 +115,123 @@ test('831 «Закриті ОЧ»: розгортання й підрахуно�
   await expect(screen.locator('.ochc-more')).toContainText('Внесено платежів2');
   expect(errors).toEqual([]);
 });
+
+async function monoSetup(page){
+  await page.evaluate(async () => {
+    const st = MockCloud.state, uid = st.users[0].id, now = new Date().toISOString();
+    st.tables.mono_connections = [{ id: 'mc1', user_id: uid, status: 'active', connected_at: '2026-01-01T00:00:00Z', backfill_done: true, auto_add: false }];
+    st.tables.mono_accounts = [{ id: 'ma1', mono_account_id: 'a1', masked_pan: '537541******0000', account_type: 'black', currency_code: 980, is_jar: false, tracked: true }];
+    window.__op = (id, date, sum) => ({ id, user_id: uid, mono_account_id: 'a1', tx_time: date + 'T10:00:00Z', description: 'Щомісячний платіж тест', amount_minor: sum * 100, amount_uah: sum, status: 'new', hold: false, suggested_installment_id: 'c1', suggested_category: CATEGORIES.find(c => c.active).name, expense_id: null, notified_at: now, refund_suggest: null });
+    window.__a = __acc('Тест ОЧ', 'c1', { initialAmount: 12000, termMonths: 12, startDate: '2026-11-01', firstMonth: '2026-11' });
+    st.tables.mono_inbox = [__op('op1', '2026-11-11', 1000)];
+    st.rpcResults = { mono_accept: function(body){ const o = st.tables.mono_inbox.find(x => x.id === body.p_inbox_id); if(o) o.status = 'added';
+      expenses.unshift(__exp('m-' + body.p_inbox_id, o.tx_time.slice(0, 10), o.amount_uah, __a, { linkedInstallmentId: body.p_installment_id })); return null; } };
+    installmentAccounts.push(__a);
+    populateMonths(); selectedMonth = '2026-12'; renderAll(); switchTab('accounting'); switchAccountingTab('installments');
+    await monoLoadConnection();
+  });
+}
+const rpcs = (page, n) => page.evaluate(n => MockCloud.state.log.filter(l => l.kind === 'rpc' && l.name === n).length, n);
+async function openStack(page){
+  await page.evaluate(() => openInstallmentEditor(0));
+  await expect(page.locator('#idd-stack .ids-pay')).toHaveText('Підтвердити');
+  await page.waitForTimeout(400);
+}
+
+test('832 «Це він»: витрату тим часом видалено — операцію не пропускаємо', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  await page.evaluate(() => { expenses.push(__exp('x1', '2026-11-10', 1000, __a)); monoInbox.rows = [MockCloud.state.tables.mono_inbox[0]]; openMonoDetail('op1'); });
+  await page.waitForTimeout(400);
+  await page.evaluate(() => monoDetailAdd());
+  await expect(page.locator('#app-modal')).toContainText('Це він?');
+  await page.evaluate(() => { expenses.find(e => e.id === 'x1').deletedAt = new Date().toISOString(); });
+  await page.locator('#app-modal').getByRole('button', { name: 'Це він' }).click();
+  await expect(page.getByText('Витрату змінено, перевірте ще раз')).toBeVisible();
+  expect(await rpcs(page, 'mono_ignore')).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('832 «Додати всі»: перший запис не вдався — другу операцію тієї ж ОЧ не пропущено', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  const r = await page.evaluate(async () => {
+    monoInbox.rows = [__op('op1', '2026-11-11', 1000), __op('op2', '2026-11-10', 1000)];
+    const calls = []; let running = 0, parallel = 0;
+    window.monoAcceptRow = async function(row){ calls.push(row.id); parallel = Math.max(parallel, ++running); await new Promise(f => setTimeout(f, 50)); running--; return calls.length === 1 ? { kind: 'network', toast: 'x' } : { kind: 'ok' }; };
+    window.monoAfterChange = async function(){};
+    await runMonoAddAll();
+    return { calls, parallel };
+  });
+  expect(r).toEqual({ calls: ['op1', 'op2'], parallel: 1 });
+  expect(errors).toEqual([]);
+});
+
+test('832 «Підтвердити»: незбережене в шторці — спершу питання; частковий внесок — тост за фактом; операція зникає зі стосу', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  await openStack(page);
+  // свіжіший рядок операції на сервері: банк уточнив суму
+  await page.evaluate(() => { Object.assign(MockCloud.state.tables.mono_inbox[0], { amount_uah: 600, amount_minor: 60000 }); const f = document.getElementById('idd-pay'); if(f){ f.value = '1100'; f.dispatchEvent(new Event('input', { bubbles: true })); } });
+  await page.locator('#idd-stack .ids-pay').click();
+  await expect(page.locator('#app-modal')).toContainText('Скасувати зміни?');
+  await page.locator('#app-modal').getByRole('button', { name: 'Скасувати зміни' }).click();
+  await expect(page.locator('#mono-detail-drawer')).toHaveClass(/open/);
+  await expect(page.locator('#mono-detail-drawer')).toContainText('600');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => monoDetailAdd());
+  await expect(page.getByText('Внесено 600 ₴', { exact: true })).toBeVisible(); await expect(page.getByText('лишилось 400 ₴', { exact: true })).toBeVisible(); // тост ділить текст на заголовок і підпис
+  expect(await page.evaluate(() => ochMonoOps.length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('832 пізня відповідь і видалена ОЧ: екран не перемикається, витрата без прив\'язки не додається', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  await openStack(page);
+  // відповідь банку приходить після закриття шторки
+  await page.evaluate(() => { const real = window.ochMonoFresh; window.ochMonoFresh = async function(op){ await new Promise(f => setTimeout(f, 800)); return real(op); }; window.__real = real; });
+  await page.locator('#idd-stack .ids-pay').click();
+  await page.evaluate(() => closeInstallmentEditor());
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#mono-detail-drawer')).not.toHaveClass(/open/);
+  await page.evaluate(() => { window.ochMonoFresh = window.__real; });
+  await openStack(page);
+  await page.locator('#idd-stack .ids-pay').click();
+  await expect(page.locator('#mono-detail-drawer')).toHaveClass(/open/);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { installmentAccounts.length = 0; return monoDetailAdd(); });
+  await expect(page.getByText('ОЧ «Тест ОЧ» видалено')).toBeVisible();
+  expect(await rpcs(page, 'mono_accept')).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('832 «Додати всі»: невідомий результат першої — витрати перечитуються, подвоєння немає', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  const r = await page.evaluate(async () => {
+    window.monoAfterChange = async function(){};
+    const run = async pull => {
+      expenses.length = 0; monoInbox.rows = [__op('op1', '2026-11-11', 1000), __op('op2', '2026-11-10', 1000)];
+      const calls = [];
+      window.monoAcceptRow = async function(row){ calls.push(row.id); return { kind: 'already', toast: 'x' }; };
+      window.pullExpensesCore = pull;
+      await runMonoAddAll();
+      return calls;
+    };
+    // першу вже прийнято з іншого телефона: її витрата приїжджає перечитуванням — другу пропущено
+    const seen = await run(async () => { expenses.push(__exp('m-op1', '2026-11-11', 1000, __a)); return { skipped: false }; });
+    // перечитати не вдалося — решта операцій цієї ОЧ лишається в «Нових»
+    const offline = await run(async () => ({ skipped: true }));
+    return { seen, offline };
+  });
+  expect(r).toEqual({ seen: ['op1'], offline: ['op1'] });
+  expect(errors).toEqual([]);
+});
+
+test('832 «Підтвердити»: правку, зроблену під час очікування банку, не губимо', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  await openStack(page);
+  await page.evaluate(() => { const real = window.ochMonoFresh; window.ochMonoFresh = async function(op){ await new Promise(f => setTimeout(f, 600)); return real(op); }; });
+  await page.locator('#idd-stack .ids-pay').click();
+  await page.evaluate(() => { const f = document.getElementById('idd-pay'); f.value = '1100'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  await expect(page.locator('#app-modal')).toContainText('Скасувати зміни?');
+  await expect(page.locator('#mono-detail-drawer')).not.toHaveClass(/open/);
+  await expect(page.locator('#idd-pay')).toHaveValue(/^1\s?100$/);
+  expect(errors).toEqual([]);
+});

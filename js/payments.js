@@ -1074,6 +1074,10 @@ function ochMonoMatch(missed, ops, acc){
 }
 // Дубль: у межах ±15 днів від дати внеску (найближчої до дати операції) вже є прив'язана витрата цієї ОЧ. Повертає дату цієї витрати або null.
 function monoDupFind(op, acc, expenseList){
+  const hit = monoDupHit(op, acc, expenseList);
+  return hit ? String(hit.date).slice(0, 10) : null;
+}
+function monoDupHit(op, acc, expenseList){
   const date = ochMonoOpDate(op); if(!acc || !date) return null;
   let due = date;
   if(acc.dueDay){
@@ -1082,7 +1086,7 @@ function monoDupFind(op, acc, expenseList){
   }
   const hit = (expenseList || []).filter(function(e){ return e && !e.deletedAt && e.date && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }) && Math.abs(ppDayDiff(due, String(e.date).slice(0, 10))) <= 15; })
     .sort(function(a, b){ return Math.abs(ppDayDiff(due, a.date)) - Math.abs(ppDayDiff(due, b.date)); })[0];
-  return hit ? String(hit.date).slice(0, 10) : null;
+  return hit || null;
 }
 let ochMonoOps = [], ochMonoBack = null; // ochMonoBack: { opId, cloudId, name, label } — після «Додати» повернути в ту саму ОЧ
 function monoRowById(id){ return monoInbox.rows.concat(monoInbox.autoRows || [], typeof ochMonoOps !== 'undefined' ? ochMonoOps : []).filter(function(r){ return safeId(r.id) === id; })[0]; }
@@ -1101,8 +1105,36 @@ async function ochMonoLoad(forPayments){
     if(acc && document.getElementById('installment-drawer').classList.contains('open')) iddMonthRender(acc);
   }catch(e){ recErr('och-mono', e); }
 }
+// Rev 2.32.832 (LIVE-DATA 3, C, гроші): «Підтвердити» бере найсвіжіший рядок операції; без зв'язку — той, що вже є. null — операції вже немає.
+async function ochMonoFresh(op){
+  try{
+    const r = await getSupabaseClient().from('mono_inbox').select(MONO_COLS).eq('id', op.id).limit(1);
+    return r.error || !r.data ? op : (r.data[0] || null);
+  }catch(e){ return op; }
+}
+// Прийнята чи пропущена операція зникає зі стосу одразу, не чекаючи наступного завантаження
+function ochMonoDrop(id){ ochMonoOps = ochMonoOps.filter(function(o){ return o.id !== id; }); }
+let ochMonoAsking = false;
 // «Підтвердити»: картка операції з уже вибраною ОЧ і категорією
-function ochMonoConfirm(acc, month, op, to){
+async function ochMonoConfirm(acc, month, op, to){
+  // Rev 2.32.832: незбережені правки шторки — чинне питання «Скасувати зміни?»; пізня відповідь після закриття екрана нічого не перемикає
+  const drawerOpen = function(){ return document.getElementById('installment-drawer').classList.contains('open'); };
+  if(to !== 'payments' && sheetIsDirty('installment-drawer')){ showSheetDiscardConfirm('installment-drawer', 'mono-confirm', function(){ ochMonoConfirm(acc, month, op, to); }); return; }
+  if(ochMonoAsking) return;
+  const fromDrawer = drawerOpen(), fromPayments = isPaymentsOpen, tab = lastActiveTab;
+  ochMonoAsking = true;
+  let fresh; try{ fresh = await ochMonoFresh(op); } finally{ ochMonoAsking = false; }
+  if((fromDrawer && (!drawerOpen() || installmentAccounts[iddCurrentIdx()] !== acc)) || (fromPayments && !isPaymentsOpen) || tab !== lastActiveTab) return;
+  if(!fromDrawer && to !== 'payments' && drawerOpen()) return; // відкрили іншу шторку, доки чекали
+  if(to !== 'payments' && sheetIsDirty('installment-drawer')){ showSheetDiscardConfirm('installment-drawer', 'mono-confirm', function(){ ochMonoConfirm(acc, month, op, to); }); return; } // правка, зроблена під час очікування
+  if(!fresh || fresh.status !== 'new'){
+    ochMonoDrop(op.id); showTextToast('Цю операцію вже розглянуто', 'warning');
+    if(fromDrawer) iddMonthRender(acc); else if(fromPayments) renderPaymentsScreen();
+    return;
+  }
+  op = fresh;
+  [ochMonoOps, monoInbox.rows].forEach(function(list){ const i = list.findIndex(function(o){ return o.id === op.id; }); if(i !== -1) list[i] = op; });
+  if(!ochMonoOps.some(function(o){ return o.id === op.id; })) ochMonoOps.push(op);
   const cat = op.suggested_category ? null : ochPayCategoryFor(acc, expenses, CATEGORIES, SUBCATEGORIES);
   if(cat){ op.suggested_category = cat.cat; op.suggested_subcategory = cat.sub || ''; }
   monoInbox.instPick[op.id] = acc.cloudId;
@@ -1115,11 +1147,18 @@ function ochMonoConfirm(acc, month, op, to){
 let MONO_DUP_OK = null;
 function monoDupAsk(row, instId, addAnyway, afterIgnore){
   if(typeof MONO_DUP_OK !== 'undefined' && MONO_DUP_OK === row.id){ MONO_DUP_OK = null; return false; }
-  const date = monoDupFind(row, monoInstById(installmentAccounts, instId), activeExpenses());
-  if(!date) return false;
-  showConfirmModal('Цей платіж уже внесено ' + ochStackDate(date, kyivTodayISO()) + '. Це він?', async function(){ if(await monoIgnoreRow(safeId(row.id)) && afterIgnore) afterIgnore(); }, 'Це він', 'primary');
+  const hit = monoDupHit(row, monoInstById(installmentAccounts, instId), activeExpenses());
+  if(!hit) return false;
+  const date = String(hit.date).slice(0, 10), seen = { id: hit.id, date: hit.date, amount: hit.amount };
+  showConfirmModal('Цей платіж уже внесено ' + ochStackDate(date, kyivTodayISO()) + '. Це він?', async function(){
+    // Rev 2.32.832: поки вікно було відкрите, витрату могли змінити чи видалити — тоді операцію не пропускаємо
+    const now = monoDupHit(monoRowById(safeId(row.id)) || row, monoInstById(installmentAccounts, instId), activeExpenses());
+    if(!now || now.id !== seen.id || now.date !== seen.date || now.amount !== seen.amount){ showTextToast('Витрату змінено, перевірте ще раз', 'warning'); return; }
+    if(await monoIgnoreRow(safeId(row.id)) && afterIgnore) afterIgnore(); }, 'Це він', 'primary');
   const other = document.getElementById('app-modal-cancel-btn'); if(other) other.textContent = 'Додати ще один';
-  appModalCancelAction = function(){ MONO_DUP_OK = row.id; addAnyway(); MONO_DUP_OK = null; }; // дозвіл діє лише на цей виклик: ранній вихід не лишає його «на потім»
+  appModalCancelAction = function(){
+    if(instId && !installmentAccounts.some(function(a){ return a && !a.deletedAt && a.cloudId === instId; })){ showTextToast('ОЧ видалено. Витрату не додано', 'warning'); return; } // Rev 2.32.832: без прив'язки не додаємо
+    MONO_DUP_OK = row.id; addAnyway(); MONO_DUP_OK = null; }; // дозвіл діє лише на цей виклик: ранній вихід не лишає його «на потім»
   return true;
 }
 // Rev 2.32.820 (OCH-CLOSED, C): ОЧ без боргу (поріг PAIDOFF_THRESHOLD) не показується з місяця після останнього платежу. Лише обчислення: ні сервер, ні hiddenFrom не чіпаються,

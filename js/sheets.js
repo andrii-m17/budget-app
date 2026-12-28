@@ -81,7 +81,7 @@ function requestCloseSheet(id, via){
   return closeSheetById(id);
 }
 // Діалог app-modal (не системний confirm): «Продовжити редагування» — основна, «Скасувати зміни» — червона. Фон, Esc і закриття діалогу = «Продовжити».
-function showSheetDiscardConfirm(id, via){
+function showSheetDiscardConfirm(id, via, after){ // Rev 2.32.832: after — що зробити після «Скасувати зміни»
   const drawer = document.getElementById(id);
   const text = document.getElementById('app-modal-text'); text.textContent = '';
   const title = document.createElement('div'); title.style.fontWeight = '700'; title.style.marginBottom = '6px'; title.id = 'app-modal-heading'; title.textContent = 'Скасувати зміни?';
@@ -98,6 +98,7 @@ function showSheetDiscardConfirm(id, via){
     dropSheetFocusReturn(); // Rev 2.32.726: ДО closeAppModal() — він викликає restoreFocus()
     closeAppModal();
     closeSheetById(id);
+    if(after) after();
   };
   appModalPurgeStyled = true;
   presentAppModal();

@@ -334,6 +334,7 @@ RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv �
 - Rev 2.32.829: pointerdown по сфокусованому полю суми знімає __amtSelPending (index.html).
 - 2.32.830: ochClosedInMonth (index.html), ochPayCaption/ochMonthPayState (js/analytics.js).
 - 2.32.831: installmentLinkOptionsHtml/ochByKey/expLinkKey (index.html) — значення списку ОЧ є id.
+- 2.32.832: ochMonoFresh/ochMonoDrop/monoDupHit (js/payments.js).
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).
