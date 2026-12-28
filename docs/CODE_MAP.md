@@ -311,7 +311,6 @@ CARET-KEEP (2.32.804): kbRefocus зберігає виділення; kbUserType
 HIDDEN-REAL (2.32.805): tests/hidden-guard.test.js; ochMissingRow — статус закритої ОЧ.
 RETURN-RULES (2.32.806): kbReturnLower, kbLeaveStart/kbLeaveHold, kbExitLower/kbExitSettle, KB_RETURN_DELAY_MS; kbBaseSync скидає базу після росту vv понад 120 pt. Замінює RETURN-KEEP/SIGNS/EARLY вище.
 RETURN-RULES (2.32.807): перемикачів повернення й kbRestNow немає; kbAway лишився для першого дотику.
-BAR-PROBE (2.32.808, тимчасово): BAR_PROBE_KEY/toggleBarProbe (біля toggleKbV2), barProbeLeave/barProbeBack/barProbeClick (біля kbSvcClean), подія bar-probe.
 RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv уже повна (kbExitLower).
 - Rev 2.32.810 OCH-LIVE: addExpenseCore — «Залишок внеску змінився»; OCH_AMOUNT_AUTO, ochAmountAutoSet/Get (index.html, поруч з OCH_DUP_OK).
 - Rev 2.32.811 OCH-LIVE: renderDashboard (js/analytics.js) — порожній стан враховує ochVisibleAccounts(month).
@@ -324,6 +323,8 @@ RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv �
 - Rev 2.32.818 OCH-MONO: ochMonoMatch, monoDupFind/Ask, ochMonoLoad/Confirm, monoRowById (js/payments.js); MONO_COLS (index.html).
 - Rev 2.32.819 OCH-PAYLIST: payWaitPay / payStackRun, ochMonoLoad(true), openInstallmentFromPayments({stack}) (js/payments.js, index.html).
 - Rev 2.32.820 OCH-CLOSED: ochCloseState / ochIsClosed / ochClosedFrom, ochClosedModel, екран och-closed-screen (js/payments.js); видимість — isInstallmentVisibleForMonth (index.html).
+- Rev 2.32.821: kbReturnMotion(shown) — KB_SHOWN_DELAY_MS/KB_SHOWN_DUR_MS для visible після hidden (index.html).
+- Rev 2.32.822: applyLiveSheetLift синхронізує ряд кнопок і план закриття (kbV2Probe), коли міняється лише kbV2.hid (index.html).
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).

@@ -774,7 +774,7 @@
   .badge.role-flexible{ background:var(--color-info-bg); color:var(--color-info); }
   .badge.role-reducible{ background:var(--color-success-bg); color:var(--color-success); }
   .badge.hidden{ display:none; }
-  #barprobe-card.hidden{ display:none; } /* Rev 2.32.808 (BAR-PROBE): лише iPhone */
+
 
   /* Статус даних (Rev #21, #23): малопомітна крапка в кутку картки + підказка за дотиком; актуальні дані — без крапки. Зона дотику 34px, сама крапка 7px. */
   .data-status{ position:absolute; top:12px; right:12px; z-index:3; } /* Rev 2.31.5 (B2-lite): контейнер для .data-status (абсолютна крапка) на картці «Борги по картках» */
