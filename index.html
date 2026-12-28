@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.833">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.833"><link rel="stylesheet" href="./css/app.css?v=2.32.833"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.835">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.835"><link rel="stylesheet" href="./css/app.css?v=2.32.835"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -637,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.833</div>
+  <div class="version-footer">Money Tree · Rev 2.32.835</div>
 </div>
   </div>
 </div>
@@ -1479,17 +1479,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.833"></script>
-<script src="./js/util-date.js?v=2.32.833"></script>
-<script src="./js/util-safe.js?v=2.32.833"></script>
-<script src="./js/util-misc.js?v=2.32.833"></script>
-<script src="./js/diag.js?v=2.32.833"></script>
-<script src="./js/shell.js?v=2.32.833"></script>
-<script src="./js/structure.js?v=2.32.833"></script>
-<script src="./js/analytics.js?v=2.32.833"></script>
-<script src="./js/payments.js?v=2.32.833"></script>
-<script src="./js/income.js?v=2.32.833"></script>
-<script src="./js/sheets.js?v=2.32.833"></script>
+<script src="./js/util-format.js?v=2.32.835"></script>
+<script src="./js/util-date.js?v=2.32.835"></script>
+<script src="./js/util-safe.js?v=2.32.835"></script>
+<script src="./js/util-misc.js?v=2.32.835"></script>
+<script src="./js/diag.js?v=2.32.835"></script>
+<script src="./js/shell.js?v=2.32.835"></script>
+<script src="./js/structure.js?v=2.32.835"></script>
+<script src="./js/analytics.js?v=2.32.835"></script>
+<script src="./js/payments.js?v=2.32.835"></script>
+<script src="./js/income.js?v=2.32.835"></script>
+<script src="./js/sheets.js?v=2.32.835"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6126,7 +6126,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.833';
+const APP_VERSION = '2.32.835';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24513,7 +24513,9 @@ function kbSoftHold(drawerEl){
 function kbSoftPause(){ kbSoftCancelTimers(); } // Rev 2.32.772: після hidden — лише kbSoftOnVisible
 // Rev 2.32.806 (RETURN-RULES, C): ОДНЕ правило для ОЧ і картки на iPhone в портреті (kbHoldSheet): після повернення шторка ЗАВЖДИ опускається, клавіатуру відкриває один дотик.
 // Чому: iOS 27.3.1 повернула клавіатуру 1 раз із 26, обмін фокуса допоміг 0 з 6, тож чекати нема чого. Замінює вироки, сторожі й лікування 764–802.
-// Три входи, усі з події виходу: (1) visible після hidden; (2) window focus після blur без hidden; (3) клавіатуру сховано ще на виході (vv стала повною). Без виходу не опускаємо ніколи.
+// Три входи, усі з події виходу: (1) visible після hidden; (2) window focus після blur без hidden; (3) ще на виході: vv стала повною або минуло 50 мс після blur без hidden. Без виходу не опускаємо ніколи.
+// Rev 2.32.834 (RETURN-DONE, C): blur приходить, коли застосунок уже зник з екрана, а hidden часто лише в мить повернення — рух після visible було видно, а без hidden і focus форма висіла піднятою до дотику.
+// Тому blur без hidden за 50 мс опускає форму одразу, не чекаючи повної vv. Ризик: iOS повідомляє про вихід в останню мить — тоді лишається опускання на visible. Відкат: git revert.
 // Ризик: коли iOS повернула б клавіатуру сама, потрібен дотик. Відкат: git revert.
 const KB_RETURN_DELAY_MS = 100; // старт руху після повернення (вимога ≤ 150 мс); за цей час домальовується важкий кадр exitKbSheet
 var kbExitRunUntil = 0; // доки триває рух, початий не з hidden, повторний hidden його не обриває
@@ -24549,9 +24551,9 @@ function kbLeaveStart(){
   // база висоти — на виході: після повернення getBaseViewportHeight інколи дає вже стиснуту (505)
   kbLeave = { baseH: Math.max(getBaseViewportHeight(), kbMeasureBase()), drawerEl: kbSheetDrawerEl, field: field, orient: viewportOrientationKey(window.innerWidth, window.innerHeight) };
   kbSnapOn(field); kbSoftPrewarm(kbSheetDrawerEl); // важке — заздалегідь, щоб перший крок не був ривком
-  // Rev 2.32.809: vv стала повною ще ДО blur — нового resize не буде, тож перевіряємо самі (50 мс: hidden устигає прийти першим)
+  // Rev 2.32.834: опускаємо ще на виході, навіть якщо vv лишається короткою (50 мс: hidden устигає прийти першим)
   const s = kbLeave;
-  setTimeout(function(){ if(kbLeave === s && document.visibilityState !== 'hidden' && kbLeaveValid(s) && isKeyboardLikelyClosed(s.baseH, window.visualViewport.height)) kbExitLower(s); }, 50);
+  setTimeout(function(){ if(kbLeave === s && document.visibilityState !== 'hidden' && kbLeaveValid(s)) kbExitLower(s); }, 50);
 }
 function kbLeaveHold(s){
   kbSoftHold(s.drawerEl);

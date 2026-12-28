@@ -44,13 +44,10 @@ const startDelay = (page, d, what, extra) => page.evaluate(([q, w, ex]) => new P
 const lowered = async (s) => { await s.page.waitForTimeout(900); expect(Math.abs((await s.top()) - s.restTop), 'шторка внизу').toBeLessThanOrEqual(1); expect(await s.page.evaluate((q) => document.activeElement === document.querySelector(q), s.sel), 'фокус знято').toBe(false); };
 
 for (const kind of ['card', 'inst']) {
-  test(kind + ': Центр сповіщень (vv повна через 30 мс після focus) — рух ≤ 150 мс', async ({ browser }) => {
+  test(kind + ': Центр сповіщень — форма опускається вже після blur, focus її не рухає', async ({ browser }) => {
     const s = await boot(browser, kind);
-    await fire(s.page, 'blur'); await s.page.waitForTimeout(600);
-    expect(Math.abs((await s.top()) - s.restTop), 'без focus стоїть').toBeGreaterThan(20);
-    const ms = await startDelay(s.page, s.d, 'focus', true);
-    expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(150);
-    await lowered(s); await s.ctx.close();
+    await fire(s.page, 'blur'); await lowered(s); // Rev 2.32.834: опускається вже після blur
+    await fire(s.page, 'focus'); await s.setKb(false); await lowered(s); await s.ctx.close();
   });
   test(kind + ': hidden → visible — старт 230–290 мс, без focus і vv; повторні події не перезапускають; введене лишається', async ({ browser }) => {
     const s = await boot(browser, kind);
@@ -151,4 +148,31 @@ for (const kind of ['card', 'inst']) {
     await fire(s.page, 'blur');
     await lowered(s); await s.ctx.close();
   });
+}
+
+// ---------- RETURN-DONE: blur без hidden за 50 мс опускає форму ще на виході (vv лишається короткою) ----------
+for (const kind of ['card', 'inst']) {
+  test(kind + ': blur без hidden і focus — форма в спокої; пізній focus не рухає; дотик відкриває клавіатуру', async ({ browser }) => {
+    const s = await boot(browser, kind);
+    await fire(s.page, 'blur'); await lowered(s);
+    await fire(s.page, 'focus'); await s.page.waitForTimeout(500);
+    expect(Math.abs((await s.top()) - s.restTop), 'пізній focus не рухає').toBeLessThanOrEqual(1);
+    await s.setKb(false); await s.tap(); await s.page.waitForTimeout(150); await s.setKb(true); await s.page.waitForTimeout(900);
+    expect(await s.page.evaluate((q) => document.activeElement === document.querySelector(q), s.sel)).toBe(true);
+    expect(await s.top()).toBeLessThan(s.restTop - 20);
+    await s.ctx.close();
+  });
+  for (const gap of [110, 220, 560]) {
+    test(kind + ': blur → ' + gap + ' мс → hidden → visible — після visible форма нерухома в спокої', async ({ browser }) => {
+      const s = await boot(browser, kind);
+      await fire(s.page, 'blur'); await s.page.waitForTimeout(gap); await fire(s.page, 'hidden'); await s.page.waitForTimeout(300);
+      const tops = await s.page.evaluate((q) => new Promise((done) => {
+        const el = document.querySelector(q), out = [];
+        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'));
+        const t0 = performance.now(); (function tick(){ out.push(el.getBoundingClientRect().top); if (performance.now() - t0 < 900) return requestAnimationFrame(tick); done(out); })();
+      }), s.d);
+      expect(Math.max(...tops.map((t) => Math.abs(t - s.restTop))), JSON.stringify(tops.slice(0, 12))).toBeLessThanOrEqual(1);
+      await s.ctx.close();
+    });
+  }
 }

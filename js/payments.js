@@ -1111,11 +1111,16 @@ async function ochMonoLoad(forPayments){
   }catch(e){ recErr('och-mono', e); }
 }
 // Rev 2.32.832 (LIVE-DATA 3, C, гроші): «Підтвердити» бере найсвіжіший рядок операції; без зв'язку — той, що вже є. null — операції вже немає.
+// Rev 2.32.835 (MONO-WAIT, C): чекаємо не довше 2,5 с, далі — наявний рядок; пізню відповідь ігноруємо. Подвоєння не буде: mono_accept відмовляє вже доданій операції (23505). Відкат: git revert.
+const MONO_FRESH_WAIT_MS = 2500;
 async function ochMonoFresh(op){
+  let timer = null;
   try{
-    const r = await getSupabaseClient().from('mono_inbox').select(MONO_COLS).eq('id', op.id).limit(1);
-    return r.error || !r.data ? op : (r.data[0] || null);
+    const ask = getSupabaseClient().from('mono_inbox').select(MONO_COLS).eq('id', op.id).limit(1);
+    const r = await Promise.race([ask, new Promise(function(done){ timer = setTimeout(function(){ done(null); }, MONO_FRESH_WAIT_MS); })]);
+    return !r || r.error || !r.data ? op : (r.data[0] || null);
   }catch(e){ return op; }
+  finally{ clearTimeout(timer); }
 }
 // Прийнята чи пропущена операція зникає зі стосу одразу, не чекаючи наступного завантаження
 function ochMonoDrop(id){ ochMonoOps = ochMonoOps.filter(function(o){ return o.id !== id; }); }
@@ -1128,7 +1133,10 @@ async function ochMonoConfirm(acc, month, op, to){
   if(ochMonoAsking) return;
   const fromDrawer = drawerOpen(), fromPayments = isPaymentsOpen, tab = lastActiveTab;
   ochMonoAsking = true;
-  let fresh; try{ fresh = await ochMonoFresh(op); } finally{ ochMonoAsking = false; }
+  // Rev 2.32.835: доки чекаємо банк, «Підтвердити» неактивна
+  const btns = Array.from(document.querySelectorAll('#idd-stack .ids-pay, .pl-wait-btn')).filter(function(b){ return !b.disabled && b.textContent === 'Підтвердити'; });
+  btns.forEach(function(b){ b.disabled = true; });
+  let fresh; try{ fresh = await ochMonoFresh(op); } finally{ ochMonoAsking = false; btns.forEach(function(b){ b.disabled = false; }); }
   if((fromDrawer && (!drawerOpen() || installmentAccounts[iddCurrentIdx()] !== acc)) || (fromPayments && !isPaymentsOpen) || tab !== lastActiveTab) return;
   if(!fromDrawer && to !== 'payments' && drawerOpen()) return; // відкрили іншу шторку, доки чекали
   if(to !== 'payments' && sheetIsDirty('installment-drawer')){ showSheetDiscardConfirm('installment-drawer', 'mono-confirm', function(){ ochMonoConfirm(acc, month, op, to); }); return; } // правка, зроблена під час очікування

@@ -496,12 +496,12 @@ test('770: blur + повна vv без hidden — фокус знято одра
   } finally { await ctx.close(); }
 });
 
-test('770: blur з короткою vv — фокус не знято', async ({ browser }) => {
+test('770: blur з короткою vv — фокус знято (Rev 2.32.834)', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page } = await stuck(browser);
   try {
     await winEvent(page, 'blur'); await page.waitForTimeout(500);
-    expect(await focused(page)).toBe('cdd-balance');
+    expect(await focused(page)).toBe('BODY');
   } finally { await ctx.close(); }
 });
 
