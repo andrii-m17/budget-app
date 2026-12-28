@@ -8,7 +8,7 @@ const { buildSandbox } = require('./extract');
 const SRC = require('./extract').readIndexWithCss();
 const c = buildSandbox({}, ['ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ppPad', 'ppNextMonth', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt']);
 test('upcomingPayments: оцінка ОЧ без запису місяця використовує нову функцію (з «≈»); сума з запису місяця точна', function(){
-  const D = function(m, pay, extra){ return Object.assign({ kind: 'installment', name: 'iPhone', month: m, monthlyPayment: pay, balance: 9 }, extra || {}); };
+  const D = function(m, pay, extra){ return Object.assign({ kind: 'installment', name: 'iPhone', month: m, monthlyPayment: pay, balance: 9000 }, extra || {}); };
   const hist = [D('2026-05', 6000), D('2026-06', 6000), D('2026-07', 6000), D('2026-08', 5000), D('2026-09', 5000)];
   const r = JSON.parse(JSON.stringify(c.upcomingPayments({ today: '2026-10-15', horizonDays: 7, installments: [{ name: 'iPhone', dueDay: 17 }], cards: [], debtsByMonth: hist, expenses: [], hidden: {} })));
   assert.equal(r.items[0].amount, 6000, 'Rev 2.32.396 (FIX-PAY): очікуваний платіж — як в «Обліку» (мода всіх попередніх, 6000×3 проти 5000×2), а не «два найновіші»'); assert.equal(r.items[0].estimated, true);

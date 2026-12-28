@@ -25,7 +25,8 @@ test('815 ОЧ на 3 місяці: листопад «3 з 3»; грудень 
   expect(jan.subs).toEqual(['Не внесено: жовтень, листопад']); expect(jan.pay).toBe('—');
   // дострокове погашення одним чеком: «Не внесено» немає
   await page.evaluate(() => { const now = new Date().toISOString(); expenses.push({ id: 'e2', name: 'Погашення', amount: 2000, date: '2026-10-20', category: '', subcategory: '', linkedInstallment: 'Тест ОЧ', linkedInstallmentId: 'c1', createdAt: now, updatedAt: now }); });
-  const off = await row('2026-12');
-  expect(off.subs.join(' ')).not.toContain('Не внесено');
+  await page.evaluate(() => { selectedMonth = '2026-12'; renderAll(); });
+  await expect(page.locator('#installment-row-0')).toHaveCount(0); // Rev 2.32.820 (OCH-CLOSED): погашена зникає з наступного місяця
+  await expect(page.locator('#och-closed-link')).toBeVisible();
   expect(errors).toEqual([]);
 });

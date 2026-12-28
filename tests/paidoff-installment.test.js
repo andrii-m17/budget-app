@@ -35,17 +35,11 @@ test('installmentPaidOffOffer: приховані й непогашені не �
   assert.equal(mk([{ kind: 'installment', name: 'A', month: '2026-09', balance: 50, monthlyPayment: 10 }]).installmentPaidOffOffer('A'), null);
   assert.equal(mk(paid).installmentPaidOffOffer('Інша'), null);
 });
-test('діалог: тексти, основна кнопка — наявний механізм hideEntityFromMonth з наступним місяцем, «Не зараз» нічого не зберігає', async function(){
-  const calls = [], shown = {};
-  const ctx = buildSandbox({ installmentPaidOffOffer: function(){ return { from: '2026-10', label: 'жовтня' }; }, stripLeadingEmoji: function(x){ return x; },
-    showConfirmModal: function(msg, onConfirm, label, variant){ shown.msg = msg; shown.label = label; shown.variant = variant; shown.confirm = onConfirm; },
-    document: { getElementById: function(){ return { textContent: '' }; } }, hideEntityFromMonth: function(k, m){ calls.push('hide:' + k + ':' + m); }, hideKey: function(n, k){ return k + ':' + n; }, hideKeyLegacy: function(n, k){ return k + ':' + n; },
-    saveHiddenFrom: async function(){ calls.push('save'); return {}; }, reportSaveResult: function(){}, renderAll: function(){ calls.push('render'); } }, ['applyHideInstallmentFrom', 'offerHidePaidOffInstallment']);
+test('Rev 2.32.820 (OCH-CLOSED): замість вікна — тост; нічого не приховується й не зберігається', function(){
+  const shown = [];
+  const ctx = buildSandbox({ installmentPaidOffOffer: function(){ return { from: '2027-01', label: 'січня' }; }, showTextToast: function(t){ shown.push(t); } }, ['offerHidePaidOffInstallment']);
   assert.equal(ctx.offerHidePaidOffInstallment('Телефон'), true);
-  assert.equal(shown.msg, 'ОЧ «Телефон» закрито\n\nОстанній платіж внесено. Приховати її з жовтня? Нагадування припиняться, історія залишиться.');
-  assert.equal(shown.label, 'Приховати з жовтня'); assert.deepEqual(calls, [], 'до підтвердження нічого не змінено («Не зараз» не викликає нічого)');
-  await shown.confirm(); await new Promise(function(r){ setTimeout(r, 5); });
-  assert.deepEqual(calls, ['hide:installment:Телефон:2026-10', 'save', 'render']);
+  assert.deepEqual(shown, ['ОЧ закрито. З січня вона буде в «Закритих ОЧ»']);
 });
 test('діалог не з\'являється без пропозиції (залишок > 0 / прихована)', function(){
   const ctx = buildSandbox({ installmentPaidOffOffer: function(){ return null; }, showConfirmModal: function(){ throw new Error('не повинно'); } }, ['offerHidePaidOffInstallment']);
@@ -53,11 +47,10 @@ test('діалог не з\'являється без пропозиції (за
 });
 test('охоронні: діалог після збереження лише при нульовому залишку; підпис у рядку ОЧ; той самий механізм у removeInstallmentAccount; кнопка «Не зараз»', function(){
   assert.match(SRC, /if\(!paidBefore && installmentPaidOffNow\(newName\)\) setTimeout\(function\(\)\{ offerHidePaidOffInstallment\(newName\); \}, 350\);/); // Rev 2.32.441 (OCH-CLOSE): перехід «не погашено» -> «погашено», поріг 10 грн
-  assert.match(SRC, /cancel\.textContent = 'Не зараз'/);
-  assert.match(SRC, /Закрито · Приховати з \$\{escapeHtml\(paidOff\.label\)\}/);
+  assert.match(SRC, /<span class="cdr-paidoff">Закрито<\/span>/); // Rev 2.32.820: ховати вручну не треба
   assert.match(SRC, /hideEntityFromMonth\(hideKey\(name,'installment'\), fromMonth, hideKeyLegacy\(name,'installment'\), name\);/);
   assert.match(SRC, /function applyHideInstallmentFrom\(name, fromMonth\)\{\n  hideEntityFromMonth\(hideKey\(name, 'installment'\), fromMonth, hideKeyLegacy\(name, 'installment'\), name\);/);
   assert.ok(!/hideEntityFromMonth\([^)]*\);\s*\/\/ авто/.test(SRC), 'автоматичного приховування немає');
   const offer = SRC.slice(SRC.indexOf('function offerHidePaidOffInstallment'), SRC.indexOf('function removeInstallmentAccount'));
-  assert.ok(offer.indexOf('hideEntityFromMonth') === -1, 'діалог сам нічого не ховає — лише в onConfirm через applyHideInstallmentFrom');
+  assert.ok(offer.indexOf('hideEntityFromMonth') === -1, 'тост нічого не ховає: видимість обчислюється');
 });

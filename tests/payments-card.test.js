@@ -16,7 +16,7 @@ function model(o){
   if(!o.keepPrev) r.unconfirmed = r.unconfirmed.filter(function(x){ return x.month >= today.slice(0, 7); }); // Rev 2.32.524 (PAY-PREV): набори з записами минулого місяця без витрат; ці тести перевіряють поточний місяць, попередній — tests/pay-prev.test.js
   return j(c.paymentsCardModel(r, today, (o.installments || []).length + (o.cards || []).length > 0));
 }
-const BASE = { installments: [I('ПУМБ iPhone', 17), I('Моно Ноутбук1', 20)], debtsByMonth: [D('ПУМБ iPhone', '2026-09', { monthlyPayment: 5000, balance: 9 }), D('Моно Ноутбук1', '2026-09', { monthlyPayment: 4940, balance: 9 })] };
+const BASE = { installments: [I('ПУМБ iPhone', 17), I('Моно Ноутбук1', 20)], debtsByMonth: [D('ПУМБ iPhone', '2026-09', { monthlyPayment: 5000, balance: 9000 }), D('Моно Ноутбук1', '2026-09', { monthlyPayment: 4940, balance: 9000 })] };
 test('приховано, якщо немає жодної ОЧ і картки', function(){ assert.equal(model({}).hidden, true); });
 test('А: очікувані суми — сума в заголовку з «≈», один найближчий платіж одним рядком, друга не показується', function(){
   const m = model(BASE);
@@ -28,26 +28,26 @@ test('А: очікувані суми — сума в заголовку з «�
   assert.equal(m.sub, undefined, 'підзаголовка «N платежі до дати» немає');
 });
 test('Б: підтверджені суми — без «≈»', function(){
-  const m = model({ installments: [I('A', 17), I('B', 20)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5000, balance: 9 }), D('B', '2026-10', { monthlyPayment: 4940, balance: 9 })] });
+  const m = model({ installments: [I('A', 17), I('B', 20)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5000, balance: 9000 }), D('B', '2026-10', { monthlyPayment: 4940, balance: 9000 })] });
   assert.match(m.total, /^9\s940\s₴$/); assert.ok(!/≈/.test(m.next.amount));
 });
 test('В: без позначки — перше повідомлення, бурштинове, нейтральне («N без позначки · назва, дата»)', function(){
-  const m = model({ installments: [I('ПУМБ Dyson', 4), I('A', 17)], debtsByMonth: [D('ПУМБ Dyson', '2026-10', { monthlyPayment: 100, balance: 9 }), D('A', '2026-10', { monthlyPayment: 5, balance: 9 })] });
+  const m = model({ installments: [I('ПУМБ Dyson', 4), I('A', 17)], debtsByMonth: [D('ПУМБ Dyson', '2026-10', { monthlyPayment: 100, balance: 9000 }), D('A', '2026-10', { monthlyPayment: 5, balance: 9000 })] });
   assert.equal(m.messages[0].kind, 'unconfirmed'); assert.equal(m.messages[0].text, '1 без позначки · ПУМБ Dyson');
   assert.ok(!/прострочен|борг/i.test(JSON.stringify(m)));
 });
 test('Г: картки без дати — повідомлення з сумою праворуч', function(){
-  const m = model({ installments: [I('A', 17)], cards: [{ name: 'K1' }, { name: 'K2' }, { name: 'K3' }], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9 }), { kind: 'card', name: 'K1', month: '2026-10', minPayment: 100 }, { kind: 'card', name: 'K2', month: '2026-10', minPayment: 200 }, { kind: 'card', name: 'K3', month: '2026-10', minPayment: 300 }] });
+  const m = model({ installments: [I('A', 17)], cards: [{ name: 'K1' }, { name: 'K2' }, { name: 'K3' }], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9000 }), { kind: 'card', name: 'K1', month: '2026-10', minPayment: 100 }, { kind: 'card', name: 'K2', month: '2026-10', minPayment: 200 }, { kind: 'card', name: 'K3', month: '2026-10', minPayment: 300 }] });
   assert.equal(m.messages[0].kind, 'cards'); assert.equal(m.messages[0].text, 'Картки без дати · 3'); assert.match(m.messages[0].amount, /^600\s₴$/);
 });
 test('Д: «ОЧ без дати · N · назви» (Rev 2.32.160: до трьох повідомлень, у порядку)', function(){
-  const only = model({ installments: [I('A', 17), I('X', null), I('Y', null)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9 }), D('X', '2026-10', { monthlyPayment: 1, balance: 9 }), D('Y', '2026-10', { monthlyPayment: 1, balance: 9 })] });
+  const only = model({ installments: [I('A', 17), I('X', null), I('Y', null)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9000 }), D('X', '2026-10', { monthlyPayment: 1, balance: 9000 }), D('Y', '2026-10', { monthlyPayment: 1, balance: 9000 })] });
   assert.deepEqual(only.messages.map(function(x){ return x.kind + ':' + x.text; }), ['noday:ОЧ без дати · 2 · X, Y']);
-  const all3 = model({ installments: [I('Old', 4), I('X', null), I('A', 17)], cards: [{ name: 'K' }], debtsByMonth: [D('Old', '2026-10', { monthlyPayment: 1, balance: 9 }), D('X', '2026-10', { monthlyPayment: 1, balance: 9 }), D('A', '2026-10', { monthlyPayment: 5, balance: 9 }), { kind: 'card', name: 'K', month: '2026-10', minPayment: 50 }] });
+  const all3 = model({ installments: [I('Old', 4), I('X', null), I('A', 17)], cards: [{ name: 'K' }], debtsByMonth: [D('Old', '2026-10', { monthlyPayment: 1, balance: 9000 }), D('X', '2026-10', { monthlyPayment: 1, balance: 9000 }), D('A', '2026-10', { monthlyPayment: 5, balance: 9000 }), { kind: 'card', name: 'K', month: '2026-10', minPayment: 50 }] });
   assert.deepEqual(all3.messages.map(function(x){ return x.kind; }), ['unconfirmed', 'cards', 'noday']); // Rev 2.32.160: ліміт 3
 });
 test('Е: порожній тиждень — без суми в заголовку, «Тиждень без платежів», рядок «Наступний · дата · назва» із сумою', function(){
-  const m = model({ today: '2026-10-05', installments: [I('ПУМБ iPhone', 17)], debtsByMonth: [D('ПУМБ iPhone', '2026-10', { monthlyPayment: 5000, balance: 9 })] });
+  const m = model({ today: '2026-10-05', installments: [I('ПУМБ iPhone', 17)], debtsByMonth: [D('ПУМБ iPhone', '2026-10', { monthlyPayment: 5000, balance: 9000 })] });
   assert.equal(m.state, 'empty'); assert.equal(m.total, null); assert.equal(m.calm, 'Тиждень без платежів'); assert.equal(m.showStrip, true);
   assert.equal(m.next.label, 'Наступний · Сб 17 жов · ПУМБ iPhone'); assert.match(m.next.amount, /^5\s000\s₴$/);
 });
@@ -56,11 +56,11 @@ test('Ж: усе сплачено — без смуги й суми; «Усе с
   assert.equal(m.state, 'allpaid'); assert.equal(m.showStrip, false); assert.equal(m.total, null); assert.equal(m.done.title, 'Усе сплачено.'); assert.equal(m.done.next, 'Наступний · 4 лис · ПУМБ Dyson'); assert.deepEqual(Array.from(m.done.nextLadder), ['Наступний · 4 лис · ПУМБ Dyson', 'Далі · 4 лис · ПУМБ Dyson', '4 лис · ПУМБ Dyson', 'Далі · 4 лис', '4 лис']);
 });
 test('невідома сума: «Сума невідома» в заголовку', function(){
-  const m = model({ installments: [I('A', 17)], debtsByMonth: [D('A', '2026-10', { balance: 9 })] });
+  const m = model({ installments: [I('A', 17)], debtsByMonth: [D('A', '2026-10', { balance: 9000 })] });
   assert.equal(m.total, 'Сума невідома'); assert.equal(m.next.amount, 'сума невідома');
 });
 test('перехід місяця: смуга 29 жовтня → 4 листопада', function(){
-  const m = model({ today: '2026-10-29', installments: [I('N', 2)], debtsByMonth: [D('N', '2026-11', { monthlyPayment: 10, balance: 9 })] });
+  const m = model({ today: '2026-10-29', installments: [I('N', 2)], debtsByMonth: [D('N', '2026-11', { monthlyPayment: 10, balance: 9000 })] });
   assert.equal(m.days[0].date, '2026-10-29'); assert.equal(m.days[6].date, '2026-11-04'); assert.equal(m.next.label, 'Наступний · Пн 2 · N');
 });
 test('охоронні: немає підзаголовка й рядка «Усі платежі»; уся картка — одна кнопка з підписом для VoiceOver; без емодзі; textContent; шрифти ≥ 11 пт', function(){
@@ -112,20 +112,20 @@ test('CARD-1 R2: драбина «Наступний» — повна, «Дал�
 test('CARD-1 R3: драбина «без позначки» для N = 1 і N > 1 (назва, «Назва +K», «з дати», лише кількість)', function(){
   assert.deepEqual(Array.from(c.payUnconfirmedParts(['Розстрочка А']).map(c.payPartsText)), ['1 без позначки · Розстрочка А', '1 без позначки']);
   assert.deepEqual(Array.from(c.payUnconfirmedParts(['А', 'Б', 'В']).map(c.payPartsText)), ['3 без позначки · А, Б, В', '3 без позначки · А, Б +1', '3 без позначки · А +2', '3 без позначки']);
-  const m = model({ installments: [I('Стара А', 4), I('Стара Б', 5), I('Ок', 17)], debtsByMonth: [D('Стара А', '2026-10', { monthlyPayment: 1, balance: 9 }), D('Стара Б', '2026-10', { monthlyPayment: 1, balance: 9 }), D('Ок', '2026-10', { monthlyPayment: 5, balance: 9 })] });
+  const m = model({ installments: [I('Стара А', 4), I('Стара Б', 5), I('Ок', 17)], debtsByMonth: [D('Стара А', '2026-10', { monthlyPayment: 1, balance: 9000 }), D('Стара Б', '2026-10', { monthlyPayment: 1, balance: 9000 }), D('Ок', '2026-10', { monthlyPayment: 5, balance: 9000 })] });
   assert.deepEqual(m.messages[0].ladder, ['2 без позначки · Стара А, Стара Б', '2 без позначки · Стара А +1', '2 без позначки']);
 });
 test('CARD-1 R4: драбини «Картки без дати» і «ОЧ без дня»; R0: шапка (7 днів → без «7 днів» → «Платежі»)', function(){
-  const m = model({ installments: [I('A', 17)], cards: [{ name: 'K1' }, { name: 'K2' }], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9 }), { kind: 'card', name: 'K1', month: '2026-10', minPayment: 100 }, { kind: 'card', name: 'K2', month: '2026-10', minPayment: 200 }] });
+  const m = model({ installments: [I('A', 17)], cards: [{ name: 'K1' }, { name: 'K2' }], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9000 }), { kind: 'card', name: 'K1', month: '2026-10', minPayment: 100 }, { kind: 'card', name: 'K2', month: '2026-10', minPayment: 200 }] });
   const cards = m.messages.find(function(x){ return x.kind === 'cards'; });
   assert.deepEqual(cards.ladder, ['Картки без дати · 2', 'Без дати · 2']); assert.match(cards.amount, /^300\s₴$/); assert.equal(cards.amountShort, '300 ₴');
-  const noday = model({ installments: [I('A', 17), I('X', null)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9 }), D('X', '2026-10', { monthlyPayment: 1, balance: 9 })] }).messages.find(function(x){ return x.kind === 'noday'; });
+  const noday = model({ installments: [I('A', 17), I('X', null)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 5, balance: 9000 }), D('X', '2026-10', { monthlyPayment: 1, balance: 9000 })] }).messages.find(function(x){ return x.kind === 'noday'; });
   assert.deepEqual(noday.ladder, ['ОЧ без дати · 1 · X', 'ОЧ без дати · 1']);
   assert.deepEqual(m.headLadder, [{ title: 'Найближчі платежі', window: '7 днів' }, { title: 'Найближчі платежі', window: '' }, { title: 'Платежі', window: '' }]);
 });
 test('CARD-1: payCompactAmount (останній крок): 5к, 4,9к, 12к, 1,2М; сума праворуч повна, коротка лише як запас', function(){
   assert.deepEqual([0, 999, 1000, 4900, 5000, 9949, 9950, 12400, 999499, 999500, 1234567].map(c.payCompactAmount), ['0', '999', '1к', '4,9к', '5к', '9,9к', '10к', '12к', '999к', '1М', '1,2М']);
-  const m = model({ installments: [I('A', 17)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 1234567, balance: 9 })] });
+  const m = model({ installments: [I('A', 17)], debtsByMonth: [D('A', '2026-10', { monthlyPayment: 1234567, balance: 9000 })] });
   assert.match(m.total, /^1\s234\s567\s₴$|^≈ 1\s234\s567\s₴$/); assert.match(m.totalShort, /1,2М ₴$/); assert.match(m.next.amountShort, /1,2М ₴$/);
 });
 test('CARD-1: охоронні — немає ellipsis/overflow:hidden у рядках картки; fitPaymentsCard з ResizeObserver; одиночний синхронний перевибір до малювання', function(){

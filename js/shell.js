@@ -677,12 +677,12 @@ function pressEndAllTouch(e){
 const BUTTON_VARIANT_MAP = {
   primary: ['ids-pay', 'chk-fl', 'submit-btn', 'rce-save', 'dsp-action', 'sync-card-btn', 'svc-mini', 'trash-restore-btn', 'mono-primary'],
   secondary: ['rs-cancel', 'chk-sk', 'add-trigger-btn', 'show-journal-link', 'journal-reset-btn', 'rce-cancel', 'diag-issue-ignore', 'installment-pay-btn', 'dbg-rec-btn', 'inc-cancel', 'cdd-cancel', 'idd-cancel'],
-  text: ['restore-act-b', 'bal-more', 'sr-close', 'mn', 'mono-back', 'notif-back', 'notif-retry', 't-footer-link', 'cdd-delete-link', 'dsp-link', 'auto-hint-edit-btn', 'ilh-act', 'och-reactive-b', 'n-diag-toggle', 'bal-addinc', 'mono-kw-undo', 'struct-delete-row', 'notif-readall', 'bdr-diff-apply', 'journal-empty-reset', 'inc-clear'],
-  danger: ['danger-outline'],
+  text: ['och-closed-link', 'restore-act-b', 'bal-more', 'sr-close', 'mn', 'mono-back', 'notif-back', 'notif-retry', 't-footer-link', 'cdd-delete-link', 'dsp-link', 'auto-hint-edit-btn', 'ilh-act', 'och-reactive-b', 'n-diag-toggle', 'bal-addinc', 'mono-kw-undo', 'struct-delete-row', 'notif-readall', 'bdr-diff-apply', 'journal-empty-reset', 'inc-clear'],
+  danger: ['ochc-purge', 'danger-outline'],
   icon: ['mb', 'ilh-x', 'och-delete-btn', 'drawer-close', 'gear-btn', 'notif-bell-btn', 'profile-header-btn', 'update-btn', 'date-nav-btn', 'journal-back-btn', 'journal-search-clear', 'bdr-icon-btn', 'data-status-dot', 'exp-del', 'notif-row-trash'],
   segment: ['struct-tab-btn', 'theme-toggle-btn'],
   chip: ['trash-chip', 'mono-inst-label', 'mono-refund-label', 'mono-chip-refund', 'mono-cat-btn', 'inc-chip', 'cdd-chip', 'pay-date-hint'],
-  row: ['ids-row', 'svc-row', 'bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-tnobal', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head', 'idd-fold'],
+  row: ['ochc-row', 'ids-row', 'svc-row', 'bal-sum', 'ilh-open', 'bal-tile-btn', 'bal-tnobal', 'bal-crow', 'bal-suc', 'rs-rw', 'mono-row', 'mono-auto-row', 'mono-auto-ok', 'notif-row', 'struct-row', 'struct-dict-head', 'pay-day', 'pay-card-hit', 'pay-line', 'mono-switch', 'chk-row', 'chk-hd', 'swipe-ignore-btn', 'card-debt-compact-row', 'service-tile', 'service-wide-card', 'service-danger-card', 'n-row', 'n-row-link', 'profile-menu-item', 'diag-issue', 'swipe-edit-btn', 'swipe-delete-btn', 'swipe-restore-btn', 'swipe-purge-btn', 'inc-row', 'cdd-cardrow', 'fold-head', 'idd-fold'],
   reference: ['mini-head', 'tab-vytraty', 'scroll-top-btn', 'side-tab', 'side-collapse-btn', 'och-cond-row']
 };
 // Класи-модифікатори (не визначають варіант самі): стани й кольорові різновиди.
@@ -1229,6 +1229,7 @@ function performSwitchTab(tab, opts){
   // Журнал — другий стан вкладки «Витрати» (Rev 2.21.0): будь-яке перемикання вкладки закриває його, повертаючи на форму нової витрати.
   if(editingRecordKey) closeActiveEdit('tab-switch-forced', activeEditDirty(), { noRender: true }); // Rev 2.32.2 (E1): програмне перемикання (маршрути) — запасне закриття; тап по таббару проходить через switchTab → requestCloseEdit
   if(isJournalOpen) closeJournal();
+  if(typeof isClosedOchOpen !== 'undefined' && isClosedOchOpen) closeClosedOchScreen(); // Rev 2.32.820
   if(isTrashOpen) closeTrashScreen(); // Rev 2.23.23 (6D.192): екран "Видалені дані" — підекран Сервісу
   if(isMonoInboxOpen) closeMonoInbox(); // Rev 2.32.28 (MB-4)
   if(isPaymentsOpen) closePaymentsScreen(); // Rev 2.32.68 (P4)

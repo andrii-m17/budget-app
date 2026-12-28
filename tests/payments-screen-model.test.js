@@ -8,7 +8,7 @@ const j = v => JSON.parse(JSON.stringify(v));
 const names = ['ochPaymentNumber', 'ppPad', 'ppDaysInMonth', 'ppAddDays', 'ppDayDiff', 'ppNextMonth', 'ppPrevMonth', 'ppClampDate', 'installmentExpectedPayment', 'installmentPaidFull', 'installmentDuePassed', 'OCH_OVALS_MAX', 'installmentStandardPayment', 'installmentPaymentsLeft', 'installmentPayAmount', 'installmentTypicalPay', 'ochMonthIndex', 'ochPlannedPaymentsBefore', 'ochOpeningBalance', 'installmentChainCalc', 'installmentStartMonth', 'installmentStartMonthFor', 'cardCreatedMonth', 'upcomingPayments', 'findAccountMonthDebt', 'pluralUa', 'PAY_MONTHS_SHORT', 'PAY_DOW', 'PAY_MONTHS_GEN', 'PAY_MONTHS_NOM', 'payDow', 'payDateShort', 'payFmt', 'payAmountText', 'payPlural', 'payWeekEnd', 'payMonthLast', 'paySum', 'paySumText', 'payRowModel', 'payDayLabel', 'payDayGroups', 'payTilesModel', 'ochOvalsModel', 'paymentsScreenModel'];
 const c = buildSandbox({}, names);
 const I = (name, dueDay, extra) => Object.assign({ name, dueDay }, extra || {});
-const D = (name, month, extra) => Object.assign({ kind: 'installment', name, month, monthlyPayment: 1000, balance: 9 }, extra || {});
+const D = (name, month, extra) => Object.assign({ kind: 'installment', name, month, monthlyPayment: 1000, balance: 9000 }, extra || {});
 function build(today, installments, debts, cards){
   const r = c.upcomingPayments({ today, horizonDays: 14, installments, cards: cards || [], debtsByMonth: debts || [], expenses: [], hidden: {} });
   return { r: j(r), m: j(c.paymentsScreenModel(r, today)) };
@@ -94,7 +94,7 @@ test('«k з n»: з термін/залишок/платіж — «ОЧ · k з
   const last = mk({ termMonths: 10, payment: 1000, initialAmount: 10000 }, [D('А', '2026-10', { balance: 1000, monthlyPayment: 1000 })]); assert.equal(last.k, last.n); assert.equal(last.sub, 'ОЧ · 10 з 10');
 });
 test('ОЧ без суми або графіка: «сума невідома», без «≈» у сірому і без NaN', function(){
-  const { m } = build('2026-10-15', [I('А', 17)], [D('А', '2026-09', { monthlyPayment: null, balance: 9 })]);
+  const { m } = build('2026-10-15', [I('А', 17)], [D('А', '2026-09', { monthlyPayment: null, balance: 9000 })]);
   const row = m.window.days[0].rows[0];
   assert.equal(row.amountPlain, 'сума невідома'); assert.equal(row.approx, false); assert.equal(m.window.days[0].sumText, 'сума невідома');
   assert.ok(!/NaN|undefined/.test(JSON.stringify(m)));

@@ -18,7 +18,7 @@ function model(o){
   return j(c.paymentsScreenModel(r, today));
 }
 const DATA = { installments: [I('ПУМБ Dyson', 4), I('ПУМБ iPhone', 17), I('Моно Ноутбук1', 20), I('Моно Ноутбук2', 26), I('ПУМБ Ноутбук', 30)], cards: [{ name: 'Приват Банк' }, { name: 'Моно Банк', paymentDay: 24 }],
-  debtsByMonth: [D('ПУМБ Dyson', '2026-09', { monthlyPayment: 2000, balance: 9 }), D('ПУМБ iPhone', '2026-09', { monthlyPayment: 5000, balance: 9 }), D('Моно Ноутбук1', '2026-09', { monthlyPayment: 4940, balance: 9 }), D('Моно Ноутбук2', '2026-09', { monthlyPayment: 7865, balance: 9 }), D('ПУМБ Ноутбук', '2026-09', { monthlyPayment: 3200, balance: 9 }),
+  debtsByMonth: [D('ПУМБ Dyson', '2026-09', { monthlyPayment: 2000, balance: 9000 }), D('ПУМБ iPhone', '2026-09', { monthlyPayment: 5000, balance: 9000 }), D('Моно Ноутбук1', '2026-09', { monthlyPayment: 4940, balance: 9000 }), D('Моно Ноутбук2', '2026-09', { monthlyPayment: 7865, balance: 9000 }), D('ПУМБ Ноутбук', '2026-09', { monthlyPayment: 3200, balance: 9000 }),
     { kind: 'card', name: 'Приват Банк', month: '2026-10', minPayment: 37775 }, { kind: 'card', name: 'Моно Банк', month: '2026-10', minPayment: 16449 }] };
 test('Rev 2.32.418 (DS-PAYLIST): модель — плитки, «Чекає внесення», групи 14 днів, «Пізніше» по місяцях, картки без дати', function(){
   const m = model(DATA);
