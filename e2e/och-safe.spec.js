@@ -49,3 +49,61 @@ test('823 дату, змінену вручну, не чіпаємо; споро
   await page.evaluate(() => { document.getElementById('expfielda7').value = 'ОЧ'; rolloverState.dateSource = 'schedule'; document.getElementById('f-date').value = '2026-10-10'; document.getElementById('expfielda7').value = ''; saveExpenseDraft(); });
   await expect(date(page)).toHaveValue('2026-12-15');
 });
+
+// OCH-TARGET: внесок 1000, 3 місяці (листопад–січень), платіж 15-го = «сьогодні»
+async function three(page, checks, extra) {
+  await page.evaluate(([checks, extra]) => {
+    const now = new Date().toISOString();
+    installmentAccounts.length = 0; expenses.length = 0; debts.length = 0;
+    installmentAccounts.push(Object.assign({ name: 'Тест ОЧ', cloudId: 'c1', initialAmount: 3000, termMonths: 3, payment: 1000, dueDay: 15, payMode: 'auto', firstMonth: '2026-11', startDate: '2026-11-01', createdAt: now, updatedAt: now }, extra || {}));
+    checks.forEach(([d, a], i) => expenses.push({ id: 'k' + i, name: 'платіж', amount: a, date: d, category: CATEGORIES.find((c) => c.active).name, subcategory: '', linkedInstallment: 'Тест ОЧ', linkedInstallmentId: 'c1', createdAt: now, updatedAt: now }));
+    renderAll();
+  }, [checks, extra]);
+}
+const quick = async (page) => { await page.evaluate(() => { openInstallmentEditor(0); payInstallmentQuick(); }); await page.waitForTimeout(500); };
+const amount = (page) => page.evaluate(() => document.getElementById('f-amount').value.replace(/\D/g, ''));
+const hint = (page) => page.locator('#installment-link-hint .ilh-text');
+for (const [title, checks, sum] of [
+  ['листопад 200, грудень 0 → 1000 за грудень', [['2026-11-15', 200]], '1000'],
+  ['листопад 0, грудень 600 → 400', [['2026-12-12', 600]], '400'],
+  ['чек 2500 із 3000 → 500', [['2026-11-15', 2500]], '500'],
+]) test('824 ' + title, async ({ page }) => {
+  await boot(page); await three(page, checks); await quick(page);
+  expect(await amount(page)).toBe(sum);
+  await expect(hint(page)).toContainText('2 з 3'); // чек ляже в грудень
+  await page.evaluate(() => addExpense()); await page.waitForTimeout(700);
+  expect(await page.evaluate(() => document.getElementById('app-modal').classList.contains('open'))).toBe(false);
+});
+test('824 зміна дати оновлює підпис і підставлену суму; набрану самим — ні', async ({ page }) => {
+  await boot(page); await three(page, [['2026-12-12', 600]]); await quick(page);
+  const set = (d) => page.evaluate((d) => { const f = document.getElementById('f-date'); f.value = d; f.dispatchEvent(new Event('input', { bubbles: true })); }, d);
+  await set('2026-11-15'); await expect(hint(page)).toContainText('1 з 3'); expect(await amount(page)).toBe('1000');
+  await set('2026-12-15'); expect(await amount(page)).toBe('400');
+  await page.locator('#f-amount').fill('77'); await set('2026-11-15'); expect(await amount(page)).toBe('77');
+});
+test('824 «Платежі» й «Не внесено»: відкриті внески разом не більші за борг', async ({ page }) => {
+  await boot(page); await three(page, [['2026-11-15', 2500]], { startDate: '2026-09-01', firstMonth: '2026-09' });
+  const r = await page.evaluate(() => { const u = computeUpcomingNow(60, '2026-12'); const all = [].concat(u.items, u.later, u.unconfirmed).filter((x) => x.kind === 'installment');
+    return { sum: all.reduce((s, x) => s + x.amount, 0), zero: all.filter((x) => !(x.amount > 0)).length, missed: ochMissed(installmentAccounts[0], ochAllocFor(installmentAccounts[0]), kyivTodayISO()).reduce((s, x) => s + x.amount, 0) }; });
+  expect(r.zero).toBe(0); expect(r.sum).toBeLessThanOrEqual(500); expect(r.missed).toBeLessThanOrEqual(500);
+});
+test('824 тост за фактом: частковий внесок зі стосу; «Вручну» (null) не бере дату за графіком', async ({ page }) => {
+  await boot(page); await three(page, [], { payMode: null, startDate: '2026-10-01', firstMonth: '2026-10' });
+  await page.evaluate(() => openInstallmentEditor(0)); await page.waitForTimeout(600);
+  await page.locator('#idd-stack .ids-txt').click(); await page.waitForTimeout(400);
+  await expect(page.locator('#idd-stack .ids-row.off')).toHaveCount(1);
+  await page.locator('#idd-stack .ids-row').first().click(); await page.waitForTimeout(500);
+  await expect(date(page)).toHaveValue('2026-12-15');
+  await page.locator('#f-amount').fill('600');
+  await page.evaluate(() => addExpense()); await page.waitForTimeout(900);
+  await expect(page.getByText(/Внесено 600\s?₴/)).toBeVisible();
+  await expect(page.getByText(/лишилось 400\s?₴/)).toBeVisible();
+});
+test('824 ОЧ уже погашено: сказано до заміни чернетки, чернетка лишається', async ({ page }) => {
+  await boot(page); await three(page, [['2026-11-15', 3000]]);
+  await page.evaluate(() => { switchTab('vytraty'); document.getElementById('expfielda7').value = 'Моя чернетка'; document.getElementById('f-amount').value = '55'; saveExpenseDraft();
+    payInstallmentPrefill({ name: 'Тест ОЧ', accountId: 'c1', month: '2026-12', amount: 1000 }); });
+  await expect(page.getByText('Цю ОЧ уже сплачено')).toBeVisible();
+  expect(await page.evaluate(() => document.getElementById('app-modal').classList.contains('open'))).toBe(false);
+  await expect(page.locator('#expfielda7')).toHaveValue('Моя чернетка');
+});

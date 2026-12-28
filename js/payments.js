@@ -249,6 +249,7 @@ function upcomingPayments(opts){
     if(!inst || inst.deletedAt) return;
     let firstVisibleMonth = null;
     const paidState = ochCloseState(inst, o.installments, expenses, debts); // Rev 2.32.820: один раз на ОЧ
+    const capMarks = { items: result.items.length, later: result.later.length, unconfirmed: result.unconfirmed.length };
     const alloc = ochAllocate(inst, debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), expenses); // Rev 2.32.598 (OCH-ALLOC): розподіл чеків за ОЧ; null — старий шлях
     monthsList.forEach(function(month){
       if(hiddenFor(inst.name, 'installment', month)) return;
@@ -302,6 +303,7 @@ function upcomingPayments(opts){
       place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, partOf: partOf, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
     });
     // Rev 2.32.819 (OCH-PAYLIST, B): «Чекає внесення» — пропущені внески за ВСІ місяці, той самий список, що стос у шторці ОЧ
+    if(alloc) alloc.debt = paidState.balance;
     if(alloc && inst.dueDay && !paidState.paidOff){
       ochMissed(inst, alloc, today).forEach(function(x){
         if(hiddenFor(inst.name, 'installment', x.month)) return;
@@ -309,6 +311,7 @@ function upcomingPayments(opts){
         result.unconfirmed.push({ kind: 'installment', name: inst.name, date: x.date, month: x.month, amount: x.amount, partOf: null, estimated: false, k: x.k, n: x.n, accountId: inst.cloudId || null, missed: true });
       });
     }
+    if(alloc && paidState.balance !== null && paidState.balance !== undefined){ alloc.debt = paidState.balance; ochCapList(result, capMarks, paidState.balance); } // Rev 2.32.824: і пропущені, і майбутні — не більше за борг
     if(!inst.dueDay && firstVisibleMonth === m0) { result.noDay.push(inst.name); if(inst.cloudId) result.noDayIds[inst.name] = inst.cloudId; } // Rev 2.32.587 (SHEET-ID): id лише для переходу в шторку
   });
   // ----- Картки: мінімальний платіж місяця (лише > 0 і не внесений) -----
@@ -905,7 +908,13 @@ function ochMissed(inst, alloc, today){
   if(!inst || !inst.dueDay || !alloc || !alloc.rows) return [];
   const n = Math.round(Number(inst.termMonths));
   return alloc.rows.filter(function(r){ return r.state !== 'paid' && installmentDuePassed(r.month, ppClampDate(r.month, inst.dueDay), today); })
-    .map(function(r){ const d = ochRowDue(r); return { k: r.k, n: n, month: r.month, date: ppClampDate(r.month, inst.dueDay), amount: d ? d.amount : null }; });
+    .reduce(function(out, r){
+      // Rev 2.32.824: разом не більше за залишок боргу; внесок, на який боргу вже не лишилось, не показується
+      const d = ochRowDue(r); let amount = d ? d.amount : null;
+      if(amount !== null && alloc.debt !== null && alloc.debt !== undefined){ amount = Math.min(amount, Math.max(0, Math.round(alloc.debt) - out.reduce(function(s, x){ return s + (x.amount || 0); }, 0))); if(!(amount > 0)) return out; }
+      out.push({ k: r.k, n: n, month: r.month, date: ppClampDate(r.month, inst.dueDay), amount: amount });
+      return out;
+    }, []);
 }
 // Rev 2.32.815: графік закінчився — розподіл є, а місяць пізніший за останній рядок: внеску в цьому місяці немає.
 function ochAfterEnd(alloc, month){ return !!(alloc && alloc.rows && alloc.rows.length && month > alloc.rows[alloc.rows.length - 1].month); }
@@ -920,7 +929,8 @@ function ochStackModel(missed, payMode, todayISO){
 let payStackReturn = null; // { cloudId, name, label } — платіж зі стосу: після «Додати витрату» повернути в ту саму ОЧ
 function iddStackRender(acc, missed){
   const el = document.getElementById('idd-stack'); if(!el) return;
-  const mode = acc.payMode || ochDefaultSegments(acc.name).payMode;
+  const laterBank = !!(missed && missed.length) && activeDebts().some(function(d){ return d.kind === 'installment' && d.name === acc.name && d.balance != null && d.balance !== '' && monthKey2(d.month) > missed[0].month; });
+  const mode = acc.payMode === 'auto' && !laterBank ? 'auto' : 'manual'; // Rev 2.32.824: не вказаний спосіб = «Вручну»
   const m = ochStackModel(missed, mode, kyivTodayISO());
   el.classList.toggle('hidden', !m);
   if(!m){ el.innerHTML = ''; el.classList.remove('open'); IDD.stackOpen = false; return; }
@@ -987,6 +997,7 @@ function payWaitPay(r){
 function payStackRun(acc, month, to){
   const op = ochMonoMatch(ochMissed(acc, ochAllocFor(acc), kyivTodayISO()), ochMonoOps, acc)[month];
   if(op){ ochMonoConfirm(acc, month, op, to); return; } // Rev 2.32.818
+  const pre = ochPayBlock(acc, month); if(pre){ showTextToast(pre, 'warning'); return; } // Rev 2.32.824
   const ref = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name };
   payConfirmReplace(function(){
     const i = ochLinkFindIdx(installmentAccounts, ref);
@@ -1008,20 +1019,29 @@ function payStackApply(acc, row){
   // Пізніший «Залишок за банком» уже вважає цей внесок несплаченим: чек заднім числом він би «поглинув», тому лишаємо сьогодні
   const laterBank = activeDebts().some(function(d){ return d.kind === 'installment' && d.name === acc.name && d.balance != null && d.balance !== '' && monthKey2(d.month) > row.month; });
   if(laterBank) payDateHintDismiss();
-  else if((acc.payMode || ochDefaultSegments(acc.name).payMode) === 'auto') payDateHintApply();
+  else if(acc.payMode === 'auto') payDateHintApply();
   renderInstallmentLinkHint();
   saveExpenseDraft();
-  payStackReturn = { cloudId: acc.cloudId || '', name: acc.name, label: ochStackDate(row.date, kyivTodayISO()) };
+  payStackReturn = { cloudId: acc.cloudId || '', name: acc.name, month: row.month, label: ochStackDate(row.date, kyivTodayISO()) };
 }
 // Після успішного збереження: та сама ОЧ (за id), прив'язку не змінено, ОЧ не закрита цим платежем
 function payStackGoBack(back, rec){
   const same = back.cloudId && rec.linkedInstallmentId ? rec.linkedInstallmentId === back.cloudId : rec.linkedInstallment === back.name;
-  if(same) payStackReopen(back);
+  if(same) payStackReopen(back, rec);
 }
-function payStackReopen(back){
+// Rev 2.32.824: тост за фактом — куди чек справді ліг: повний внесок або частина
+function payStackDoneText(back, rec){
+  const acc = rec ? installmentAccounts.find(function(a){ return a && !a.deletedAt && (back.cloudId ? a.cloudId === back.cloudId : a.name === back.name); }) : null;
+  const al = acc ? ochAllocFor(acc) : null;
+  const r = al ? al.rows.find(function(x){ return x.ids.indexOf(rec.id) !== -1; }) : null;
+  if(!r) return back.label + ' внесено';
+  if(r.state === 'paid') return (acc.dueDay ? ochStackDate(ppClampDate(r.month, acc.dueDay), kyivTodayISO()) : back.label) + ' внесено';
+  return 'Внесено ' + payFmt(rec.amount) + ' · лишилось ' + payFmt(Math.round(r.due - r.paid));
+}
+function payStackReopen(back, rec){
   if(back.to === 'payments'){ // Rev 2.32.819
     if(isPaymentsOpen) renderPaymentsScreen(); else openPaymentsScreen(undefined, { restore: true });
-    showTextToast(back.label + ' внесено', 'success'); return;
+    showTextToast(payStackDoneText(back, rec), 'success'); return;
   }
   const i = installmentAccounts.findIndex(function(a){ return a && !a.deletedAt && (back.cloudId ? a.cloudId === back.cloudId : a.name === back.name); });
   if(i === -1 || installmentPaidOffState(installmentAccounts[i], activeExpenses(), activeDebts()).paidOff) return;
@@ -1029,7 +1049,7 @@ function payStackReopen(back){
   performSwitchTab('accounting'); switchAccountingTab('installments');
   openInstallmentEditor(i);
   const el = document.getElementById('idd-stack'); if(el && !motionReduced()) el.classList.add('rise');
-  showTextToast(back.label + ' внесено', 'success');
+  showTextToast(payStackDoneText(back, rec), 'success');
 }
 // Rev 2.32.818 (OCH-MONO, C, гроші): банк уже списав платіж — підтверджуємо операцію, а не вносимо вручну. Сервер не змінено: лише читання mono_inbox і чинні mono_accept / mono_ignore.
 function ochMonoOpDate(op){ const d = op && op.tx_time ? kyivView(op.tx_time) : null; return d && !isNaN(d) ? d.getFullYear() + '-' + ppPad(d.getMonth() + 1) + '-' + ppPad(d.getDate()) : null; }
@@ -1185,6 +1205,43 @@ function purgeClosedOch(i){
   showPurgeConfirm(item, function(){ runTrashPurge(item).then(function(){ ochClosedSync(); }); });
 }
 // Найстаріший незакритий внесок розподілу: { amount, partOf, month, date } або null (немає графіка / усе сплачено).
+// Rev 2.32.824 (OCH-SAFE 2, C, гроші): ОДНА ціль оплати — внесок, куди ochAllocate покладе чек із ЦІЄЮ датою, і його залишок, не більший за справжній залишок боргу.
+// Раніше форма брала перший незакритий рядок, а «Автоматично» зараховує за датою (±5 днів): обіцяли один місяць і суму, закривався інший. Розподіл не змінено. Відкат: git revert.
+function ochCapAmount(amount, debt){ return debt === null || debt === undefined || isNaN(debt) ? amount : Math.min(amount, Math.max(0, Math.round(debt))); }
+function ochTarget(acc, date, excludeId){
+  if(typeof ochAllocFor !== 'function' || !acc) return null;
+  const base = ochAllocFor(acc, null, excludeId); if(!base || base.closed) return null;
+  const open = base.rows.find(function(r){ return r.state !== 'paid'; }); if(!open) return null;
+  const w = ochAllocFor(acc, { amount: 1, date: date }, excludeId);
+  const hit = w && w.rows.find(function(r){ return r.ids.indexOf('__new') !== -1; });
+  const same = hit ? base.byMonth[hit.month] : null;
+  const row = same && same.state !== 'paid' ? same : open;
+  const d = ochRowDue(row); if(!d) return null;
+  const amount = ochCapAmount(d.amount, base.debt);
+  return amount > 0 ? { row: row, k: row.k, month: row.month, amount: amount, partOf: d.partOf, date: acc.dueDay ? ppClampDate(row.month, acc.dueDay) : null } : null;
+}
+// «Платежі»: відкриті внески однієї ОЧ разом не більші за залишок боргу (найстаріші — першими); порожні не показуються
+function ochCapList(result, marks, debt){
+  const lists = ['items', 'later', 'unconfirmed'], mine = [];
+  lists.forEach(function(n){ result[n].slice(marks[n]).forEach(function(x){ mine.push(x); }); });
+  let left = Math.max(0, Math.round(debt));
+  const drop = [];
+  mine.slice().sort(function(a, b){ return a.date.localeCompare(b.date); }).forEach(function(x){
+    if(x.amount === null || x.amount === undefined) return;
+    const a = Math.min(x.amount, left); left -= a;
+    if(a > 0) x.amount = a; else drop.push(x);
+  });
+  lists.forEach(function(n){ result[n] = result[n].filter(function(x){ return drop.indexOf(x) === -1; }); });
+}
+// Дату змінили — незмінена підставлена сума переходить на внесок, який тепер закриє чек
+function ochRetarget(){
+  const a = ochAmountAutoGet(); if(!a || confirmedInstallmentLinkIdx === -1) return;
+  const acc = installmentAccounts[confirmedInstallmentLinkIdx], date = document.getElementById('f-date').value;
+  if(!acc || !date || a.key !== (acc.cloudId || acc.name)) return;
+  const tg = ochTarget(acc, date); if(!tg || tg.amount === a.v) return;
+  document.getElementById('f-amount').value = formatThousands(tg.amount);
+  ochAmountAutoSet(tg.amount, acc);
+}
 function ochNextDueOf(alloc, inst){
   const row = alloc && alloc.rows ? alloc.rows.find(function(r){ return r.state !== 'paid'; }) : null;
   const d = ochRowDue(row);
@@ -1196,7 +1253,8 @@ function ochNextDueOf(alloc, inst){
 function ochPayBlock(acc, month){
   const al = typeof ochAllocFor === 'function' ? ochAllocFor(acc) : null;
   if(!al) return null;
-  if(al.closed || (al.rows.length && al.rows.every(function(r){ return r.state === 'paid'; }))) return 'Цю ОЧ уже сплачено';
+  const st = typeof installmentPaidOffState === 'function' && typeof activeExpenses === 'function' ? installmentPaidOffState(acc, activeExpenses(), activeDebts()) : null; // Rev 2.32.824: і дострокове погашення одним чеком
+  if(al.closed || (st && st.paidOff && !(st.balance > PAIDOFF_THRESHOLD)) || (al.rows.length && al.rows.every(function(r){ return r.state === 'paid'; }))) return 'Цю ОЧ уже сплачено';
   const row = month ? al.byMonth[month] : null;
   return row && row.state === 'paid' ? 'Цей внесок уже сплачено' : null;
 }
@@ -1361,7 +1419,7 @@ function payDateHintApply(){
   if(!payDateHint) return;
   const input = document.getElementById('f-date'); if(!input) return;
   input.value = payDateHint.date; rolloverState.dateManual = true; rolloverState.dateSource = 'schedule'; // Rev 2.32.823 (OCH-SAFE 1): дата за графіком належить лише цьому внеску
-  payDateHint = null; renderPayDateHint(); updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint();
+  payDateHint = null; renderPayDateHint(); updateDateCaption(); ochRetarget(); saveExpenseDraft(); renderInstallmentLinkHint();
 }
 function payDateHintDismiss(){ if(payDateHint){ payDateHint = null; renderPayDateHint(); } }
 // Rev 2.32.680 (DATA-EDGE-2 П2, C): категорія платежу ОЧ: (1) категорія й підкатегорія останнього платежу цієї ОЧ (за linkedInstallmentId, запасний варіант — назва), (2) активна «🏦 Оплати Частинами», (3) null — поле порожнє. Раніше лише (2) за буквальною назвою: після перейменування категорії лишалась категорія з чернетки «Нова витрата».
@@ -1390,8 +1448,7 @@ function payApplyPrefill(item, i){
   resetExpenseForm(); // Rev 2.32.706: від чернетки не лишається нічого (прив'язка, ID незавершеної спроби, категорія)
   document.getElementById('expfielda7').value = stripLeadingEmoji(item.name);
   // Rev 2.32.742 (REG-740 П2): сума — за розподілом на цю мить (внесок міг частково чи повністю оплатити інший телефон)
-  const al = typeof ochAllocFor === 'function' ? ochAllocFor(installmentAccounts[i]) : null, row = al && item.month ? al.byMonth[item.month] : null;
-  const due = row && row.state !== 'paid' ? ochRowDue(row) : (row ? ochNextDueOf(al, installmentAccounts[i]) : null);
+  const due = typeof ochTarget === 'function' ? ochTarget(installmentAccounts[i], today) : null; // Rev 2.32.824: чек із сьогоднішньою датою
   const amt = payPrefillAmount(due ? due.amount : item.amount);
   document.getElementById('f-amount').value = amt != null ? formatThousands(amt) : '';
   ochAmountAutoSet(amt, installmentAccounts[i]); // Rev 2.32.810 (OCH-LIVE)
@@ -1411,6 +1468,7 @@ function payApplyPrefill(item, i){
 function payInstallmentPrefill(item){
   const i = payAccountIdx(installmentAccounts, item.name, item.accountId); // Rev 2.32.587 (SHEET-ID): за id ОЧ, далі за єдиною назвою (раніше за назвою: після перейменування платіж міг прив'язатись до іншої ОЧ)
   if(i < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
+  const pre = ochPayBlock(installmentAccounts[i], item.month); if(pre){ showTextToast(pre, 'warning'); return; } // Rev 2.32.824: сказати до заміни чернетки (і ще раз після «Замінити»)
   payConfirmReplace(function(){ const j = payAccountIdx(installmentAccounts, item.name, item.accountId); if(j < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; } const no = ochPayBlock(installmentAccounts[j], item.month); if(no){ showTextToast(no, 'warning'); return; } payApplyPrefill(item, j); }); // Rev 2.32.708: позиція — на момент «Замінити» (синхронізація могла зсунути список)
 }
 // Rev 2.32.706 (OCH-DRAFT П2, C): одне вікно для «Облік → Оплатити» і «Платежі → Внести»; «Скасувати» лишає чернетку й екран без змін
