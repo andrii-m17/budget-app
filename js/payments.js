@@ -1150,8 +1150,9 @@ function ochClosedModel(accounts, stateOf, hiddenNow, expensesList, upTo){
     if(!acc || acc.deletedAt) return out;
     const st = stateOf(acc);
     if(!ochIsClosed(st) || !(st.hideFrom <= upTo || hiddenNow(acc))) return out;
-    const paid = (expensesList || []).filter(function(e){ return e && !e.deletedAt && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }); }).length;
-    out.push({ name: acc.name, cloudId: acc.cloudId || null, amount: acc.initialAmount, term: acc.termMonths, paid: paid, closed: st.lastPayMonth });
+    const dup = accounts.some(function(a){ return a && a !== acc && !a.deletedAt && a.name === acc.name; }); // Rev 2.32.831: серед однойменних рахуються лише платежі з id
+    const paid = (expensesList || []).filter(function(e){ return e && !e.deletedAt && (!dup || e.linkedInstallmentId) && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }); }).length;
+    out.push({ name: acc.name, cloudId: acc.cloudId || null, key: acc.cloudId || acc.clientId || acc.name, amount: acc.initialAmount, term: acc.termMonths, paid: paid, closed: st.lastPayMonth });
     return out;
   }, []).sort(function(a, b){ return String(b.closed).localeCompare(String(a.closed)) || a.name.localeCompare(b.name); });
 }
@@ -1172,15 +1173,15 @@ function renderClosedOchScreen(list){
   const items = list || ochClosedList();
   if(!items.length){ box.innerHTML = '<div class="mono-note">Закритих ОЧ немає</div>'; return; }
   box.innerHTML = '<div class="struct-group">' + items.map(function(x, i){
-    const open = ochClosedOpenKey === x.name;
+    const open = ochClosedOpenKey === x.key;
     const when = x.closed ? 'Закрито в ' + PAY_MONTHS_LOC[+x.closed.slice(5, 7) - 1] + ' ' + x.closed.slice(0, 4) : 'Закрито';
-    return '<div class="ochc-item"><button type="button" class="ochc-row" aria-expanded="' + open + '" onclick="toggleClosedOch(' + i + ')"><span class="ochc-main"><span class="ochc-t">' + escapeHtml(stripLeadingEmoji(x.name)) + '</span><span class="ochc-sub">' + escapeHtml(when) + '</span></span><span class="ochc-sum mono">' + escapeHtml(x.amount > 0 ? payFmt(x.amount) : '—') + '</span></button>'
-      + (open ? '<div class="ochc-more"><div class="ochc-line"><span>Термін</span><span>' + escapeHtml(x.term > 0 ? x.term + ' ' + pluralUa(x.term, ['місяць', 'місяці', 'місяців']) : '—') + '</span></div><div class="ochc-line"><span>Внесено платежів</span><span>' + x.paid + '</span></div><button type="button" class="ochc-purge" onclick="purgeClosedOch(' + i + ')">Видалити назавжди</button></div>' : '') + '</div>';
+    return '<div class="ochc-item"><button type="button" class="ochc-row" aria-expanded="' + open + '" data-k="' + escapeAttr(x.key) + '" onclick="toggleClosedOch(this.dataset.k)"><span class="ochc-main"><span class="ochc-t">' + escapeHtml(stripLeadingEmoji(x.name)) + '</span><span class="ochc-sub">' + escapeHtml(when) + '</span></span><span class="ochc-sum mono">' + escapeHtml(x.amount > 0 ? payFmt(x.amount) : '—') + '</span></button>'
+      + (open ? '<div class="ochc-more"><div class="ochc-line"><span>Термін</span><span>' + escapeHtml(x.term > 0 ? x.term + ' ' + pluralUa(x.term, ['місяць', 'місяці', 'місяців']) : '—') + '</span></div><div class="ochc-line"><span>Внесено платежів</span><span>' + x.paid + '</span></div><button type="button" class="ochc-purge" data-k="' + escapeAttr(x.key) + '" onclick="purgeClosedOch(this.dataset.k)">Видалити назавжди</button></div>' : '') + '</div>';
   }).join('') + '</div>';
 }
-function toggleClosedOch(i){
-  const x = ochClosedList()[i]; if(!x) return;
-  ochClosedOpenKey = ochClosedOpenKey === x.name ? null : x.name;
+function toggleClosedOch(key){
+  const x = ochClosedList().find(function(c){ return c.key === key; }); if(!x) return;
+  ochClosedOpenKey = ochClosedOpenKey === x.key ? null : x.key;
   renderClosedOchScreen();
 }
 function openClosedOchScreen(){
@@ -1200,8 +1201,8 @@ function closeClosedOchScreen(){
   restoreFocus();
 }
 // Чинне підтвердження й чинне видалення рахунку (runTrashPurge → runAccountPurge): витрати лишаються, відв'язуються від ОЧ
-function purgeClosedOch(i){
-  const x = ochClosedList()[i]; if(!x) return;
+function purgeClosedOch(key){
+  const x = ochClosedList().find(function(c){ return c.key === key; }); if(!x) return;
   if(isTrashOffline()){ showTextToast('Не вдалося видалити назавжди: ' + purgeBlockedReason({ offline: true, type: 'installment' }), 'error'); return; }
   const item = { type: 'installment', key: 'installment:' + x.name, title: x.name, accountId: x.cloudId, fromClosed: true, purgeRef: purgeRefOf('installment', x.cloudId, x.name) };
   item.purgePlan = purgeAccountPlan({ kind: 'installment', name: x.name, cloudId: x.cloudId }, trashStateNow());

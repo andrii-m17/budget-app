@@ -145,7 +145,7 @@ test.describe('LINK-ID', () => {
     await boot(page); await seed(page);
     await page.evaluate(() => { switchTab('journal'); }); await page.waitForTimeout(500);
     await page.evaluate(() => startEditRecord('expense', 'st-x1')); await page.waitForTimeout(500);
-    await page.evaluate(() => { const s = document.getElementById('edit-installment-st-x1'); s.value = 'ST Телефон'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await page.evaluate(() => { const s = document.getElementById('edit-installment-st-x1'); s.value = 'cl-ph'; s.dispatchEvent(new Event('change', { bubbles: true })); });
     await page.evaluate(() => saveRecordEdit('st-x1')); await page.waitForTimeout(700);
     const r = await page.evaluate(() => { const e = expenses.find(x => x.id === 'st-x1'); return { name: e.linkedInstallment, id: e.linkedInstallmentId, push: MERGE_DOMAINS.expenses.pushCtx(e).linkedInstallmentId, owner: linkedOwnerAccount(e).name }; });
     expect(r).toEqual({ name: 'ST Телефон', id: 'cl-ph', push: 'cl-ph', owner: 'ST Телефон' });

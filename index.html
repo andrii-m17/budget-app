@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.830">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.830"><link rel="stylesheet" href="./css/app.css?v=2.32.830"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.831">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.831"><link rel="stylesheet" href="./css/app.css?v=2.32.831"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -637,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.830</div>
+  <div class="version-footer">Money Tree · Rev 2.32.831</div>
 </div>
   </div>
 </div>
@@ -1479,17 +1479,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.830"></script>
-<script src="./js/util-date.js?v=2.32.830"></script>
-<script src="./js/util-safe.js?v=2.32.830"></script>
-<script src="./js/util-misc.js?v=2.32.830"></script>
-<script src="./js/diag.js?v=2.32.830"></script>
-<script src="./js/shell.js?v=2.32.830"></script>
-<script src="./js/structure.js?v=2.32.830"></script>
-<script src="./js/analytics.js?v=2.32.830"></script>
-<script src="./js/payments.js?v=2.32.830"></script>
-<script src="./js/income.js?v=2.32.830"></script>
-<script src="./js/sheets.js?v=2.32.830"></script>
+<script src="./js/util-format.js?v=2.32.831"></script>
+<script src="./js/util-date.js?v=2.32.831"></script>
+<script src="./js/util-safe.js?v=2.32.831"></script>
+<script src="./js/util-misc.js?v=2.32.831"></script>
+<script src="./js/diag.js?v=2.32.831"></script>
+<script src="./js/shell.js?v=2.32.831"></script>
+<script src="./js/structure.js?v=2.32.831"></script>
+<script src="./js/analytics.js?v=2.32.831"></script>
+<script src="./js/payments.js?v=2.32.831"></script>
+<script src="./js/income.js?v=2.32.831"></script>
+<script src="./js/sheets.js?v=2.32.831"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6126,7 +6126,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.830';
+const APP_VERSION = '2.32.831';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -15584,7 +15584,8 @@ function editDraftRestore(d){
   }
   const inst = el('edit-installment-');
   if(inst && (has('inst') || has('date'))){
-    inst.innerHTML = installmentLinkOptionsHtml(d.fields.inst || undefined, monthKey(d.fields.date));
+    const own = expenses.find(function(x){ return x.id === id; });
+    inst.innerHTML = installmentLinkOptionsHtml(d.fields.inst || undefined, monthKey(d.fields.date), own && expLinkKey(own) === d.fields.inst ? own.linkedInstallment : '');
     inst.value = d.fields.inst;
   }
   if(d.hint && el('edthinta1-')){ el('edthinta1-').className = d.hint.cls; if(el('edthintb1-')) el('edthintb1-').textContent = d.hint.text; }
@@ -15916,6 +15917,7 @@ function focusRecordCategory(id){
 // Rev 2.1.16 — раніше тут можна було змінити лише категорію/підкатегорію;
 // тепер повноцінне редагування назви/суми/дати теж, з тією самою валідацією,
 // що й у формі "Нова витрата" (flashField на порожні/некоректні поля).
+const OCH_GONE_OK = { id: null }; // Rev 2.32.831: запис, якому вже сказано, що його ОЧ видалено
 const OCH_EDIT_START_OK = { id: null }; // Rev 2.32.668 (OCH-POLISH П4): запис, для якого підтверджено «Зберегти так» (одне наступне збереження)
 async function saveRecordEdit(id){
   if(!actionGateEnter('saveRecordEdit:' + id)) return; // Rev 2.32.20 (D): подвійний тап «Зберегти» не виконується двічі (друга спроба після перемальовування падала б на зниклих полях)
@@ -15945,13 +15947,24 @@ async function saveRecordEditCore(id){
   if(!date){ flashField('edit-date-'+id); return false; }
   const sentFields = readEditFields(id); // Rev 2.32.565 (SAVE-NEWER): поля в момент «Зберегти»
   const editBefore = { name: rec.name, amount: rec.amount, date: rec.date, category: rec.category, subcategory: rec.subcategory, linkedInstallment: rec.linkedInstallment }; // Rev 2.32.90 (EDITED-1)
+  // Rev 2.32.831 (LIVE-DATA 2): вибір за id. linkPick — що вибрано; linkChanged — чи змінили вибір; linkAcc — жива ОЧ вибору
+  const linkPick = instSel ? instSel.value : '';
+  const linkChanged = !!instSel && linkPick !== expLinkKey(rec);
+  const linkAcc = ochByKey(linkPick);
+  const linkName = !instSel || !linkChanged ? rec.linkedInstallment : (linkPick ? (linkAcc ? linkAcc.name : rec.linkedInstallment) : undefined);
   // Rev 2.32.220 (NO-OP-SAVE): збереження без змін (кнопка неактивна, але виклик можливий програмно/з клавіатури) нічого не пише: ні updatedAt/localRev, ні запиту до сервера; редагування просто закривається.
-  if(!expenseEditChanged(editBefore, { name: name, amount: amount, date: date, category: catSel.value, subcategory: subSel.value, linkedInstallment: instSel ? (instSel.value || undefined) : rec.linkedInstallment })){
+  if(!expenseEditChanged(editBefore, { name: name, amount: amount, date: date, category: catSel.value, subcategory: subSel.value, linkedInstallment: linkName })){
     editingRecordKey = null; editSnapshot = null;
     renderAll();
     return true;
   }
-  const paidLink = instSel ? (instSel.value || '') : (rec.linkedInstallment || ''); // Rev 2.32.441 (OCH-CLOSE)
+  if(linkPick && !linkAcc && (linkChanged || rec.linkedInstallmentId) && OCH_GONE_OK.id !== id){ // Rev 2.32.831: прив'язку мовчки не знімаємо
+    OCH_GONE_OK.id = id;
+    showToast({ kind: 'warning', title: 'ОЧ «' + stripLeadingEmoji(OCH_LINK_NAMES[linkPick] || rec.linkedInstallment || '') + '» видалено', subtitle: 'Зміни ще не збережено. «Зберегти» ще раз залишить прив\'язку як була; щоб зняти її, оберіть «без прив\'язки».' });
+    return false;
+  }
+  OCH_GONE_OK.id = null;
+  const paidLink = linkName || ''; // Rev 2.32.441 (OCH-CLOSE)
   const paidBefore = paidLink ? installmentPaidOffNow(paidLink) : true;
   // Rev 2.32.668 (OCH-POLISH П4, C): правка Журналу — дата чи ОЧ змінилися, і дата раніше за початок ОЧ: те саме питання «Змінити дату» / «Зберегти так»
   if(paidLink && (date !== rec.date || paidLink !== (rec.linkedInstallment || ''))){
@@ -15975,7 +15988,9 @@ async function saveRecordEditCore(id){
   if(editPair.fixed && typeof showToast === 'function') showToast({ kind: 'warning', title: 'Підкатегорію очищено', subtitle: 'Вона не належить обраній категорії; запис збережено без неї.' });
   // Прив'язку до ОЧ можна змінити й для наявної витрати (Rev 2.20.3); без ОЧ select не рендериться — тоді поле не чіпаємо. Порожнє значення — «без прив'язки»: поле linkedInstallment прибирається повністю.
   if(instSel){
-    expSetInstallmentLink(rec, instSel.value ? installmentAccounts.find(function(a){ return a.name === instSel.value; }) : null, instSel.value || null); // Rev 2.32.584 (LINK-ID): назва й ID разом
+    if(!linkPick) expSetInstallmentLink(rec, null, null);
+    else if(linkAcc) expSetInstallmentLink(rec, linkAcc); // Rev 2.32.584 (LINK-ID): назва й ID разом
+    // Rev 2.32.831: вибраної ОЧ вже нема — прив'язка запису лишається, як була
   }
   // Rev 2.32.621 (MANUAL-FLAG): мітка змінюється лише при зміні способу класифікації (категорію чи підкатегорію змінили вручну); правка суми, дати й назви її не чіпає
   if(rec.category !== editBefore.category || rec.subcategory !== editBefore.subcategory) rec.manual = true;
@@ -16026,16 +16041,34 @@ function subcategoryOptionsHtml(forCategory, selectedSub){
   return '<option value="">—</option>' + orphan + subs.map(s=>`<option value="${escapeAttr(s.name)}"${s.name===selectedSub?' selected':''}>${escapeHtml(s.name)}${!s.active?' (видалено)':''}</option>`).join('');
 }
 // Список ОЧ для прив'язки: «без прив'язки» першим (Rev 2.20.3); лише ОЧ, видимі в місяці самого запису (isInstallmentVisibleForMonth, 6D.147). Уже обрана прив'язка, якої нема в списку (перейменована чи поза періодом), лишається окремим пунктом, щоб select мовчки не стер linkedInstallment (6D.145).
-function installmentLinkOptionsHtml(selectedName, month){
+// Rev 2.32.831 (LIVE-DATA 2, C): значення списку ОЧ — id (cloudId; для ще не надісланої clientId), а не назва. Перейменування з іншого телефона під час правки не знімає прив'язку;
+// видалену ОЧ показано «(видалено)», і «Зберегти» про це каже. Назва значенням лишається тільки для старих записів і ОЧ зовсім без id. Відкат: git revert.
+const OCH_LINK_NAMES = {}; // id → остання відома назва (для підпису видаленої)
+function ochKeyOf(acc){ return acc.cloudId || acc.clientId || acc.name; }
+function ochByKey(key){
+  if(!key) return null;
+  const live = function(a){ return !!a && !a.deletedAt; };
+  return installmentAccounts.find(function(a){ return live(a) && (a.cloudId === key || a.clientId === key); })
+    || installmentAccounts.find(function(a){ return live(a) && !a.cloudId && !a.clientId && a.name === key; }) || null;
+}
+function expLinkKey(rec){
+  if(!rec || !rec.linkedInstallment) return '';
+  const acc = linkedOwnerAccount(rec);
+  return acc && !acc.deletedAt ? ochKeyOf(acc) : (rec.linkedInstallmentId || rec.linkedInstallment);
+}
+function installmentLinkOptionsHtml(selectedKey, month, fallbackName){
+  const selected = ochByKey(selectedKey);
   const opts = installmentAccounts
-    .filter(function(acc){ return acc.name===selectedName || isInstallmentVisibleForMonth(acc, month); })
+    .filter(function(acc){ return !acc.deletedAt && (acc === selected || isInstallmentVisibleForMonth(acc, month)); })
     .map(function(acc){
-      const label = stripLeadingEmoji(acc.name);
-      const outOfRange = acc.name===selectedName && !isInstallmentVisibleForMonth(acc, month) ? ' (поза періодом)' : '';
-      return `<option value="${escapeAttr(acc.name)}"${acc.name===selectedName?' selected':''}>${escapeHtml(label)}${outOfRange}</option>`;
+      const key = ochKeyOf(acc);
+      OCH_LINK_NAMES[key] = acc.name;
+      const outOfRange = acc === selected && !isInstallmentVisibleForMonth(acc, month) ? ' (поза періодом)' : '';
+      return `<option value="${escapeAttr(key)}"${acc === selected ? ' selected' : ''}>${escapeHtml(stripLeadingEmoji(acc.name))}${outOfRange}</option>`;
     }).join('');
-  const staleOpt = (selectedName && !installmentAccounts.some(function(acc){ return acc.name===selectedName; }))
-    ? `<option value="${escapeAttr(selectedName)}" selected>${escapeHtml(stripLeadingEmoji(selectedName))} (стара назва)</option>`
+  const staleName = OCH_LINK_NAMES[selectedKey] || fallbackName || selectedKey;
+  const staleOpt = (selectedKey && !selected)
+    ? `<option value="${escapeAttr(selectedKey)}" selected>${escapeHtml(stripLeadingEmoji(staleName))} (видалено)</option>`
     : '';
   return `<option value="">— без прив'язки —</option>${opts}${staleOpt}`;
 }
@@ -16878,7 +16911,7 @@ function recordGroupHtml(g, dayNets, instCache){
                форми "Нова витрата" — тут це свідомий ручний вибір, а не
                автозбіг за текстом). Порожній value = зняти прив'язку. Не
                показуємо select узагалі, якщо жодної ОЧ ще не створено. -->
-          ${installmentAccounts.length ? `<select id="edit-installment-${safeId(e.id)}" aria-label="Прив'язка до ОЧ">${installmentLinkOptionsHtml(e.linkedInstallment, monthKey(e.date))}</select>` : ''}
+          ${installmentAccounts.length ? `<select id="edit-installment-${safeId(e.id)}" aria-label="Прив'язка до ОЧ">${installmentLinkOptionsHtml(expLinkKey(e), monthKey(e.date), e.linkedInstallment)}</select>` : ''}
           <div class="record-edit-actions">
             <button type="button" class="rce-cancel" onclick="cancelEditRecord()">Скасувати</button>
             <button type="button" class="rce-save save-gated" aria-disabled="true" tabindex="-1" onclick="saveRecordEdit('${safeId(e.id)}')">Зберегти</button>
