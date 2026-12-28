@@ -36,38 +36,34 @@ test('платіж не закриває ОЧ (залишок 100 після п�
   await page.waitForTimeout(900);
   expect(await modalOpen(page)).toBe(null);
 });
-test('платіж 195 (залишок 5 ≤ 10) — діалог «ОЧ закрито»; «Приховати» ховає з наступного місяця, поточний видно', async ({ page }) => {
+const toast = (page) => page.getByText(/^ОЧ закрито\. З /);
+// Rev 2.32.820 (OCH-CLOSED): замість вікна «Приховати?» — тост; видимість обчислюється, у hiddenFrom нічого не пишеться
+test('платіж 195 (залишок 5 ≤ 10) — тост; з наступного місяця ОЧ не видно, поточний без змін', async ({ page }) => {
   await boot(page); const m = await seed(page);
   await pay(page, 195);
-  await page.waitForFunction(() => { const x = document.getElementById('app-modal'); return x && x.classList.contains('open'); }, null, { timeout: 5000 });
-  const txt = await modalOpen(page);
-  expect(txt).toContain('закрито'); expect(txt).toContain('Останній платіж внесено'); expect(txt).not.toMatch(/залишок|₴|погашено/); expect(txt).toContain('Приховати');
-  await page.evaluate(() => document.getElementById('app-modal-confirm-btn').click());
-  await page.waitForTimeout(700);
-  const vis = await page.evaluate((mm) => ({ cur: isInstallmentVisibleForMonth(installmentAccounts[0], mm.cur), next: isInstallmentVisibleForMonth(installmentAccounts[0], mm.next), from: hiddenFrom[Object.keys(hiddenFrom)[0]].month }), m);
-  expect(vis.cur).toBe(true); expect(vis.next).toBe(false); expect(vis.from).toBe(m.next);
+  await expect(toast(page)).toBeVisible();
+  expect(await modalOpen(page)).toBe(null);
+  const vis = await page.evaluate((mm) => ({ cur: isInstallmentVisibleForMonth(installmentAccounts[0], mm.cur), next: isInstallmentVisibleForMonth(installmentAccounts[0], mm.next), hidden: Object.keys(hiddenFrom).length }), m);
+  expect(vis).toEqual({ cur: true, next: false, hidden: 0 });
 });
-test('«Не зараз» нічого не пише; підпис «Закрито · Приховати з …» лишається в рядку; повторний платіж/редагування суми діалог не повторює', async ({ page }) => {
+test('підпис «Закрито» в рядку; платіж у погашену ОЧ підтверджується й тост не повторюється', async ({ page }) => {
   await boot(page); await seed(page);
   await pay(page, 200);
-  await page.waitForFunction(() => { const x = document.getElementById('app-modal'); return x && x.classList.contains('open'); }, null, { timeout: 5000 });
-  await page.evaluate(() => document.getElementById('app-modal-cancel-btn').click());
-  await page.waitForTimeout(500);
-  expect(await page.evaluate(() => Object.keys(hiddenFrom).length)).toBe(0);
+  await expect(toast(page)).toBeVisible();
   await page.evaluate(() => { switchTab('accounting'); renderAll(); });
-  await page.waitForTimeout(500);
-  await expect(page.locator('.cdr-paidoff')).toContainText('Приховати з');
+  await expect(page.locator('.cdr-paidoff')).toHaveText('Закрито');
   await pay(page, 50); // ОЧ уже погашена: переходу нема
   await page.waitForTimeout(900);
-  expect(await modalOpen(page)).toContain('Усі внески цієї ОЧ уже сплачено'); // Rev 2.32.810 (OCH-LIVE): платіж у погашену ОЧ підтверджується
+  expect(await modalOpen(page)).toContain('Усі внески цієї ОЧ уже сплачено'); // Rev 2.32.810 (OCH-LIVE)
   await page.evaluate(() => document.getElementById('app-modal-confirm-btn').click());
   await page.waitForTimeout(900);
   expect(await modalOpen(page)).toBe(null);
 });
-test('Monobank/синхронізація: витрата з іншого пристрою закриває ОЧ — діалогу нема, лише підпис', async ({ page }) => {
+test('Monobank/синхронізація: витрата з іншого пристрою закриває ОЧ — тосту й вікна нема, лише підпис', async ({ page }) => {
   await boot(page); const m = await seed(page);
   await page.evaluate((mm) => { const now = new Date().toISOString(); expenses.push({ id: 'remote1', name: 'з іншого пристрою', amount: 200, date: mm.cur + '-06', category: '', subcategory: '', linkedInstallment: 'ОЧ-тест', createdAt: now, updatedAt: now }); switchTab('accounting'); renderAll(); }, m);
   await page.waitForTimeout(1000);
   expect(await modalOpen(page)).toBe(null);
-  await expect(page.locator('.cdr-paidoff')).toContainText('Приховати з');
+  await expect(toast(page)).toHaveCount(0);
+  await expect(page.locator('.cdr-paidoff')).toHaveText('Закрито');
 });

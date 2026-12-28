@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.819">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.819"><link rel="stylesheet" href="./css/app.css?v=2.32.819"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.820">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.820"><link rel="stylesheet" href="./css/app.css?v=2.32.820"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -395,6 +395,7 @@
         <div class="section-label" style="margin-top:0;">Оплати частинами (ОЧ)</div>
         <div class="bank-debt-table" id="installment-table"></div>
         <button type="button" class="add-trigger-btn" onclick="openAddInstallmentModal()">+ Додати ОЧ</button>
+        <button type="button" class="och-closed-link hidden" id="och-closed-link" onclick="openClosedOchScreen()">Закриті ОЧ</button>
       </div>
     </div>
 
@@ -636,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.819</div>
+  <div class="version-footer">Money Tree · Rev 2.32.820</div>
 </div>
   </div>
 </div>
@@ -820,6 +821,19 @@
     </div>
     <div class="trash-count" id="trash-count"></div>
     <div id="trash-list"></div>
+  </div>
+</div>
+<!-- Rev 2.32.820 (OCH-CLOSED): «Закриті ОЧ» — за зразком «Видалених даних», але окремо від них -->
+<div class="trash-screen hidden" id="och-closed-screen" role="region" aria-label="Закриті ОЧ" inert>
+  <div class="trash-inner">
+    <div class="journal-overlay-top">
+      <button type="button" class="journal-back-btn" onclick="closeClosedOchScreen()" aria-label="Назад">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="journal-overlay-title">Закриті ОЧ</div>
+    </div>
+    <div class="trash-sub">Сплачені оплати частинами. Якщо видалити або змінити платіж і борг повернеться, ОЧ знову буде в списку</div>
+    <div id="och-closed-list"></div>
   </div>
 </div>
 <!-- Rev 2.23.29 (6D.198) — екран "Сповіщення" (шторка того самого .drawer-патерну); вміст рендерить renderNotificationsDrawer(). -->
@@ -1472,17 +1486,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.819"></script>
-<script src="./js/util-date.js?v=2.32.819"></script>
-<script src="./js/util-safe.js?v=2.32.819"></script>
-<script src="./js/util-misc.js?v=2.32.819"></script>
-<script src="./js/diag.js?v=2.32.819"></script>
-<script src="./js/shell.js?v=2.32.819"></script>
-<script src="./js/structure.js?v=2.32.819"></script>
-<script src="./js/analytics.js?v=2.32.819"></script>
-<script src="./js/payments.js?v=2.32.819"></script>
-<script src="./js/income.js?v=2.32.819"></script>
-<script src="./js/sheets.js?v=2.32.819"></script>
+<script src="./js/util-format.js?v=2.32.820"></script>
+<script src="./js/util-date.js?v=2.32.820"></script>
+<script src="./js/util-safe.js?v=2.32.820"></script>
+<script src="./js/util-misc.js?v=2.32.820"></script>
+<script src="./js/diag.js?v=2.32.820"></script>
+<script src="./js/shell.js?v=2.32.820"></script>
+<script src="./js/structure.js?v=2.32.820"></script>
+<script src="./js/analytics.js?v=2.32.820"></script>
+<script src="./js/payments.js?v=2.32.820"></script>
+<script src="./js/income.js?v=2.32.820"></script>
+<script src="./js/sheets.js?v=2.32.820"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6119,7 +6133,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.819';
+const APP_VERSION = '2.32.820';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -7218,6 +7232,8 @@ function isHiddenForMonth(name, kind, month){
 // Видимість ОЧ у місяці (Rev 2.11.9): верхня межа — hiddenFrom («приховано з»), нижня — acc.firstMonth (місяць появи). Обидві діють і в «Обліку», і в підказці прив'язки «Витрат». ОЧ без firstMonth (створені раніше) нижньої межі не мають, щоб нічого не зникло.
 function isInstallmentVisibleForMonth(acc, month){
   if(isHiddenForMonth(acc.name, 'installment', month)) return false;
+  const closedFrom = typeof ochClosedFrom === 'function' ? ochClosedFrom(acc) : null; // Rev 2.32.820 (OCH-CLOSED): сплачена ОЧ сама зникає з наступного місяця
+  if(closedFrom && month >= closedFrom) return false;
   const start = installmentStartMonthFor(acc); // Rev 2.32.179 (OCH-START): початок видимості з даних, а не лише з локального firstMonth
   if(start && month < start) return false;
   return true;
@@ -12199,6 +12215,7 @@ function updateInstallmentSummary(){
 function populateInstallmentTable(){
   const el = document.getElementById('installment-table');
   if(!el || !selectedMonth) return;
+  if(typeof ochClosedSync === 'function') ochClosedSync(); // Rev 2.32.820
   // Порожній стан — за записами, видимими в цьому місяці (isInstallmentVisibleForMonth: hiddenFrom і firstMonth); масив і далі містить усі ОЧ, бо приховування їх не стирає (Rev 2.3.8, 2.11.9).
   const visible = installmentAccounts
     .map(function(acc, i){ return { acc, i }; })
@@ -12224,7 +12241,7 @@ function populateInstallmentTable(){
       : pview.badge === 'half' ? installmentProgressRingHtml(pview.frac, pview.text || BADGE_TITLES.half) // Rev 2.32.155: кільце замість «½»
       : pview.badge === 'bang' ? `<span class="cdr-paid-badge bang" role="img" aria-label="${BADGE_TITLES.bang}">${INSTALLMENT_BANG_SVG}</span>` : '';
     const rsub = installmentRowSub({ paid: paid, advanceAt: rm.pst && rm.pst.advanceAt || null, month: selectedMonth, dueDay: acc.dueDay, k: rm.num ? rm.num.k : 0, n: rm.num ? rm.num.n : 0 }); // Rev 2.32.463 (LIST-1)
-    const subHtml = paidOff ? `<span class="cdr-sub"><span class="cdr-paidoff" role="button" tabindex="0" data-paidoff="${i}" onclick="event.stopPropagation(); offerHidePaidOffInstallment(installmentAccounts[${i}].name)">Закрито · Приховати з ${escapeHtml(paidOff.label)}</span></span>` : rm.ended ? '' : `<span class="cdr-sub${rsub.tone ? ' ' + rsub.tone : pview.accent ? ' warn' : ''}">${escapeHtml(rsub.text)}</span>`; // Rev 2.32.151: підпис стану замінює «Оплата частинами · до N числа» (один рядок); Rev 2.32.815: після кінця графіка його немає
+    const subHtml = paidOff ? `<span class="cdr-sub"><span class="cdr-paidoff">Закрито</span></span>` : rm.ended ? '' : `<span class="cdr-sub${rsub.tone ? ' ' + rsub.tone : pview.accent ? ' warn' : ''}">${escapeHtml(rsub.text)}</span>`; // Rev 2.32.151: підпис стану замінює «Оплата частинами · до N числа» (один рядок); Rev 2.32.815: після кінця графіка його немає
     const missedText = ochMissedText(rm.missed);
     const missedHtml = missedText ? `<span class="cdr-sub missed">${escapeHtml(missedText)}</span>` : '';
     return `<button type="button" class="card-debt-compact-row" id="installment-row-${i}" onclick="openInstallmentEditor(${i})" aria-label="${escapeAttr(stripLeadingEmoji(name))}, редагувати${paidOff ? ', закрито' : ''}">
@@ -13109,11 +13126,13 @@ async function applyHideInstallmentFrom(name, fromMonth){
   reportSaveResult(await saveHiddenFrom());
   renderAll();
 }
+// Rev 2.32.820 (OCH-CLOSED, C): замість питання «Приховати?» — тост; приховувати нічого не треба (видимість обчислюється, на сервер нічого не пишеться)
 function offerHidePaidOffInstallment(name){
   const offer = installmentPaidOffOffer(name);
   if(!offer) return false;
-  showConfirmModal('ОЧ «' + stripLeadingEmoji(name) + '» закрито\n\nОстанній платіж внесено. Приховати її з ' + offer.label + '? Нагадування припиняться, історія залишиться.', function(){ applyHideInstallmentFrom(name, offer.from); }, 'Приховати з ' + offer.label, 'primary');
-  const cancel = document.getElementById('app-modal-cancel-btn'); if(cancel) cancel.textContent = 'Не зараз'; // «Не зараз» нічого не зберігає
+  const acc = typeof installmentAccounts !== 'undefined' ? installmentAccounts.find(function(a){ return a.name === name; }) : null;
+  if(acc && typeof ochClosedFrom === 'function'){ ochClosedReset(); if(!ochClosedFrom(acc)) return false; }
+  showTextToast('ОЧ закрито. З ' + offer.label + ' вона буде в «Закритих ОЧ»', 'success');
   return true;
 }
 function removeInstallmentAccount(i, onDone){
@@ -16340,6 +16359,8 @@ function buildTrashItems(state){
     const list = kind === 'card' ? st.bankAccounts : st.installmentAccounts;
     if(name.charAt(0) === '#' && Array.isArray(list)){ accountId = name.slice(1); const byId = list.find(function(a){ return a && a.cloudId === accountId; }); if(byId) name = byId.name; } // Rev 2.32.237: ключ за id (`card:#id`, `installment:#id`) → назва рахунку
     if(Array.isArray(list) && !list.some(function(a){ return a && a.name === name; })) return;
+    // Rev 2.32.820: прихована ОЧ без боргу живе в «Закритих ОЧ»; з боргом — як і раніше тут
+    if(kind === 'installment' && typeof ochIsClosed === 'function'){ const a = (list || []).find(function(x){ return x && x.name === name; }); if(a && ochIsClosed(ochCloseState(a, list, st.expenses, st.debts))) return; }
     const when = entry.updatedAt && entry.updatedAt !== TRASH_HIDDEN_LEGACY_EPOCH ? entry.updatedAt : null;
     items.push({ type: kind, group: trashTabOf({ type: kind }), id: k, key: kind + ':' + name, title: name, accountId: accountId, hiddenMonth: entry.month || '', deletedAt: when });
   });
@@ -17119,6 +17140,7 @@ function installEdgeSwipeClose(el, isOpen, close, opts){
   installEdgeSwipeClose(overlay, function(){ return isJournalOpen; }, closeJournal, { blockScroll: true });
 })();
 // Rev 2.31.1 (C) — «Видалені дані»: той самий жест. Свайп рядка вліво (дії) і прокрутка не конфліктують: закриття — лише ВПРАВО із зони краю (≤40px).
+installEdgeSwipeClose(document.getElementById('och-closed-screen'), function(){ return typeof isClosedOchOpen !== 'undefined' && isClosedOchOpen; }, function(){ closeClosedOchScreen(); }, { blockScroll: false }); // Rev 2.32.820
 (function(){
   installEdgeSwipeClose(document.getElementById('trash-screen'), function(){ return isTrashOpen; }, closeTrashScreen, {
     blockScroll: false,

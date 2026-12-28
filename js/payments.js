@@ -248,9 +248,11 @@ function upcomingPayments(opts){
   (o.installments || []).forEach(function(inst){
     if(!inst || inst.deletedAt) return;
     let firstVisibleMonth = null;
+    const paidState = ochCloseState(inst, o.installments, expenses, debts); // Rev 2.32.820: один раз на ОЧ
     const alloc = ochAllocate(inst, debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name; }), expenses); // Rev 2.32.598 (OCH-ALLOC): розподіл чеків за ОЧ; null — старий шлях
     monthsList.forEach(function(month){
       if(hiddenFor(inst.name, 'installment', month)) return;
+      if(ochIsClosed(paidState) && month >= paidState.hideFrom) return; // Rev 2.32.820 (OCH-CLOSED): закрита — без платежів
       const startM = installmentStartMonth(inst, debts, expenses); // Rev 2.32.179 (OCH-START)
       if(startM && month < startM) return;
       const dataM = (function(){ let m = null; debts.forEach(function(d){ if(d && !d.deletedAt && d.kind === 'installment' && d.name === inst.name && d.month && (m === null || d.month < m)) m = String(d.month).slice(0, 7); }); expenses.forEach(function(e){ if(e && !e.deletedAt && e.linkedInstallment === inst.name && e.date && (m === null || String(e.date).slice(0, 7) < m)) m = String(e.date).slice(0, 7); }); return m; })();
@@ -300,7 +302,7 @@ function upcomingPayments(opts){
       place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, partOf: partOf, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
     });
     // Rev 2.32.819 (OCH-PAYLIST, B): «Чекає внесення» — пропущені внески за ВСІ місяці, той самий список, що стос у шторці ОЧ
-    if(alloc && inst.dueDay && !installmentPaidOffState(inst, expenses, debts).paidOff){
+    if(alloc && inst.dueDay && !paidState.paidOff){
       ochMissed(inst, alloc, today).forEach(function(x){
         if(hiddenFor(inst.name, 'installment', x.month)) return;
         if(x.month < mPrev && hiddenFor(inst.name, 'installment', m0)) return; // приховану зараз ОЧ старими місяцями не повертаємо
@@ -1096,6 +1098,91 @@ function monoDupAsk(row, instId, addAnyway, afterIgnore){
   const other = document.getElementById('app-modal-cancel-btn'); if(other) other.textContent = 'Додати ще один';
   appModalCancelAction = function(){ MONO_DUP_OK = row.id; addAnyway(); MONO_DUP_OK = null; }; // дозвіл діє лише на цей виклик: ранній вихід не лишає його «на потім»
   return true;
+}
+// Rev 2.32.820 (OCH-CLOSED, C): ОЧ без боргу (поріг PAIDOFF_THRESHOLD) не показується з місяця після останнього платежу. Лише обчислення: ні сервер, ні hiddenFrom не чіпаються,
+// тож видалений чи змінений платіж повертає її сам. Стан рахується раз за малювання (кеш до кінця поточного завдання; список ОЧ і «Облік» скидають його перед собою).
+let ochClosedCache = null;
+function ochClosedReset(){ ochClosedCache = null; }
+function ochStateOf(acc){
+  if(!ochClosedCache){ ochClosedCache = new Map(); if(typeof queueMicrotask === 'function') queueMicrotask(ochClosedReset); }
+  let st = ochClosedCache.get(acc);
+  if(!st){ st = ochCloseState(acc, installmentAccounts, activeExpenses(), activeDebts()); ochClosedCache.set(acc, st); }
+  return st;
+}
+// Сама ховається лише ОЧ, чий розрахований залишок не більший за поріг: запис боргу «погашено» при залишку за ланцюжком понад 10 ₴ лишає її в списку (рев'ю).
+function ochIsClosed(st){ return !!st && !!st.paidOff && !(st.balance > PAIDOFF_THRESHOLD); }
+// Дві ОЧ з однаковою назвою: платежі й записи без id не можна віднести до жодної, тож для закриття вони не рахуються (інакше нова ОЧ ховалась би чужими платежами)
+function ochCloseState(acc, accounts, expensesList, debtList){
+  const dup = (accounts || []).some(function(a){ return a && a !== acc && !a.deletedAt && a.name === acc.name; });
+  return installmentPaidOffState(acc, dup ? (expensesList || []).filter(function(e){ return e && e.linkedInstallmentId; }) : expensesList, dup ? (debtList || []).filter(function(d){ return d && d.accountId; }) : debtList);
+}
+function ochClosedFrom(acc){
+  if(!acc || typeof activeExpenses !== 'function' || typeof activeDebts !== 'function') return null;
+  const st = ochStateOf(acc);
+  return ochIsClosed(st) ? st.hideFrom : null;
+}
+// Склад «Закритих ОЧ»: без боргу й або вже настав місяць після останнього платежу (upTo), або приховані раніше вручну
+function ochClosedModel(accounts, stateOf, hiddenNow, expensesList, upTo){
+  return (accounts || []).reduce(function(out, acc){
+    if(!acc || acc.deletedAt) return out;
+    const st = stateOf(acc);
+    if(!ochIsClosed(st) || !(st.hideFrom <= upTo || hiddenNow(acc))) return out;
+    const paid = (expensesList || []).filter(function(e){ return e && !e.deletedAt && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }); }).length;
+    out.push({ name: acc.name, cloudId: acc.cloudId || null, amount: acc.initialAmount, term: acc.termMonths, paid: paid, closed: st.lastPayMonth });
+    return out;
+  }, []).sort(function(a, b){ return String(b.closed).localeCompare(String(a.closed)) || a.name.localeCompare(b.name); });
+}
+function ochClosedList(){
+  const cur = kyivTodayISO().slice(0, 7), sel = typeof selectedMonth === 'string' && selectedMonth > cur ? selectedMonth : cur;
+  return ochClosedModel(installmentAccounts, ochStateOf, function(a){ const e = hiddenEntryFor(a.name, 'installment'); return !!e && !e.deletedAt; }, activeExpenses(), sel);
+}
+let isClosedOchOpen = false, ochClosedOpenKey = null;
+function ochClosedSync(){
+  ochClosedReset();
+  const link = document.getElementById('och-closed-link'); if(!link) return;
+  const list = ochClosedList();
+  link.classList.toggle('hidden', !list.length);
+  if(isClosedOchOpen) renderClosedOchScreen(list);
+}
+function renderClosedOchScreen(list){
+  const box = document.getElementById('och-closed-list'); if(!box) return;
+  const items = list || ochClosedList();
+  if(!items.length){ box.innerHTML = '<div class="mono-note">Закритих ОЧ немає</div>'; return; }
+  box.innerHTML = '<div class="struct-group">' + items.map(function(x, i){
+    const open = ochClosedOpenKey === x.name;
+    const when = x.closed ? 'Закрито в ' + PAY_MONTHS_LOC[+x.closed.slice(5, 7) - 1] + ' ' + x.closed.slice(0, 4) : 'Закрито';
+    return '<div class="ochc-item"><button type="button" class="ochc-row" aria-expanded="' + open + '" onclick="toggleClosedOch(' + i + ')"><span class="ochc-main"><span class="ochc-t">' + escapeHtml(stripLeadingEmoji(x.name)) + '</span><span class="ochc-sub">' + escapeHtml(when) + '</span></span><span class="ochc-sum mono">' + escapeHtml(x.amount > 0 ? payFmt(x.amount) : '—') + '</span></button>'
+      + (open ? '<div class="ochc-more"><div class="ochc-line"><span>Термін</span><span>' + escapeHtml(x.term > 0 ? x.term + ' ' + pluralUa(x.term, ['місяць', 'місяці', 'місяців']) : '—') + '</span></div><div class="ochc-line"><span>Внесено платежів</span><span>' + x.paid + '</span></div><button type="button" class="ochc-purge" onclick="purgeClosedOch(' + i + ')">Видалити назавжди</button></div>' : '') + '</div>';
+  }).join('') + '</div>';
+}
+function toggleClosedOch(i){
+  const x = ochClosedList()[i]; if(!x) return;
+  ochClosedOpenKey = ochClosedOpenKey === x.name ? null : x.name;
+  renderClosedOchScreen();
+}
+function openClosedOchScreen(){
+  const screen = document.getElementById('och-closed-screen'); if(!screen) return;
+  isClosedOchOpen = true; ochClosedOpenKey = null;
+  lastFocusedBeforeDialog = document.activeElement;
+  renderClosedOchScreen();
+  screen.classList.remove('hidden'); screen.removeAttribute('inert'); screen.scrollTop = 0;
+  lockBackgroundScroll();
+}
+function closeClosedOchScreen(){
+  if(!isClosedOchOpen) return;
+  isClosedOchOpen = false;
+  const screen = document.getElementById('och-closed-screen');
+  if(screen){ screen.classList.add('hidden'); screen.setAttribute('inert', ''); }
+  unlockBackgroundScroll();
+  restoreFocus();
+}
+// Чинне підтвердження й чинне видалення рахунку (runTrashPurge → runAccountPurge): витрати лишаються, відв'язуються від ОЧ
+function purgeClosedOch(i){
+  const x = ochClosedList()[i]; if(!x) return;
+  if(isTrashOffline()){ showTextToast('Не вдалося видалити назавжди: ' + purgeBlockedReason({ offline: true, type: 'installment' }), 'error'); return; }
+  const item = { type: 'installment', key: 'installment:' + x.name, title: x.name, accountId: x.cloudId };
+  item.purgePlan = purgeAccountPlan({ kind: 'installment', name: x.name, cloudId: x.cloudId }, trashStateNow());
+  showPurgeConfirm(item, function(){ runTrashPurge(item).then(function(){ ochClosedSync(); }); });
 }
 // Найстаріший незакритий внесок розподілу: { amount, partOf, month, date } або null (немає графіка / усе сплачено).
 function ochNextDueOf(alloc, inst){

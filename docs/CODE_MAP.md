@@ -323,6 +323,7 @@ RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv �
 - Rev 2.32.817: iddStackToggle → foldMotion + список із заголовком, перехресне гасіння стосу (js/payments.js).
 - Rev 2.32.818 OCH-MONO: ochMonoMatch, monoDupFind/Ask, ochMonoLoad/Confirm, monoRowById (js/payments.js); MONO_COLS (index.html).
 - Rev 2.32.819 OCH-PAYLIST: payWaitPay / payStackRun, ochMonoLoad(true), openInstallmentFromPayments({stack}) (js/payments.js, index.html).
+- Rev 2.32.820 OCH-CLOSED: ochCloseState / ochIsClosed / ochClosedFrom, ochClosedModel, екран och-closed-screen (js/payments.js); видимість — isInstallmentVisibleForMonth (index.html).
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).
