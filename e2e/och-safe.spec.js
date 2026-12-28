@@ -136,3 +136,31 @@ test('825 дата раніше за початок: у тексті немає 
   await boot(page);
   expect(await page.evaluate(() => ochBeforeStartText({ startDate: '2026-10-05' }, '2026-09-01'))).toBe('Дата раніше за початок ОЧ (05.10.2026).');
 });
+
+// PURGE-GUARD: видаляється лише та ОЧ, яку підтвердили
+const closedDialog = async (page) => {
+  await boot(page); await three(page, [['2026-09-15', 1000], ['2026-10-15', 1000], ['2026-11-15', 1000]], { startDate: '2026-09-01', firstMonth: '2026-09' });
+  await page.evaluate(() => { openClosedOchScreen(); purgeClosedOch(0); }); await page.waitForTimeout(300);
+  await expect(page.locator('#app-modal-confirm-btn')).toHaveText('Видалити назавжди');
+};
+const confirmPurge = async (page) => { await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(900); };
+const names = (page) => page.evaluate(() => installmentAccounts.map((a) => a.cloudId));
+test('826 борг повернувся під відкритим вікном — не видаляємо', async ({ page }) => {
+  await closedDialog(page);
+  await page.evaluate(() => { expenses.splice(0, 1); });
+  await confirmPurge(page);
+  await expect(page.getByText('ОЧ знову активна')).toBeVisible(); // тост ділить текст на «:»
+  await expect(page.getByText(/борг 1\s000/)).toBeVisible();
+  expect(await names(page)).toEqual(['c1']);
+});
+test('826 під вікном ОЧ видалили й створили нову з тією самою назвою — нову не чіпаємо', async ({ page }) => {
+  await closedDialog(page);
+  await page.evaluate(() => { const a = installmentAccounts[0]; installmentAccounts.splice(0, 1, Object.assign({}, a, { cloudId: 'c2' })); });
+  await confirmPurge(page);
+  await expect(page.getByText('ОЧ уже видалено')).toBeVisible();
+  expect(await names(page)).toEqual(['c2']);
+});
+test('826 нічого не змінилось — видаляється саме вона', async ({ page }) => {
+  await closedDialog(page); await confirmPurge(page);
+  expect(await names(page)).toEqual([]);
+});

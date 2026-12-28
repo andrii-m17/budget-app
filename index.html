@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.825">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.825"><link rel="stylesheet" href="./css/app.css?v=2.32.825"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.826">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.826"><link rel="stylesheet" href="./css/app.css?v=2.32.826"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -637,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.825</div>
+  <div class="version-footer">Money Tree · Rev 2.32.826</div>
 </div>
   </div>
 </div>
@@ -1479,17 +1479,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.825"></script>
-<script src="./js/util-date.js?v=2.32.825"></script>
-<script src="./js/util-safe.js?v=2.32.825"></script>
-<script src="./js/util-misc.js?v=2.32.825"></script>
-<script src="./js/diag.js?v=2.32.825"></script>
-<script src="./js/shell.js?v=2.32.825"></script>
-<script src="./js/structure.js?v=2.32.825"></script>
-<script src="./js/analytics.js?v=2.32.825"></script>
-<script src="./js/payments.js?v=2.32.825"></script>
-<script src="./js/income.js?v=2.32.825"></script>
-<script src="./js/sheets.js?v=2.32.825"></script>
+<script src="./js/util-format.js?v=2.32.826"></script>
+<script src="./js/util-date.js?v=2.32.826"></script>
+<script src="./js/util-safe.js?v=2.32.826"></script>
+<script src="./js/util-misc.js?v=2.32.826"></script>
+<script src="./js/diag.js?v=2.32.826"></script>
+<script src="./js/shell.js?v=2.32.826"></script>
+<script src="./js/structure.js?v=2.32.826"></script>
+<script src="./js/analytics.js?v=2.32.826"></script>
+<script src="./js/payments.js?v=2.32.826"></script>
+<script src="./js/income.js?v=2.32.826"></script>
+<script src="./js/sheets.js?v=2.32.826"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6126,7 +6126,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.825';
+const APP_VERSION = '2.32.826';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12753,8 +12753,7 @@ function closeInstallmentEditor(){
 // тексту), тут прив'язка вже підтверджена самим фактом виклику цієї кнопки.
 function payQuickAmount(acc, month){
   let amount = null;
-  const nd = typeof ochTarget === 'function' ? ochTarget(acc, kyivTodayISO()) : null; // Rev 2.32.824: внесок, куди ляже сьогоднішній чек
-  // // Rev 2.32.665 (OCH-POLISH П1, C): сума — із розподілу збереженої моделі (залишок для частково сплаченого), як у «Платежах»; поле шторки (можливо, незбережене) — лише запасний варіант
+  const nd = typeof ochTarget === 'function' ? ochTarget(acc, kyivTodayISO()) : null; // Rev 2.32.824: внесок, куди ляже сьогоднішній чек; Rev 2.32.665 (OCH-POLISH П1, C): сума — із розподілу збереженої моделі (залишок для частково сплаченого), як у «Платежах»; поле шторки (можливо, незбережене) — лише запасний варіант
   if(nd) amount = nd.amount;
   const payInput = document.getElementById('idd-pay');
   if(amount == null && payInput){
@@ -16474,17 +16473,40 @@ function purgeAccountPlan(acct, state){
   const name = acct ? acct.name : '';
   const list = (kind === 'card' ? st.bankAccounts : st.installmentAccounts) || [];
   // Rev 2.32.185 (ID-BIND-3): видалення за записом, а не за назвою: рахунок — за cloudId (якщо відомий), борги й прив'язані витрати — за id рахунку, запасний варіант — назва.
-  const account = (acct && acct.cloudId ? list.find(function(a){ return a && a.cloudId === acct.cloudId; }) : null) || list.find(function(a){ return a && a.name === name; }) || null;
+  const strict = !!(acct && acct.account); // Rev 2.32.826 (PURGE-GUARD): запис уже знайдено за id — за назвою не шукаємо
+  const account = strict ? acct.account : (acct && acct.cloudId ? list.find(function(a){ return a && a.cloudId === acct.cloudId; }) : null) || list.find(function(a){ return a && a.name === name; }) || null;
   const accId = account && account.cloudId ? account.cloudId : null;
   const ambiguousName = list.some(function(a){ return a && a !== account && a.name === name; }); // інша ОЧ з тією ж назвою: запис без id однозначно не належить жодній — не чіпаємо
-  const debtIds = (st.debts || []).filter(function(d){ return d && d.kind === kind && (accId && d.accountId ? d.accountId === accId : (d.name === name && !(accId && ambiguousName))); }).map(function(d){ return d.id; });
-  const linked = kind === 'installment' ? (st.expenses || []).filter(function(e){ return e && (accId && e.linkedInstallmentId ? e.linkedInstallmentId === accId : (e.linkedInstallment === name && !(accId && ambiguousName))); }) : [];
+  const debtIds = (st.debts || []).filter(function(d){ return d && d.kind === kind && (accId && d.accountId ? d.accountId === accId : (d.name === name && !((accId || strict) && ambiguousName))); }).map(function(d){ return d.id; });
+  const linked = kind === 'installment' ? (st.expenses || []).filter(function(e){ return e && (accId && e.linkedInstallmentId ? e.linkedInstallmentId === accId : (e.linkedInstallment === name && !((accId || strict) && ambiguousName))); }) : [];
   const hf = st.hiddenFrom || {};
   const hiddenKeys = [];
   if(hasIdHideKey(kind) && accId && Object.prototype.hasOwnProperty.call(hf, kind + ':#' + accId)) hiddenKeys.push(kind + ':#' + accId);
   if(Object.prototype.hasOwnProperty.call(hf, kind + ':' + name)) hiddenKeys.push(kind + ':' + name);
   return { exists: !!account, kind: kind, name: name, cloudId: (account && account.cloudId) || null, serverId: (account && (account.cloudId || account.clientId)) || null, debtIds: debtIds, debtCount: debtIds.length,
-    linkedExpenseIds: linked.map(function(e){ return e.id; }), linkedCount: linked.length, hiddenKey: hiddenKeys[0] || null, hiddenKeys: hiddenKeys };
+    linkedExpenseIds: linked.map(function(e){ return e.id; }), linkedCount: linked.length, hiddenKey: hiddenKeys[0] || null, hiddenKeys: hiddenKeys, account: strict ? account : undefined };
+}
+// Rev 2.32.826 (PURGE-GUARD, C, видалення): у мить відкриття вікна запам'ятовуємо id самого запису (cloudId, для ще не надісланого — clientId); після підтвердження шукаємо ЛИШЕ за ним.
+// Раніше пошук ішов і за назвою: стару ОЧ видалили, створили нову з тією самою назвою — видалялась нова. Відкат: git revert.
+function purgeRefOf(kind, accountId, name){
+  const list = (kind === 'card' ? bankAccounts : installmentAccounts) || [];
+  const acc = (accountId ? list.find(function(a){ return a && (a.cloudId === accountId || a.clientId === accountId); }) : list.find(function(a){ return a && a.name === name; })) || null; // за назвою — лише коли id у пункті немає
+  return acc ? { id: acc.cloudId || acc.clientId || '', obj: acc } : { id: accountId || '', obj: null };
+}
+function purgeRefFind(kind, ref){
+  const list = (kind === 'card' ? bankAccounts : installmentAccounts) || [];
+  if(ref.id) return list.find(function(a){ return a && (a.cloudId === ref.id || a.clientId === ref.id); }) || null;
+  return ref.obj && list.indexOf(ref.obj) !== -1 ? ref.obj : null;
+}
+// Текст відмови, якщо підтверджене вже не правда: запис знову активний
+function purgeActiveText(item, acc){
+  const kind = item.type === 'card' ? 'card' : 'installment';
+  const hidden = !!hiddenEntryFor(acc.name, kind);
+  if(kind === 'card') return hidden ? null : 'Картка знову активна';
+  const closed = ochIsClosed(ochCloseState(acc, installmentAccounts, activeExpenses(), activeDebts()));
+  if(closed || (hidden && !item.fromClosed)) return null;
+  const balance = installmentPaidOffState(acc, activeExpenses(), activeDebts()).balance;
+  return 'ОЧ знову активна' + (balance > 0 ? ': борг ' + payFmt(Math.round(balance)) : '');
 }
 // Rev 2.32.77 (PURGE-1): строк життя надгробків карток/ОЧ/категорій на сервері (14 днів, cron p_days) користувачу НЕ показуємо: лише внутрішня документація (docs/SUPABASE_POLICY.md).
 function purgeAccountConfirmText(plan){
@@ -16502,7 +16524,7 @@ function purgeAccountConfirmText(plan){
 // витрати, прив'язані до ОЧ, лишаються без поля linkedInstallment (суми не чіпаємо; stamp — ISO для updatedAt, щоб звичайний push відправив відв'язування).
 function removeAccountFromState(state, plan, stamp){
   const list = plan.kind === 'card' ? state.bankAccounts : state.installmentAccounts;
-  const at = (plan.cloudId ? list.findIndex(function(a){ return a && a.cloudId === plan.cloudId; }) : -1) !== -1 ? list.findIndex(function(a){ return a && a.cloudId === plan.cloudId; }) : list.findIndex(function(a){ return a && a.name === plan.name; }); // Rev 2.32.185: за записом (cloudId), запасний варіант — назва
+  const at = plan.account ? list.findIndex(function(a){ return a && (a === plan.account || (!!plan.serverId && (a.cloudId === plan.serverId || a.clientId === plan.serverId))); }) : (plan.cloudId ? list.findIndex(function(a){ return a && a.cloudId === plan.cloudId; }) : -1) !== -1 ? list.findIndex(function(a){ return a && a.cloudId === plan.cloudId; }) : list.findIndex(function(a){ return a && a.name === plan.name; }); // Rev 2.32.185: за записом (cloudId), запасний варіант — назва
   if(at !== -1) list.splice(at, 1);
   const planDebtIds = Array.isArray(plan.debtIds) ? plan.debtIds.reduce(function(o, id){ o[id] = true; return o; }, {}) : null;
   const planExpIds = Array.isArray(plan.linkedExpenseIds) ? plan.linkedExpenseIds.reduce(function(o, id){ o[id] = true; return o; }, {}) : null;
@@ -20667,6 +20689,7 @@ function purgeTrashItem(key){
     captureDebugGeometry('trash-purge', { trashType: item.type, ok: false });
     return;
   }
+  if(isAccountTrashType(item.type)) item.purgeRef = purgeRefOf(item.type, item.accountId, item.title); // Rev 2.32.826: id запису — у мить відкриття вікна
   if(isAccountTrashType(item.type)) item.purgePlan = purgeAccountPlan({ kind: item.type, name: item.title, cloudId: item.accountId || null }, trashStateNow());
   if(isTaxonomyTrashType(item.type)){
     const tplan = purgeTaxonomyPlan({ kind: item.type, name: item.title, category: item.category }, trashStateNow());
@@ -20737,7 +20760,14 @@ async function findLiveCloudId(table, filters){
 }
 // Rev 2.32.4 (T2) — видалення назавжди прихованої картки/ОЧ (див. коментар над purgeAccountPlan).
 async function runAccountPurge(item){
-  const plan = purgeAccountPlan({ kind: item.type, name: item.title, cloudId: item.accountId || null }, trashStateNow()); // Rev 2.32.246: за id, коли ключ приховування за id
+  let acct = { kind: item.type, name: item.title, cloudId: item.accountId || null };
+  if(item.purgeRef){ // Rev 2.32.826 (PURGE-GUARD): лише той запис, який підтвердили, і лише поки він закритий чи прихований
+    const found = purgeRefFind(item.type, item.purgeRef);
+    const refuse = found ? purgeActiveText(item, found) : (item.type === 'card' ? 'Картку вже видалено' : 'ОЧ уже видалено');
+    if(refuse){ showTextToast(refuse, 'warning'); if(trashDetailKey === item.key) closeTrashDetail(); renderTrashScreen(); return; }
+    acct = { kind: item.type, name: found.name, cloudId: found.cloudId || null, account: found };
+  }
+  const plan = purgeAccountPlan(acct, trashStateNow()); // Rev 2.32.246: за id, коли ключ приховування за id
   if(!plan.exists){ showTextToast('Не вдалося видалити: рахунок не знайдено', 'error'); renderTrashScreen(); return; }
   // Rev 2.32.76 (PURGE-1): Cloud-крок йде для БУДЬ-ЯКОЇ назви (ізоляція тестових імен створення/синхронізації тут не діє); порожній cloudId — пошук за назвою, не тихий пропуск.
   let cloudId = plan.serverId || plan.cloudId; // Rev 2.32.246: запис, чий рядок уже створено з клієнтським id (clientId), теж видаляється на сервері за id
@@ -20782,7 +20812,7 @@ async function runAccountPurge(item){
 // Локальне видалення рахунку (власне й з pull tombstone-рядка): стан → збереження → перемальовування; відв'язані витрати пушаться звичайним оновленням (push лише для власного видалення).
 async function applyAccountRemovalLocally(plan, pushUnlinked){
   const stamp = pushUnlinked ? new Date().toISOString() : null;
-  const linked = pushUnlinked ? expenses.filter(function(e){ return e.linkedInstallment === plan.name; }) : [];
+  const linked = pushUnlinked ? expenses.filter(function(e){ return plan.account ? plan.linkedExpenseIds.indexOf(e.id) !== -1 : e.linkedInstallment === plan.name; }) : [];
   const res = removeAccountFromState({ debts: debts, expenses: expenses, bankAccounts: bankAccounts, installmentAccounts: installmentAccounts, hiddenFrom: hiddenFrom }, plan, stamp);
   reportSaveResult(plan.kind === 'card' ? await saveBankAccountsLocal() : await saveInstallmentAccountsLocal());
   reportSaveResult(await saveDebts());

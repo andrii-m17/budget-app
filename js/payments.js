@@ -1200,7 +1200,7 @@ function closeClosedOchScreen(){
 function purgeClosedOch(i){
   const x = ochClosedList()[i]; if(!x) return;
   if(isTrashOffline()){ showTextToast('Не вдалося видалити назавжди: ' + purgeBlockedReason({ offline: true, type: 'installment' }), 'error'); return; }
-  const item = { type: 'installment', key: 'installment:' + x.name, title: x.name, accountId: x.cloudId };
+  const item = { type: 'installment', key: 'installment:' + x.name, title: x.name, accountId: x.cloudId, fromClosed: true, purgeRef: purgeRefOf('installment', x.cloudId, x.name) };
   item.purgePlan = purgeAccountPlan({ kind: 'installment', name: x.name, cloudId: x.cloudId }, trashStateNow());
   showPurgeConfirm(item, function(){ runTrashPurge(item).then(function(){ ochClosedSync(); }); });
 }
