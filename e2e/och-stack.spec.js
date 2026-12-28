@@ -25,6 +25,7 @@ test('816 стос: 0 / 1 / 2 / 8 пропущених, розгортання, 
   await stack.locator('.ids-txt').click(); await expect(stack).not.toHaveClass(/open/); await close();
   await open(2); await expect(stack.locator('.ids-edge')).toHaveCount(1);
   await stack.locator('.ids-txt').click(); await expect(stack).toHaveClass(/open/);
+  await page.waitForTimeout(400); // Rev 2.32.833: доки триває розгортання, рядки на дотик не реагують
   await stack.locator('.ids-row').nth(1).click(); // «Вношу вручну»: не найстаріший
   await expect(page.getByText('Спершу 10 листопада')).toBeVisible(); await expect(stack).toHaveClass(/open/); await close();
   await expect(page.getByText('Спершу 10 листопада')).toBeHidden({ timeout: 10000 }); // тост не має потрапити в знімки

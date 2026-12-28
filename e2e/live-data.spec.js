@@ -235,3 +235,65 @@ test('832 «Підтвердити»: правку, зроблену під ча
   await expect(page.locator('#idd-pay')).toHaveValue(/^1\s?100$/);
   expect(errors).toEqual([]);
 });
+
+async function stackSetup(page){
+  await page.evaluate(() => {
+    installmentAccounts.push(__acc('Тест стос', 'c1', { initialAmount: 12000, termMonths: 12 }));
+    populateMonths(); selectedMonth = '2026-12'; renderAll(); switchTab('accounting'); switchAccountingTab('installments');
+  });
+}
+test('833 після синхронізації стос відкритої шторки оновлюється, незбережена правка лишається', async ({ page }) => {
+  const errors = await boot(page); await stackSetup(page);
+  await page.evaluate(() => openInstallmentEditor(0));
+  const stack = page.locator('#idd-stack');
+  await expect(stack.locator('.ids-lbl')).toHaveText('Не внесено · 3');
+  await page.evaluate(() => { const f = document.getElementById('idd-pay'); f.value = '1100'; f.dispatchEvent(new Event('input', { bubbles: true })); });
+  await page.evaluate(() => { const a = installmentAccounts[0]; expenses.push(__exp('y1', '2026-10-10', 1000, a)); renderAfterSync(false); });
+  await expect(stack.locator('.ids-lbl')).toHaveText('Не внесено · 2');
+  await expect(page.locator('#idd-pay')).toHaveValue(/^1\s?100$/);
+  expect(errors).toEqual([]);
+});
+
+test('833 номер платежу в «Платежах» — з розподілу; однакові чеки — порядок за id', async ({ page }) => {
+  const errors = await boot(page); await stackSetup(page);
+  const r = await page.evaluate(() => {
+    const u = computeUpcomingNow(14, '2026-12');
+    const jan = [].concat(u.items, u.later).find(x => x.kind === 'installment' && x.month === '2027-01');
+    const a = installmentAccounts[0], t = '2026-10-10T10:00:00Z';
+    const two = ['b', 'a'].map(id => __exp(id, '2026-10-10', 1000, a, { createdAt: t }));
+    const ids = list => ochAllocate(a, [], list).rows.slice(0, 2).map(x => x.ids.join());
+    return { k: jan && jan.k, n: jan && jan.n, one: ids(two), two: ids(two.slice().reverse()) };
+  });
+  expect(r).toEqual({ k: 4, n: 12, one: ['a', 'b'], two: ['a', 'b'] });
+  expect(errors).toEqual([]);
+});
+
+test('833 рядок стосу не реагує на дотик під час розгортання', async ({ page }) => {
+  const errors = await boot(page); await stackSetup(page);
+  await page.evaluate(() => openInstallmentEditor(0));
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { document.querySelector('#idd-stack .ids-card').click(); document.querySelector('#idd-stack .ids-row').click(); });
+  await page.waitForTimeout(100);
+  await expect(page.locator('#installment-drawer')).toHaveClass(/open/);
+  expect(await page.evaluate(() => lastActiveTab)).toBe('accounting');
+  await page.waitForTimeout(700);
+  await page.locator('#idd-stack .ids-row').first().click();
+  await expect.poll(() => page.evaluate(() => lastActiveTab)).toBe('vytraty');
+  expect(errors).toEqual([]);
+});
+
+test('833 «Платежі» → ОЧ → «Внести» → закрити: знову «Платежі»', async ({ page }) => {
+  const errors = await boot(page); await stackSetup(page);
+  await page.evaluate(() => { switchTab('analytics'); openPaymentsScreen(); openInstallmentFromPayments('Тест стос', 'c1', { stack: true }); });
+  await expect(page.locator('#installment-drawer')).toHaveClass(/open/);
+  await page.waitForTimeout(600);
+  await page.locator('#idd-stack .ids-pay').click();
+  await expect.poll(() => page.evaluate(() => lastActiveTab)).toBe('vytraty');
+  await expect(page.locator('#payments-screen')).toBeHidden();
+  await page.evaluate(() => { const c = document.getElementById('f-category'); if(c && !c.value){ c.selectedIndex = 1; c.dispatchEvent(new Event('change', { bubbles: true })); } return addExpense(); });
+  await expect(page.locator('#installment-drawer')).toHaveClass(/open/);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => closeInstallmentEditor());
+  await expect(page.locator('#payments-screen')).toBeVisible();
+  expect(errors).toEqual([]);
+});

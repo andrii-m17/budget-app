@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.832">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.832"><link rel="stylesheet" href="./css/app.css?v=2.32.832"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.833">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.833"><link rel="stylesheet" href="./css/app.css?v=2.32.833"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -637,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.832</div>
+  <div class="version-footer">Money Tree · Rev 2.32.833</div>
 </div>
   </div>
 </div>
@@ -1479,17 +1479,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.832"></script>
-<script src="./js/util-date.js?v=2.32.832"></script>
-<script src="./js/util-safe.js?v=2.32.832"></script>
-<script src="./js/util-misc.js?v=2.32.832"></script>
-<script src="./js/diag.js?v=2.32.832"></script>
-<script src="./js/shell.js?v=2.32.832"></script>
-<script src="./js/structure.js?v=2.32.832"></script>
-<script src="./js/analytics.js?v=2.32.832"></script>
-<script src="./js/payments.js?v=2.32.832"></script>
-<script src="./js/income.js?v=2.32.832"></script>
-<script src="./js/sheets.js?v=2.32.832"></script>
+<script src="./js/util-format.js?v=2.32.833"></script>
+<script src="./js/util-date.js?v=2.32.833"></script>
+<script src="./js/util-safe.js?v=2.32.833"></script>
+<script src="./js/util-misc.js?v=2.32.833"></script>
+<script src="./js/diag.js?v=2.32.833"></script>
+<script src="./js/shell.js?v=2.32.833"></script>
+<script src="./js/structure.js?v=2.32.833"></script>
+<script src="./js/analytics.js?v=2.32.833"></script>
+<script src="./js/payments.js?v=2.32.833"></script>
+<script src="./js/income.js?v=2.32.833"></script>
+<script src="./js/sheets.js?v=2.32.833"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6126,7 +6126,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.832';
+const APP_VERSION = '2.32.833';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12598,6 +12598,13 @@ function iddMonthRender(acc){
   iddEl('idd-pay-now').classList.toggle('hidden', blk.paid);
   iddEl('idd-paid-ok').classList.toggle('hidden', !blk.paid);
 }
+// Rev 2.32.833 (LIVE-DATA 4): після синхронізації оновлюються лише стос і блок місяця; поля форми (незбережені правки) не чіпаємо. Під час розгортання стосу не перемальовуємо.
+function iddRefreshOpen(){
+  const d = document.getElementById('installment-drawer'), stack = document.getElementById('idd-stack');
+  if(!d.classList.contains('open') || IDD.mode !== 'edit' || (stack.__anims && stack.__anims.some(function(a){ return a.playState === 'running'; }))) return;
+  const acc = installmentAccounts[iddCurrentIdx()];
+  if(acc) iddMonthRender(acc);
+}
 document.getElementById('installment-drawer').addEventListener('click', iddStackClick); // Rev 2.32.816 (OCH-STACK)
 function iddSetMode(mode){
   IDD.mode = mode;
@@ -12798,6 +12805,7 @@ function payInstallmentQuick(){
 function payQuickApply(acc, amount, nd){
   const i = ochLinkFindIdx(installmentAccounts, { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name }); // Rev 2.32.708: за id, не за об'єктом
   if(i === -1){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
+  installmentReturnToPayments = false; // Rev 2.32.833: йдемо у форму витрати, «Платежі» поверх неї не відкриваємо (стос запам'ятовує, куди повернутись)
   closeInstallmentEditor();
   switchTab('vytraty');
   resetExpenseForm();
@@ -19430,6 +19438,7 @@ function openMonoDetail(id){
   if(!wasOpen) lockBackgroundScroll();
 }
 function closeMonoDetail(){
+  const toPay = typeof ochMonoBack !== 'undefined' && ochMonoBack && ochMonoBack.fromPayments; // Rev 2.32.833: прийшли з «Платежів» і закрили без «Додати»
   if(typeof ochMonoBack !== 'undefined') ochMonoBack = null; // Rev 2.32.818: закрили без «Додати» — не повертаємо
   const backdrop = document.getElementById('mono-detail-backdrop'), drawer = document.getElementById('mono-detail-drawer');
   if(!drawer) return;
@@ -19438,6 +19447,7 @@ function closeMonoDetail(){
   drawer.classList.remove('open'); drawer.setAttribute('inert', '');
   monoInbox.detailId = null;
   if(wasOpen) unlockBackgroundScroll();
+  if(wasOpen && toPay) openPaymentsScreen(undefined, { restore: true });
 }
 // Rev 2.32.35 (K) — підбір категорії за ключовим словом у примітці шторки «Вхідних». Та сама логіка, що autocategorize (форма «Витрати», не чіпаємо), але повертає ще й слово для підказки. Перший збіг у порядку словника; видалені слова й категорії пропускаються. isActiveCat(cat) — предикат активності категорії.
 function keywordSuggestion(note, dictionary, isActiveCat){
@@ -19560,7 +19570,7 @@ async function monoDetailAdd(){
   if(out.kind === 'ok'){
     const stayed = monoInbox.detailId === id; // Rev 2.32.832: картку закрили до відповіді — нікуди не перемикаємо
     const linked = back && stayed && monoEffectiveInstId(row, monoInbox.instPick, installmentAccounts) === back.cloudId;
-    if(stayed) closeMonoDetail(); if(!linked) showMonoAddedToast(1, monoNetUah(row)); await monoAfterChange();
+    ochMonoBack = null; if(stayed) closeMonoDetail(); if(!linked) showMonoAddedToast(1, monoNetUah(row)); await monoAfterChange();
     if(linked && tab === lastActiveTab) payStackReopen(back, expenses.find(function(e){ return !had.has(e.id) && !e.deletedAt && e.linkedInstallmentId === back.cloudId; }));
     return; } // Rev 2.32.37 (T); 2.32.818: назад в ОЧ; 2.32.832: тост за фактом
   showTextToast(out.toast, 'error');

@@ -17,7 +17,7 @@ test('сума: цілі гривні (999,5 → 1000, 1000,4 → 1000); пор�
 });
 test('«k з n» (ochPaymentNumber, Rev 2.32.449): k+1 від сплачених; без терміну номер невідомий; останній платіж k = n; «Платежі» і рядок прив\'язки беруть одну функцію', function(){
   const mk = dbts => j(c.upcomingPayments({ today: '2026-10-15', horizonDays: 14, installments: [I('А', 20, { termMonths: 10, payment: 1000, initialAmount: 10000 })], cards: [], debtsByMonth: dbts, expenses: [], hidden: {} })).items[0];
-  const mid = mk([D('А', '2026-09', { balance: 5000 })]); assert.equal(mid.k, 6); assert.equal(mid.n, 10);
+  const mid = mk([D('А', '2026-09', { balance: 5000 })]); assert.equal(mid.k, 7); assert.equal(mid.n, 10); // Rev 2.32.833: номер з розподілу — вересень (6-й) не внесений, жовтень 7-й
   const last = mk([D('А', '2026-10', { balance: 1000, monthlyPayment: 1000 })]); assert.equal(last.k, 10); assert.equal(last.n, 10);
   const noTerm = j(c.upcomingPayments({ today: '2026-10-15', horizonDays: 14, installments: [I('А', 20, { payment: 1000 })], cards: [], debtsByMonth: [D('А', '2026-09', { balance: 5000 })], expenses: [], hidden: {} })).items[0];
   assert.equal(noTerm.k, null);
