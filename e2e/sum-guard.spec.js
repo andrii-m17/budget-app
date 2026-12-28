@@ -66,9 +66,9 @@ for (const hasDraft of [true, false]) {
     await fromSheet(page, () => pay(page, 1000), hasDraft);
     expect((await expectBlocked(page, TOAST_ONE, hasDraft, 1)).sheet).toBe(true);
     await page.evaluate(() => closeInstallmentEditor()); await page.waitForTimeout(500);
-    await fromPayments(page, '__m0', null, false);
-    if (hasDraft) await page.locator('#app-modal-confirm-btn').click();
+    await fromPayments(page, '__m0', null, false); // Rev 2.32.824: «вже сплачено» — одразу, вікна заміни чернетки немає
     await page.waitForTimeout(400);
+    expect(await page.evaluate(() => document.getElementById('app-modal').classList.contains('open'))).toBe(false);
     await expectBlocked(page, TOAST_ONE, hasDraft, 1);
   });
 }
@@ -79,7 +79,7 @@ test('Частково сплачений внесок — залишок; не 
   expect((await state(page)).amount).toBe('600');
   await page.evaluate(() => resetExpenseForm());
   await fromPayments(page, '__m1', null, false);
-  expect((await state(page)).amount).toBe('1000');
+  expect((await state(page)).amount).toBe('600'); // Rev 2.32.824: сьогоднішній чек ляже в поточний місяць — пропонуємо його залишок
 });
 test('ОЧ без графіка — чинний запасний варіант (типовий внесок)', async ({ page }) => {
   await boot(page, { termMonths: null, payment: 700 });

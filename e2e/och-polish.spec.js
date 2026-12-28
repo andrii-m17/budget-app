@@ -139,7 +139,7 @@ test('П4: 30.11 при старті 12.12 — вікно, «Змінити да
   await page.evaluate(() => switchTab('vytraty')); await page.waitForTimeout(500);
   const r = await tryAdd(page, Y + '-11-30');
   expect(r.open).toBe(true);
-  expect(r.text).toBe('Дата раніше за початок ОЧ (12.12.' + Y + '). Цей платіж не зарахується в графік.');
+  expect(r.text).toBe('Дата раніше за початок ОЧ (12.12.' + Y + ').'); // Rev 2.32.825
   expect(r.cancel).toBe('Змінити дату'); expect(r.added).toBe(0);
   await page.locator('#app-modal-cancel-btn').click(); await page.waitForTimeout(600);
   expect(await page.evaluate(() => ({ n: expenses.length, f: document.activeElement && document.activeElement.id }))).toEqual({ n: 0, f: 'f-date' });
