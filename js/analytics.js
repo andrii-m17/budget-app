@@ -1214,7 +1214,7 @@ function ochVisibleAccounts(month){ return installmentAccounts.filter(function(a
 // Rev 2.32.744 (REG-740 П4): видимі в місяці ОЧ, для яких залишок за банком не внесено (повністю погашені без запису не рахуються)
 function ochMissingAccounts(c){
   const known = c.debtNow.list.filter(function(d){ return d.kind === 'installment'; }).map(function(d){ return d.name; });
-  return ochVisibleAccounts(c.month).filter(function(acc){ if(known.indexOf(acc.name) !== -1) return false; const m = instRowModel(acc, c.month); return !m.paidOff && m.balance !== 0; });
+  return ochVisibleAccounts(c.month).filter(function(acc){ if(known.indexOf(acc.name) !== -1) return false; const m = instRowModel(acc, c.month); if(ochClosedInMonth({ name: acc.name, balance: m.balance }, c.month)) return false; return !m.paidOff && m.balance !== 0; });
 }
 function ochMissingRow(acc, month){
   const std = installmentStandardPayment(acc), ini = Number(acc.initialAmount) > 0 ? Number(acc.initialAmount) : null;
@@ -1225,8 +1225,16 @@ function ochMissingRow(acc, month){
     '<span class="bal-mono">' + (std != null && !m.ended ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + escapeHtml(status) + '</span><span class="bal-scap3">' + (closed ? '' : 'залишок не внесено') + '</span></div></div>';
 }
 function ochMonthPayState(month){
-  const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, ended: m.ended, paid: m.paid, pay: m.pay, balance: m.balance }; }));
-  return { paid: t.paidN, count: t.count };
+  const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, ended: m.ended, notYet: m.notYet, paid: m.paid, pay: m.pay, balance: m.balance }; }));
+  const models = ochVisibleAccounts(month).map(function(acc){ return instRowModel(acc, month); });
+  return { paid: t.paidN, count: t.count, missed: models.reduce(function(n, m){ return n + (m.missed || []).length; }, 0), notYet: models.some(function(m){ return m.notYet; }) };
+}
+// Rev 2.32.830 (LIVE-DATA 1): один підпис стану платежів для плитки й шторки. «Усі ОЧ сплачено» — лише коли є внески місяця, всі сплачені й пропущених немає.
+function ochPayCaption(st, cap){
+  if(st.missed > 0) return 'Не внесено ' + st.missed + ' ' + payPlural(st.missed);
+  if(!st.count) return st.notYet ? 'Внесків ще немає' : 'Внесків цього місяця немає';
+  if(st.paid === st.count) return 'Усі ОЧ сплачено ✓';
+  return (cap ? 'Сплачено ' : 'сплачено ') + st.paid + ' з ' + st.count;
 }
 // c: { month, prevMonth, hasDebtData, debtNow, debtStart, cardAsOf, cardDeltaKnown, cardDelta, status }
 function renderDebtOchTiles(c, replay){
@@ -1259,9 +1267,9 @@ function renderDebtOchTiles(c, replay){
   // До 734 «усі ОЧ сплачено» бралось із порожнього списку залишків без жодної перевірки платежів.
   const missing = ochMissingAccounts(c).length, partial = !noBal && missing > 0; // Rev 2.32.744: частину залишків не внесено
   const st = (noBal || partial) ? ochMonthPayState(c.month) : null;
-  if(st) setText('bal-inst-cap', st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'сплачено ' + st.paid + ' з ' + st.count);
+  if(st) setText('bal-inst-cap', ochPayCaption(st, false));
   setFill('bal-inst-fill', !hasInst ? 0 : (st ? (st.count ? st.paid / st.count : 1) : (fr.active === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction))));
-  setText('bal-inst-cap2', !hasInst || st ? '' : (fr.active === 0 ? 'усі ОЧ сплачено' : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
+  setText('bal-inst-cap2', !hasInst || st ? '' : (fr.active === 0 ? ochPayCaption(ochMonthPayState(c.month), false) : (fr.fraction === null ? 'початкові суми не вказано' : 'сплачено ' + Math.round(fr.fraction * 100) + '%')));
   if(partial) setText('bal-inst-cap2', (c.debtNow.totalInstallment > 0 ? 'залишок ' + fmt(c.debtNow.totalInstallment) + ' · ' : '') + instList.length + ' з ' + (instList.length + missing) + ' відомі');
   const c2 = document.getElementById('bal-inst-cap2'); if(c2) c2.classList.toggle('hidden', !!st && !partial);
   const nb = document.getElementById('bal-inst-nobal'); if(nb) nb.classList.toggle('hidden', !st || !missing); // Rev 2.32.805: «Внести» лише коли є ОЧ, якій бракує залишку (закриті не рахуються)
@@ -1301,7 +1309,7 @@ function instSheetHtml(c){
   const noBal = !all.length ? ochVisibleAccounts(c.month) : []; // Rev 2.32.735: ОЧ є, залишків за місяць нема
   if(noBal.length){
     const st = ochMonthPayState(c.month);
-    return '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + (st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'Сплачено ' + st.paid + ' з ' + st.count) + '</span></div></div>' + noBal.map(function(acc){ return ochMissingRow(acc, c.month); }).join('');
+    return '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + ochPayCaption(st, true) + '</span></div></div>' + noBal.map(function(acc){ return ochMissingRow(acc, c.month); }).join('');
   }
   if(!c.hasDebtData || !all.length) return '<div class="empty-hint">' + (c.hasDebtData ? 'Немає активних ОЧ станом на цей місяць.' : 'Ще немає даних. Додай ОЧ на вкладці «Облік» або імпортуй з Excel у «Сервіс».') + '</div>';
   const act = all.filter(function(d){ return d.balance > 0; }).sort(function(a, b){ return b.balance - a.balance; });
@@ -1309,13 +1317,13 @@ function instSheetHtml(c){
   const missing = ochMissingAccounts(c); // Rev 2.32.744 (REG-740 П4)
   if(missing.length){
     const st = ochMonthPayState(c.month), tot = all.length + missing.length;
-    let p = '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + (st.paid === st.count ? 'Усі ОЧ сплачено ✓' : 'Сплачено ' + st.paid + ' з ' + st.count) + '</span></div><div class="bal-srow"><span class="bal-scap">' + (c.debtNow.totalInstallment > 0 ? 'залишок ' + fmt(c.debtNow.totalInstallment) + ' · ' : 'залишок ') + 'частково (' + all.length + ' з ' + tot + ' відомі)</span></div></div>';
+    let p = '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-scap">' + ochPayCaption(st, true) + '</span></div><div class="bal-srow"><span class="bal-scap">' + (c.debtNow.totalInstallment > 0 ? 'залишок ' + fmt(c.debtNow.totalInstallment) + ' · ' : 'залишок ') + 'частково (' + all.length + ' з ' + tot + ' відомі)</span></div></div>';
     all.forEach(function(d){ p += '<div class="bal-dr"><div class="bal-top2">' + balLogoHtml(d.name, 'installment') + '<span class="bal-nm">' + escapeHtml(stripLeadingEmoji(d.name)) + '</span><span class="bal-mono">' + (d.monthlyPayment != null ? fmt(d.monthlyPayment) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3"></span><span class="bal-scap3">залишок ' + fmt(d.balance) + '</span></div></div>'; });
     return p + missing.map(function(acc){ return ochMissingRow(acc, c.month); }).join('');
   }
   let h = '<div class="bal-sumbox"><div class="bal-srow"><span class="bal-stotal">' + fmt(c.debtNow.totalMonthlyInstallment) + ' <small class="bal-ssmall">/ міс</small></span><span class="bal-scap">залишок ' + fmt(c.debtNow.totalInstallment) + '</span></div>' +
     '<div class="bal-strack"><div class="bal-fill income" ' + balStyleV(act.length === 0 ? 1 : (fr.fraction === null ? 0 : fr.fraction)) + '></div></div>' +
-    '<div class="bal-srow"><span class="bal-scap">' + (act.length === 0 ? 'Усі ОЧ сплачено' : (fr.fraction === null ? 'Початкові суми не вказано' : 'Сплачено ' + Math.round(fr.fraction * 100) + '% · ' + act.length + ' ' + activeWord(act.length))) + '</span><span class="bal-scap3">' + (fr.base > 0 ? 'початкова ' + fmt(fr.base) : '') + '</span></div></div><div class="bal-slist">';
+    '<div class="bal-srow"><span class="bal-scap">' + (act.length === 0 ? ochPayCaption(ochMonthPayState(c.month), true) : (fr.fraction === null ? 'Початкові суми не вказано' : 'Сплачено ' + Math.round(fr.fraction * 100) + '% · ' + act.length + ' ' + activeWord(act.length))) + '</span><span class="bal-scap3">' + (fr.base > 0 ? 'початкова ' + fmt(fr.base) : '') + '</span></div></div><div class="bal-slist">';
   if(!act.length) return h + '</div>';
   act.forEach(function(d){
     const acc = installmentAccFor(d), std = acc ? installmentStandardPayment(acc) : null, pay = std != null ? std : d.monthlyPayment;
