@@ -107,3 +107,32 @@ test('824 ОЧ уже погашено: сказано до заміни чер�
   expect(await page.evaluate(() => document.getElementById('app-modal').classList.contains('open'))).toBe(false);
   await expect(page.locator('#expfielda7')).toHaveValue('Моя чернетка');
 });
+
+// OCH-ASK: згода — лише на прочитане
+const modal = (page) => page.evaluate(() => { const m = document.getElementById('app-modal'); return m.classList.contains('open') ? m.textContent : null; });
+const noTerm = (page) => three(page, [['2026-12-01', 500]], { termMonths: null, initialAmount: null, payment: null, startDate: '2026-10-01', firstMonth: '2026-10' });
+const fill = (page) => page.evaluate(() => { switchTab('vytraty'); resetExpenseForm(); document.getElementById('expfielda7').value = 'Внесок'; document.getElementById('f-amount').value = '1000'; rememberInstallmentLink(0); setCategorySelect(CATEGORIES.find((c) => c.active).name, true); });
+test('825 поки вікно відкрите, дані змінились — нове питання', async ({ page }) => {
+  await boot(page); await noTerm(page); await fill(page);
+  await page.evaluate(() => addExpense()); await page.waitForTimeout(300);
+  expect(await modal(page)).toMatch(/уже внесено 500/);
+  await page.evaluate(() => { const e = Object.assign({}, expenses[0], { id: 'other', amount: 100 }); expenses.push(e); });
+  await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(700);
+  expect(await modal(page)).toMatch(/уже внесено 600/);
+  await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(700);
+  expect(await page.evaluate(() => expenses.filter((e) => e.amount === 1000).length)).toBe(1);
+});
+test('825 ОЧ без терміну: власний чек повтору не рахується «уже внесено»', async ({ page }) => {
+  await boot(page); await noTerm(page); await fill(page);
+  await page.evaluate(() => { ADD_ATTEMPT.id = 'k0'; addExpense(); }); await page.waitForTimeout(700);
+  expect(await modal(page)).toBe(null);
+});
+test('825 заміна чернетки скидає старий id повтору', async ({ page }) => {
+  await boot(page); await three(page, []);
+  await page.evaluate(() => { ADD_EXPENSE_RETRY.sig = 'старий'; ADD_EXPENSE_RETRY.id = 'x'; ADD_EXPENSE_RETRY.at = Date.now(); openInstallmentEditor(0); payInstallmentQuick(); }); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => [ADD_EXPENSE_RETRY.sig, ADD_EXPENSE_RETRY.id])).toEqual(['', '']);
+});
+test('825 дата раніше за початок: у тексті немає «не зарахується»', async ({ page }) => {
+  await boot(page);
+  expect(await page.evaluate(() => ochBeforeStartText({ startDate: '2026-10-05' }, '2026-09-01'))).toBe('Дата раніше за початок ОЧ (05.10.2026).');
+});

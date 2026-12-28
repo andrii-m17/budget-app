@@ -327,6 +327,7 @@ RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv �
 - Rev 2.32.822: applyLiveSheetLift синхронізує ряд кнопок і план закриття (kbV2Probe), коли міняється лише kbV2.hid (index.html).
 - Rev 2.32.823: dateSource 'schedule' (payDateHintApply; скидання в addExpenseCore, resetExpenseForm, saveExpenseDraft).
 - Rev 2.32.824: ochTarget / ochCapAmount / ochCapList / ochRetarget / payStackDoneText (js/payments.js); ochAllocFor несе al.debt.
+- Rev 2.32.825: addRetryId, askKey у OCH_DUP_OK (index.html).
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).
