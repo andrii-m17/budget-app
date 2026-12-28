@@ -297,3 +297,39 @@ test('833 «Платежі» → ОЧ → «Внести» → закрити: �
   await expect(page.locator('#payments-screen')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+// MONO-WAIT: відповідь банку чекаємо не довше 2,5 с
+async function slowBank(page){
+  await page.evaluate(() => {
+    const c = getSupabaseClient(), from = c.from.bind(c);
+    window.__asked = 0; window.__opened = 0;
+    c.from = t => {
+      if(t !== 'mono_inbox') return from(t);
+      const q = { select: () => q, eq: () => q, limit: () => { window.__asked++; return new Promise(res => { window.__answer = () => res({ data: [{ id: 'op1', status: 'added' }], error: null }); }); } };
+      return q;
+    };
+    const open = window.openMonoDetail; window.openMonoDetail = id => { window.__opened++; return open(id); };
+  });
+}
+test('834 «Підтвердити»: банк мовчить — картка ≤ 3 с з наявним рядком; пізня відповідь нічого не перемикає', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  await openStack(page); await slowBank(page);
+  const btn = page.locator('#idd-stack .ids-pay');
+  await btn.click();
+  await expect(btn).toBeDisabled();
+  await expect(page.locator('#mono-detail-drawer')).toHaveClass(/open/, { timeout: 3000 });
+  await page.evaluate(() => window.__answer());
+  await page.waitForTimeout(400);
+  await expect(page.locator('#mono-detail-drawer')).toHaveClass(/open/);
+  expect(await page.evaluate(() => [window.__opened, lastActiveTab, ochMonoOps.length])).toEqual([1, 'accounting', 1]);
+  expect(errors).toEqual([]);
+});
+
+test('834 «Підтвердити»: два швидкі дотики — один запит і одна картка', async ({ page }) => {
+  const errors = await boot(page); await monoSetup(page);
+  await openStack(page); await slowBank(page);
+  await page.evaluate(() => { const b = document.querySelector('#idd-stack .ids-pay'); b.click(); b.click(); payStackStart(b.getAttribute('data-month')); });
+  await expect(page.locator('#mono-detail-drawer')).toHaveClass(/open/, { timeout: 3000 });
+  expect(await page.evaluate(() => [window.__asked, window.__opened])).toEqual([1, 1]);
+  expect(errors).toEqual([]);
+});
