@@ -52,12 +52,12 @@ for (const kind of ['card', 'inst']) {
     expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(150);
     await lowered(s); await s.ctx.close();
   });
-  test(kind + ': hidden → visible — рух ≤ 150 мс, без focus і vv; повторні події не перезапускають; введене лишається', async ({ browser }) => {
+  test(kind + ': hidden → visible — старт 230–290 мс, без focus і vv; повторні події не перезапускають; введене лишається', async ({ browser }) => {
     const s = await boot(browser, kind);
     await s.page.evaluate((q) => { const f = document.querySelector(q); f.value = f.id === 'cdd-balance' ? '8347' : 'Тест'; }, s.sel);
     await fire(s.page, 'blur'); await fire(s.page, 'hidden'); await s.page.waitForTimeout(300);
     const ms = await startDelay(s.page, s.d, 'visible');
-    expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(150);
+    expect(ms).not.toBeNull(); expect(ms, 'старт ' + ms).toBeGreaterThanOrEqual(230); expect(ms, 'старт ' + ms).toBeLessThanOrEqual(290); // Rev 2.32.821: після зміни знімка iOS
     await fire(s.page, 'focus'); await fire(s.page, 'blur'); await fire(s.page, 'focus'); await s.setKb(false);
     await lowered(s);
     expect(await s.page.evaluate((q) => document.querySelector(q).value.replace(/\s/g, ''), s.sel)).toBe(kind === 'card' ? '8347' : 'Тест');
