@@ -1360,7 +1360,7 @@ function renderPayDateHint(){
 function payDateHintApply(){
   if(!payDateHint) return;
   const input = document.getElementById('f-date'); if(!input) return;
-  input.value = payDateHint.date; rolloverState.dateManual = true; rolloverState.dateSource = 'manual';
+  input.value = payDateHint.date; rolloverState.dateManual = true; rolloverState.dateSource = 'schedule'; // Rev 2.32.823 (OCH-SAFE 1): дата за графіком належить лише цьому внеску
   payDateHint = null; renderPayDateHint(); updateDateCaption(); saveExpenseDraft(); renderInstallmentLinkHint();
 }
 function payDateHintDismiss(){ if(payDateHint){ payDateHint = null; renderPayDateHint(); } }
