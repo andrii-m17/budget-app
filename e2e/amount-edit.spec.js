@@ -148,3 +148,28 @@ test('A14 складання тексту (Android): під час склада�
   expect(await val(page, '#f-amount')).toBe('1 484');
   expect(sp(await page.evaluate(() => JSON.parse(localStorage.getItem('budget_expense_draft_v1') || '{}').amount || ''))).toBe('1 484');
 });
+
+// Rev 2.32.829 (OCH-ANCHOR 3, №12): другий дотик у кінець числа невдовзі після першого не має знову виділяти всю суму
+async function tapTwice(page, gap){
+  await boot(page); const { sel } = await openEdit(page);
+  await page.$eval(sel, el => { el.value = '847'; });
+  await page.tap(sel); await page.waitForTimeout(gap);
+  const box = await page.locator(sel).boundingBox();
+  await page.tap(sel, { position: { x: box.width - 4, y: box.height / 2 } });
+  await page.waitForTimeout(60);
+  await page.keyboard.insertText('3');
+  return val(page, sel);
+}
+[130, 270].forEach(gap => test('A-829 швидкий другий дотик (' + gap + ' мс) ставить курсор: 847 → 8 473', async ({ page }) => {
+  expect(await tapTwice(page, gap)).toBe('8 473');
+}));
+test('A-829 повільний другий дотик: 847 → 8 473', async ({ page }) => {
+  expect(await tapTwice(page, 600)).toBe('8 473');
+});
+test('A-829 один дотик і цифра: уся сума замінюється', async ({ page }) => {
+  await boot(page); const { sel } = await openEdit(page);
+  await page.$eval(sel, el => { el.value = '847'; });
+  await page.tap(sel); await page.waitForTimeout(150);
+  await page.keyboard.insertText('3');
+  expect(await val(page, sel)).toBe('3');
+});
