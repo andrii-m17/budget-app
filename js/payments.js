@@ -260,6 +260,7 @@ function upcomingPayments(opts){
         firstDueM = dataM && dataM < gs ? dataM : gs;
       }
       if(ochAfterEnd(alloc, month)) return; // Rev 2.32.815: після кінця графіка вигаданих внесків немає
+      if(alloc && inst.dueDay && installmentDuePassed(month, ppClampDate(month, inst.dueDay), today)) return; // Rev 2.32.819: минулі внески беруться нижче з ochMissed за всі місяці
       if(firstDueM && month < firstDueM) return; // Rev 2.32.666 (OCH-POLISH П2а): «Наступного місяця» — у місяці оформлення внеску ще нема
       const hist = debts.filter(function(d){ return d.kind === 'installment' && d.name === inst.name && d.month <= month; }).sort(function(a, b){ return a.month.localeCompare(b.month); });
       // Завершеність — з обчисленого ланцюжка (залишок на початок місяця 0), а не з поля balance останнього запису (Rev 2.32.199).
@@ -298,6 +299,14 @@ function upcomingPayments(opts){
       if(num){ nOfN = num.n; kOfN = num.k; }
       place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, partOf: partOf, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
     });
+    // Rev 2.32.819 (OCH-PAYLIST, B): «Чекає внесення» — пропущені внески за ВСІ місяці, той самий список, що стос у шторці ОЧ
+    if(alloc && inst.dueDay && !installmentPaidOffState(inst, expenses, debts).paidOff){
+      ochMissed(inst, alloc, today).forEach(function(x){
+        if(hiddenFor(inst.name, 'installment', x.month)) return;
+        if(x.month < mPrev && hiddenFor(inst.name, 'installment', m0)) return; // приховану зараз ОЧ старими місяцями не повертаємо
+        result.unconfirmed.push({ kind: 'installment', name: inst.name, date: x.date, month: x.month, amount: x.amount, partOf: null, estimated: false, k: x.k, n: x.n, accountId: inst.cloudId || null, missed: true });
+      });
+    }
     if(!inst.dueDay && firstVisibleMonth === m0) { result.noDay.push(inst.name); if(inst.cloudId) result.noDayIds[inst.name] = inst.cloudId; } // Rev 2.32.587 (SHEET-ID): id лише для переходу в шторку
   });
   // ----- Картки: мінімальний платіж місяця (лише > 0 і не внесений) -----
@@ -361,7 +370,7 @@ function payNamesParts(head, names){
 }
 function payPartsText(p){ return p.h + (p.t ? ' · ' + p.t : ''); }
 // Драбина «без позначки» (Rev 2.32.160: без дати): names — назви (за зростанням дати).
-function payUnconfirmedParts(names){ return payNamesParts(names.length + ' без позначки', names); }
+function payUnconfirmedParts(names, count){ return payNamesParts((count || names.length) + ' без позначки', names); }
 // Rev 2.32.160: «ОЧ без дати · N · назви» (лише видимі ОЧ без dueDay; суми немає)
 function payNoDayParts(names){ return payNamesParts('ОЧ без дати · ' + names.length, names); }
 // Підсвічений день смуги (Rev 2.32.167: завжди синє скло, без варіанта «скоро»): найближчий платіж; у смузі він завжди не сплачений повністю (upcomingPayments відсіває сплачені через installmentPaidFull).
@@ -416,7 +425,7 @@ function paymentsCardModel(r, today, hasAccounts){
   }
   // повідомлення (Rev 2.32.160: до трьох), у порядку: без позначки, картки без дати, ОЧ без дати
   if(r.unconfirmed.length){
-    const parts = payUnconfirmedParts(r.unconfirmed.map(function(u){ return u.name; })); // список відсортовано за датою; Rev 2.32.160: без дати
+    const parts = payUnconfirmedParts(r.unconfirmed.map(function(u){ return u.name; }).filter(function(v, i, a){ return a.indexOf(v) === i; }), r.unconfirmed.length); // Rev 2.32.819: одна ОЧ — одна назва // список відсортовано за датою; Rev 2.32.160: без дати
     m.messages.push({ kind: 'unconfirmed', text: payPartsText(parts[0]), ladder: parts.map(payPartsText), parts: parts });
   }
   if(r.undatedCards.count){ const c = r.undatedCards.count; m.messages.push({ kind: 'cards', text: 'Картки без дати · ' + c, ladder: ['Картки без дати · ' + c, 'Без дати · ' + c], amount: payFmt(r.undatedCards.total), amountShort: payCompactAmount(r.undatedCards.total) + ' ₴' }); }
@@ -600,10 +609,18 @@ function paymentsScreenModel(r, today){
   // Rev 2.32.524 (PAY-PREV): платіж НЕ поточного місяця — «За <місяць> · сума» (без дати: «Платіж 10 лис · за листопад · сума» на 390 пт обрізався до «за листоп…» і ховав суму; місяць важливіший за день), щоб «Платіж 4 гру» не читався як платіж вибраного місяця; поточний — як було.
   // Rev 2.32.670 (OCH-POLISH П6, C): «Чекає внесення» групується за місяцем ДАТИ за графіком (найстаріші зверху, рядки за датою); підпис рядка — завжди «Платіж 17 лис · сума» (місяць тепер у заголовку групи; «За листопад · сума» не показувало дня). ОЧ у двох місяцях — два рядки в різних групах. Заголовок групи, як у денних груп: «Листопад · 8 · 28 737 ₴», «≈» за приблизних сум. Загальний заголовок (waitTitle) лишається.
   const waitSorted = r.unconfirmed.slice().sort(function(a, b){ return String(a.date).localeCompare(String(b.date)) || String(a.name).localeCompare(String(b.name)); });
-  const wait = waitSorted.map(function(x){ const row = payRowModel(x, today); row.text = 'Платіж ' + payDateShort(x.date) + ' · ' + row.amountText; row.action = 'Внести'; row.waitMonth = String(x.date).slice(0, 7); return row; }); // Rev 2.32.420 (DS-PAYLIST Rev 3): один рядок «Платіж дата · сума», кнопка «Внести» (для картки — наявна шторка «Позначити сплаченим»)
+  // Rev 2.32.819 (OCH-PAYLIST): один рядок на ОЧ (найстаріший платіж + «і ще N») у групі його місяця; кількість і суми рахують усі платежі (row.all)
+  const wait = [], waitByAcc = {};
+  waitSorted.forEach(function(x){
+    const key = x.missed ? (x.accountId || 'n:' + x.name) : null;
+    if(key && waitByAcc[key]){ const r = waitByAcc[key]; r.all.push(payRowModel(x, today)); r.text = r.first + ' і\u00a0ще\u00a0' + (r.all.length - 1); return; }
+    const row = payRowModel(x, today); row.text = 'Платіж ' + payDateShort(x.date) + ' · ' + row.amountText; row.first = row.text; row.all = [payRowModel(x, today)]; row.missed = !!x.missed; row.action = 'Внести'; row.waitMonth = String(x.date).slice(0, 7);
+    if(key) waitByAcc[key] = row;
+    wait.push(row);
+  });
   const waitGroups = []; const waitBy = {};
-  wait.forEach(function(row){ const k = row.waitMonth; if(!waitBy[k]){ waitBy[k] = { key: k, title: PAY_MONTHS_NOM[+k.slice(5, 7) - 1], rows: [] }; waitGroups.push(waitBy[k]); } waitBy[k].rows.push(row); });
-  waitGroups.forEach(function(g){ const sm = paySum(g.rows); g.count = g.rows.length; g.sub = String(g.rows.length); g.sum = { num: sm.num, approx: sm.approx }; g.sumText = paySumText(sm); });
+  wait.forEach(function(row){ const k = row.waitMonth; if(!waitBy[k]){ waitBy[k] = { key: k, title: PAY_MONTHS_NOM[+k.slice(5, 7) - 1] + (k.slice(0, 4) !== curM.slice(0, 4) ? ' ' + k.slice(0, 4) : ''), rows: [] }; waitGroups.push(waitBy[k]); } waitBy[k].rows.push(row); });
+  waitGroups.forEach(function(g){ const all = g.rows.reduce(function(a, r){ return a.concat(r.all); }, []), sm = paySum(all); g.count = all.length; g.sub = String(all.length); g.sum = { num: sm.num, approx: sm.approx }; g.sumText = paySumText(sm); });
   // Rev 2.32.524 (PAY-PREV): вибрано минулий місяць — підпис «Невнесені за <місяць>: немає | N · сума»; без вибору підпису немає.
   let selCaption = null;
   if(r.selMonth){ const sel = r.unconfirmed.filter(function(x){ return x.month === r.selMonth; }); selCaption = 'Невнесені за ' + monLow(r.selMonth) + ': ' + (sel.length ? sel.length + ' · ' + paySumText(paySum(sel.map(function(x){ return payRowModel(x, today); }))) : 'немає'); }
@@ -615,7 +632,7 @@ function paymentsScreenModel(r, today){
   const undated = r.undatedList.map(function(x){ const row = payRowModel(x, today); row.amountText = payFmt(x.amount); row.amountPlain = payFmt(x.amount); row.approx = false; return row; });
   const empty = !wait.length && !win && !later.length && !undated.length;
   const noday = r.noDay.map(function(name){ return { kind: 'installment', name: name, month: today.slice(0, 7), date: null, amount: null, estimated: false, amountText: '', amountPlain: '', approx: false, sub: 'Без дня платежу', go: 'installments', day: null, mon: null, accountId: (r.noDayIds && r.noDayIds[name]) || null }; });
-  return { selCaption: selCaption, tiles: payTilesModel(r, today), wait: wait, waitGroups: waitGroups, waitTitle: 'Чекає внесення · ' + wait.length + ' · ' + payTilesModel(r, today)[0].sumText, waitCaption: 'Ці платежі ще не внесено у витрати. «Внести» відкриває готову витрату з прив\'язкою до ОЧ.', window: win, later: later, undated: undated, undatedCaption: 'Це мінімальні платежі з «Обліку». Додайте день платежу в картці, і вона з\'явиться в календарі.', noday: noday, nodayCaption: 'Додайте день платежу в ОЧ («Облік» → ОЧ), і платіж з\'явиться в календарі.', empty: empty, caption: 'Суми з «≈» очікувані за попередніми місяцями.' };
+  return { selCaption: selCaption, tiles: payTilesModel(r, today), wait: wait, waitGroups: waitGroups, waitTitle: 'Чекає внесення · ' + r.unconfirmed.length + ' · ' + payTilesModel(r, today)[0].sumText, waitCaption: 'Ці платежі ще не внесено у витрати. «Внести» відкриває готову витрату з прив\'язкою до ОЧ.', window: win, later: later, undated: undated, undatedCaption: 'Це мінімальні платежі з «Обліку». Додайте день платежу в картці, і вона з\'явиться в календарі.', noday: noday, nodayCaption: 'Додайте день платежу в ОЧ («Облік» → ОЧ), і платіж з\'явиться в календарі.', empty: empty, caption: 'Суми з «≈» очікувані за попередніми місяцями.' };
 }
 // Дії для рядка: ОЧ — «Внести платіж»; картка — «Позначити сплаченим» (витрата не створюється).
 // Rev 2.32.583 (CONFIRM-FRESH): у шторці мінімального платежу є дата з роком («20 грудня 2026», без дня — «грудень 2026»): без неї грудень і січень виглядали однаково. Немає ні дати, ні місяця (старі виклики) — без дати.
@@ -661,10 +678,10 @@ function payWaitEl(rows, title, caption, groups){
   const mk = function(list){
     const card = payEl('div', 'pl-wait');
     list.forEach(function(r){
-      const act = function(){ if(r.kind === 'installment') payInstallmentPrefill(r); else openPayAction(r); };
-      const item = payEl('div', 'pl-wait-item'); item.addEventListener('click', act);
+      const act = function(){ if(r.missed) payWaitPay(r); else if(r.kind === 'installment') payInstallmentPrefill(r); else openPayAction(r); };
+      const item = payEl('div', 'pl-wait-item'); item.addEventListener('click', r.missed ? function(){ openInstallmentFromPayments(r.name, r.accountId, { stack: true }); } : act); // Rev 2.32.819: рядок — шторка ОЧ зі стосом, кнопка — внести
       item.appendChild(payLogoEl(r.name, r.kind));
-      const tx = payEl('span', 'pl-wait-text'); tx.appendChild(payEl('span', 'pay-line-name', stripLeadingEmoji(r.name))); tx.appendChild(payEl('span', 'pl-wait-sub', r.text)); item.appendChild(tx);
+      const tx = payEl('span', 'pl-wait-text'); tx.appendChild(payEl('span', 'pay-line-name', stripLeadingEmoji(r.name))); tx.appendChild(payEl('span', r.all && r.all.length > 1 ? 'pl-wait-sub more' : 'pl-wait-sub', r.text)); item.appendChild(tx);
       const btn = payEl('button', 'submit-btn pill pl-wait-btn', r.action); btn.type = 'button';
       btn.addEventListener('click', function(ev){ ev.stopPropagation(); act(); });
       item.appendChild(btn); card.appendChild(item);
@@ -712,6 +729,10 @@ function renderPaymentsScreen(){
   if(m.empty){ body.appendChild(payEl('div', 'mono-note', 'Найближчих платежів немає')); body.appendChild(payEl('div', 'struct-caption', m.caption)); }
   else body.appendChild(payTilesEl(m.tiles));
   if(m.selCaption) body.appendChild(payEl('div', 'struct-caption pl-selcap', m.selCaption)); // Rev 2.32.524 (PAY-PREV): над «Чекає внесення» (або на її місці)
+  m.wait.forEach(function(row){ // Rev 2.32.819: банк уже списав найстаріший платіж — «Підтвердити»
+    const i = row.missed ? payAccountIdx(installmentAccounts, row.name, row.accountId) : -1;
+    if(i >= 0 && ochMonoMatch(ochMissed(installmentAccounts[i], ochAllocFor(installmentAccounts[i]), today), ochMonoOps, installmentAccounts[i])[row.month]) row.action = 'Підтвердити';
+  });
   if(m.wait.length) body.appendChild(payWaitEl(m.wait, m.waitTitle, m.waitCaption, m.waitGroups));
   if(m.window){
     body.appendChild(payEl('div', 'struct-group-label pl-winlabel', m.window.title + ' · ' + m.window.countText + ' · ' + m.window.sumText));
@@ -733,6 +754,7 @@ function openPaymentsScreen(date, opts){
   isPaymentsOpen = true;
   renderPaymentsScreen();
   screen.classList.remove('hidden'); screen.removeAttribute('inert'); screen.scrollTop = restore ? restore.top : 0;
+  if(screen.querySelector('.pl-wait')) ochMonoLoad(true); // Rev 2.32.819: операції банку для «Підтвердити»; екран не чекає
   if(date){
     const line = screen.querySelector('.pay-line[data-date="' + date + '"]');
     if(line){ try{ line.scrollIntoView({ block: 'center' }); }catch(e){} line.classList.add('flash'); setTimeout(function(){ line.classList.remove('flash'); }, 1600); }
@@ -952,8 +974,17 @@ function iddStackClick(e){
 function payStackStart(month){
   if(iddGoneClose()) return;
   const acc = installmentAccounts[iddCurrentIdx()]; if(!acc) return;
+  payStackRun(acc, month, null);
+}
+// Rev 2.32.819: «Внести» з «Платежів» — найстаріший пропущений платіж тим самим шляхом, що зі стосу; після збереження назад у «Платежі»
+function payWaitPay(r){
+  const i = payAccountIdx(installmentAccounts, r.name, r.accountId);
+  if(i < 0){ showTextToast('ОЧ не знайдено: відкрийте її в «Обліку» й оберіть вручну', 'warning'); return; }
+  payStackRun(installmentAccounts[i], r.month, 'payments');
+}
+function payStackRun(acc, month, to){
   const op = ochMonoMatch(ochMissed(acc, ochAllocFor(acc), kyivTodayISO()), ochMonoOps, acc)[month];
-  if(op){ ochMonoConfirm(acc, month, op); return; } // Rev 2.32.818
+  if(op){ ochMonoConfirm(acc, month, op, to); return; } // Rev 2.32.818
   const ref = { acc: acc, cloudId: acc.cloudId || '', clientId: acc.clientId || '', name: acc.name };
   payConfirmReplace(function(){
     const i = ochLinkFindIdx(installmentAccounts, ref);
@@ -961,7 +992,9 @@ function payStackStart(month){
     const cur = installmentAccounts[i];
     const row = ochMissed(cur, ochAllocFor(cur), kyivTodayISO()).find(function(x){ return x.month === month; });
     if(!row){ showTextToast('Цей внесок уже сплачено', 'warning'); return; }
+    if(to === 'payments') closePaymentsScreen();
     payStackApply(cur, row);
+    if(to) payStackReturn.to = to;
   });
 }
 function payStackApply(acc, row){
@@ -984,6 +1017,10 @@ function payStackGoBack(back, rec){
   if(same) payStackReopen(back);
 }
 function payStackReopen(back){
+  if(back.to === 'payments'){ // Rev 2.32.819
+    if(isPaymentsOpen) renderPaymentsScreen(); else openPaymentsScreen(undefined, { restore: true });
+    showTextToast(back.label + ' внесено', 'success'); return;
+  }
   const i = installmentAccounts.findIndex(function(a){ return a && !a.deletedAt && (back.cloudId ? a.cloudId === back.cloudId : a.name === back.name); });
   if(i === -1 || installmentPaidOffState(installmentAccounts[i], activeExpenses(), activeDebts()).paidOff) return;
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -1025,28 +1062,29 @@ function monoDupFind(op, acc, expenseList){
 let ochMonoOps = [], ochMonoBack = null; // ochMonoBack: { opId, cloudId, name, label } — після «Додати» повернути в ту саму ОЧ
 function monoRowById(id){ return monoInbox.rows.concat(monoInbox.autoRows || [], typeof ochMonoOps !== 'undefined' ? ochMonoOps : []).filter(function(r){ return safeId(r.id) === id; })[0]; }
 // Операції «Щомісячний платіж…» зі статусом new, окремо від «Вхідних» (там лише 200 найновіших). Шторка на запит не чекає; збій чи офлайн — звичайне «Внести».
-async function ochMonoLoad(){
-  ochMonoOps = [];
-  if(!monoReady() || document.getElementById('idd-stack').classList.contains('hidden')) return;
+async function ochMonoLoad(forPayments){
+  if(!forPayments) ochMonoOps = [];
+  if(!monoReady() || (!forPayments && document.getElementById('idd-stack').classList.contains('hidden'))) return;
   try{
     if(!monoState.connection && !monoState.connectionKnown) await monoLoadConnection();
     if(!monoState.connection) return;
     const r = await getSupabaseClient().from('mono_inbox').select(MONO_COLS).eq('status', 'new').ilike('description', 'Щомісячний платіж%').order('tx_time', { ascending: false }).limit(50);
     if(r.error || !r.data) return;
     ochMonoOps = r.data;
+    if(forPayments){ if(isPaymentsOpen) renderPaymentsScreen(); return; }
     const acc = installmentAccounts[iddCurrentIdx()];
     if(acc && document.getElementById('installment-drawer').classList.contains('open')) iddMonthRender(acc);
   }catch(e){ recErr('och-mono', e); }
 }
 // «Підтвердити»: картка операції з уже вибраною ОЧ і категорією
-function ochMonoConfirm(acc, month, op){
+function ochMonoConfirm(acc, month, op, to){
   const cat = op.suggested_category ? null : ochPayCategoryFor(acc, expenses, CATEGORIES, SUBCATEGORIES);
   if(cat){ op.suggested_category = cat.cat; op.suggested_subcategory = cat.sub || ''; }
   monoInbox.instPick[op.id] = acc.cloudId;
-  closeInstallmentEditor();
+  if(to !== 'payments') closeInstallmentEditor();
   openMonoDetail(safeId(op.id));
   const row = ochMissed(acc, ochAllocFor(acc), kyivTodayISO()).find(function(x){ return x.month === month; });
-  ochMonoBack = { opId: op.id, cloudId: acc.cloudId, name: acc.name, label: ochStackDate(row ? row.date : ochMonoOpDate(op), kyivTodayISO()) };
+  ochMonoBack = { to: to || null, opId: op.id, cloudId: acc.cloudId, name: acc.name, label: ochStackDate(row ? row.date : ochMonoOpDate(op), kyivTodayISO()) };
 }
 // Питання перед mono_accept з ОЧ, коли цей платіж схожий на вже внесений. true — питання показано, приймати не треба.
 let MONO_DUP_OK = null;

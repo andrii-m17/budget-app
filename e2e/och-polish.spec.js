@@ -227,7 +227,7 @@ test('П5: відновлення чернетки з автоматичною �
   expect(r.v).toBe(r.today); expect(r.manual).toBe(false);
   expect(errors).toEqual([]);
 });
-// П6: «Чекає внесення» за місяцями
+// П6: «Чекає внесення» за місяцями (Rev 2.32.819: один рядок на ОЧ, тому друга група — ОЧ, чий перший платіж у листопаді)
 test('П6: прострочені ОЧ у двох місяцях — дві групи «Листопад · N · сума» / «Грудень · …», рядок «Платіж 17 лис · сума» не обрізається (390)', async ({ page }) => {
   test.setTimeout(90000);
   const errors = await boot(page);
@@ -236,11 +236,11 @@ test('П6: прострочені ОЧ у двох місяцях — дві г�
     installmentAccounts.length = 0; expenses.length = 0; debts.length = 0;
     ['Альфа', 'Бета', 'Гамма'].forEach((n, i) => installmentAccounts.push({ name: n + ' ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 1000 + i * 500, dueDay: 17 - i, firstMonth: Y + '-10', startDate: Y + '-10-' + String(17 - i), firstPayment: 'same_day', createdAt: now, updatedAt: now }));
     // ОЧ з днем 3-го числа: прострочені і за листопад, і за грудень
-    installmentAccounts.push({ name: 'Дельта ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 2000, dueDay: 3, firstMonth: Y + '-10', startDate: Y + '-10-03', firstPayment: 'same_day', createdAt: now, updatedAt: now });
+    installmentAccounts.push({ name: 'Дельта ОЧ', cloudId: crypto.randomUUID(), initialAmount: 12000, termMonths: 12, payment: 2000, dueDay: 3, firstMonth: Y + '-11', startDate: Y + '-11-03', firstPayment: 'same_day', createdAt: now, updatedAt: now });
     selectedMonth = Y + '-12'; renderAll(); switchTab('analytics'); openPaymentsScreen(null); return Y;
   });
   await page.waitForTimeout(800);
-  const m = await page.evaluate(() => { const up = upcomingPayments({ installments: installmentAccounts, debtsByMonth: debts, expenses: activeExpenses(), cards: [], today: kyivTodayISO(), horizonDays: 14, isHidden: () => false }); const mod = paymentsScreenModel(up, kyivTodayISO()); return { groups: mod.waitGroups.map(g => ({ t: g.title, n: g.count, s: g.sumText, texts: g.rows.map(r => r.text) })), total: mod.wait.length }; });
+  const m = await page.evaluate(() => { const up = upcomingPayments({ installments: installmentAccounts, debtsByMonth: debts, expenses: activeExpenses(), cards: [], today: kyivTodayISO(), horizonDays: 14, isHidden: () => false }); const mod = paymentsScreenModel(up, kyivTodayISO()); return { groups: mod.waitGroups.map(g => ({ t: g.title, n: g.count, s: g.sumText, texts: g.rows.map(r => r.text) })), total: up.unconfirmed.length /* Rev 2.32.819: рахуються платежі */ }; });
   expect(m.groups.length).toBeGreaterThanOrEqual(2);
   expect(m.groups[0].t).not.toBe(m.groups[m.groups.length - 1].t);
   m.groups.forEach(g => g.texts.forEach(t => expect(t).toMatch(/^Платіж \d{1,2} [а-яі]{3} · /)));

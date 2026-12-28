@@ -1061,6 +1061,7 @@
   .pl-wait-text{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
   .pl-wait-text .pay-line-name{ font-weight:600; }
   .pl-wait-sub{ display:block; font-size:var(--fs-footnote); font-weight:600; color:var(--warn-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pl-wait-sub.more{ white-space:normal; } /* Rev 2.32.819: «і ще N» переноситься, а не обрізається */
   .pl-wait-btn{ flex:none; width:auto; min-height:44px; margin:0; padding:0 var(--sp-4); }
   .struct-group-label.pl-winlabel{ margin-top:var(--sp-2); margin-bottom:var(--sp-4); } /* Rev 2.32.418 (правка): відступ від заголовка розділу до першого дня (--sp-4, як між розділом і змістом на «Структурі») */
   #payments-screen{ padding-bottom:calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); } /* Rev 2.32.418 (правка): останній рядок не ховається під панеллю вкладок (112 пт — висота панелі з відступом) + нижня безпечна зона */
