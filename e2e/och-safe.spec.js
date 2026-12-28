@@ -140,7 +140,7 @@ test('825 дата раніше за початок: у тексті немає 
 // PURGE-GUARD: видаляється лише та ОЧ, яку підтвердили
 const closedDialog = async (page) => {
   await boot(page); await three(page, [['2026-09-15', 1000], ['2026-10-15', 1000], ['2026-11-15', 1000]], { startDate: '2026-09-01', firstMonth: '2026-09' });
-  await page.evaluate(() => { openClosedOchScreen(); purgeClosedOch(0); }); await page.waitForTimeout(300);
+  await page.evaluate(() => { openClosedOchScreen(); purgeClosedOch(ochClosedList()[0].key); }); await page.waitForTimeout(300);
   await expect(page.locator('#app-modal-confirm-btn')).toHaveText('Видалити назавжди');
 };
 const confirmPurge = async (page) => { await page.locator('#app-modal-confirm-btn').click(); await page.waitForTimeout(900); };

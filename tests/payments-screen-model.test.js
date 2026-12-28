@@ -89,7 +89,7 @@ test('«Чекає внесення»: lишається installmentDuePassed (�
 });
 test('«k з n»: з термін/залишок/платіж — «ОЧ · k з n»; без terмінy або без залишку — лише «ОЧ»; останній платіж: k = n', function(){
   const mk = (extra, dbts) => build('2026-10-15', [I('А', 20, extra)], dbts || [D('А', '2026-09', { balance: 5000 })]).m.window.days[0].rows[0];
-  const a = mk({ termMonths: 10, payment: 1000, initialAmount: 10000 }); assert.equal(a.n, 10); assert.equal(a.k, 6); assert.equal(a.sub, 'ОЧ · 6 з 10');
+  const a = mk({ termMonths: 10, payment: 1000, initialAmount: 10000 }); assert.equal(a.n, 10); assert.equal(a.k, 7); assert.equal(a.sub, 'ОЧ · 7 з 10'); // Rev 2.32.833: номер з розподілу, як у шторці (вересень — 6-й, не внесений)
   const noTerm = mk({ payment: 1000 }); assert.equal(noTerm.sub, 'ОЧ'); assert.equal(noTerm.k, null);
   const last = mk({ termMonths: 10, payment: 1000, initialAmount: 10000 }, [D('А', '2026-10', { balance: 1000, monthlyPayment: 1000 })]); assert.equal(last.k, last.n); assert.equal(last.sub, 'ОЧ · 10 з 10');
 });

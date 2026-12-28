@@ -298,7 +298,9 @@ function upcomingPayments(opts){
       }
       // Rev 2.32.418 (DS-PAYLIST Rev 1): «k з n» — з тієї самої моделі овалів, що прогрес ОЧ на картці «ОЧ» (F5-джерело: ochOvalsModel(термін, залишок, стандартний платіж)); k = сплачено + 1 (номер цього платежу), n = термін; без terмін/залишку/платежу — k, n відсутні, тоді показується лише «ОЧ». Лише додаткові поля, склад і суми списку не змінені.
       let kOfN = null, nOfN = null;
-      const num = typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay, ochResidual(inst)) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
+      // Rev 2.32.833 (LIVE-DATA 4): номер — рядок розподілу за цей місяць, як у шторці ОЧ; без графіка — як раніше
+      const num = alloc && alloc.rows.length ? (allocRow ? { k: allocRow.k, n: Math.round(Number(inst.termMonths)) } : null)
+        : typeof ochPaymentNumber === 'function' ? ochPaymentNumber(inst.termMonths, chainBefore, stdPay, ochResidual(inst)) : null; // Rev 2.32.449 (OCH-LINK-TOKEN): одна функція для «Платежів» і рядка прив'язки у формі витрат
       if(num){ nOfN = num.n; kOfN = num.k; }
       place({ kind: 'installment', name: inst.name, date: ppClampDate(month, inst.dueDay), month: month, amount: amount, partOf: partOf, estimated: estimated, k: kOfN, n: nOfN, accountId: inst.cloudId || null }); // Rev 2.32.587 (SHEET-ID): id лише для пошуку «Відкрити в Обліку»
     });
@@ -821,9 +823,9 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   if(!(term >= 1) || !(std > 0)) return null;
   const res = ochResidual(inst);
   const q = { accountId: inst.cloudId || null, accountName: inst.name };
-  const pays = (expenses || []).filter(function(e){ return e && e.date && ochExpenseIsMine(e, q); }).map(function(e){ return { id: e.id, date: String(e.date).slice(0, 10), amount: Number(e.amount) || 0, createdAt: String(e.createdAt || '') }; });
-  if(extra && extra.amount > 0 && extra.date) pays.push({ id: '__new', date: String(extra.date).slice(0, 10), amount: Number(extra.amount), createdAt: '9999' });
-  pays.sort(function(a, b){ return a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt); });
+  const pays = (expenses || []).filter(function(e){ return e && e.date && ochExpenseIsMine(e, q); }).map(function(e){ return { id: e.id, key: String(e.cloudId || e.clientId || e.id || ''), date: String(e.date).slice(0, 10), amount: Number(e.amount) || 0, createdAt: String(e.createdAt || '') }; });
+  if(extra && extra.amount > 0 && extra.date) pays.push({ id: '__new', key: '', date: String(extra.date).slice(0, 10), amount: Number(extra.amount), createdAt: '9999' });
+  pays.sort(function(a, b){ return a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt) || a.key.localeCompare(b.key); }); // Rev 2.32.833: однакові дата й час — за id, щоб телефони рахували однаково
   const recs = (debtRecs || []).filter(function(d){ return d && d.month; });
   const linked = {};
   pays.forEach(function(x){ if(x.id === '__new') return; const m = x.date.slice(0, 7); linked[m] = (linked[m] || 0) + x.amount; });
@@ -976,6 +978,7 @@ function iddStackClick(e){
   const el = document.getElementById('idd-stack'); if(!el) return;
   const t = e.target.closest ? e.target : e.target.parentNode;
   const row = t.closest('.ids-row'), pay = t.closest('.ids-pay');
+  if(row && el.__anims && el.__anims.some(function(a){ return a.playState === 'running'; })) return; // Rev 2.32.833: доки триває розгортання, рядок під пальцем ще їде
   if(row){
     if(row.classList.contains('off')){ const first = el.querySelector('.ids-row-d'); showTextToast('Спершу ' + (first ? first.firstChild.textContent : ''), 'warning'); }
     else payStackStart(row.getAttribute('data-month'));
@@ -1014,6 +1017,7 @@ function payStackRun(acc, month, to){
   });
 }
 function payStackApply(acc, row){
+  const fromPayments = installmentReturnToPayments; // Rev 2.32.833: шторку відкрито з «Платежів»
   payQuickApply(acc, row.amount, { date: row.date });
   const mine = activeExpenses().filter(function(e){ return ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }) && e.name; })
     .sort(function(a, b){ return String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
@@ -1025,7 +1029,7 @@ function payStackApply(acc, row){
   else if(acc.payMode === 'auto') payDateHintApply();
   renderInstallmentLinkHint();
   saveExpenseDraft();
-  payStackReturn = { cloudId: acc.cloudId || '', name: acc.name, month: row.month, label: ochStackDate(row.date, kyivTodayISO()) };
+  payStackReturn = { cloudId: acc.cloudId || '', name: acc.name, month: row.month, label: ochStackDate(row.date, kyivTodayISO()), fromPayments: fromPayments };
 }
 // Після успішного збереження: та сама ОЧ (за id), прив'язку не змінено, ОЧ не закрита цим платежем
 function payStackGoBack(back, rec){
@@ -1047,10 +1051,11 @@ function payStackReopen(back, rec){
     showTextToast(payStackDoneText(back, rec), 'success'); return;
   }
   const i = installmentAccounts.findIndex(function(a){ return a && !a.deletedAt && (back.cloudId ? a.cloudId === back.cloudId : a.name === back.name); });
-  if(i === -1 || installmentPaidOffState(installmentAccounts[i], activeExpenses(), activeDebts()).paidOff) return;
+  if(i === -1 || installmentPaidOffState(installmentAccounts[i], activeExpenses(), activeDebts()).paidOff){ if(back.fromPayments){ openPaymentsScreen(undefined, { restore: true }); showTextToast(payStackDoneText(back, rec), 'success'); } return; }
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   performSwitchTab('accounting'); switchAccountingTab('installments');
   openInstallmentEditor(i);
+  if(back.fromPayments) installmentReturnToPayments = true; // Rev 2.32.833: закриття шторки поверне в «Платежі»
   const el = document.getElementById('idd-stack'); if(el && !motionReduced()) el.classList.add('rise');
   showTextToast(payStackDoneText(back, rec), 'success');
 }
@@ -1074,6 +1079,10 @@ function ochMonoMatch(missed, ops, acc){
 }
 // Дубль: у межах ±15 днів від дати внеску (найближчої до дати операції) вже є прив'язана витрата цієї ОЧ. Повертає дату цієї витрати або null.
 function monoDupFind(op, acc, expenseList){
+  const hit = monoDupHit(op, acc, expenseList);
+  return hit ? String(hit.date).slice(0, 10) : null;
+}
+function monoDupHit(op, acc, expenseList){
   const date = ochMonoOpDate(op); if(!acc || !date) return null;
   let due = date;
   if(acc.dueDay){
@@ -1082,7 +1091,7 @@ function monoDupFind(op, acc, expenseList){
   }
   const hit = (expenseList || []).filter(function(e){ return e && !e.deletedAt && e.date && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }) && Math.abs(ppDayDiff(due, String(e.date).slice(0, 10))) <= 15; })
     .sort(function(a, b){ return Math.abs(ppDayDiff(due, a.date)) - Math.abs(ppDayDiff(due, b.date)); })[0];
-  return hit ? String(hit.date).slice(0, 10) : null;
+  return hit || null;
 }
 let ochMonoOps = [], ochMonoBack = null; // ochMonoBack: { opId, cloudId, name, label } — після «Додати» повернути в ту саму ОЧ
 function monoRowById(id){ return monoInbox.rows.concat(monoInbox.autoRows || [], typeof ochMonoOps !== 'undefined' ? ochMonoOps : []).filter(function(r){ return safeId(r.id) === id; })[0]; }
@@ -1101,25 +1110,61 @@ async function ochMonoLoad(forPayments){
     if(acc && document.getElementById('installment-drawer').classList.contains('open')) iddMonthRender(acc);
   }catch(e){ recErr('och-mono', e); }
 }
+// Rev 2.32.832 (LIVE-DATA 3, C, гроші): «Підтвердити» бере найсвіжіший рядок операції; без зв'язку — той, що вже є. null — операції вже немає.
+async function ochMonoFresh(op){
+  try{
+    const r = await getSupabaseClient().from('mono_inbox').select(MONO_COLS).eq('id', op.id).limit(1);
+    return r.error || !r.data ? op : (r.data[0] || null);
+  }catch(e){ return op; }
+}
+// Прийнята чи пропущена операція зникає зі стосу одразу, не чекаючи наступного завантаження
+function ochMonoDrop(id){ ochMonoOps = ochMonoOps.filter(function(o){ return o.id !== id; }); }
+let ochMonoAsking = false;
 // «Підтвердити»: картка операції з уже вибраною ОЧ і категорією
-function ochMonoConfirm(acc, month, op, to){
+async function ochMonoConfirm(acc, month, op, to){
+  // Rev 2.32.832: незбережені правки шторки — чинне питання «Скасувати зміни?»; пізня відповідь після закриття екрана нічого не перемикає
+  const drawerOpen = function(){ return document.getElementById('installment-drawer').classList.contains('open'); };
+  if(to !== 'payments' && sheetIsDirty('installment-drawer')){ showSheetDiscardConfirm('installment-drawer', 'mono-confirm', function(){ ochMonoConfirm(acc, month, op, to); }); return; }
+  if(ochMonoAsking) return;
+  const fromDrawer = drawerOpen(), fromPayments = isPaymentsOpen, tab = lastActiveTab;
+  ochMonoAsking = true;
+  let fresh; try{ fresh = await ochMonoFresh(op); } finally{ ochMonoAsking = false; }
+  if((fromDrawer && (!drawerOpen() || installmentAccounts[iddCurrentIdx()] !== acc)) || (fromPayments && !isPaymentsOpen) || tab !== lastActiveTab) return;
+  if(!fromDrawer && to !== 'payments' && drawerOpen()) return; // відкрили іншу шторку, доки чекали
+  if(to !== 'payments' && sheetIsDirty('installment-drawer')){ showSheetDiscardConfirm('installment-drawer', 'mono-confirm', function(){ ochMonoConfirm(acc, month, op, to); }); return; } // правка, зроблена під час очікування
+  if(!fresh || fresh.status !== 'new'){
+    ochMonoDrop(op.id); showTextToast('Цю операцію вже розглянуто', 'warning');
+    if(fromDrawer) iddMonthRender(acc); else if(fromPayments) renderPaymentsScreen();
+    return;
+  }
+  op = fresh;
+  [ochMonoOps, monoInbox.rows].forEach(function(list){ const i = list.findIndex(function(o){ return o.id === op.id; }); if(i !== -1) list[i] = op; });
+  if(!ochMonoOps.some(function(o){ return o.id === op.id; })) ochMonoOps.push(op);
   const cat = op.suggested_category ? null : ochPayCategoryFor(acc, expenses, CATEGORIES, SUBCATEGORIES);
   if(cat){ op.suggested_category = cat.cat; op.suggested_subcategory = cat.sub || ''; }
   monoInbox.instPick[op.id] = acc.cloudId;
-  if(to !== 'payments') closeInstallmentEditor();
+  const backToPayments = to !== 'payments' && installmentReturnToPayments; // Rev 2.32.833
+  if(to !== 'payments'){ installmentReturnToPayments = false; closeInstallmentEditor(); }
   openMonoDetail(safeId(op.id));
   const row = ochMissed(acc, ochAllocFor(acc), kyivTodayISO()).find(function(x){ return x.month === month; });
-  ochMonoBack = { to: to || null, opId: op.id, cloudId: acc.cloudId, name: acc.name, label: ochStackDate(row ? row.date : ochMonoOpDate(op), kyivTodayISO()) };
+  ochMonoBack = { to: to || null, fromPayments: backToPayments, opId: op.id, cloudId: acc.cloudId, name: acc.name, label: ochStackDate(row ? row.date : ochMonoOpDate(op), kyivTodayISO()) };
 }
 // Питання перед mono_accept з ОЧ, коли цей платіж схожий на вже внесений. true — питання показано, приймати не треба.
 let MONO_DUP_OK = null;
 function monoDupAsk(row, instId, addAnyway, afterIgnore){
   if(typeof MONO_DUP_OK !== 'undefined' && MONO_DUP_OK === row.id){ MONO_DUP_OK = null; return false; }
-  const date = monoDupFind(row, monoInstById(installmentAccounts, instId), activeExpenses());
-  if(!date) return false;
-  showConfirmModal('Цей платіж уже внесено ' + ochStackDate(date, kyivTodayISO()) + '. Це він?', async function(){ if(await monoIgnoreRow(safeId(row.id)) && afterIgnore) afterIgnore(); }, 'Це він', 'primary');
+  const hit = monoDupHit(row, monoInstById(installmentAccounts, instId), activeExpenses());
+  if(!hit) return false;
+  const date = String(hit.date).slice(0, 10), seen = { id: hit.id, date: hit.date, amount: hit.amount };
+  showConfirmModal('Цей платіж уже внесено ' + ochStackDate(date, kyivTodayISO()) + '. Це він?', async function(){
+    // Rev 2.32.832: поки вікно було відкрите, витрату могли змінити чи видалити — тоді операцію не пропускаємо
+    const now = monoDupHit(monoRowById(safeId(row.id)) || row, monoInstById(installmentAccounts, instId), activeExpenses());
+    if(!now || now.id !== seen.id || now.date !== seen.date || now.amount !== seen.amount){ showTextToast('Витрату змінено, перевірте ще раз', 'warning'); return; }
+    if(await monoIgnoreRow(safeId(row.id)) && afterIgnore) afterIgnore(); }, 'Це він', 'primary');
   const other = document.getElementById('app-modal-cancel-btn'); if(other) other.textContent = 'Додати ще один';
-  appModalCancelAction = function(){ MONO_DUP_OK = row.id; addAnyway(); MONO_DUP_OK = null; }; // дозвіл діє лише на цей виклик: ранній вихід не лишає його «на потім»
+  appModalCancelAction = function(){
+    if(instId && !installmentAccounts.some(function(a){ return a && !a.deletedAt && a.cloudId === instId; })){ showTextToast('ОЧ видалено. Витрату не додано', 'warning'); return; } // Rev 2.32.832: без прив'язки не додаємо
+    MONO_DUP_OK = row.id; addAnyway(); MONO_DUP_OK = null; }; // дозвіл діє лише на цей виклик: ранній вихід не лишає його «на потім»
   return true;
 }
 // Rev 2.32.820 (OCH-CLOSED, C): ОЧ без боргу (поріг PAIDOFF_THRESHOLD) не показується з місяця після останнього платежу. Лише обчислення: ні сервер, ні hiddenFrom не чіпаються,
@@ -1150,8 +1195,9 @@ function ochClosedModel(accounts, stateOf, hiddenNow, expensesList, upTo){
     if(!acc || acc.deletedAt) return out;
     const st = stateOf(acc);
     if(!ochIsClosed(st) || !(st.hideFrom <= upTo || hiddenNow(acc))) return out;
-    const paid = (expensesList || []).filter(function(e){ return e && !e.deletedAt && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }); }).length;
-    out.push({ name: acc.name, cloudId: acc.cloudId || null, amount: acc.initialAmount, term: acc.termMonths, paid: paid, closed: st.lastPayMonth });
+    const dup = accounts.some(function(a){ return a && a !== acc && !a.deletedAt && a.name === acc.name; }); // Rev 2.32.831: серед однойменних рахуються лише платежі з id
+    const paid = (expensesList || []).filter(function(e){ return e && !e.deletedAt && (!dup || e.linkedInstallmentId) && ochExpenseIsMine(e, { accountId: acc.cloudId || null, accountName: acc.name }); }).length;
+    out.push({ name: acc.name, cloudId: acc.cloudId || null, key: acc.cloudId || acc.clientId || acc.name, amount: acc.initialAmount, term: acc.termMonths, paid: paid, closed: st.lastPayMonth });
     return out;
   }, []).sort(function(a, b){ return String(b.closed).localeCompare(String(a.closed)) || a.name.localeCompare(b.name); });
 }
@@ -1172,15 +1218,15 @@ function renderClosedOchScreen(list){
   const items = list || ochClosedList();
   if(!items.length){ box.innerHTML = '<div class="mono-note">Закритих ОЧ немає</div>'; return; }
   box.innerHTML = '<div class="struct-group">' + items.map(function(x, i){
-    const open = ochClosedOpenKey === x.name;
+    const open = ochClosedOpenKey === x.key;
     const when = x.closed ? 'Закрито в ' + PAY_MONTHS_LOC[+x.closed.slice(5, 7) - 1] + ' ' + x.closed.slice(0, 4) : 'Закрито';
-    return '<div class="ochc-item"><button type="button" class="ochc-row" aria-expanded="' + open + '" onclick="toggleClosedOch(' + i + ')"><span class="ochc-main"><span class="ochc-t">' + escapeHtml(stripLeadingEmoji(x.name)) + '</span><span class="ochc-sub">' + escapeHtml(when) + '</span></span><span class="ochc-sum mono">' + escapeHtml(x.amount > 0 ? payFmt(x.amount) : '—') + '</span></button>'
-      + (open ? '<div class="ochc-more"><div class="ochc-line"><span>Термін</span><span>' + escapeHtml(x.term > 0 ? x.term + ' ' + pluralUa(x.term, ['місяць', 'місяці', 'місяців']) : '—') + '</span></div><div class="ochc-line"><span>Внесено платежів</span><span>' + x.paid + '</span></div><button type="button" class="ochc-purge" onclick="purgeClosedOch(' + i + ')">Видалити назавжди</button></div>' : '') + '</div>';
+    return '<div class="ochc-item"><button type="button" class="ochc-row" aria-expanded="' + open + '" data-k="' + escapeAttr(x.key) + '" onclick="toggleClosedOch(this.dataset.k)"><span class="ochc-main"><span class="ochc-t">' + escapeHtml(stripLeadingEmoji(x.name)) + '</span><span class="ochc-sub">' + escapeHtml(when) + '</span></span><span class="ochc-sum mono">' + escapeHtml(x.amount > 0 ? payFmt(x.amount) : '—') + '</span></button>'
+      + (open ? '<div class="ochc-more"><div class="ochc-line"><span>Термін</span><span>' + escapeHtml(x.term > 0 ? x.term + ' ' + pluralUa(x.term, ['місяць', 'місяці', 'місяців']) : '—') + '</span></div><div class="ochc-line"><span>Внесено платежів</span><span>' + x.paid + '</span></div><button type="button" class="ochc-purge" data-k="' + escapeAttr(x.key) + '" onclick="purgeClosedOch(this.dataset.k)">Видалити назавжди</button></div>' : '') + '</div>';
   }).join('') + '</div>';
 }
-function toggleClosedOch(i){
-  const x = ochClosedList()[i]; if(!x) return;
-  ochClosedOpenKey = ochClosedOpenKey === x.name ? null : x.name;
+function toggleClosedOch(key){
+  const x = ochClosedList().find(function(c){ return c.key === key; }); if(!x) return;
+  ochClosedOpenKey = ochClosedOpenKey === x.key ? null : x.key;
   renderClosedOchScreen();
 }
 function openClosedOchScreen(){
@@ -1200,8 +1246,8 @@ function closeClosedOchScreen(){
   restoreFocus();
 }
 // Чинне підтвердження й чинне видалення рахунку (runTrashPurge → runAccountPurge): витрати лишаються, відв'язуються від ОЧ
-function purgeClosedOch(i){
-  const x = ochClosedList()[i]; if(!x) return;
+function purgeClosedOch(key){
+  const x = ochClosedList().find(function(c){ return c.key === key; }); if(!x) return;
   if(isTrashOffline()){ showTextToast('Не вдалося видалити назавжди: ' + purgeBlockedReason({ offline: true, type: 'installment' }), 'error'); return; }
   const item = { type: 'installment', key: 'installment:' + x.name, title: x.name, accountId: x.cloudId, fromClosed: true, purgeRef: purgeRefOf('installment', x.cloudId, x.name) };
   item.purgePlan = purgeAccountPlan({ kind: 'installment', name: x.name, cloudId: x.cloudId }, trashStateNow());

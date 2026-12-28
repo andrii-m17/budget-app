@@ -70,7 +70,7 @@ test('перехід стану (X1): ОЧ 11 грн -> платіж 1 грн п
 test('шляхи виклику діалогу: форма витрати, редагування витрати, шторка ОЧ; Monobank і синхронізація без діалогу (лише підпис)', () => {
   assert.match(SRC, /const paidBefore = rec\.linkedInstallment \? installmentPaidOffNow\(rec\.linkedInstallment\) : true;[^\n]*\n\s*expenses\.unshift\(rec\);/);
   assert.match(SRC, /if\(rec\.linkedInstallment\) offerPaidOffOnTransition\(rec\.linkedInstallment, paidBefore\);/);
-  assert.match(SRC, /const paidLink = instSel \? \(instSel\.value \|\| ''\) : \(rec\.linkedInstallment \|\| ''\);[^\n]*\n\s*const paidBefore = paidLink \? installmentPaidOffNow\(paidLink\) : true;/);
+  assert.match(SRC, /const paidLink = linkName \|\| '';[^\n]*\n\s*const paidBefore = paidLink \? installmentPaidOffNow\(paidLink\) : true;/); // Rev 2.32.831: назва вибраної за id ОЧ
   assert.match(SRC, /if\(paidLink\) offerPaidOffOnTransition\(paidLink, paidBefore\);/);
   assert.match(SRC, /async function saveInstallmentDrawerCore\(confirmedDup\)\{\n  if\(IDD\.mode === 'new'\)\{ await iddCreate\(\); return; \}[^\n]*\n  if\(iddGoneClose\(\)\) return;[^\n]*\n  const acc = installmentAccounts\[iddCurrentIdx\(\)\];\n  if\(!acc \|\| !selectedMonth\) return;\n  const fMonth = [^\n]*\n  const paidBefore = installmentPaidOffNow\(acc\.name\);/);
   assert.match(SRC, /if\(!paidBefore && installmentPaidOffNow\(newName\)\) setTimeout\(function\(\)\{ offerHidePaidOffInstallment\(newName\); \}, 350\);/);

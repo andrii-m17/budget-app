@@ -348,6 +348,7 @@ function renderAll(){
   safeCall(populateIncomeTable, 'populateIncomeTable');
   safeCall(populateBankDebtTable, 'populateBankDebtTable');
   safeCall(populateInstallmentTable, 'populateInstallmentTable');
+  safeCall(iddRefreshOpen, 'iddRefreshOpen'); // Rev 2.32.833: стос і блок місяця відкритої шторки ОЧ
   safeCall(updateIncompleteBadges, 'updateIncompleteBadges'); // Rev 2.31.3 (B)
   safeCall(acctAfterRender, 'acctAfterRender'); // Rev 2.29.0 (A): поява «Обліку» (лише перший показ/зміна місяця; фонові рендери статичні)
   safeCall(updateTodayExpenseBadge, 'updateTodayExpenseBadge');
