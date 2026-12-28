@@ -851,7 +851,7 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   recs.forEach(function(d){
     const mo = String(d.month).slice(0, 7), b = Number(d.balance);
     if(d.balance == null || d.balance === '' || isNaN(b) || mo <= st) return;
-    events.push({ at: mo + '-01', ord: 0, bal: b });
+    events.push({ at: mo + '-01', ord: 0, bal: b, m: mo });
   });
   events.sort(function(a, b){ return a.at.localeCompare(b.at) || a.ord - b.ord; });
   // Rev 2.32.815 (OCH-PLAN, C, погоджено власником): «Автоматично» — чек закриває СВІЙ місяць: перший незакритий рядок, чия дата платежу в межах ±5 днів від дати чека; інакше, як і «Вручну»/без режиму, найстаріший незакритий.
@@ -862,9 +862,12 @@ function ochAllocate(inst, debtRecs, expenses, extra){
   events.forEach(function(ev){
     if(ev.bal !== undefined){
       const closedBy = term - installmentPaymentsLeft(ev.bal, std, res); // скільки внесків договору закрито за банком
-      const target = Math.max(0, Math.min(rows.length, closedBy - k0 + 1));
+      // Rev 2.32.827 (OCH-ANCHOR, C, гроші, рішення власника; змінює 2.32.598): залишок місяця M — борг ДО платежу місяця M, тож закриває лише внески раніше за M. Інакше після переплат
+      // він закривав і сам місяць M: усі чеки зсувались на місяць уперед, а неоплачений місяць показував «Внесено наперед». Залишок у межах порога — ОЧ погашена, закриває все. Відкат: git revert.
+      const settled = ev.bal <= (typeof PAIDOFF_THRESHOLD === 'number' ? PAIDOFF_THRESHOLD : 10);
+      const target = settled ? rows.length : Math.max(0, Math.min(rows.length, closedBy - k0 + 1));
       let closed = rows.filter(function(r){ return r.state === 'paid'; }).length; // Rev 2.32.815: рахуємо КІЛЬКІСТЬ закритих (після пропуску вони не поспіль), а не позицію
-      rows.forEach(function(r){ if(closed < target && r.state !== 'paid'){ r.state = 'paid'; r.bank = true; r.paid = Math.max(r.paid, r.due); closed++; } });
+      rows.forEach(function(r){ if(closed < target && r.state !== 'paid' && (settled || r.month < ev.m)){ r.state = 'paid'; r.bank = true; r.paid = Math.max(r.paid, r.due); closed++; } });
       skipPaid();
       return;
     }
