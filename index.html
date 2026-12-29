@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.842">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.842"><link rel="stylesheet" href="./css/app.css?v=2.32.842"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.843">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.843"><link rel="stylesheet" href="./css/app.css?v=2.32.843"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -637,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.842</div>
+  <div class="version-footer">Money Tree · Rev 2.32.843</div>
 </div>
   </div>
 </div>
@@ -1484,17 +1484,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.842"></script>
-<script src="./js/util-date.js?v=2.32.842"></script>
-<script src="./js/util-safe.js?v=2.32.842"></script>
-<script src="./js/util-misc.js?v=2.32.842"></script>
-<script src="./js/diag.js?v=2.32.842"></script>
-<script src="./js/shell.js?v=2.32.842"></script>
-<script src="./js/structure.js?v=2.32.842"></script>
-<script src="./js/analytics.js?v=2.32.842"></script>
-<script src="./js/payments.js?v=2.32.842"></script>
-<script src="./js/income.js?v=2.32.842"></script>
-<script src="./js/sheets.js?v=2.32.842"></script>
+<script src="./js/util-format.js?v=2.32.843"></script>
+<script src="./js/util-date.js?v=2.32.843"></script>
+<script src="./js/util-safe.js?v=2.32.843"></script>
+<script src="./js/util-misc.js?v=2.32.843"></script>
+<script src="./js/diag.js?v=2.32.843"></script>
+<script src="./js/shell.js?v=2.32.843"></script>
+<script src="./js/structure.js?v=2.32.843"></script>
+<script src="./js/analytics.js?v=2.32.843"></script>
+<script src="./js/payments.js?v=2.32.843"></script>
+<script src="./js/income.js?v=2.32.843"></script>
+<script src="./js/sheets.js?v=2.32.843"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6131,7 +6131,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.842';
+const APP_VERSION = '2.32.843';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -24689,6 +24689,25 @@ document.addEventListener('click', function(e){
   kbRefocus(a);
 }, true);
 window.addEventListener('focusin', kbBaseSync, true);
+// Rev 2.32.843 (BAR-TOUCH, C): після виходу з клавіатурою iOS лишає внизу панель «‹ › ✓»; прибираємо її першим дотиком (не по полю): приховане поле без клавіатури у фокус, через 60 мс зняти. Зняти одразу не діє (проба на iPhone: 0 з 2, з паузою 11 з 11).
+const KB_BAR_MS = 60;
+let kbBarArmed = false, kbBarOn = false;
+function kbBarArm(){ if(/iPhone/.test(navigator.userAgent) && (kbLeave || kbSoft || isKeyboardField(document.activeElement))) kbBarArmed = true; }
+window.addEventListener('blur', function(e){ if(e.target === window) kbBarArm(); }, true);
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') kbBarArm(); }, true);
+window.addEventListener('focusin', function(e){ if(!kbSwapping && isKeyboardField(e.target)) kbBarArmed = false; }, true); // клавіатура відкривається — панель стане її частиною
+['focus', 'blur', 'focusin', 'focusout'].forEach(function(t){ window.addEventListener(t, function(e){ if(kbBarOn && e.target === kbSvcEl) e.stopPropagation(); }, true); });
+window.addEventListener('click', function(e){
+  if(!kbBarArmed || kbBarOn || !e.isTrusted) return;
+  const prev = document.activeElement; if(isKeyboardField(prev)) return;
+  kbBarArmed = false; kbSvcField(); kbSvcEl.setAttribute('inputmode', 'none'); kbBarOn = true;
+  try{ kbSvcEl.focus({ preventScroll: true }); }catch(err){}
+  setTimeout(function(){
+    if(document.activeElement === kbSvcEl){ try{ kbSvcEl.blur(); if(prev && prev !== document.body && prev.isConnected) prev.focus({ preventScroll: true }); }catch(err){} }
+    kbBarOn = false; kbSvcEl.removeAttribute('inputmode');
+    try{ if(typeof pushDebugEvent === 'function') pushDebugEvent({ type: 'kb-resume', variant: 'return-soft', branch: 'bar-touch' }); }catch(err){}
+  }, KB_BAR_MS);
+});
 if(window.visualViewport) window.visualViewport.addEventListener('resize', kbBaseSync);
 // Rev 2.32.804: вставка й диктування не мають keydown — справжній ввід у полі шторки теж рахується дією (пауза перед обміном фокуса по дотику)
 ['beforeinput', 'input', 'compositionstart'].forEach(function(t){ window.addEventListener(t, function(e){ if(e.isTrusted && !kbSwapping) kbActLast = performance.now(); }, true); });
