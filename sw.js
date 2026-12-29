@@ -6,7 +6,7 @@
 //
 // Версію кешу треба піднімати руками при кожному релізі HTML-файлу —
 // інакше стара закешована версія може пережити оновлення на сервері.
-const CACHE_NAME = 'budget-app-v2.32.840';
+const CACHE_NAME = 'budget-app-v2.32.841';
 // Rev 2.32.453 (OFF-1): бібліотека SheetJS (0,9 МБ) — в окремому кеші, ім'я містить версію: звичайний реліз застосунку його НЕ чіпає (activate нижче лишає лише CACHE_NAME і VENDOR_CACHE), зміна версії бібліотеки дає нове ім'я, а старі budget-vendor-* видаляються.
 const VENDOR_CACHE = 'budget-vendor-xlsx-0.18.5';
 const VENDOR_XLSX_URL = './vendor/xlsx-0.18.5.full.min.js';
@@ -487,6 +487,9 @@ self.addEventListener('pushsubscriptionchange', function(event){
 self.addEventListener('fetch', function(event){
   const req = event.request;
   if(req.method !== 'GET') return;
+
+  // Rev 2.32.841 (BAR-LAB): сторінка-проба — повз воркер. Інакше навігаційна гілка нижче записала б її в кеш замість './index.html' (офлайн відкрилась би проба), а офлайн віддала б index.html замість проби.
+  if(/\/dev\/bar-lab\.html(\?|$)/.test(req.url)) return;
 
   // Навігаційні запити (сам HTML): мережа-спочатку, щоб онлайн завжди
   // показувалась найсвіжіша ревізія (нове "Зберегти"/фічі підхоплюються
