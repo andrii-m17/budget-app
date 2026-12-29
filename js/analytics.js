@@ -1225,7 +1225,7 @@ function ochMissingRow(acc, month){
     '<span class="bal-mono">' + (std != null && !m.ended ? fmt(std) : '—') + '<small> /міс</small></span></div><div class="bal-srow"><span class="bal-scap3">' + escapeHtml(status) + '</span><span class="bal-scap3">' + (closed ? '' : 'залишок не внесено') + '</span></div></div>';
 }
 function ochMonthPayState(month){
-  const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, ended: m.ended, notYet: m.notYet, paid: m.paid, pay: m.pay, balance: m.balance }; }));
+  const t = installmentListTotals(ochVisibleAccounts(month).map(function(acc){ const m = instRowModel(acc, month); return { active: !m.paidOff, ended: m.ended, notYet: m.notYet, paid: m.paid, pay: m.pay, due: m.due, got: m.got, balance: m.balance }; }));
   const models = ochVisibleAccounts(month).map(function(acc){ return instRowModel(acc, month); });
   return { paid: t.paidN, count: t.count, missed: models.reduce(function(n, m){ return n + (m.missed || []).length; }, 0), notYet: models.some(function(m){ return m.notYet; }) };
 }

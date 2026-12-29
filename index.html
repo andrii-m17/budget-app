@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.835">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.835"><link rel="stylesheet" href="./css/app.css?v=2.32.835"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.838">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.838"><link rel="stylesheet" href="./css/app.css?v=2.32.838"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -637,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.835</div>
+  <div class="version-footer">Money Tree · Rev 2.32.838</div>
 </div>
   </div>
 </div>
@@ -1479,17 +1479,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.835"></script>
-<script src="./js/util-date.js?v=2.32.835"></script>
-<script src="./js/util-safe.js?v=2.32.835"></script>
-<script src="./js/util-misc.js?v=2.32.835"></script>
-<script src="./js/diag.js?v=2.32.835"></script>
-<script src="./js/shell.js?v=2.32.835"></script>
-<script src="./js/structure.js?v=2.32.835"></script>
-<script src="./js/analytics.js?v=2.32.835"></script>
-<script src="./js/payments.js?v=2.32.835"></script>
-<script src="./js/income.js?v=2.32.835"></script>
-<script src="./js/sheets.js?v=2.32.835"></script>
+<script src="./js/util-format.js?v=2.32.838"></script>
+<script src="./js/util-date.js?v=2.32.838"></script>
+<script src="./js/util-safe.js?v=2.32.838"></script>
+<script src="./js/util-misc.js?v=2.32.838"></script>
+<script src="./js/diag.js?v=2.32.838"></script>
+<script src="./js/shell.js?v=2.32.838"></script>
+<script src="./js/structure.js?v=2.32.838"></script>
+<script src="./js/analytics.js?v=2.32.838"></script>
+<script src="./js/payments.js?v=2.32.838"></script>
+<script src="./js/income.js?v=2.32.838"></script>
+<script src="./js/sheets.js?v=2.32.838"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6126,7 +6126,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.835';
+const APP_VERSION = '2.32.838';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -10911,8 +10911,9 @@ function ochLinkContext(idx){
   const acc = installmentAccounts[idx]; if(!acc) return null;
   const dateEl = document.getElementById('f-date'), nameEl = document.getElementById('expfielda7');
   const expenseMonth = monthKey(dateEl && dateEl.value ? dateEl.value : localDateISO());
-  const alloc = ochAllocFor(acc); // Rev 2.32.598 (OCH-ALLOC): внесок, який закриє оплата — найстаріший незакритий (місяць — з графіка), а не місяць дати чека
-  const tg824 = typeof ochTarget === 'function' ? ochTarget(acc, dateEl && dateEl.value ? dateEl.value : localDateISO()) : null; // Rev 2.32.824
+  const attempt = ADD_ATTEMPT.id || ''; // Rev 2.32.836 (RETRY-SUM): без чека незавершеної спроби — «k з n» збігається із сумою
+  const alloc = ochAllocFor(acc, null, attempt); // Rev 2.32.598 (OCH-ALLOC): внесок, який закриє оплата — найстаріший незакритий (місяць — з графіка), а не місяць дати чека
+  const tg824 = typeof ochTarget === 'function' ? ochTarget(acc, dateEl && dateEl.value ? dateEl.value : localDateISO(), attempt) : null; // Rev 2.32.824
   const nextRow = tg824 ? tg824.row : (alloc ? alloc.rows.find(function(r){ return r.state !== 'paid'; }) : null);
   const calMonth = (typeof payLinkMonth === 'string' && payLinkMonth) ? payLinkMonth : expenseMonth; // номер платежу «k з n» — за балансом на початок цього місяця, як і раніше
   const payMonth = nextRow ? nextRow.month : calMonth; // підпис місяця — внесок за розподілом
@@ -11232,14 +11233,17 @@ async function addExpenseCore(){
     const dupAcc = installmentAccounts[confirmedInstallmentLinkIdx];
 
     const startWarn = ochBeforeStartText(dupAcc, date); // Rev 2.32.668 (OCH-POLISH П4, C): дата раніше за початок ОЧ — платіж випадає з графіка; питаємо один раз
-    if(startWarn && !OCH_DUP_OK.snow){
-      showConfirmModal(startWarn, function(){ OCH_DUP_OK.sflag = true; addExpense(); }, 'Зберегти так', 'primary');
+    // Rev 2.32.836 (RETRY-SUM, C): згода «Зберегти так» — лише на прочитане (ОЧ, дата, текст); далі гасить тільки «наперед», а не «вже сплачено» чи «лишилось»
+    const startKey = startWarn ? [dupAcc.cloudId || dupAcc.name, date, startWarn].join('|') : false;
+    const startOk = !!startKey && OCH_DUP_OK.snow === startKey;
+    if(startWarn && !startOk){
+      showConfirmModal(startWarn, function(){ OCH_DUP_OK.sflag = startKey; addExpense(); }, 'Зберегти так', 'primary');
       const sCancel = document.getElementById('app-modal-cancel-btn'); if(sCancel) sCancel.textContent = 'Змінити дату';
       appModalCancelAction = function(){ setTimeout(function(){ const f = document.getElementById('f-date'); if(f){ try{ f.focus(); }catch(e){} } }, 120); }; // після restoreFocus закриття діалогу
       debugAddResult('rejected', 'och-before-start');
       return false;
     }
-    let askText = null;
+    let askText = null, aheadAsk = false;
     const alBefore = ochAllocFor(dupAcc, null, retryId), alWith = ochAllocFor(dupAcc, { amount: amount, date: date }, retryId);
     // Rev 2.32.810 (OCH-LIVE): найстаріший незакритий внесок сплачено частково, а підставлена застосунком сума більша за його залишок
     const auto810 = ochAmountAutoGet();
@@ -11254,7 +11258,7 @@ async function addExpenseCore(){
       // Rev 2.32.812: closed — «Залишок за банком» = 0 (дострокове погашення): внесків у розподілі немає, але ОЧ погашена
       if(paidOff813 || alBefore.closed || (alBefore.rows.length && alBefore.rows.every(function(r){ return r.state === 'paid'; }))) askText = 'Усі внески цієї ОЧ уже сплачено. Додати ще один платіж?';
       else if(left810 && amount > left810.amount){ leftAsk = left810.amount; askText = 'За ' + (UA_MONTHS[+openRow.month.slice(5, 7) - 1] || '').toLowerCase() + ' лишилось сплатити ' + payFmt(leftAsk); }
-      else if(landed && landed.month > monthKey(date)) askText = 'Це закриє внесок за ' + (UA_MONTHS[+landed.month.slice(5, 7) - 1] || '').toLowerCase() + ' ' + landed.month.slice(0, 4) + ' наперед. Продовжити?'; // Rev 2.32.598 (правка за рев'ю власника): питаємо щоразу, коли оплата з форми закриває внесок пізнішого місяця; Monobank і синхронізація йдуть повз форму
+      else if(landed && landed.month > monthKey(date)) aheadAsk = true, askText = 'Це закриє внесок за ' + (UA_MONTHS[+landed.month.slice(5, 7) - 1] || '').toLowerCase() + ' ' + landed.month.slice(0, 4) + ' наперед. Продовжити?'; // Rev 2.32.598 (правка за рев'ю власника): питаємо щоразу, коли оплата з форми закриває внесок пізнішого місяця; Monobank і синхронізація йдуть повз форму
     }else if(paidOff813){
       askText = 'Усі внески цієї ОЧ уже сплачено. Додати ще один платіж?';
     }else if(!alBefore){
@@ -11264,14 +11268,15 @@ async function addExpenseCore(){
     // Rev 2.32.810 (OCH-LIVE): умову «ОЧ ще не погашена» прибрано — саме погашення з іншого телефона гасило питання, і платіж додавався вдруге. Ризик: свідомий платіж у вже погашену ОЧ тепер вимагає одного підтвердження.
     // Rev 2.32.825 (OCH-SAFE 3, C): згода діє лише на прочитане — ОЧ, внесок, залишок і текст питання; дані змінились, поки вікно відкрите → нове питання
     const askKey = [dupAcc.cloudId || dupAcc.name, tg ? tg.month : '', tg ? tg.amount : '', askText].join('|');
-    if(askText && OCH_DUP_OK.now !== askKey && !OCH_DUP_OK.snow){ // Rev 2.32.668 (П4): після «Зберегти так» для дати раніше за початок друге питання («наперед») не ставимо — щонайбільше одне питання на збереження
+    if(askText && OCH_DUP_OK.now !== askKey && !(aheadAsk && startOk)){ // Rev 2.32.668 (П4): після «Зберегти так» друге питання «наперед» не ставимо
+      const agree = function(){ OCH_DUP_OK.flag = askKey; OCH_DUP_OK.sflag = startOk ? startKey : false; addExpense(); }; // Rev 2.32.836: обидві згоди разом — питання не ходять по колу
       if(leftAsk !== null){ // «Виправити суму» ставить залишок і лишає форму; «Додати як є» — кнопка скасування; фон і Escape лише закривають
         showConfirmModal(askText, function(){
           document.getElementById('f-amount').value = formatThousands(leftAsk);
           ochAmountAutoSet(leftAsk, dupAcc); saveExpenseDraft(); renderInstallmentLinkHint();
         }, 'Виправити суму', 'primary');
-        appModalCancelAction = function(){ OCH_DUP_OK.flag = askKey; addExpense(); };
-      }else showConfirmModal(askText, function(){ OCH_DUP_OK.flag = askKey; addExpense(); }, 'Продовжити', 'primary');
+        appModalCancelAction = agree;
+      }else showConfirmModal(askText, agree, 'Продовжити', 'primary');
       const dupCancel = document.getElementById('app-modal-cancel-btn'); if(dupCancel) dupCancel.textContent = leftAsk !== null ? 'Додати як є' : 'Скасувати';
       debugAddResult('rejected', 'och-paid-ask');
       return false;
@@ -12202,7 +12207,7 @@ function instRowModel(acc, month){
   const fact = linkedSum > 0 || !!(existing && existing.monthlyPayment > 0); // після графіка показуємо лише справжній запис, не очікуване
   const pay = ended && !fact ? null : (resolved.pay != null ? resolved.pay : 0);
   const notYet = !!(al && al.rows.length && month < al.rows[0].month && !fact); // Rev 2.32.830: місяць оформлення, перший платіж — пізніше
-  return { balance: resolved.balance, pay: pay, pst: pst, pview: pview, paid: pview.badge === 'check', paidOff: paidOff, num: num, ended: ended, missed: missed, notYet: notYet };
+  return { balance: resolved.balance, pay: pay, pst: pst, pview: pview, paid: pview.badge === 'check', paidOff: paidOff, num: num, ended: ended, missed: missed, notYet: notYet, due: alRow ? alRow.due : null, got: alRow ? alRow.paid : 0 }; // Rev 2.32.837 (OCH-PART): платіж за графіком і внесене за ним
 }
 function updateInstallmentSummary(){
   const balEl = document.getElementById('installment-balance-total-value');
@@ -12211,7 +12216,7 @@ function updateInstallmentSummary(){
   installmentAccounts.forEach(function(acc){
     if(!isInstallmentVisibleForMonth(acc, selectedMonth)) return;
     const m = instRowModel(acc, selectedMonth);
-    items.push({ active: !m.paidOff, ended: m.ended, notYet: m.notYet, paid: m.paid, pay: m.pay, payRef: installmentStandardPayment(acc), balance: m.balance }); // Rev 2.32.604: payRef — внесок погашеної ОЧ для загального прогресу
+    items.push({ active: !m.paidOff, ended: m.ended, notYet: m.notYet, paid: m.paid, pay: m.pay, due: m.due, got: m.got, payRef: installmentStandardPayment(acc), balance: m.balance }); // Rev 2.32.604: payRef — внесок погашеної ОЧ для загального прогресу
   });
   const t = installmentListTotals(items);
   if(items.length && !t.known){ balEl.textContent = '—'; setDashFinal('installment-balance-total-value', null); }
@@ -13287,8 +13292,10 @@ function installmentListTotals(items){
     if(c.notYet) return; // Rev 2.32.830: внеску цього місяця немає — ні в «з N», ні в сумах
     if(c.ended){ const late = Number(c.pay) || 0; if(late > 0){ count++; paidN++; payAll += late; payDone += late; } return; } // Rev 2.32.815 (OCH-PLAN): графік закінчився — залишок рахується, очікуваного внеску немає; справжній запізнілий платіж у «Платежах за місяць» лишається
     if(!c.active){ const pr = Number(c.pay) || Number(c.payRef) || 0; count++; paidN++; payAll += pr; payDone += pr; return; } // Rev 2.32.604 (PAY-LABELS): погашена, але не прихована ОЧ — повністю сплачена (раніше випадала й прогрес падав 50 % → 10 %); прихована сюди не потрапляє
-    count++; const p = Number(c.pay) || 0; payAll += p;
-    if(c.paid){ paidN++; payDone += p; }
+    count++; const p = Number(c.pay) || 0, due = Number(c.due) || 0;
+    if(c.paid){ paidN++; payAll += p; payDone += p; }
+    else if(due > 0){ payAll += due; payDone += Math.min(Number(c.got) || 0, due); } // Rev 2.32.837 (OCH-PART, №17): часткова оплата — «600 з 1 000», а не «0 з 600»
+    else payAll += p;
   });
   return { balance: balance, known: known, rows: (items || []).length, paidN: paidN, count: count, payDone: payDone, payAll: payAll, frac: payAll > 0 ? Math.min(1, payDone / payAll) : 0 };
 }
@@ -13386,6 +13393,7 @@ document.addEventListener('click', function(e){
     if(i.type === 'date' && typeof i.showPicker === 'function'){ i.focus({ preventScroll: true }); i.showPicker(); }
     else i.focus({ preventScroll: true });
   }catch(err){ try{ i.focus(); }catch(_){} }
+  if(amtDownFocus === i && isMoneyField(i)) amountTapEnd(i); // Rev 2.32.838: дотик по рамці чи підпису фокусує вже активне поле вдруге й виділяв усе
 });
 function cddEl(id){ return document.getElementById(id); }
 // Rev 2.32.582 (AMOUNT-GATE, C): порожнє поле — «не вказано» (null), невалідне — текст помилки. Невалідне ніколи не вважається порожнім: раніше -1, abc чи переповнення в полі боргу/мінімуму/залишку стирали чинний запис (tombstone) і казали «Збережено».
@@ -14989,6 +14997,18 @@ document.addEventListener('selectionchange', function(){ const el = document.act
 document.addEventListener('focusin', function(e){ if(isMoneyField(e.target)) amountFocusSelect(e.target); }, true);
 // Rev 2.32.829 (OCH-ANCHOR 3, №12, C): новий дотик по полю, яке вже у фокусі, — це вибір місця курсора: повторне виділення всієї суми (350 мс після фокуса) скасовується. Без цього швидкий другий дотик і цифра замінювали всю суму (847 → 3). Відкат: git revert.
 document.addEventListener('pointerdown', function(e){ const el = e.target; if(isMoneyField(el) && document.activeElement === el) el.__amtSelPending = false; }, true);
+// Rev 2.32.838 (AMOUNT-TAP, №12, C): другий дотик по полю, яке вже було у фокусі, ставить курсор у кінець, якщо вся сума досі виділена (у шторках картки й ОЧ вона лишалась виділеною, і цифра її замінювала).
+// Свій запис фокуса до дотику: kbTouchFocus клавіатурного модуля звідси недосяжна. Курсор, який поставив браузер, не чіпаємо. Відкат: git revert.
+let amtDownFocus = null;
+window.addEventListener('pointerdown', function(){ amtDownFocus = document.activeElement; }, true);
+function amountTapEnd(el){
+  el.__amtSelPending = false;
+  setTimeout(function(){
+    const n = el.value.length;
+    if(document.activeElement === el && n && el.selectionStart === 0 && el.selectionEnd === n){ try{ el.setSelectionRange(n, n); }catch(err){} }
+  }, 0);
+}
+document.addEventListener('click', function(e){ const el = e.target; if(isMoneyField(el) && amtDownFocus === el) amountTapEnd(el); }, true);
 // Клік мишею одразу після фокуса не має знімати виділення всієї суми (десктоп); дотик на iOS повторно виділяє amountFocusSelect.
 document.addEventListener('mouseup', function(e){ const el = e.target; if(isMoneyField(el) && el.__amtSelPending !== false && el.__amtSelPending != null && el.selectionStart === el.selectionEnd){ e.preventDefault(); amountSelectAll(el); } }, true);
 function keyboardFieldActive(){
