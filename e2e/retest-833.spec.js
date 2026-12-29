@@ -68,3 +68,23 @@ test('RETRY-SUM: після згоди змінилась дата — пита�
   await expect(text(page)).toContainText('Дата раніше за початок ОЧ');
   expect(await count(page)).toBe(2);
 });
+
+const lines = (page) => page.evaluate(() => { switchTab('accounting'); switchAccountingTab('installments'); renderAll(); return [document.getElementById('installment-summary-count').textContent, document.getElementById('installment-summary-pay').textContent.replace(/\s+/g, ' ')]; });
+test('OCH-PART: 600 з 1 000 — у план платіж за графіком, лічильник 0 з 1', async ({ page }) => {
+  await boot(page);
+  expect((await lines(page))[1]).toContain('0 з 1 000');
+  await other(page, 'o1', 600);
+  const r = await lines(page);
+  expect(r[0]).toBe('сплачено 0 з 1'); expect(r[1]).toContain('600 з 1 000');
+});
+test('OCH-PART: разом зі сплаченою 500 — «1 100 з 1 500», 1 з 2', async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => {
+    const a = installmentAccounts[0], b = Object.assign({}, a, { name: 'Тест ОЧ Друга', cloudId: 'c-2', initialAmount: 1000, payment: 500 }), d = localDateISO();
+    installmentAccounts.push(b);
+    expenses.push({ id: 'b1', name: b.name, amount: 500, date: d, category: '', subcategory: '', createdAt: d + 'T01:00:00Z', updatedAt: d + 'T01:00:00Z', linkedInstallment: b.name, linkedInstallmentId: 'c-2' });
+  });
+  await other(page, 'o1', 600);
+  const r = await lines(page);
+  expect(r[0]).toBe('сплачено 1 з 2'); expect(r[1]).toContain('1 100 з 1 500');
+});

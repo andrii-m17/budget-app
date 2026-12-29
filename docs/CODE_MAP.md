@@ -339,6 +339,7 @@ RETURN-RULES (2.32.809): kbLeaveStart перевіряє за 50 мс, чи vv �
 - 2.32.834: kbLeaveStart (index.html) опускає форму через 50 мс після blur без hidden.
 - 2.32.835: ochMonoFresh (js/payments.js) — межа MONO_FRESH_WAIT_MS 2,5 с.
 - 2.32.836: згода «Зберегти так» — OCH_DUP_OK.sflag/snow тримають ключ (ОЧ, дата, текст).
+- 2.32.837: instRowModel дає due/got; installmentListTotals бере їх для несплаченого рядка.
 RETURN-SOLID 2 (2.32.798): kbCenterArgs / kbV2CenterPad / kbV2HandWatch (поле у верхній половині, s.extra), умова kbH у computeFieldScrollTarget.
 RETURN-CALM 1 (2.32.800): kbUnder* і .kb-under видалено.
 RETURN-CALM 2 (2.32.801): kbBarPin (межа прокрутки поля); kbV2CenterPad і s.extra видалено; «Видалити» їде з рядом (kbV2MoveBar).

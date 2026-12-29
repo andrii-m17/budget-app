@@ -74,8 +74,8 @@
 <meta name="apple-mobile-web-app-title" content="Money Tree">
 <title>Money Tree</title>
 <!-- Rev 2.32.453 (OFF-1): шрифти й бібліотеки — власні копії (vendor/, css/fonts.css), без Google Fonts/cdnjs/jsDelivr: раніше idb (потрібен кожному старту) вантажився з чужого CDN і за ≥ 7 днів без мережі застосунок стартував із порожніми даними. SheetJS більше не в <head> (блокував перше малювання): вантажиться ліниво при експорті/імпорті Excel. -->
-<link rel="stylesheet" href="./css/fonts.css?v=2.32.836">
-<link rel="stylesheet" href="./css/tokens.css?v=2.32.836"><link rel="stylesheet" href="./css/app.css?v=2.32.836"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
+<link rel="stylesheet" href="./css/fonts.css?v=2.32.837">
+<link rel="stylesheet" href="./css/tokens.css?v=2.32.837"><link rel="stylesheet" href="./css/app.css?v=2.32.837"><!-- Rev 2.32.334 (DS-1): токени окремим файлом перед app.css; мітка ?v= = APP_VERSION (перевіряє pre-push-guard і tests/css-links.test.js); раніше (STRUCT-1) стилі були одним файлом css/app.css -->
 </head>
 <body>
 <!-- Rev 2.32.36 (L) — спрайт значка Monobank (надано користувачем; лише контури й градієнт, без скриптів і зовнішніх посилань). Один <symbol>, використовується через <use>, щоб градієнт і clipPath не дублювали id. Контейнер НЕ display:none (iOS Safari не малює градієнти з прихованого спрайта). -->
@@ -637,7 +637,7 @@
     <button type="button" class="svc-row svc-danger" onclick="clearAllData()"><span class="svc-t">Видалити всі дані</span></button>
   </div>
 
-  <div class="version-footer">Money Tree · Rev 2.32.836</div>
+  <div class="version-footer">Money Tree · Rev 2.32.837</div>
 </div>
   </div>
 </div>
@@ -1479,17 +1479,17 @@
 </div>
 
 <!-- Rev 2.32.344 (STRUCT-2): допоміжні функції без стану винесено дослівно в js/util-*.js (звичайні скрипти, глобальні функції; мітка ?v= = APP_VERSION) -->
-<script src="./js/util-format.js?v=2.32.836"></script>
-<script src="./js/util-date.js?v=2.32.836"></script>
-<script src="./js/util-safe.js?v=2.32.836"></script>
-<script src="./js/util-misc.js?v=2.32.836"></script>
-<script src="./js/diag.js?v=2.32.836"></script>
-<script src="./js/shell.js?v=2.32.836"></script>
-<script src="./js/structure.js?v=2.32.836"></script>
-<script src="./js/analytics.js?v=2.32.836"></script>
-<script src="./js/payments.js?v=2.32.836"></script>
-<script src="./js/income.js?v=2.32.836"></script>
-<script src="./js/sheets.js?v=2.32.836"></script>
+<script src="./js/util-format.js?v=2.32.837"></script>
+<script src="./js/util-date.js?v=2.32.837"></script>
+<script src="./js/util-safe.js?v=2.32.837"></script>
+<script src="./js/util-misc.js?v=2.32.837"></script>
+<script src="./js/diag.js?v=2.32.837"></script>
+<script src="./js/shell.js?v=2.32.837"></script>
+<script src="./js/structure.js?v=2.32.837"></script>
+<script src="./js/analytics.js?v=2.32.837"></script>
+<script src="./js/payments.js?v=2.32.837"></script>
+<script src="./js/income.js?v=2.32.837"></script>
+<script src="./js/sheets.js?v=2.32.837"></script>
 <script>
 /* ============ Захист від білого екрана (Rev 2.32.347, STRUCT-3a2) ============
    Допоміжні функції й області лежать у js/*.js; кожен файл останнім рядком пише свою назву в window.__MT_FILES. Якщо файл не завантажився
@@ -6126,7 +6126,7 @@ async function ensureInstallmentFirstMonth(){
    користувача. Версія і тег __budgetBackup потрібні, щоб при відновленні
    відрізнити свій файл від довільного чужого JSON і дати зрозумілу помилку
    замість тихого пошкодження даних. */
-const APP_VERSION = '2.32.836';
+const APP_VERSION = '2.32.837';
 // Не всі ключі localStorage (Rev #27.1): чернетка форми (LS_KEY_DRAFT) і тема (LS_KEY_THEME) свідомо не входять у копію — це не фінансові дані.
 const BACKUP_LS_KEYS = [
   LS_KEY_EXP, LS_KEY_INC, LS_KEY_DEBT, LS_KEY_BANKS, LS_KEY_INSTALLMENTS, LS_KEY_HIDDEN,
@@ -12207,7 +12207,7 @@ function instRowModel(acc, month){
   const fact = linkedSum > 0 || !!(existing && existing.monthlyPayment > 0); // після графіка показуємо лише справжній запис, не очікуване
   const pay = ended && !fact ? null : (resolved.pay != null ? resolved.pay : 0);
   const notYet = !!(al && al.rows.length && month < al.rows[0].month && !fact); // Rev 2.32.830: місяць оформлення, перший платіж — пізніше
-  return { balance: resolved.balance, pay: pay, pst: pst, pview: pview, paid: pview.badge === 'check', paidOff: paidOff, num: num, ended: ended, missed: missed, notYet: notYet };
+  return { balance: resolved.balance, pay: pay, pst: pst, pview: pview, paid: pview.badge === 'check', paidOff: paidOff, num: num, ended: ended, missed: missed, notYet: notYet, due: alRow ? alRow.due : null, got: alRow ? alRow.paid : 0 }; // Rev 2.32.837 (OCH-PART): платіж за графіком і внесене за ним
 }
 function updateInstallmentSummary(){
   const balEl = document.getElementById('installment-balance-total-value');
@@ -12216,7 +12216,7 @@ function updateInstallmentSummary(){
   installmentAccounts.forEach(function(acc){
     if(!isInstallmentVisibleForMonth(acc, selectedMonth)) return;
     const m = instRowModel(acc, selectedMonth);
-    items.push({ active: !m.paidOff, ended: m.ended, notYet: m.notYet, paid: m.paid, pay: m.pay, payRef: installmentStandardPayment(acc), balance: m.balance }); // Rev 2.32.604: payRef — внесок погашеної ОЧ для загального прогресу
+    items.push({ active: !m.paidOff, ended: m.ended, notYet: m.notYet, paid: m.paid, pay: m.pay, due: m.due, got: m.got, payRef: installmentStandardPayment(acc), balance: m.balance }); // Rev 2.32.604: payRef — внесок погашеної ОЧ для загального прогресу
   });
   const t = installmentListTotals(items);
   if(items.length && !t.known){ balEl.textContent = '—'; setDashFinal('installment-balance-total-value', null); }
@@ -13292,8 +13292,10 @@ function installmentListTotals(items){
     if(c.notYet) return; // Rev 2.32.830: внеску цього місяця немає — ні в «з N», ні в сумах
     if(c.ended){ const late = Number(c.pay) || 0; if(late > 0){ count++; paidN++; payAll += late; payDone += late; } return; } // Rev 2.32.815 (OCH-PLAN): графік закінчився — залишок рахується, очікуваного внеску немає; справжній запізнілий платіж у «Платежах за місяць» лишається
     if(!c.active){ const pr = Number(c.pay) || Number(c.payRef) || 0; count++; paidN++; payAll += pr; payDone += pr; return; } // Rev 2.32.604 (PAY-LABELS): погашена, але не прихована ОЧ — повністю сплачена (раніше випадала й прогрес падав 50 % → 10 %); прихована сюди не потрапляє
-    count++; const p = Number(c.pay) || 0; payAll += p;
-    if(c.paid){ paidN++; payDone += p; }
+    count++; const p = Number(c.pay) || 0, due = Number(c.due) || 0;
+    if(c.paid){ paidN++; payAll += p; payDone += p; }
+    else if(due > 0){ payAll += due; payDone += Math.min(Number(c.got) || 0, due); } // Rev 2.32.837 (OCH-PART, №17): часткова оплата — «600 з 1 000», а не «0 з 600»
+    else payAll += p;
   });
   return { balance: balance, known: known, rows: (items || []).length, paidN: paidN, count: count, payDone: payDone, payAll: payAll, frac: payAll > 0 ? Math.min(1, payDone / payAll) : 0 };
 }
