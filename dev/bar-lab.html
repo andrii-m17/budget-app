@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk"><head><meta charset="utf-8"><title>Проба смужки</title>
+<html lang="uk"><head><meta charset="utf-8"><title>Проба смужки 2</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -15,7 +15,7 @@ button.g{background:#2BD957;color:#06210E}[hidden]{display:none!important}
 .svc{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0}
 </style></head><body><main>
 <h1 id="h"></h1><p id="st" style="margin:0 0 4px;font-size:13px;color:#A3AEC0">iPhone: ще не визначено</p><p id="step"></p><div id="slot"></div>
-<div id="ask" hidden><button data-r="gone">Була й зникла</button><button data-r="stay">Лишилась</button><button data-r="none">Не було зовсім</button></div>
+<div id="ask" hidden><button data-r="gone">Мигнула й зникла</button><button data-r="stay">Лишилась</button><button data-r="none">Не з’являлась</button></div>
 <div id="ask2" hidden><button data-r="gone">Зникла</button><button data-r="stay">Лишилась</button></div>
 <button id="copy" class="g" hidden>Скопіювати результат</button><div id="log"></div></main>
 <div id="floor">смужку «‹ › ✓» видно на цьому тлі</div>
@@ -27,46 +27,47 @@ function mk(mode){ const i = document.createElement('input'); i.className = 'svc
 svc.none = mk('none'); svc.num = mk('numeric');
 const ce = document.createElement('div'); ce.className = 'svc'; ce.contentEditable = 'true'; ce.setAttribute('inputmode', 'none'); document.body.appendChild(ce);
 const pf = el => el.focus({ preventScroll: true }), off = () => { const a = document.activeElement; if(a && a !== document.body) a.blur(); };
-// exit: що робимо на виході; run: що робимо через 2 с після повернення, БЕЗ дотику
+// out: що робимо на виході; run: що робимо через at мс після повернення, БЕЗ дотику
+const swap = f => { const p = f.parentNode, n = f.nextSibling; f.remove(); p.insertBefore(f, n); }; // прибрати й одразу повернути те саме поле
 const AUTO = [
-  { n: 'без способу', ctl: true, run: async () => {} },
-  { n: 'активувати вікно, далі порожнє поле', run: async () => { window.focus(); await wait(30); pf(svc.none); await wait(80); off(); } },
-  { n: 'не знімати фокус на виході, зняти тут', exit: 'keep', run: async () => { window.focus(); await wait(30); off(); } },
-  { n: 'обмін двох полів, далі зняти', run: async () => { window.focus(); pf(svc.num); pf(field); await wait(120); off(); } },
-  { n: 'прибрати саме поле зі сторінки', exit: 'keep', run: async () => { field.remove(); await wait(60); } },
-  { n: 'поле у вікні, прибрати вікно', exit: 'keep', frame: true, run: async () => { $('slot').textContent = ''; await wait(60); } }
+  { n: 'на виході: прибрати й повернути поле', out: f => swap(f) },
+  { n: 'на виході: прибрати, повернути через 100 мс', out: f => { const p = f.parentNode; f.remove(); setTimeout(() => p.appendChild(f), 100); } },
+  { n: 'після повернення одразу', at: 0, run: f => swap(f) },
+  { n: 'після повернення через 0,3 с', at: 300, run: f => swap(f) },
+  { n: 'через 0,3 с, поле назад через 100 мс', at: 300, run: f => { const p = f.parentNode; f.remove(); setTimeout(() => p.appendChild(f), 100); } },
+  { n: 'через 2,4 с прибрати й повернути', at: 2400, run: f => swap(f) },
+  { n: 'як у застосунку, через 0,3 с приховане поле', at: 300, blurOut: true, run: () => { pf(svc.num); const f = svc.num; swap(f); } }
 ];
 // у мить дотику по кнопці «Лишилась»
 const TAP = [
-  { n: 'порожнє поле, зняти одразу', run: () => { pf(svc.none); off(); } },
   { n: 'порожнє поле, зняти через 60 мс', run: () => { pf(svc.none); setTimeout(off, 60); } },
-  { n: 'числове поле, зняти одразу', run: () => { pf(svc.num); off(); } },
   { n: 'числове поле, зняти через 60 мс', run: () => { pf(svc.num); setTimeout(off, 60); } }
 ];
-const queue = [0, 1, 2, 0, 3, 4, 0, 5], tapGood = [], out = []; let cur = -1, tapNo = 0, phase = 'idle', left = false, ev = [];
+const queue = [0, 1, 2, 3, 4, 5, 6], best = [], tapGood = [], out = []; let cur = -1, tapNo = 0, phase = 'idle', left = false, ev = [];
 function buildField(){
-  const slot = $('slot'); slot.textContent = ''; const m = AUTO[cur];
-  if(m.frame){ const fr = document.createElement('iframe'); slot.appendChild(fr); const d = fr.contentDocument; d.body.style.cssText = 'margin:0;background:#0B0F16'; const i = d.createElement('input'); i.id = 'fldlab2'; i.setAttribute('inputmode', 'numeric'); i.autocomplete = 'off'; i.value = '35885'; i.style.cssText = 'box-sizing:border-box;width:100%;height:54px;border-radius:16px;border:1.5px solid #333D4D;background:#1E2530;color:#fff;font-size:20px;padding:0 16px'; d.body.appendChild(i); field = i; i.addEventListener('focus', armed); return; }
+  const slot = $('slot'); slot.textContent = '';
   const i = document.createElement('input'); i.className = 'f'; i.id = 'fldlab1'; i.autocomplete = 'off'; i.setAttribute('inputmode', 'numeric'); i.value = '35885'; slot.appendChild(i); field = i; i.addEventListener('focus', armed);
 }
-function armed(){ if(phase === 'idle'){ phase = 'armed'; $('step').textContent = 'Клавіатура є. Перейдіть в інший застосунок і поверніться. Після повернення екран не чіпайте 3 секунди.'; } }
+function armed(){ if(phase === 'idle'){ phase = 'armed'; $('step').textContent = 'Клавіатура є. Перейдіть в інший застосунок і поверніться. Після повернення екран не чіпайте 2 секунди.'; } }
 function next(){
-  off(); if(!queue.length) return finish(); cur = queue.shift(); phase = 'idle'; left = false; ev = []; tBlur = tHid = 0;
-  $('ask').hidden = $('ask2').hidden = true; $('h').textContent = 'Перехід ' + (++stepNo) + ' · лишилось ' + queue.length;
+  off(); if(!queue.length) return finish(); cur = queue.shift(); phase = 'idle'; left = false; ev = []; tBlur = tHid = 0; done = false;
+  $('ask').hidden = $('ask2').hidden = true; $('h').textContent = 'Проба 2 · перехід ' + (++stepNo) + ' · лишилось ' + queue.length;
   $('step').textContent = 'Торкніться поля нижче, щоб відкрилась клавіатура.'; buildField();
 }
 function finish(){ phase = 'done'; $('slot').textContent = ''; $('ask').hidden = $('ask2').hidden = true; $('h').textContent = 'Готово'; $('step').textContent = 'Скопіюйте результат і надішліть у чат.'; $('copy').hidden = false; }
 function note(k){ ev.push(k + '@' + Math.round(performance.now()) + ' f' + (document.hasFocus() ? 1 : 0) + ' v' + Math.round(window.visualViewport ? visualViewport.height : 0)); }
 function leaving(k){
-  if(phase !== 'armed' && phase !== 'away') return; note(k); if(k === 'blur' && !tBlur) tBlur = performance.now(); if(k === 'hidden' && !tHid) tHid = performance.now(); if(phase === 'away') return; phase = 'away'; const m = AUTO[cur];
-  if(m.exit === 'keep') return; if(m.exit === 'none'){ pf(svc.none); return; } setTimeout(off, 50);
+  if(phase !== 'armed' && phase !== 'away') return; note(k); if(k === 'blur' && !tBlur) tBlur = performance.now(); if(k === 'hidden' && !tHid) tHid = performance.now(); const m = AUTO[cur], first = phase !== 'away'; phase = 'away';
+  const go = () => { if(done) return; done = true; if(m.out){ m.out(field); note('out'); } else if(m.blurOut) off(); };
+  if(k === 'hidden') go(); else if(first) setTimeout(go, 50); // те саме правило, що в застосунку
 }
-let back = 0, stepNo = 0;
-function returned(k){ if(phase !== 'away' || document.visibilityState !== 'visible') return; note(k); const my = ++back; setTimeout(() => { if(my === back && phase === 'away') act(); }, 400); }
+let done = false, back = 0, stepNo = 0;
+function returned(k){ if(phase !== 'away' || document.visibilityState !== 'visible') return; note(k); const my = ++back; if(phase === 'away') act(); }
 async function act(){
   phase = 'run'; const gap = tBlur && tHid ? Math.round(tHid - tBlur) : -1; ev.state = gap < 0 ? '?' : gap >= 90 ? 'ранній вихід ' + gap : 'звичайний вихід ' + gap; $('st').textContent = 'iPhone: ' + ev.state + ' мс';
-  for(let s = AUTO[cur].ctl ? 1 : 2; s > 0; s--){ $('step').textContent = 'Не торкайтесь екрана. Зачекайте ' + s + ' с…'; await wait(1000); }
-  note('run'); let err = ''; try{ await AUTO[cur].run(); }catch(e){ err = ' помилка ' + e.message; } note('end');
+  const m = AUTO[cur]; $('step').textContent = 'Не торкайтесь екрана…'; let err = '';
+  if(m.run){ await wait(m.at); try{ m.run(field); }catch(e){ err = ' помилка ' + e.message; } note('run'); }
+  await wait(1500); note('end');
   $('step').textContent = 'Що зі смужкою внизу?'; phase = 'ask'; $('ask').hidden = false; ev.err = err;
 }
 window.addEventListener('blur', () => setTimeout(() => { if(!(document.activeElement && document.activeElement.tagName === 'IFRAME' && document.hasFocus())) leaving('blur'); }, 0));
@@ -74,16 +75,17 @@ document.addEventListener('visibilitychange', () => document.visibilityState ===
 window.addEventListener('focus', () => returned('focus'));
 window.addEventListener('pageshow', () => returned('pageshow'));
 document.addEventListener('pointerdown', () => { if(phase === 'away'){ note('touch'); act(); } }, true); // подій повернення не було
-const W = { gone: 'ЗНИКЛА', stay: 'лишилась', none: 'не було' };
+const W = { gone: 'МИГНУЛА Й ЗНИКЛА', stay: 'лишилась', none: 'НЕ БУЛО' };
 function add(t){ out.push(t); $('log').textContent = out.join('\n'); }
 $('ask').addEventListener('click', e => { const r = e.target.dataset.r; if(!r) return;
-  add('А' + (cur + 1) + ' ' + AUTO[cur].n + ': ' + W[r] + ' · ' + ev.state + (ev.err || '') + ' [' + ev.join(', ') + ']');
-  const times = out.filter(x => x.indexOf('А' + (cur + 1) + ' ') === 0).length;
-  if(cur && r === 'gone' && times < 4) queue.unshift(cur); // успіх без дотику — перевірити ще
+  add('Б' + (cur + 1) + ' ' + AUTO[cur].n + ': ' + W[r] + ' · ' + ev.state + (ev.err || '') + ' [' + ev.join(', ') + ']');
+  const times = out.filter(x => x.indexOf('Б' + (cur + 1) + ' ') === 0).length;
+  if(r !== 'stay' && best.indexOf(cur) < 0 && best.length < 2) best.push(cur); if(r !== 'stay' && best.indexOf(cur) >= 0 && times < 4) queue.push(cur); // успіх без дотику — перевірити ще
   if(r !== 'stay') return next();
   const t = tapNo < TAP.length ? tapNo : tapGood.length ? tapGood[tapNo % tapGood.length] : tapNo % TAP.length; tapNo++; TAP[t].run(); $('ask').hidden = true; phase = 'ask2'; $('ask2').dataset.t = t; $('step').textContent = 'А після цього дотику?'; setTimeout(() => { $('ask2').hidden = false; }, 900);
 });
 $('ask2').addEventListener('click', e => { const r = e.target.dataset.r; if(!r) return; const t = +$('ask2').dataset.t; if(r === 'gone' && tapGood.indexOf(t) < 0) tapGood.push(t); add('  Д' + (t + 1) + ' ' + TAP[t].n + ': ' + W[r]); next(); });
-$('copy').addEventListener('click', async () => { const t = 'BAR-LAB ' + navigator.userAgent.replace(/.*Version/, 'Version') + ' standalone=' + (navigator.standalone === true) + '\n' + out.join('\n'); try{ await navigator.clipboard.writeText(t); $('copy').textContent = 'Скопійовано'; }catch(e){ $('copy').textContent = 'Зробіть знімок екрана'; } });
+window.__lab = () => ({ v: field && field.value, c: field && field.isConnected, same: field === document.getElementById('fldlab1') });
+$('copy').addEventListener('click', async () => { const t = 'BAR-LAB-2 ' + navigator.userAgent.replace(/.*Version/, 'Version') + ' standalone=' + (navigator.standalone === true) + '\n' + out.join('\n'); try{ await navigator.clipboard.writeText(t); $('copy').textContent = 'Скопійовано'; }catch(e){ $('copy').textContent = 'Зробіть знімок екрана'; } });
 next();
 </script></body></html>
