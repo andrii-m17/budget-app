@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk"><head><meta charset="utf-8"><title>Проба смужки 2</title>
+<html lang="uk"><head><meta charset="utf-8"><title>Проба смужки 3</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -29,29 +29,28 @@ const ce = document.createElement('div'); ce.className = 'svc'; ce.contentEditab
 const pf = el => el.focus({ preventScroll: true }), off = () => { const a = document.activeElement; if(a && a !== document.body) a.blur(); };
 // out: що робимо на виході; run: що робимо через at мс після повернення, БЕЗ дотику
 const swap = f => { const p = f.parentNode, n = f.nextSibling; f.remove(); p.insertBefore(f, n); }; // прибрати й одразу повернути те саме поле
+const later = ms => f => { const p = f.parentNode; f.remove(); if(ms) setTimeout(() => { if(phase !== 'idle') p.appendChild(f); }, ms); }; // прибрати, повернути через ms (0 — не повертати)
 const AUTO = [
-  { n: 'на виході: прибрати й повернути поле', out: f => swap(f) },
-  { n: 'на виході: прибрати, повернути через 100 мс', out: f => { const p = f.parentNode; f.remove(); setTimeout(() => p.appendChild(f), 100); } },
-  { n: 'після повернення одразу', at: 0, run: f => swap(f) },
-  { n: 'після повернення через 0,3 с', at: 300, run: f => swap(f) },
-  { n: 'через 0,3 с, поле назад через 100 мс', at: 300, run: f => { const p = f.parentNode; f.remove(); setTimeout(() => p.appendChild(f), 100); } },
-  { n: 'через 2,4 с прибрати й повернути', at: 2400, run: f => swap(f) },
-  { n: 'як у застосунку, через 0,3 с приховане поле', at: 300, blurOut: true, run: () => { pf(svc.num); const f = svc.num; swap(f); } }
+  { n: 'через 0,3 с прибрати й не повертати', at: 300, run: later(0) },
+  { n: 'через 0,3 с прибрати, повернути через 0,6 с', at: 300, run: later(600) },
+  { n: 'через 1 с прибрати й не повертати', at: 1000, run: later(0) },
+  { n: 'на виході прибрати, повернути через 1 с після повернення', out: later(0), at: 1000, run: f => $('slot').appendChild(f) },
+  { n: 'через 2,4 с прибрати й не повертати', at: 2400, run: later(0) }
 ];
 // у мить дотику по кнопці «Лишилась»
 const TAP = [
   { n: 'порожнє поле, зняти через 60 мс', run: () => { pf(svc.none); setTimeout(off, 60); } },
   { n: 'числове поле, зняти через 60 мс', run: () => { pf(svc.num); setTimeout(off, 60); } }
 ];
-const queue = [0, 1, 2, 3, 4, 5, 6], best = [], tapGood = [], out = []; let cur = -1, tapNo = 0, phase = 'idle', left = false, ev = [];
+const queue = [4, 0, 1, 2, 3], best = [], tapGood = [], out = []; let cur = -1, tapNo = 0, phase = 'idle', left = false, ev = [];
 function buildField(){
   const slot = $('slot'); slot.textContent = '';
   const i = document.createElement('input'); i.className = 'f'; i.id = 'fldlab1'; i.autocomplete = 'off'; i.setAttribute('inputmode', 'numeric'); i.value = '35885'; slot.appendChild(i); field = i; i.addEventListener('focus', armed);
 }
-function armed(){ if(phase === 'idle'){ phase = 'armed'; $('step').textContent = 'Клавіатура є. Перейдіть в інший застосунок і поверніться. Після повернення екран не чіпайте 2 секунди.'; } }
+function armed(){ if(phase === 'idle'){ phase = 'armed'; $('step').textContent = 'Клавіатура є. Вийдіть НА ГОЛОВНИЙ ЕКРАН і відкрийте Money Tree з іконки. Після повернення екран не чіпайте.'; } }
 function next(){
   off(); if(!queue.length) return finish(); cur = queue.shift(); phase = 'idle'; left = false; ev = []; tBlur = tHid = 0; done = false;
-  $('ask').hidden = $('ask2').hidden = true; $('h').textContent = 'Проба 2 · перехід ' + (++stepNo) + ' · лишилось ' + queue.length;
+  $('ask').hidden = $('ask2').hidden = true; $('h').textContent = 'Проба 3 · перехід ' + (++stepNo) + ' · лишилось ' + queue.length;
   $('step').textContent = 'Торкніться поля нижче, щоб відкрилась клавіатура.'; buildField();
 }
 function finish(){ phase = 'done'; $('slot').textContent = ''; $('ask').hidden = $('ask2').hidden = true; $('h').textContent = 'Готово'; $('step').textContent = 'Скопіюйте результат і надішліть у чат.'; $('copy').hidden = false; }
@@ -78,14 +77,14 @@ document.addEventListener('pointerdown', () => { if(phase === 'away'){ note('tou
 const W = { gone: 'МИГНУЛА Й ЗНИКЛА', stay: 'лишилась', none: 'НЕ БУЛО' };
 function add(t){ out.push(t); $('log').textContent = out.join('\n'); }
 $('ask').addEventListener('click', e => { const r = e.target.dataset.r; if(!r) return;
-  add('Б' + (cur + 1) + ' ' + AUTO[cur].n + ': ' + W[r] + ' · ' + ev.state + (ev.err || '') + ' [' + ev.join(', ') + ']');
-  const times = out.filter(x => x.indexOf('Б' + (cur + 1) + ' ') === 0).length;
-  if(r !== 'stay' && best.indexOf(cur) < 0 && best.length < 2) best.push(cur); if(r !== 'stay' && best.indexOf(cur) >= 0 && times < 4) queue.push(cur); // успіх без дотику — перевірити ще
+  add('В' + (cur + 1) + ' ' + AUTO[cur].n + ': ' + W[r] + ' · ' + ev.state + (ev.err || '') + ' [' + ev.join(', ') + ']');
+  const times = out.filter(x => x.indexOf('В' + (cur + 1) + ' ') === 0).length;
+  if(r !== 'stay' && best.indexOf(cur) < 0 && best.length < 3) best.push(cur); if(r !== 'stay' && best.indexOf(cur) >= 0 && times < 4) queue.push(cur); // успіх без дотику — перевірити ще
   if(r !== 'stay') return next();
   const t = tapNo < TAP.length ? tapNo : tapGood.length ? tapGood[tapNo % tapGood.length] : tapNo % TAP.length; tapNo++; TAP[t].run(); $('ask').hidden = true; phase = 'ask2'; $('ask2').dataset.t = t; $('step').textContent = 'А після цього дотику?'; setTimeout(() => { $('ask2').hidden = false; }, 900);
 });
 $('ask2').addEventListener('click', e => { const r = e.target.dataset.r; if(!r) return; const t = +$('ask2').dataset.t; if(r === 'gone' && tapGood.indexOf(t) < 0) tapGood.push(t); add('  Д' + (t + 1) + ' ' + TAP[t].n + ': ' + W[r]); next(); });
 window.__lab = () => ({ v: field && field.value, c: field && field.isConnected, same: field === document.getElementById('fldlab1') });
-$('copy').addEventListener('click', async () => { const t = 'BAR-LAB-2 ' + navigator.userAgent.replace(/.*Version/, 'Version') + ' standalone=' + (navigator.standalone === true) + '\n' + out.join('\n'); try{ await navigator.clipboard.writeText(t); $('copy').textContent = 'Скопійовано'; }catch(e){ $('copy').textContent = 'Зробіть знімок екрана'; } });
+$('copy').addEventListener('click', async () => { const t = 'BAR-LAB-3 ' + navigator.userAgent.replace(/.*Version/, 'Version') + ' standalone=' + (navigator.standalone === true) + '\n' + out.join('\n'); try{ await navigator.clipboard.writeText(t); $('copy').textContent = 'Скопійовано'; }catch(e){ $('copy').textContent = 'Зробіть знімок екрана'; } });
 next();
 </script></body></html>
