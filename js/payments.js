@@ -1295,7 +1295,8 @@ function ochRetarget(){
   const a = ochAmountAutoGet(); if(!a || confirmedInstallmentLinkIdx === -1) return;
   const acc = installmentAccounts[confirmedInstallmentLinkIdx], date = document.getElementById('f-date').value;
   if(!acc || !date || a.key !== (acc.cloudId || acc.name)) return;
-  const tg = ochTarget(acc, date); if(!tg || tg.amount === a.v) return;
+  // Rev 2.32.836 (RETRY-SUM, №10): чек незавершеної спроби (тайм-аут, а він дійшов) — не «вже внесений», інакше 1 000 переписувалось на залишок
+  const tg = ochTarget(acc, date, (typeof ADD_ATTEMPT !== 'undefined' && ADD_ATTEMPT.id) || ''); if(!tg || tg.amount === a.v) return;
   document.getElementById('f-amount').value = formatThousands(tg.amount);
   ochAmountAutoSet(tg.amount, acc);
 }
