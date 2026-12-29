@@ -75,7 +75,7 @@ test('OCH-PART-CAP: три внески по 1 500 — «0 з 500», 0 з 1, «�
   const v = await view(page);
   expect(v.pay).toContain('0 з 500'); expect(v.count).toBe('сплачено 0 з 1');
   expect([v.state.paid, v.state.count]).toEqual([0, 1]);
-  expect(v.row.pay || 0).toBe(0); expect(v.row.due).toBe(500);
+  expect([v.row.pay, v.row.due]).toEqual([500, 500]); // те саме, що в рядку ОЧ
 });
 test('OCH-PART-CAP: у грудні внесено 300 — «300 з 500»', async ({ page }) => {
   await three(page); await paid(page, 'd', 300, '2026-12-10');
