@@ -88,3 +88,53 @@ test('OCH-PART: разом зі сплаченою 500 — «1 100 з 1 500», 1
   const r = await lines(page);
   expect(r[0]).toBe('сплачено 1 з 2'); expect(r[1]).toContain('1 100 з 1 500');
 });
+
+// ---------- №12: другий дотик по сумі ставить курсор у кінець ----------
+const sheets = {
+  card: { open: async (page) => page.evaluate(() => { debts.length = 0; bankAccounts.push({ name: 'Тест Картка', cloudId: 'b-1', kind: 'card', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }); renderAll(); switchTab('accounting'); switchAccountingTab('debts'); openCardDebtEditor(bankAccounts.length - 1); }), sel: '#cdd-balance' },
+  inst: { open: async (page) => page.evaluate(() => { switchTab('accounting'); switchAccountingTab('installments'); openInstallmentEditor(0); iddToggleFold('idd-contract-btn'); }), sel: '#idd-initial' }
+};
+async function money(page, kind) {
+  await boot(page); await sheets[kind].open(page); await page.waitForTimeout(900);
+  const sel = sheets[kind].sel;
+  await page.$eval(sel, (el) => { el.value = formatThousands(847); el.scrollIntoView({ block: 'center' }); });
+  await page.waitForTimeout(300);
+  const spots = async () => {
+    const b = await page.locator(sel).boundingBox(), f = await page.locator(sel).evaluate((el) => { const l = el.closest('.ff').querySelector('label') || el.closest('.ff'); const r = l.getBoundingClientRect(); return { x: r.x + 12, y: r.y + Math.min(8, r.height / 2) }; });
+    return { digits: { x: b.x + 10, y: b.y + b.height / 2 }, right: { x: b.x + b.width - 6, y: b.y + b.height / 2 }, label: f };
+  };
+  return { sel, spots };
+}
+for (const kind of ['card', 'inst']) {
+  for (const spot of ['digits', 'right', 'label']) {
+    test('AMOUNT-TAP ' + kind + ': другий дотик (' + spot + ') і «3» дописує, не замінює суму', async ({ page }) => {
+      test.setTimeout(60000);
+      const { sel, spots } = await money(page, kind);
+      for (const gap of [90, 420, 700, 1700]) {
+        await page.$eval(sel, (el) => { el.blur(); el.value = formatThousands(847); }); await page.waitForTimeout(400);
+        const p = await spots();
+        await page.touchscreen.tap(p.digits.x, p.digits.y); await page.waitForTimeout(gap);
+        await page.touchscreen.tap(p[spot].x, p[spot].y); await page.waitForTimeout(80);
+        await page.keyboard.insertText('3');
+        // дотик по цифрі: WebKit сам ставить курсор після «8» — його не чіпаємо; праворуч і по підпису — в кінець
+        expect((await page.$eval(sel, (el) => el.value)).replace(/\D/g, ''), 'пауза ' + gap).toBe(spot === 'digits' ? '8347' : '8473');
+      }
+    });
+  }
+  test('AMOUNT-TAP ' + kind + ': сума лишилась виділеною після дотику по активному полю — курсор у кінець', async ({ page }) => {
+    const { sel } = await money(page, kind);
+    const r = await page.$eval(sel, (el) => new Promise((done) => {
+      el.focus(); el.setSelectionRange(0, el.value.length);
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      setTimeout(() => done([el.selectionStart, el.selectionEnd, el.value.length]), 50);
+    }));
+    expect(r).toEqual([r[2], r[2], r[2]]);
+  });
+  test('AMOUNT-TAP ' + kind + ': один дотик і «3» замінює суму', async ({ page }) => {
+    const { sel, spots } = await money(page, kind);
+    await page.$eval(sel, (el) => el.blur()); await page.waitForTimeout(400); // шторка картки сама фокусує поле
+    const p = await spots(); await page.touchscreen.tap(p.digits.x, p.digits.y); await page.waitForTimeout(500);
+    await page.keyboard.insertText('3');
+    expect(await page.$eval(sel, (el) => el.value)).toBe('3');
+  });
+}
