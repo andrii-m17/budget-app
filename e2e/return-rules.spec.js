@@ -1,4 +1,4 @@
-// RETURN-RULES (Rev 2.32.806+, C): після повернення шторка завжди опускається. Клавіатура емулюється через __vv: 440×894, клавіатура 389.
+// RETURN-RULES (Rev 2.32.806+, C): після повернення шторка опускається; з Rev 2.32.845 — крім випадку, коли iOS сама повернула числову клавіатуру. Клавіатура емулюється через __vv: 440×894, клавіатура 389.
 const { test, expect, devices } = require('@playwright/test');
 test.use({ hasTouch: true });
 const PORT = process.env.E2E_PORT || '8935';
@@ -46,7 +46,7 @@ const lowered = async (s) => { await s.page.waitForTimeout(900); expect(Math.abs
 for (const kind of ['card', 'inst']) {
   test(kind + ': Центр сповіщень — форма опускається вже після blur, focus її не рухає', async ({ browser }) => {
     const s = await boot(browser, kind);
-    await fire(s.page, 'blur'); await lowered(s); // Rev 2.32.834: опускається вже після blur
+    await fire(s.page, 'blur'); await s.page.waitForTimeout(750); await lowered(s); // Rev 2.32.845: через 700 мс без повернення
     await fire(s.page, 'focus'); await s.setKb(false); await lowered(s); await s.ctx.close();
   });
   test(kind + ': hidden → visible — старт 230–290 мс, без focus і vv; повторні події не перезапускають; введене лишається', async ({ browser }) => {
@@ -87,7 +87,7 @@ for (const sel of ['num', 'vv-full']) {
 test('картка: вихід під час руху — шторка одразу в спокої, після повернення без стрибка', async ({ browser }) => {
   const s = await boot(browser, 'card');
   await fire(s.page, 'blur'); await fire(s.page, 'hidden'); await s.page.waitForTimeout(300);
-  await fire(s.page, 'visible'); await s.page.waitForTimeout(40); await fire(s.page, 'hidden');
+  await fire(s.page, 'visible'); await s.page.waitForTimeout(330); expect(await s.top(), 'рух уже йде').toBeGreaterThan(20); await fire(s.page, 'hidden');
   expect(Math.abs((await s.top()) - s.restTop), 'у фоні вже внизу').toBeLessThanOrEqual(1);
   await fire(s.page, 'visible'); await lowered(s); await s.ctx.close();
 });
@@ -145,16 +145,16 @@ for (const kind of ['card', 'inst']) {
   test(kind + ': vv повна до blur, без hidden і focus — шторка опускається', async ({ browser }) => {
     const s = await boot(browser, kind);
     await s.setKb(false); await s.page.waitForTimeout(20);
-    await fire(s.page, 'blur');
+    await fire(s.page, 'blur'); await s.page.waitForTimeout(750);
     await lowered(s); await s.ctx.close();
   });
 }
 
-// ---------- RETURN-DONE: blur без hidden за 50 мс опускає форму ще на виході (vv лишається короткою) ----------
+// ---------- RETURN-SPLIT 1 (Rev 2.32.845): blur без hidden 700 мс — форма опускається ще на виході; повернення раніше — форма вгорі, як на знімку iOS, і плавно сідає ----------
 for (const kind of ['card', 'inst']) {
   test(kind + ': blur без hidden і focus — форма в спокої; пізній focus не рухає; дотик відкриває клавіатуру', async ({ browser }) => {
     const s = await boot(browser, kind);
-    await fire(s.page, 'blur'); await lowered(s);
+    await fire(s.page, 'blur'); await s.page.waitForTimeout(750); await lowered(s);
     await fire(s.page, 'focus'); await s.page.waitForTimeout(500);
     expect(Math.abs((await s.top()) - s.restTop), 'пізній focus не рухає').toBeLessThanOrEqual(1);
     await s.setKb(false); await s.tap(); await s.page.waitForTimeout(150); await s.setKb(true); await s.page.waitForTimeout(900);
@@ -162,17 +162,47 @@ for (const kind of ['card', 'inst']) {
     expect(await s.top()).toBeLessThan(s.restTop - 20);
     await s.ctx.close();
   });
-  for (const gap of [110, 220, 560]) {
-    test(kind + ': blur → ' + gap + ' мс → hidden → visible — після visible форма нерухома в спокої', async ({ browser }) => {
-      const s = await boot(browser, kind);
+  for (const gap of [110, 220, 560, 1100]) {
+    const done = gap > 1000; // рух закінчився до hidden
+    test(kind + ': blur → ' + gap + ' мс → hidden → visible — ' + (done ? 'форма нерухома в спокої' : 'у мить visible вгорі, далі один плавний рух у спокій'), async ({ browser }) => {
+      const s = await boot(browser, kind), up = await s.top();
       await fire(s.page, 'blur'); await s.page.waitForTimeout(gap); await fire(s.page, 'hidden'); await s.page.waitForTimeout(300);
-      const tops = await s.page.evaluate((q) => new Promise((done) => {
-        const el = document.querySelector(q), out = [];
-        Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'));
-        const t0 = performance.now(); (function tick(){ out.push(el.getBoundingClientRect().top); if (performance.now() - t0 < 900) return requestAnimationFrame(tick); done(out); })();
-      }), s.d);
-      expect(Math.max(...tops.map((t) => Math.abs(t - s.restTop))), JSON.stringify(tops.slice(0, 12))).toBeLessThanOrEqual(1);
+      const tr = await watch(s, []);
+      if (done) return void expect(Math.max(...tr.map((t) => Math.abs(t[1] - s.restTop))), JSON.stringify(tr.slice(0, 12))).toBeLessThanOrEqual(1);
+      expect(Math.max(...tr.filter((t) => t[0] < 200).map((t) => Math.abs(t[1] - up))), 'пауза').toBeLessThanOrEqual(1);
+      for (let k = 1; k < tr.length; k++) expect(tr[k][1] - tr[k - 1][1], 'лише вниз').toBeGreaterThanOrEqual(-1);
+      expect(Math.abs(tr[tr.length - 1][1] - s.restTop)).toBeLessThanOrEqual(1);
       await s.ctx.close();
     });
   }
 }
+
+// ---------- RETURN-SPLIT 2 (Rev 2.32.845): звичайний вихід, числове поле ----------
+// visible + події [мс, що, vv]; верх форми по кадрах 1,2 с
+function watch(s, list) {
+  return s.page.evaluate(([q, ev]) => new Promise((done) => {
+    const el = document.querySelector(q), out = [];
+    window.__hf = true; Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange'));
+    ev.forEach(([ms, w, h]) => setTimeout(() => { if (w === 'vv') { window.__vv.h = h; window.visualViewport.dispatchEvent(new Event('resize')); } else { window.__hf = w === 'focus'; window.dispatchEvent(new Event(w)); } }, ms));
+    const t0 = performance.now(); (function tick() { const t = performance.now() - t0; out.push([t, el.getBoundingClientRect().top]); if (t < 1200) return requestAnimationFrame(tick); done(out); })();
+  }), [s.d, list]);
+}
+const normalExit = async (s) => { await fire(s.page, 'blur'); await fire(s.page, 'hidden'); await s.page.waitForTimeout(300); };
+for (const [name, list, keep] of [
+  ['iOS повернула клавіатуру (894 → 506 → 505)', [[30, 'vv', null], [120, 'vv', 506], [150, 'vv', 505]], true],
+  ['лише смужка (894 → 506)', [[30, 'vv', null], [120, 'vv', 506]], false],
+  ['blur після visible', [[30, 'vv', null], [60, 'blur'], [80, 'focus']], false],
+  ['клавіатури немає', [[30, 'vv', null]], false],
+  ['жодної зміни vv (доказу клавіатури немає, запис 88)', [], false],
+]) test('картка, баланс: ' + name + (keep ? ' — форма й поле не рухаються' : ' — форма плавно опускається'), async ({ browser }) => {
+  const s = await boot(browser, 'card'), up = await s.top();
+  await normalExit(s); const tr = await watch(s, list);
+  if (keep) { expect(Math.max(...tr.map((t) => Math.abs(t[1] - up)))).toBeLessThanOrEqual(1); expect(await s.page.evaluate((q) => document.activeElement === document.querySelector(q), s.sel)).toBe(true); }
+  else await lowered(s);
+  await s.ctx.close();
+});
+test('картка: числове поле нижче середини видимої частини — не лишаємо (iOS зсунула б сторінку)', async ({ browser }) => {
+  const s = await boot(browser, 'card');
+  await s.page.evaluate((q) => { const f = document.querySelector(q); f.getBoundingClientRect = () => new DOMRect(20, 320, 200, 44); }, s.sel);
+  await normalExit(s); await watch(s, [[30, 'vv', null], [150, 'vv', 505]]); await lowered(s); await s.ctx.close();
+});
