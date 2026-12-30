@@ -62,7 +62,7 @@ test('752: типово увімкнено; focusin самої шторки не
   test.setTimeout(60000);
   const { ctx, page } = await sheetPage(browser, true);
   try {
-    await setVisibility(page, 'hidden'); await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); await setVisibility(page, 'visible'); await page.waitForTimeout(400);
+    await setVisibility(page, 'hidden'); await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); await setVisibility(page, 'visible'); await page.waitForTimeout(700); // Rev 2.32.845: вирок до 560 мс
     const waiting = () => page.evaluate(() => document.documentElement.classList.contains('kb-return-wait'));
     expect(await waiting()).toBe(true);
     await page.evaluate(() => document.getElementById('card-debt-drawer').dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
@@ -287,7 +287,8 @@ test('760: blur і hidden в одному завданні — таббар пр
   const { ctx, page } = await blurredReturn(browser, 0);
   try {
     expect(await chrome(page)).toEqual([0, true, true]);
-    await setVisibility(page, 'visible'); await page.waitForTimeout(300);
+    await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); // клавіатура не повернулась
+    await setVisibility(page, 'visible'); await page.waitForTimeout(900);
     expect(await chrome(page), 'Rev 2.32.769: таббар не чекає шторку').toEqual([1, false, false]);
     await page.waitForTimeout(1200);
     expect(await chrome(page)).toEqual([1, false, false]);
@@ -402,6 +403,7 @@ for (const [name, gap] of [['із :focus', 0]]) {
     test.setTimeout(60000);
     const { ctx, page } = await blurredReturn(browser, gap);
     try {
+      await page.evaluate(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }); // клавіатура не повернулась
       await setVisibility(page, 'visible'); await track(page, 1200); await page.waitForTimeout(1600);
       const a = await ops(page);
       expect(monotonic(a, 1), JSON.stringify(a)).toBe(true);
@@ -484,13 +486,13 @@ const tapOpens = async (page, before) => {
   expect((await snap(page)).value).toBe(before.value);
 };
 
-test('770: blur + повна vv без hidden — фокус знято одразу, вигляд той самий; потім дотик', async ({ browser }) => {
+test('770: blur + повна vv без hidden — фокус знято через 700 мс (Rev 2.32.845), вигляд той самий; потім дотик', async ({ browser }) => {
   test.setTimeout(60000);
   const { ctx, page, before } = await stuck(browser);
   try {
     await blurFull(page, 0);
-    expect(await focused(page)).toBe('BODY');
     expect(Math.abs((await top(page)) - before.rects[0][1])).toBeLessThanOrEqual(1);
+    await page.waitForFunction(() => document.activeElement === document.body, null, { timeout: 1500 });
     expect((await snap(page)).kb).toContain('kb-return-wait');
     await tapOpens(page, before);
   } finally { await ctx.close(); }
@@ -500,7 +502,7 @@ test('770: blur з короткою vv — фокус знято (Rev 2.32.834)'
   test.setTimeout(60000);
   const { ctx, page } = await stuck(browser);
   try {
-    await winEvent(page, 'blur'); await page.waitForTimeout(500);
+    await winEvent(page, 'blur'); await page.waitForTimeout(1000);
     expect(await focused(page)).toBe('BODY');
   } finally { await ctx.close(); }
 });
@@ -773,25 +775,26 @@ test('794: дотик під час очікування скасовує обм
 // ---------- 802: RETURN-CALM 3 — клавіатуру сховано на виході (vv повна до повернення): опустити ще там, повертати не пробуємо ----------
 const gone = (page) => page.evaluate(() => [document.activeElement === document.getElementById('cdd-balance'), !!document.querySelector('.kb-snap-ff'), Number(getComputedStyle(document.querySelector('nav.tabbar')).opacity) > 0.9]);
 const restTop = (page) => page.evaluate(() => Math.round(document.getElementById('card-debt-drawer').getBoundingClientRect().top));
-for (const [name, steps] of [
-  ['blur, повна vv за 30 мс і тиша', [[0, 'blur'], [30, 'full']]],
-  ['hidden посеред руху', [[0, 'blur'], [3, 'full'], [100, 'hidden'], [900, 'visible'], [950, 'focus']]],
-  ['focus без hidden рух не скасовує', [[0, 'blur'], [3, 'full'], [60, 'focus']]],
-  ['focus прийшов раніше за повну vv', [[0, 'blur'], [60, 'focus'], [120, 'full']]],
-  ['visible без hidden посеред руху', [[0, 'blur'], [3, 'full'], [150, 'focus'], [190, 'visible']]],
+// Rev 2.32.845: by — хто опустив, start/rest — межі початку руху й спокою від blur, мс
+for (const [name, steps, by, start, rest] of [
+  ['blur, повна vv за 30 мс і тиша', [[0, 'blur'], [30, 'full']], 'exit', 900, 1250],
+  ['hidden посеред руху', [[0, 'blur'], [3, 'full'], [100, 'hidden'], [900, 'visible'], [950, 'focus']], 'visible', 1300, 1650],
+  ['focus без hidden рух не скасовує', [[0, 'blur'], [3, 'full'], [60, 'focus']], 'focus', 360, 700],
+  ['focus прийшов раніше за повну vv', [[0, 'blur'], [60, 'focus'], [120, 'full']], 'focus', 360, 700],
+  ['visible без hidden посеред руху', [[0, 'blur'], [3, 'full'], [150, 'focus'], [190, 'visible']], 'focus', 450, 800],
 ]) {
   test('802: ' + name + ' — одне опускання без обміну, сума на місці, дотик відкриває', async ({ browser }) => {
     test.setTimeout(60000);
     const { ctx, page, before } = await k3Boot(browser);
     try {
-      await k3Run(page, steps); await page.waitForTimeout(1600);
+      await k3Run(page, steps); await page.waitForTimeout(2000);
       expect(await k3Refocus(page)).toEqual([]);
-      expect(await allLow(page)).toEqual([name.startsWith('focus прийшов') ? 'focus' : 'exit']);
+      expect(await allLow(page)).toEqual([by]);
       expect(await gone(page)).toEqual([false, false, true]);
       const tr = await trace(page), end = tr[tr.length - 1][1];
       expect(end, 'шторка опустилась').toBeGreaterThan(before.rects[0][1] + 40);
-      expect(k3Moved(tr, before.rects[0][1]), 'рух починається без очікування 200 мс').toBeLessThanOrEqual(steps[1][1] === 'focus' ? 300 : 180);
-      expect(tr.find((q) => Math.abs(q[1] - end) <= 1)[0], 'у спокої').toBeLessThanOrEqual(600);
+      expect(k3Moved(tr, before.rects[0][1]), 'початок руху').toBeLessThanOrEqual(start);
+      expect(tr.find((q) => Math.abs(q[1] - end) <= 1)[0], 'у спокої').toBeLessThanOrEqual(rest);
       expect(await page.evaluate(() => document.getElementById('cdd-balance').value)).toBe(before.value);
       await tapOpens(page, before);
     } finally { await ctx.close(); }
@@ -806,7 +809,7 @@ test('802: hidden під час руху — одразу спокій (без �
       const d = document.getElementById('card-debt-drawer'), top = () => Math.round(d.getBoundingClientRect().top);
       window.dispatchEvent(new Event('blur'));
       setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 3);
-      setTimeout(() => { const before = top(); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); done([before, top()]); }, 100);
+      setTimeout(() => { const before = top(); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); done([before, top()]); }, 850);
     }));
     await page.waitForTimeout(900);
     const end = await restTop(page);
@@ -825,7 +828,7 @@ test('802: ОЧ «Назва» — вихід із закритою клавіа
     await page.waitForTimeout(300);
     await page.evaluate(() => { const vis = (x) => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => x }); document.dispatchEvent(new Event('visibilitychange')); }; window.dispatchEvent(new Event('blur')); setTimeout(() => { window.__vv.h = null; window.visualViewport.dispatchEvent(new Event('resize')); }, 3); setTimeout(() => vis('hidden'), 100); setTimeout(() => { vis('visible'); window.dispatchEvent(new Event('focus')); }, 900); });
     await page.waitForTimeout(1900);
-    expect(await allLow(page)).toEqual(['exit']);
+    expect(await allLow(page)).toEqual(['visible']);
     expect(await page.evaluate(() => [document.getElementById('iddfielda1').value, document.activeElement.id === 'iddfielda1', !!document.querySelector('.kb-snap-ff')])).toEqual(['Тест', false, false]);
   } finally { await ctx.close(); }
 });

@@ -59,7 +59,7 @@ const replay = (page, events, total) => page.evaluate(([list, dur]) => new Promi
   }, ms));
 }), [events, total]);
 
-// Rev 2.32.806 (RETURN-RULES): очікування одне для ВСІХ записів (рішення власника): шторка внизу, один рух униз, введене не втрачено.
+// Rev 2.32.845 (RETURN-SPLIT): клавіатура повернулась (native, число) — форма нерухома; решта записів — шторка внизу, один рух униз, введене не втрачено.
 TRACES.forEach((rec, i) => {
   if (process.env.TRACES !== 'all' && !rec.sample) return;
   test('#' + i + ' ' + rec.kind + ' (' + rec.field + ', h0 ' + rec.h0 + ')', async ({ browser }) => {
@@ -75,6 +75,12 @@ TRACES.forEach((rec, i) => {
       const info = JSON.stringify({ i, kind: rec.kind, before, restTop, end });
       expect(end.open, 'шторка відкрита ' + info).toBe(true);
       expect(end.value, 'введене не втрачено ' + info).toBe(value);
+      // Rev 2.32.845 (RETURN-SPLIT): iOS сама повернула числову клавіатуру (kind native) — форма не рухається взагалі
+      if (rec.field === 'num' && (rec.kind === 'native' || i === 87)) { // 87: клавіатура теж повернулась (vv 505)
+        expect(Math.max(...tr.map((p) => Math.abs(p[1] - before))), 'клавіатура повернулась — форма нерухома ' + info).toBeLessThanOrEqual(1);
+        expect(await page.evaluate((s) => document.activeElement === document.querySelector(s), sel), 'фокус у полі ' + info).toBe(true);
+        return;
+      }
       expect(Math.abs(end.top - restTop), 'наприкінці внизу ' + info).toBeLessThanOrEqual(1);
       let up = 0, runs = 0, last = -1e9;
       for (let k = 1; k < tr.length; k++) {
